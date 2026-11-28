@@ -431,6 +431,11 @@ pub struct DigiSettings {
     pub band_validation: String,
     /// Tutta la banda (Aurora BIGScan): sensibilita' della soglia che apre i canali (`high`, `medium`, `low`; `medium` = come prima).
     pub band_sensitivity: String,
+    /// Tutta la banda: risparmio energia (`auto` di base, `on`, `off`). Acceso: al massimo 16 canali e meno CPU; automatico: acceso se il
+    /// PC e' debole (`power_save_weak_pc`) o se il decodificatore non regge il tempo reale per 30 s; spento: come sempre.
+    pub power_save: String,
+    /// Risparmio automatico: l'interfaccia aperta sul PC lo giudica debole (meno di 6 processori logici o meno di 4 GB).
+    pub power_save_weak_pc: bool,
     /// Passabanda «a coltello» intorno alla frequenza di ricezione, davanti al ricevitore (non a tutta la banda).
     pub passband_on: bool,
     /// Larghezza del passabanda (Hz, 20-1000); 0 = quella di base del modo (`notch::default_passband`).
@@ -538,6 +543,8 @@ impl Default for DigiSettings {
             band_spots_cq_only: false,
             band_validation: "normal".into(),
             band_sensitivity: "medium".into(),
+            power_save: "auto".into(),
+            power_save_weak_pc: false,
             passband_on: false,
             passband_hz: 0.0,
             olivia: OliviaSettings::olivia(),
@@ -657,6 +664,9 @@ impl DigiSettings {
         if crate::skim::Sensitivity::from_id(&self.band_sensitivity).is_none() {
             return Err(DigiError::BadValue("sensibilita' di BIGScan non fra high, medium e low".into()));
         }
+        if crate::band::PowerSave::from_id(&self.power_save).is_none() {
+            return Err(DigiError::BadValue("risparmio energia non fra auto, on e off".into()));
+        }
         if self.mode_macros.keys().any(|k| DigiMode::from_id(k).is_none()) {
             return Err(DigiError::BadValue("insieme di macro per un modo sconosciuto".into()));
         }
@@ -712,6 +722,9 @@ impl DigiSettings {
         }
         if crate::skim::Sensitivity::from_id(&self.band_sensitivity).is_none() {
             self.band_sensitivity = base.band_sensitivity.clone();
+        }
+        if crate::band::PowerSave::from_id(&self.power_save).is_none() {
+            self.power_save = base.power_save.clone();
         }
         if !passband_ok(self.passband_hz) {
             self.passband_hz = base.passband_hz;

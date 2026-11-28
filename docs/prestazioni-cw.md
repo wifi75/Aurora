@@ -34,3 +34,18 @@ Cosa se ne ricava:
 - Il thread di BIGScan ha gia' un tetto: oltre un quarto di core chiude i canali piu' deboli (`core/crates/mode-digi/src/band.rs`).
 - Un PC vecchio di fascia bassa (2 core, 1,5-2 GHz) e' stimato da 4 a 6 volte piu' lento per thread: BIGScan CW con banda piena
   arriverebbe intorno al 60-85% di un core, piu' il resto del programma. Stima, non misurata: in corso di verifica.
+
+## Risparmio energia
+
+Impostazione `power_save` dei modi testuali (`auto` di base, `on`, `off`), applicata dal thread di BIGScan (`band.rs`) a CW, PSK e RTTY:
+
+- `off`: 40 canali al massimo e un quarto di core come tetto, come prima; nessuna guardia.
+- `on`: al massimo 16 canali e tetto di CPU a 0,15 di core (il solo tetto di canali non basterebbe: sui PC lenti il limite di un quarto
+  di core li taglia gia' sotto 16).
+- `auto`: ridotto se la pagina aperta sul PC di Aurora lo giudica debole (`navigator.hardwareConcurrency < 6` o `deviceMemory < 4`, la
+  stessa regola degli effetti del tema; il telefono non conta) o se la guardia scatta: finestre di 2 s tutte oltre l'80% del tempo
+  dell'audio per 30 s di fila. La guardia resta scattata anche cambiando modo e si azzera solo cambiando l'impostazione.
+- Il motore manda l'evento `band_power` (`normal`, `reduced`, `guard`) a ogni cambio e ogni 10 s; la pagina mostra l'avviso.
+
+Cadenza dello spettro e fascio della catena CW non si toccano: lo spettro non e' in `mode-digi` e il ricevitore a canale singolo costa
+il 2% di un core.

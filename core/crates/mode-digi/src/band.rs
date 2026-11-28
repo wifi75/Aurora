@@ -30,6 +30,16 @@ const BUDGET: f64 = 0.25;
 /// Canali al massimo e al minimo (il limite di CPU si muove fra i due).
 const MAX_CHANNELS: usize = 40;
 const MIN_CHANNELS: usize = 4;
+/// Risparmio energia: canali al massimo e quota di CPU con il carico ridotto (vedi `docs/prestazioni-cw.md`: con 30 stazioni CW passare
+/// da 40 a 16 canali dimezza il costo).
+const REDUCED_MAX_CHANNELS: usize = 16;
+const REDUCED_BUDGET: f64 = 0.15;
+/// Guardia del risparmio automatico: il decodificatore non regge se spende oltre questa frazione del tempo dell'audio...
+const GUARD_LOAD: f64 = 0.8;
+/// ...per tanti secondi di audio di fila (finestre di `LOAD_EVERY` tutte sopra la soglia).
+const GUARD_SECS: f64 = 30.0;
+/// Lo stato del risparmio energia si ripete ogni tanto (una pagina appena aperta lo riceve senza aspettare un cambio).
+const POWER_EVERY: Duration = Duration::from_secs(10);
 /// Ogni quanto si guarda la CPU spesa.
 const LOAD_EVERY: Duration = Duration::from_secs(2);
 /// Al massimo due elenchi al secondo.
@@ -54,6 +64,74 @@ const CALL_GONE_S: f64 = 180.0;
 /// La banda audio in cui si cercano i segnali (Hz).
 const LO_HZ: f32 = 150.0;
 const HI_HZ: f32 = 4_000.0;
+
+/// Il «risparmio energia» di BIGScan (impostazione `power_save`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PowerSave {
+    /// Di base: carico ridotto se l'interfaccia del PC lo dice debole (`power_save_weak_pc`) o se il decodificatore non regge il tempo reale.
+    #[default]
+    Auto,
+    /// Sempre carico ridotto.
+    On,
+    /// Mai: comportamento di sempre, senza guardia.
+    Off,
+}
+
+impl PowerSave {
+    pub fn from_id(id: &str) -> Option<PowerSave> {
+        match id {
+            "auto" => Some(PowerSave::Auto),
+            "on" => Some(PowerSave::On),
+            "off" => Some(PowerSave::Off),
+            _ => None,
+        }
+    }
+}
+
+/// I limiti del thread: canali al massimo e quota di CPU (frazione di un core).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Limits {
+    pub max_channels: usize,
+    pub budget: f64,
+}
+
+/// I limiti secondo il risparmio energia: `weak_pc` dall'interfaccia del PC, `tripped` dalla guardia.
+pub fn limits(p: PowerSave, weak_pc: bool, tripped: bool) -> Limits {
+    let reduced = match p {
+        PowerSave::Off => false,
+        PowerSave::On => true,
+        PowerSave::Auto => weak_pc || tripped,
+    };
+    if reduced { Limits { max_channels: REDUCED_MAX_CHANNELS, budget: REDUCED_BUDGET } } else { Limits { max_channels: MAX_CHANNELS, budget: BUDGET } }
+}
+
+/// La guardia del risparmio automatico: scatta quando il calcolo supera `GUARD_LOAD` del tempo dell'audio per `GUARD_SECS` di fila, e resta
+/// scattata (anche cambiando modo) finche' l'utente non cambia l'impostazione.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Guard {
+    over_s: f64,
+    tripped: bool,
+}
+
+impl Guard {
+    /// Una finestra: secondi di audio e secondi di calcolo. `true` quando la guardia scatta proprio adesso.
+    pub fn feed(&mut self, audio_s: f64, spent_s: f64) -> bool {
+        if self.tripped || audio_s <= 0.0 {
+            return false;
+        }
+        if spent_s > GUARD_LOAD * audio_s {
+            self.over_s += audio_s;
+        } else {
+            self.over_s = 0.0;
+        }
+        self.tripped = self.over_s >= GUARD_SECS;
+        self.tripped
+    }
+
+    pub fn tripped(&self) -> bool {
+        self.tripped
+    }
+}
 
 /// Uno spot locale verso il pannello del DX Cluster: nominativo, tono audio (Hz, si somma alla frequenza della radio), modo, misure.
 #[derive(Clone, Debug, PartialEq)]
@@ -115,6 +193,8 @@ struct Options {
     cq_only: bool,
     validation: Validation,
     sensitivity: Sensitivity,
+    power: PowerSave,
+    weak_pc: bool,
 }
 
 /// Chi riceve gli spot locali.
@@ -152,11 +232,11 @@ impl Kind {
         }
     }
 
-    fn decoder(self) -> Box<dyn BandDecoder> {
+    fn decoder(self, max: usize) -> Box<dyn BandDecoder> {
         match self {
-            Kind::Cw => Box::new(CwBandDecoder::new(LO_HZ, HI_HZ, MAX_CHANNELS)),
-            Kind::Psk(m) => Box::new(PskBandDecoder::new(m, LO_HZ, HI_HZ, MAX_CHANNELS)),
-            Kind::Rtty(shift, baud, reverse) => Box::new(crate::skim::rtty::RttyBandDecoder::new(shift as f32, baud as f32 / 100.0, reverse, MAX_CHANNELS)),
+            Kind::Cw => Box::new(CwBandDecoder::new(LO_HZ, HI_HZ, max)),
+            Kind::Psk(m) => Box::new(PskBandDecoder::new(m, LO_HZ, HI_HZ, max)),
+            Kind::Rtty(shift, baud, reverse) => Box::new(crate::skim::rtty::RttyBandDecoder::new(shift as f32, baud as f32 / 100.0, reverse, max)),
         }
     }
 }
@@ -233,7 +313,9 @@ impl BandLink {
         self.active.store(kind.is_some(), Ordering::Relaxed);
         let validation = Validation::from_id(&s.band_validation).unwrap_or_default();
         let sensitivity = Sensitivity::from_id(&s.band_sensitivity).unwrap_or_default();
-        let _ = self.queue.send(Msg::Config(kind, Options { spots: s.local_spots, cq_only: s.band_spots_cq_only, validation, sensitivity }));
+        let power = PowerSave::from_id(&s.power_save).unwrap_or_default();
+        let opts = Options { spots: s.local_spots, cq_only: s.band_spots_cq_only, validation, sensitivity, power, weak_pc: s.power_save_weak_pc };
+        let _ = self.queue.send(Msg::Config(kind, opts));
     }
 
     /// La radio passata in LSB o in USB: in RTTY mark e space dei canali si scambiano come nel ricevitore principale.
@@ -328,11 +410,25 @@ fn check_call(hooks: &Hooks, call: &str) -> CallCheck {
     CallCheck { dxcc: Some(country.is_some()), prob: country.as_deref().and_then(|c| forms.prob(call, c)) }
 }
 
+/// Lo stato del risparmio energia mandato alla pagina (evento `band_power`).
+fn power_state(p: PowerSave, tripped: bool, lim: Limits) -> &'static str {
+    if tripped && p == PowerSave::Auto {
+        "guard"
+    } else if lim.max_channels < MAX_CHANNELS {
+        "reduced"
+    } else {
+        "normal"
+    }
+}
+
 fn band_loop(hooks: &Arc<Hooks>, queue: Receiver<Msg>) {
     let mut kind: Option<Kind> = None;
-    let mut opts = Options { spots: true, cq_only: false, validation: Validation::Normal, sensitivity: Sensitivity::Medium };
+    let mut opts = Options { spots: true, cq_only: false, validation: Validation::Normal, sensitivity: Sensitivity::Medium, power: PowerSave::Auto, weak_pc: false };
     let mut decoder: Option<Box<dyn BandDecoder>> = None;
-    let mut max_channels = MAX_CHANNELS;
+    let mut guard = Guard::default();
+    let mut lim = limits(opts.power, opts.weak_pc, false);
+    let mut max_channels = lim.max_channels;
+    let mut power_sent: Option<(&'static str, Instant)> = None;
     let (mut spent, mut heard) = (Duration::ZERO, 0.0_f64);
     let mut last_load = Instant::now();
     let mut last_emit = Instant::now();
@@ -354,7 +450,7 @@ fn band_loop(hooks: &Arc<Hooks>, queue: Receiver<Msg>) {
             Some(Msg::Audio(audio)) => {
                 let Some(k) = kind else { continue };
                 let d = decoder.get_or_insert_with(|| {
-                    let mut d = k.decoder();
+                    let mut d = k.decoder(max_channels);
                     d.set_max_channels(max_channels);
                     d.set_validation(opts.validation);
                     d.set_sensitivity(opts.sensitivity);
@@ -388,11 +484,24 @@ fn band_loop(hooks: &Arc<Hooks>, queue: Receiver<Msg>) {
                 {
                     d.set_sensitivity(o.sensitivity);
                 }
+                // la guardia riparte solo se l'utente cambia l'impostazione (non cambiando modo)
+                if o.power != opts.power {
+                    guard = Guard::default();
+                }
                 opts = o;
+                let new_lim = limits(opts.power, opts.weak_pc, guard.tripped());
+                if new_lim != lim {
+                    // piu' stretto: si taglia subito; piu' largo: si riparte dal massimo nuovo (il limite di CPU riprende da li')
+                    max_channels = if new_lim.max_channels < lim.max_channels { max_channels.min(new_lim.max_channels) } else { new_lim.max_channels };
+                    lim = new_lim;
+                    if let Some(d) = decoder.as_mut() {
+                        d.set_max_channels(max_channels);
+                    }
+                }
                 if k != kind {
                     kind = k;
                     decoder = None;
-                    max_channels = MAX_CHANNELS;
+                    max_channels = lim.max_channels;
                     lock(&hooks.signals).clear();
                     last_sent = None;
                     emit(empty(kind));
@@ -421,16 +530,31 @@ fn band_loop(hooks: &Arc<Hooks>, queue: Receiver<Msg>) {
             {
                 let load = spent.as_secs_f64() / heard;
                 let open = d.channel_count();
-                if load > BUDGET && open > MIN_CHANNELS {
-                    max_channels = ((open as f64 * BUDGET / load).floor() as usize).max(MIN_CHANNELS);
+                // la guardia del risparmio automatico: il decodificatore non regge il tempo reale, si passa al carico ridotto
+                if opts.power == PowerSave::Auto && guard.feed(heard, spent.as_secs_f64()) {
+                    lim = limits(opts.power, opts.weak_pc, true);
+                    max_channels = max_channels.min(lim.max_channels);
+                    d.set_max_channels(max_channels);
+                    tracing::warn!("tutta la banda: CPU al {:.0}% di un core da {GUARD_SECS:.0} s, risparmio energia acceso", load * 100.0);
+                }
+                if load > lim.budget && open > MIN_CHANNELS {
+                    max_channels = ((open as f64 * lim.budget / load).floor() as usize).max(MIN_CHANNELS);
                     d.set_max_channels(max_channels);
                     tracing::info!("tutta la banda: CPU al {:.0}% di un core, canali al massimo {max_channels}", load * 100.0);
-                } else if load < 0.5 * BUDGET && max_channels < MAX_CHANNELS && open + 2 >= max_channels {
-                    max_channels = (max_channels + 4).min(MAX_CHANNELS);
+                } else if load < 0.5 * lim.budget && max_channels < lim.max_channels && open + 2 >= max_channels {
+                    max_channels = (max_channels + 4).min(lim.max_channels);
                     d.set_max_channels(max_channels);
                 }
             }
             (spent, heard) = (Duration::ZERO, 0.0);
+        }
+        // lo stato del risparmio energia per l'avviso della pagina: «normal», «reduced» (impostazione o PC debole), «guard» (la guardia)
+        if kind.is_some() {
+            let state = power_state(opts.power, guard.tripped(), lim);
+            if power_sent.is_none_or(|(s, at)| s != state || at.elapsed() >= POWER_EVERY) {
+                power_sent = Some((state, Instant::now()));
+                emit(DigiEvent { kind: "band_power".into(), mode: kind.map(|k| k.mode_name().to_ascii_lowercase()), state: Some(state.into()), ..DigiEvent::default() });
+            }
         }
         if last_emit.elapsed() >= EMIT_EVERY {
             last_emit = Instant::now();
@@ -452,6 +576,46 @@ fn band_loop(hooks: &Arc<Hooks>, queue: Receiver<Msg>) {
 mod tests {
     use super::*;
     use crate::skim::calls::HeardCall;
+
+    #[test]
+    fn power_save_off_and_strong_pc_change_nothing() {
+        let normal = Limits { max_channels: MAX_CHANNELS, budget: BUDGET };
+        assert_eq!(limits(PowerSave::Off, false, false), normal);
+        assert_eq!(limits(PowerSave::Off, true, true), normal);
+        assert_eq!(limits(PowerSave::Auto, false, false), normal);
+        let reduced = Limits { max_channels: REDUCED_MAX_CHANNELS, budget: REDUCED_BUDGET };
+        assert_eq!(limits(PowerSave::On, false, false), reduced);
+        assert_eq!(limits(PowerSave::Auto, true, false), reduced);
+        assert_eq!(limits(PowerSave::Auto, false, true), reduced);
+        assert_eq!(PowerSave::from_id("auto"), Some(PowerSave::Auto));
+        assert_eq!(PowerSave::from_id("max"), None);
+        assert_eq!(power_state(PowerSave::Off, true, normal), "normal");
+        assert_eq!(power_state(PowerSave::Auto, true, reduced), "guard");
+        assert_eq!(power_state(PowerSave::On, false, reduced), "reduced");
+    }
+
+    #[test]
+    fn the_guard_trips_after_thirty_seconds_over_eighty_percent() {
+        let mut g = Guard::default();
+        // 28 s sopra la soglia, poi una finestra che regge: si riparte da zero
+        for _ in 0..14 {
+            assert!(!g.feed(2.0, 1.9));
+        }
+        assert!(!g.feed(2.0, 1.0));
+        for _ in 0..14 {
+            assert!(!g.feed(2.0, 1.7));
+        }
+        assert!(g.feed(2.0, 1.7));
+        assert!(g.tripped());
+        // resta scattata anche quando il carico scende
+        assert!(!g.feed(2.0, 0.1));
+        assert!(g.tripped());
+        // al 70% non scatta mai
+        let mut g = Guard::default();
+        for _ in 0..100 {
+            assert!(!g.feed(2.0, 1.4));
+        }
+    }
 
     #[test]
     fn the_rules_of_the_local_spots() {
