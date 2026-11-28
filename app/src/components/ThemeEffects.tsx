@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fpsOk, fxVisible, hardwarePowerful, inWinterPeriod, type FxPower, useThemeEffects } from '../lib/themeEffects';
+import { fpsOk, fxVisible, inWinterPeriod, pcPowerful, type FxPower, useThemeEffects } from '../lib/themeEffects';
 import '../styles/themeEffects.css';
 
 /*
@@ -21,8 +21,7 @@ function publish(p: FxPower): void {
 function measurePower(): void {
   if (measuring || powerVerdict !== 'unknown') return;
   measuring = true;
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  if (!hardwarePowerful(nav.hardwareConcurrency, nav.deviceMemory)) {
+  if (!pcPowerful()) {
     publish('slow');
     return;
   }

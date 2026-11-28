@@ -32,6 +32,11 @@ export function hardwarePowerful(cores: number | undefined, memoryGb: number | u
   return typeof memoryGb !== 'number' || memoryGb >= 4;
 }
 
+/** Il PC (o il dispositivo) che apre la pagina e' potente per l'hardware: `hardwarePowerful` con i dati del browser. */
+export function pcPowerful(nav: { hardwareConcurrency?: number; deviceMemory?: number } = navigator as Navigator & { deviceMemory?: number }): boolean {
+  return hardwarePowerful(nav.hardwareConcurrency, nav.deviceMemory);
+}
+
 /** Media dei fotogrammi misurati: sopra la soglia il PC regge l'effetto. */
 export function fpsOk(frames: number, ms: number): boolean {
   if (ms <= 0) return false;

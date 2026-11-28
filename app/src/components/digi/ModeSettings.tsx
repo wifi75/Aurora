@@ -85,6 +85,17 @@ export function ModeSettingsFields({
   const isRtty = !allModes && s.mode === 'rtty';
   const isCw = !allModes && s.mode === 'cw';
   const isOlivia = !allModes && isOliviaMode(s.mode);
+  // risparmio energia di BIGScan (CW e PSK): automatico di base, acceso (meno canali e meno CPU), spento (come sempre)
+  const powerSave = (
+    <label title={t('digi.power.tip')}>
+      <span>{t('digi.power.label')}</span>
+      <select value={s.power_save ?? 'auto'} onChange={(e) => onSave({ power_save: e.target.value as DigiSettings['power_save'] })}>
+        <option value="auto">{t('digi.power.auto')}</option>
+        <option value="on">{t('digi.power.on')}</option>
+        <option value="off">{t('digi.power.off')}</option>
+      </select>
+    </label>
+  );
   // PSK in ricezione: la soglia dello squelch sulla qualita' della fase (0-100, come fldigi), che non dipende dal volume
   const pskRx = (
     <Fragment key="pskRx">
@@ -104,6 +115,7 @@ export function ModeSettingsFields({
           <option value="low">{t('digi.band.sensLow')}</option>
         </select>
       </label>
+      {powerSave}
       <p className="sstv-hint">
         {quality === null ? null : <>{t('digi.psk.qualityNow', { q: Math.round(quality) })} — </>}
         {t('digi.psk.squelchHint')}
@@ -155,6 +167,7 @@ export function ModeSettingsFields({
           <option value="low">{t('digi.band.sensLow')}</option>
         </select>
       </label>
+      {powerSave}
       <label>
         <span>{t('digi.cw.squelchSnr', { db: Math.round(cwSnr) })}</span>
         <input type="range" min={-30} max={20} step={1} value={cwSnr} onChange={(e) => setCwSnr(Number(e.target.value))} onPointerUp={() => onSave({ cw_squelch_snr_db: cwSnr })} onKeyUp={() => onSave({ cw_squelch_snr_db: cwSnr })} />

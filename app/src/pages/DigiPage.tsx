@@ -55,6 +55,7 @@ import { DigiStatusBar, followRxPatch, followRxTarget, wpmStepPatch } from '../c
 import { useT, type T } from '../i18n';
 import { ListenGate } from '../components/ListenGate';
 import { REMOTE_HOST } from '../lib/phone';
+import { getPowerState, onPowerState, weakPcPatch } from '../lib/powerSave';
 import { appendDigiNote, clearDigiText, getDigiText, onDigi, onDigiText, removeDigiLines } from '../lib/digiBus';
 import { DigiRxLive } from '../components/DigiRxText';
 import { nextHit } from '../lib/rxSearch';
@@ -526,6 +527,10 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
 
   // tutta la banda: i segnali del modo in uso (CW; PSK31 e PSK63, il browser), con il nominativo sopra la traccia nella cascata
   const bandAll = useSyncExternalStore(onBandSignals, getBandSignals);
+  // risparmio energia: lo stato del motore per l'avviso e, in automatico, il giudizio sul PC (solo dalla pagina aperta sul PC di Aurora)
+  const powerState = useSyncExternalStore(onPowerState, getPowerState);
+  const weakPatch = weakPcPatch(s, REMOTE_HOST);
+  const weakWanted = weakPatch?.power_save_weak_pc;
   const isPsk = s.mode === 'psk31' || s.mode === 'psk63';
   // Radar: CW e RTTY (tutte le stazioni sicure della banda accanto alla cascata); il PSK ha il pannello «Segnali»
   const radarMode = s.mode === 'cw' || s.mode === 'rtty';
@@ -647,6 +652,10 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     },
     [client, onChanged, t],
   );
+  // risparmio automatico: il giudizio sul PC va al motore quando cambia
+  useEffect(() => {
+    if (weakWanted !== undefined) save({ power_save_weak_pc: weakWanted });
+  }, [weakWanted, save]);
 
   // Olivia e Contestia: toni o banda dal menu o dalla barra; se non entrano nella banda audio lo si dice subito (il motore li salva ma non
   // trasmette e non riceve)
@@ -2502,6 +2511,11 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           <RadarList on={radarOn} onToggle={toggleRadar} width={radarW} height={radarH ?? undefined} onHeightDrag={dragRadarH} onHeightReset={resetRadarH} answering={views.radarAnswering} onAnswering={(v) => setView({ radarAnswering: v })} stations={radar} showWpm={s.mode === 'cw'} showSnr={s.mode === 'cw'} dialHz={status?.dial_hz ?? 0} rxHz={rxHz} modeName={s.mode === 'cw' ? 'CW' : 'RTTY'} onTune={(hz) => pickFreq(hz, false)} onCall={takeCall} qsoCall={qso.call} onPileupTx={(hz) => save({ tx_follow_rx: false, tx_freq_hz: Math.max(200, Math.min(3500, Math.round(hz))) })} />
         ) : null}
         </div>
+        {powerState !== 'normal' && (bandOn || radarOn) ? (
+          <p className="sstv-hint" role="status">
+            {t(powerState === 'guard' ? 'digi.power.guardNote' : 'digi.power.reducedNote')}
+          </p>
+        ) : null}
         {bandOn && !radarMode && views.signals ? (
           <BandSignals signals={band} showWpm={s.mode === 'cw'} dialHz={status?.dial_hz ?? 0} rxHz={rxHz} emptyText={isPsk ? t('digi.band.emptyPsk') : t('digi.band.empty')} validation={s.band_validation ?? 'normal'} onValidation={(v) => save({ band_validation: v })} onTune={(hz) => pickFreq(hz, false)} onCall={takeCall} />
         ) : null}

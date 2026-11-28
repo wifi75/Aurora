@@ -2076,6 +2076,10 @@ export interface DigiSettings {
   band_validation?: string;
   /** Tutta la banda (BIGScan): sensibilita' della soglia che apre i canali (`high`, `medium`, `low`; di base `medium`). CW e PSK. */
   band_sensitivity?: 'high' | 'medium' | 'low';
+  /** Tutta la banda: risparmio energia (`auto` di base, `on`, `off`). Acceso: al massimo 16 canali e meno CPU. */
+  power_save?: 'auto' | 'on' | 'off';
+  /** Risparmio automatico: la pagina aperta sul PC lo giudica debole (meno di 6 processori logici o meno di 4 GB). */
+  power_save_weak_pc?: boolean;
   /** Passabanda «a coltello» intorno alla frequenza di ricezione, davanti al ricevitore. */
   passband_on?: boolean;
   /** Larghezza del passabanda (Hz, 20-1000); 0 = quella di base del modo. */
