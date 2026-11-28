@@ -2,7 +2,7 @@
 
 use std::{
     sync::{Condvar, Mutex},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use crate::lock;
@@ -16,13 +16,13 @@ pub trait Clock: Send + Sync {
     fn wake(&self) {}
 }
 
-/// L'orologio del sistema.
+/// L'orologio del sistema, con lo scarto dell'«Orologio interno corretto» quando e' acceso (con l'opzione spenta e' l'ora del PC, come prima).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SystemClock;
 
 impl Clock for SystemClock {
     fn now(&self) -> Duration {
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::ZERO)
+        aurora_core::clock::now()
     }
 
     fn sleep(&self, d: Duration) {

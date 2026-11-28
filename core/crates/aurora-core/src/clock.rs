@@ -121,9 +121,12 @@ pub fn now_unix_ms() -> u64 {
 
 /// L'ora di Aurora come durata dal 1970, con la precisione del PC.
 pub fn now() -> Duration {
-    let raw = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::ZERO);
-    let applied = CLOCK.applied_ms();
-    if applied >= 0 { raw.saturating_add(Duration::from_millis(applied as u64)) } else { raw.saturating_sub(Duration::from_millis(applied.unsigned_abs())) }
+    apply_offset(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::ZERO), CLOCK.applied_ms())
+}
+
+/// Un'ora del PC spostata di offset_ms (in piu' o in meno).
+pub fn apply_offset(raw: Duration, offset_ms: i64) -> Duration {
+    if offset_ms >= 0 { raw.saturating_add(Duration::from_millis(offset_ms as u64)) } else { raw.saturating_sub(Duration::from_millis(offset_ms.unsigned_abs())) }
 }
 
 /// Un istante dell'orologio del PC (ms Unix) portato sull'ora di Aurora.

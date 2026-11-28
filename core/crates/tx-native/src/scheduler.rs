@@ -618,6 +618,8 @@ impl Transmitter {
         if wave_len > limit {
             return Err(TxError::TooLong { wave_ms: wave_len.as_millis() as u64, limit_ms: limit.as_millis() as u64 });
         }
+        // lo scarto dell'orologio interno resta fermo dal calcolo del periodo fino alla fine della trasmissione
+        let hold = aurora_core::clock::TxHold::new();
         let now = inner.clock.now();
         let slot_start = choose_slot_delayed(now, request.mode, request.parity, cfg.max_late, delay)?;
         let audio_at = (slot_start + delay).saturating_sub(cfg.latency_advance);
@@ -654,7 +656,10 @@ impl Transmitter {
             stream: false,
         };
         let worker_inner = Arc::clone(inner);
-        match std::thread::Builder::new().name("aurora-tx".into()).spawn(move || run_job(&worker_inner, &job)) {
+        match std::thread::Builder::new().name("aurora-tx".into()).spawn(move || {
+            let _hold = hold;
+            run_job(&worker_inner, &job)
+        }) {
             Ok(handle) => *lock(&inner.worker) = Some(handle),
             Err(e) => {
                 inner.finish(TxOutcome::Failed(e.to_string()));
@@ -702,6 +707,8 @@ fn wait_until(inner: &Inner, target: Duration, check_allowed: bool, on_poll: &mu
 
 /// Il corpo del thread: esegue, poi chiude sempre in modo sicuro (audio fermo, PTT spento) qualunque sia l'esito.
 fn run_job(inner: &Arc<Inner>, job: &Job) {
+    // dall'attesa fino all'ultimo campione l'ora di Aurora non cambia (orologio interno corretto): niente salti a meta' messaggio
+    let _hold = aurora_core::clock::TxHold::new();
     let result = catch_unwind(AssertUnwindSafe(|| execute(inner, job)));
     let outcome = match result {
         Ok(Ok(outcome)) => outcome,

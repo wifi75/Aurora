@@ -204,6 +204,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn with_the_internal_clock_the_period_starts_at_the_true_instant() {
+        use aurora_core::clock::apply_offset;
+        // PC indietro di 1049 ms: alle 14,000 s del PC l'ora vera e' 15,049 (periodo dispari in corso)
+        let raw = Duration::from_millis(1_700_000_014_000 / 15_000 * 15_000 + 14_000);
+        let base = raw - Duration::from_millis(14_000);
+        let now = apply_offset(raw, 1049);
+        let start = choose_slot(now, Mode::Ft8, parity_of(slot_index(now, Mode::Ft8) + 1), None).expect("prossimo periodo");
+        assert_eq!(start, base + Duration::from_millis(30_000), "periodo vero da 30 s");
+        // l'audio parte a 30,5 s veri: sull'orologio del PC sono 1049 ms prima
+        assert_eq!((start + Mode::Ft8.tx_delay()).saturating_sub(Duration::from_millis(1049)), base + Duration::from_millis(29_451));
+        // a scarto zero tutto come prima
+        assert_eq!(apply_offset(raw, 0), raw);
+        for p in [Parity::Even, Parity::Odd] {
+            assert_eq!(choose_slot(apply_offset(raw, 0), Mode::Ft8, p, None), choose_slot(raw, Mode::Ft8, p, None));
+        }
+        // PC avanti: l'ora vera e' prima
+        assert_eq!(apply_offset(raw, -300), raw - Duration::from_millis(300));
+    }
+
+    #[test]
     fn ft4_starts_at_0_3_s_like_wsjtx() {
         assert_eq!(Mode::Ft4.tx_delay(), Duration::from_millis(300));
         assert_eq!(Mode::Ft8.tx_delay(), Duration::from_millis(500));
