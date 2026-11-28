@@ -778,7 +778,8 @@ export type CatState = 'disconnected' | 'connecting' | 'connected' | 'reconnecti
 export type CatHandshake = 'default' | 'none' | 'xonxoff' | 'hardware';
 export type CatPtt = 'cat' | 'dtr' | 'rts' | 'vox';
 export type CatSplit = 'none' | 'rig' | 'emulate';
-export type CatMode = 'none' | 'usb' | 'data';
+/** Il modo scritto nella radio (richiesta #129: anche LSB, dati, CW e RTTY come «Mode» di WSJT-X e JTDX). */
+export type CatMode = 'none' | 'usb' | 'data' | 'lsb' | 'data_lsb' | 'cw' | 'cw_r' | 'rtty' | 'rtty_r';
 
 /** La configurazione del CAT (`radio.json`): solo scelte tecniche, nessun segreto. */
 export interface CatConfig {
@@ -796,6 +797,8 @@ export interface CatConfig {
   ptt_port: string;
   split: CatSplit;
   cat_mode: CatMode;
+  /** «Modo per il CW» (manca nelle risposte delle versioni vecchie: vale 'none', cioe' come i modi digitali). */
+  cw_mode?: CatMode;
   civ_address: number;
   poll_secs: number;
   auto_connect: boolean;

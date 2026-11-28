@@ -1,4 +1,4 @@
-import type { CatCandidate, CatConfig, CatModel } from '../api/client';
+import type { CatBackend, CatCandidate, CatConfig, CatMode, CatModel } from '../api/client';
 
 /** Le velocita' offerte (le stesse che accetta il core). */
 export const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200] as const;
@@ -19,6 +19,7 @@ export const DEFAULT_CAT: CatConfig = {
   ptt_port: '',
   split: 'none',
   cat_mode: 'none',
+  cw_mode: 'none',
   civ_address: 0,
   poll_secs: 2,
   auto_connect: false,
@@ -77,6 +78,15 @@ export function catIssue(c: CatConfig): string | null {
   if (c.share_enabled && /^(127\.0\.0\.1|localhost):(\d+)$/i.test(c.port) && Number(c.port.split(':')[1]) === c.share_port) return 'share_loop';
   if (!Number.isInteger(c.civ_address) || c.civ_address < 0 || c.civ_address > 255) return 'bad_civ';
   return null;
+}
+
+/** Tutte le scelte del modo scritto nella radio, nell'ordine della tendina. */
+export const CAT_MODES: readonly CatMode[] = ['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r'];
+
+/** Le scelte che il sistema di controllo sa scrivere: TCI non ha CW inverso ne' RTTY. La scelta salvata resta sempre in elenco. */
+export function catModesFor(backend: CatBackend, current: CatMode | undefined): CatMode[] {
+  const unsupported: readonly CatMode[] = backend === 'tci' ? ['cw_r', 'rtty', 'rtty_r'] : [];
+  return CAT_MODES.filter((m) => !unsupported.includes(m) || m === current);
 }
 
 /** Quali campi mostrare, come in Decodium: dipendono dal backend, dal tipo di porta e dal metodo del PTT. */

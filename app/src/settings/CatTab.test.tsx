@@ -120,6 +120,22 @@ describe('CatTab', () => {
     expect(await screen.findByText('Impostazioni salvate.')).toBeInTheDocument();
   });
 
+  it('chooses the radio modes for digital modes and CW with the radio names (#129)', async () => {
+    vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 1029, rig_name: 'Yaesu FT-2000', port: 'COM3' } });
+    render(<CatTab />);
+    await screen.findByText('Non collegata');
+    const digital = screen.getByLabelText('Modo per FT8/FT4 e gli altri modi digitali') as HTMLSelectElement;
+    const cw = screen.getByLabelText('Modo per il CW') as HTMLSelectElement;
+    expect([digital.value, cw.value]).toEqual(['none', 'none']);
+    expect(within(digital).getAllByRole('option').map((o) => o.textContent)).toContain('LSB dati (DATA-L / PKTLSB)');
+    expect(within(cw).getAllByRole('option').map((o) => o.textContent).slice(0, 1)).toEqual(['Non cambiare (come i modi digitali)']);
+    fireEvent.change(digital, { target: { value: 'data' } });
+    fireEvent.change(cw, { target: { value: 'cw' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Applica' }));
+    await waitFor(() => expect(putCat).toHaveBeenCalled());
+    expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ cat_mode: 'data', cw_mode: 'cw' });
+  });
+
   it('uses a rigctld that is already running: NET rigctl, the local address, sharing off', async () => {
     vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 3073, port: 'COM3', share_enabled: true } });
     render(<CatTab />);
@@ -332,7 +348,8 @@ describe('CatTab', () => {
     expect(screen.queryByLabelText('Radio')).toBeNull();
     expect(screen.queryByLabelText('Metodo del PTT')).toBeNull();
     expect(screen.getByLabelText('Split')).toBeInTheDocument();
-    expect(screen.getByLabelText('Modo scritto nella radio')).toBeInTheDocument();
+    expect(screen.getByLabelText('Modo per FT8/FT4 e gli altri modi digitali')).toBeInTheDocument();
+    expect(screen.getByLabelText('Modo per il CW')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rileva la mia radio' })).toBeNull();
   });
 

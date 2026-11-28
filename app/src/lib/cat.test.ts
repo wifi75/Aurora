@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatCandidate, CatModel } from '../api/client';
-import { DEFAULT_CAT, applyCandidate, catIssue, filterModels, isSerialPort, modelForCandidate, sameCat, visibleFields } from './cat';
+import { CAT_MODES, DEFAULT_CAT, applyCandidate, catModesFor, catIssue, filterModels, isSerialPort, modelForCandidate, sameCat, visibleFields } from './cat';
 
 const models: CatModel[] = [
   { id: 1, manufacturer: 'Hamlib', model: 'Dummy', status: 'Stable' },
@@ -68,6 +68,19 @@ describe('the fields shown', () => {
     expect([c.cat4om, c.rig, c.port, c.ptt, c.poll, c.tci, c.ft991]).toEqual([true, false, false, false, false, false, false]);
     expect([c.split, c.splitRig, c.catMode]).toEqual([true, true, true]);
     expect(visibleFields(DEFAULT_CAT, undefined).cat4om).toBe(false);
+  });
+});
+
+describe('mode written to the radio (#129)', () => {
+  it('keeps the factory choices and offers every new mode', () => {
+    expect([DEFAULT_CAT.cat_mode, DEFAULT_CAT.cw_mode]).toEqual(['none', 'none']);
+    expect(catModesFor('hamlib', 'none')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r']);
+    expect(CAT_MODES.slice(0, 3)).toEqual(['none', 'usb', 'data']);
+  });
+
+  it('hides what TCI cannot write, but never the saved choice', () => {
+    expect(catModesFor('tci', 'data')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw']);
+    expect(catModesFor('tci', 'cw_r')).toContain('cw_r');
   });
 });
 

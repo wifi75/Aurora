@@ -28,7 +28,7 @@ import {
 } from '../api/client';
 import { useT, type Key, type T } from '../i18n';
 import { coreText } from '../lib/coreText';
-import { BAUDS, applyCandidate, catIssue, filterModels, isSerialPort, modelForCandidate, modelLabel, sameCat, visibleFields } from '../lib/cat';
+import { BAUDS, applyCandidate, catIssue, catModesFor, filterModels, isSerialPort, modelForCandidate, modelLabel, sameCat, visibleFields } from '../lib/cat';
 import { icomBaudWarning, presetApplied, presetFor, type RigPreset } from '../lib/rigPresets';
 import { Check, Help, Row } from './common';
 import { TxCheck } from './TxCheck';
@@ -63,11 +63,18 @@ const SPLITS: ReadonlyArray<[CatSplit, Key]> = [
   ['rig', 'cat.split.rig'],
   ['emulate', 'cat.split.emulate'],
 ];
-const MODES: ReadonlyArray<[CatMode, Key]> = [
-  ['none', 'cat.catmode.none'],
-  ['usb', 'cat.catmode.usb'],
-  ['data', 'cat.catmode.data'],
-];
+/** Il nome mostrato di ogni scelta del modo scritto nella radio (con i nomi della radio: DATA-U, CW-L...). */
+const MODE_LABEL: Record<CatMode, Key> = {
+  none: 'cat.catmode.none',
+  usb: 'cat.catmode.usb',
+  data: 'cat.catmode.data',
+  lsb: 'cat.catmode.lsb',
+  data_lsb: 'cat.catmode.data_lsb',
+  cw: 'cat.catmode.cw',
+  cw_r: 'cat.catmode.cw_r',
+  rtty: 'cat.catmode.rtty',
+  rtty_r: 'cat.catmode.rtty_r',
+};
 
 function errorText(error: unknown, t: T): string {
   if (error instanceof ApiError) {
@@ -841,9 +848,18 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
           ) : null}
           <Field label={t('cat.catmode')} hint={t('tip.cat.catmode')}>
             <select value={config.cat_mode} onChange={(e) => set({ cat_mode: e.target.value as CatMode })}>
-              {MODES.map(([v, k]) => (
+              {catModesFor(config.backend, config.cat_mode).map((v) => (
                 <option key={v} value={v}>
-                  {t(k)}
+                  {t(MODE_LABEL[v])}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('cat.cwmode')} hint={t('tip.cat.cwmode')}>
+            <select value={config.cw_mode ?? 'none'} onChange={(e) => set({ cw_mode: e.target.value as CatMode })}>
+              {catModesFor(config.backend, config.cw_mode ?? 'none').map((v) => (
+                <option key={v} value={v}>
+                  {t(v === 'none' ? 'cat.cwmode.none' : MODE_LABEL[v])}
                 </option>
               ))}
             </select>
