@@ -163,6 +163,12 @@ pub enum HrdMode {
     Lsb,
     /// USB dati (quello di FT8).
     DataUsb,
+    /// LSB dati, CW, CW inverso, RTTY e RTTY inverso (richiesta #129): solo con una voce del menu dedicata.
+    DataLsb,
+    Cw,
+    CwR,
+    Rtty,
+    RttyR,
 }
 
 /// Le voci del menu del modo che vanno bene per `mode`, in ordine di preferenza (per i dati solo quelle dedicate: USB con il comando
@@ -172,6 +178,11 @@ pub fn mode_entries(mode: HrdMode) -> &'static [&'static str] {
         HrdMode::Usb => &["USB", "USB(N)"],
         HrdMode::Lsb => &["LSB", "LSB(N)"],
         HrdMode::DataUsb => &["DIG", "DIGU", "DATA-U", "PKT-U", "DATA", "AFSK", "USER-U"],
+        HrdMode::DataLsb => &["DIGL", "DATA-L", "PKT-L", "USER-L"],
+        HrdMode::Cw => &["CW", "CW(N)"],
+        HrdMode::CwR => &["CW-R", "CW-R(N)"],
+        HrdMode::Rtty => &["RTTY", "FSK", "RTTY-LSB"],
+        HrdMode::RttyR => &["RTTY-R", "FSK-R", "RTTY-USB"],
     }
 }
 
@@ -550,6 +561,38 @@ impl Conn {
                     _ => Err(HrdError::Reply("la radio non ha un modo dati in HRD".into())),
                 }
             }
+            CatMode::Lsb => {
+                let (entry, index) = pick_entry(&self.mode_list, HrdMode::Lsb).ok_or_else(|| HrdError::Reply("la radio non ha il modo LSB".into()))?;
+                self.set_dropdown(&dd, &entry, index)?;
+                self.set_data(false)?;
+                Ok(Some("LSB".into()))
+            }
+            CatMode::DataLsb => {
+                // come l'USB dati: una voce dedicata, altrimenti LSB con il comando dei dati (Icom)
+                if let Some((entry, index)) = pick_entry(&self.mode_list, HrdMode::DataLsb) {
+                    self.set_dropdown(&dd, &entry, index)?;
+                    return Ok(Some("PKTLSB".into()));
+                }
+                match (pick_entry(&self.mode_list, HrdMode::Lsb), self.data.is_some()) {
+                    (Some((entry, index)), true) => {
+                        self.set_dropdown(&dd, &entry, index)?;
+                        self.set_data(true)?;
+                        Ok(Some("PKTLSB".into()))
+                    }
+                    _ => Err(HrdError::Reply("la radio non ha un modo LSB dati in HRD".into())),
+                }
+            }
+            CatMode::Cw | CatMode::CwR | CatMode::Rtty | CatMode::RttyR => {
+                let (wanted, name) = match mode {
+                    CatMode::Cw => (HrdMode::Cw, "CW"),
+                    CatMode::CwR => (HrdMode::CwR, "CWR"),
+                    CatMode::Rtty => (HrdMode::Rtty, "RTTY"),
+                    _ => (HrdMode::RttyR, "RTTYR"),
+                };
+                let (entry, index) = pick_entry(&self.mode_list, wanted).ok_or_else(|| HrdError::Reply(format!("la radio non ha il modo {name} in HRD")))?;
+                self.set_dropdown(&dd, &entry, index)?;
+                Ok(Some(name.into()))
+            }
         }
     }
 
@@ -634,6 +677,11 @@ struct Inner {
     address: String,
     wanted_radio: String,
     cat_mode: CatMode,
+    /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
+    cw_mode: CatMode,
+    cw_active: AtomicBool,
+    /// Il modo scelto che la radio non ha in HRD: l'avviso si scrive una volta sola.
+    unsupported_warned: AtomicBool,
     /// Split simulato di FT8 (anche con quello «della radio»).
     split: bool,
     timing: HrdTiming,
@@ -761,6 +809,9 @@ impl HrdRig {
             address,
             wanted_radio: config.hrd_radio.clone(),
             cat_mode: config.cat_mode,
+            cw_mode: config.cw_mode,
+            cw_active: AtomicBool::new(false),
+            unsupported_warned: AtomicBool::new(false),
             split: config.split != SplitMode::None,
             timing,
             stop: AtomicBool::new(false),
@@ -792,6 +843,41 @@ impl HrdRig {
 
     pub fn address(&self) -> &str {
         &self.inner.address
+    }
+
+    /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
+    fn active_cat_mode(&self) -> CatMode {
+        crate::cat_config::active_cat_mode(self.inner.cat_mode, self.inner.cw_mode, self.inner.cw_active.load(Ordering::SeqCst))
+    }
+
+    /// Scrive il modo scelto se la radio non e' gia' li' (o sempre, con `force`: dopo un cambio di banda). Un modo che la radio non offre non
+    /// fa fallire niente: la frequenza e' gia' cambiata.
+    fn write_cat_mode(&self, force: bool) {
+        let cat_mode = self.active_cat_mode();
+        let Some(wanted) = cat_mode.hamlib_name() else { return };
+        if !force && self.status().mode.as_deref() == Some(wanted) {
+            return;
+        }
+        match self.inner.with_conn(|c| c.apply_mode(cat_mode)) {
+            Ok(Some(mode)) => self.inner.update(|s| s.mode = Some(mode)),
+            Ok(None) => {}
+            Err(e) if matches!(cat_mode, CatMode::None | CatMode::Usb | CatMode::Data) => tracing::warn!("modo non impostato: {}", e.0),
+            Err(e) => {
+                if !self.inner.unsupported_warned.swap(true, Ordering::SeqCst) {
+                    tracing::warn!("Ham Radio Deluxe: modo {wanted} scelto in «Modo scritto nella radio» non impostato: {}", e.0);
+                }
+            }
+        }
+    }
+
+    /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
+    pub fn set_cw_active(&self, on: bool) {
+        let before = self.active_cat_mode();
+        self.inner.cw_active.store(on, Ordering::SeqCst);
+        if self.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+            return;
+        }
+        self.write_cat_mode(false);
     }
 
     pub fn status(&self) -> RigStatus {
@@ -1015,23 +1101,8 @@ impl Rig for HrdRig {
         }
         let band_before = self.status().frequency_hz.map(|f| f / 1_000_000);
         self.inner.write_frequency(hz)?;
-        let cat_mode = self.inner.cat_mode;
-        if cat_mode != CatMode::None {
-            let wanted = match cat_mode {
-                CatMode::Usb => Some("USB"),
-                CatMode::Data => Some("PKTUSB"),
-                CatMode::None => None,
-            };
-            // cambiando banda la radio puo' riprendere il modo salvato per quella banda: si rimanda
-            if band_before != Some(hz / 1_000_000) || self.status().mode.as_deref() != wanted {
-                // la frequenza e' gia' cambiata: un modo che la radio non offre non fa fallire il cambio
-                match self.inner.with_conn(|c| c.apply_mode(cat_mode)) {
-                    Ok(Some(mode)) => self.inner.update(|s| s.mode = Some(mode)),
-                    Ok(None) => {}
-                    Err(e) => tracing::warn!("modo non impostato: {}", e.0),
-                }
-            }
-        }
+        // cambiando banda la radio puo' riprendere il modo salvato per quella banda: si rimanda
+        self.write_cat_mode(band_before != Some(hz / 1_000_000));
         Ok(())
     }
 
@@ -1300,6 +1371,11 @@ mod tests {
         let list: Vec<String> = "LSB,USB,CW,DATA-L,DATA-U".split(',').map(String::from).collect();
         assert_eq!(pick_entry(&list, HrdMode::DataUsb), Some(("DATA-U".into(), 4)));
         assert_eq!(pick_entry(&list, HrdMode::Usb), Some(("USB".into(), 1)));
+        let menu: Vec<String> = ["LSB", "USB", "CW", "CW-R", "DATA-L", "DATA-U", "RTTY", "RTTY-R"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(pick_entry(&menu, HrdMode::DataLsb), Some(("DATA-L".into(), 4)));
+        assert_eq!(pick_entry(&menu, HrdMode::CwR), Some(("CW-R".into(), 3)));
+        assert_eq!(pick_entry(&menu, HrdMode::RttyR), Some(("RTTY-R".into(), 7)));
+        assert_eq!(pick_entry(&list, HrdMode::CwR), None);
         assert_eq!(mode_name("data-u"), "PKTUSB");
         assert_eq!(mode_name("RTTY-USB"), "RTTYR");
         assert_eq!(mode_name("C4FM"), "C4FM");

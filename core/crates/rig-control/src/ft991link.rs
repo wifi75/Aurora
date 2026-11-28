@@ -103,12 +103,19 @@ pub fn mode_name(code: char) -> Option<&'static str> {
     })
 }
 
-/// Il codice `MD` per il modo CAT scelto: USB (`2`) o DATA-USB (`C`, quello per FT8); `None` = non si tocca.
+/// Il codice `MD` per il modo CAT scelto: USB (`2`) o DATA-USB (`C`, quello per FT8), LSB (`1`), DATA-LSB (`8`), CW-U (`3`), CW-L (`7`),
+/// RTTY-LSB (`6`, la RTTY normale) e RTTY-USB (`9`, la RTTY inversa); `None` = non si tocca.
 pub fn mode_code(mode: CatMode) -> Option<char> {
     match mode {
         CatMode::None => None,
         CatMode::Usb => Some('2'),
         CatMode::Data => Some('C'),
+        CatMode::Lsb => Some('1'),
+        CatMode::DataLsb => Some('8'),
+        CatMode::Cw => Some('3'),
+        CatMode::CwR => Some('7'),
+        CatMode::Rtty => Some('6'),
+        CatMode::RttyR => Some('9'),
     }
 }
 
@@ -338,6 +345,9 @@ const SMETER_MAX_SILENT: u32 = 3;
 struct Inner {
     address: String,
     cat_mode: CatMode,
+    /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
+    cw_mode: CatMode,
+    cw_active: AtomicBool,
     /// Split simulato (anche se e' scelto quello «della radio»: c'e' solo il VFO A).
     split: bool,
     power_on: bool,
@@ -535,6 +545,8 @@ impl Ft991Rig {
         let inner = Arc::new(Inner {
             address,
             cat_mode: config.cat_mode,
+            cw_mode: config.cw_mode,
+            cw_active: AtomicBool::new(false),
             split: config.split != SplitMode::None,
             power_on: config.power_on,
             power_off: config.power_off,
@@ -571,6 +583,27 @@ impl Ft991Rig {
 
     pub fn address(&self) -> &str {
         &self.inner.address
+    }
+
+    /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
+    fn active_cat_mode(&self) -> CatMode {
+        crate::cat_config::active_cat_mode(self.inner.cat_mode, self.inner.cw_mode, self.inner.cw_active.load(Ordering::SeqCst))
+    }
+
+    /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
+    pub fn set_cw_active(&self, on: bool) {
+        let before = self.active_cat_mode();
+        self.inner.cw_active.store(on, Ordering::SeqCst);
+        let now = self.active_cat_mode();
+        if now == before || self.transmitting() || self.inner.connected().is_err() {
+            return;
+        }
+        if let Some(code) = mode_code(now) {
+            match self.inner.send(&cmd_mode(code)) {
+                Ok(()) => self.inner.update(|s| s.mode = mode_name(code).map(str::to_string)),
+                Err(e) => tracing::warn!("FT-991(A) Link: modo non scritto: {}", e.0),
+            }
+        }
     }
 
     pub fn status(&self) -> RigStatus {
@@ -773,7 +806,7 @@ impl Rig for Ft991Rig {
         }
         let band_before = self.status().frequency_hz.map(|f| f / 1_000_000);
         self.inner.write_frequency(hz)?;
-        if let Some(code) = mode_code(self.inner.cat_mode) {
+        if let Some(code) = mode_code(self.active_cat_mode()) {
             let wanted = mode_name(code);
             // cambiando banda l'FT-991 riprende il modo salvato per quella banda (spesso FM): il modo si rimanda sempre, dopo
             // una breve attesa perche' la radio finisca la commutazione (prima, con il modo letto ancora della banda vecchia, non partiva)
@@ -864,6 +897,10 @@ mod tests {
         assert_eq!(mode_code(CatMode::Data), Some('C'));
         assert_eq!(mode_code(CatMode::Usb), Some('2'));
         assert_eq!(mode_code(CatMode::None), None);
+        // richiesta #129: i codici MD della FT-991 con i nomi della radio
+        for (choice, name) in [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "DATA-LSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CW-R"), (CatMode::Rtty, "RTTY-LSB"), (CatMode::RttyR, "RTTY-USB")] {
+            assert_eq!(mode_code(choice).and_then(mode_name), Some(name), "{choice:?}");
+        }
     }
 
     #[test]

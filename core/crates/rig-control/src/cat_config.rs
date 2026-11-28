@@ -65,16 +65,36 @@ pub enum SplitMode {
     Emulate,
 }
 
-/// Il modo che Aurora scrive nella radio a ogni cambio di frequenza.
+/// Il modo che Aurora scrive nella radio a ogni cambio di frequenza (richiesta #129: come «Mode» di WSJT-X e JTDX). I nomi salvati di
+/// `none`, `usb` e `data` sono quelli di sempre: i file vecchi si leggono uguali.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
 pub enum CatMode {
     /// Non si tocca il modo scelto sulla radio.
     #[default]
+    #[serde(rename = "none")]
     None,
+    #[serde(rename = "usb")]
     Usb,
-    /// USB dati (`PKTUSB` per Hamlib).
+    /// USB dati (`PKTUSB` per Hamlib, DATA-U delle Yaesu, USB-D delle Icom).
+    #[serde(rename = "data")]
     Data,
+    #[serde(rename = "lsb")]
+    Lsb,
+    /// LSB dati (`PKTLSB` per Hamlib, DATA-L delle Yaesu, LSB-D delle Icom).
+    #[serde(rename = "data_lsb")]
+    DataLsb,
+    /// CW (CW-U delle Yaesu).
+    #[serde(rename = "cw")]
+    Cw,
+    /// CW inverso (`CWR` per Hamlib, CW-L delle Yaesu).
+    #[serde(rename = "cw_r")]
+    CwR,
+    /// RTTY (RTTY-L delle Yaesu: la banda laterale normale della RTTY).
+    #[serde(rename = "rtty")]
+    Rtty,
+    /// RTTY inverso (`RTTYR` per Hamlib, RTTY-U delle Yaesu).
+    #[serde(rename = "rtty_r")]
+    RttyR,
 }
 
 impl CatMode {
@@ -84,8 +104,20 @@ impl CatMode {
             CatMode::None => None,
             CatMode::Usb => Some("USB"),
             CatMode::Data => Some("PKTUSB"),
+            CatMode::Lsb => Some("LSB"),
+            CatMode::DataLsb => Some("PKTLSB"),
+            CatMode::Cw => Some("CW"),
+            CatMode::CwR => Some("CWR"),
+            CatMode::Rtty => Some("RTTY"),
+            CatMode::RttyR => Some("RTTYR"),
         }
     }
+}
+
+/// Il modo da scrivere adesso: quello di «Modo per il CW» se Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer) e la scelta non e'
+/// «Non cambiare»; altrimenti quello dei modi digitali, come prima della richiesta #129 (con il CW su «Non cambiare» nulla cambia).
+pub fn active_cat_mode(digital: CatMode, cw: CatMode, cw_active: bool) -> CatMode {
+    if cw_active && cw != CatMode::None { cw } else { digital }
 }
 
 /// Tutto cio' che serve per collegare una radio.
@@ -113,7 +145,11 @@ pub struct RigConfig {
     /// Porta del PTT per DTR/RTS; vuota = la stessa del CAT.
     pub ptt_port: String,
     pub split: SplitMode,
+    /// «Modo per FT8/FT4 e gli altri modi digitali».
     pub cat_mode: CatMode,
+    /// «Modo per il CW»: vale quando Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer). `None` (di fabbrica) = come i modi digitali,
+    /// cioe' il comportamento di prima.
+    pub cw_mode: CatMode,
     /// Indirizzo CI-V delle Icom; 0 = quello del modello.
     pub civ_address: u8,
     /// Intervallo di lettura (s); per le seriali non scende sotto 2.
@@ -199,6 +235,7 @@ impl Default for RigConfig {
             ptt_port: String::new(),
             split: SplitMode::None,
             cat_mode: CatMode::None,
+            cw_mode: CatMode::None,
             civ_address: 0,
             poll_secs: 2,
             auto_connect: false,
@@ -943,6 +980,37 @@ mod tests {
         std::fs::write(&path, r#"{"config":{"model":1029}}"#).expect("scrittura");
         let old = RadioStore::open(&path).config();
         assert_eq!((old.model, old.poll_secs, old.backend), (1029, 2, Backend::Hamlib));
+    }
+
+    #[test]
+    fn the_cat_modes_keep_their_old_names_and_old_files_load_unchanged() {
+        // i file salvati prima della richiesta #129: stessi valori, il modo del CW non c'e' e vale «come i modi digitali»
+        for (text, mode) in [("none", CatMode::None), ("usb", CatMode::Usb), ("data", CatMode::Data)] {
+            let old: RigConfig = serde_json::from_str(&format!(r#"{{"model":1029,"cat_mode":"{text}"}}"#)).expect("file vecchio");
+            assert_eq!((old.cat_mode, old.cw_mode), (mode, CatMode::None));
+            assert_eq!(serde_json::to_value(mode).expect("json"), serde_json::json!(text));
+            // senza modo del CW, anche in CW si scrive quello di sempre
+            assert_eq!(active_cat_mode(old.cat_mode, old.cw_mode, true), mode);
+        }
+        let d = RigConfig::default();
+        assert_eq!((d.cat_mode, d.cw_mode), (CatMode::None, CatMode::None), "di fabbrica non si tocca niente");
+        let back: RigConfig = serde_json::from_str(&serde_json::to_string(&d).expect("json")).expect("rilettura");
+        assert_eq!(back, d);
+        let names = [
+            (CatMode::Lsb, "lsb", "LSB"),
+            (CatMode::DataLsb, "data_lsb", "PKTLSB"),
+            (CatMode::Cw, "cw", "CW"),
+            (CatMode::CwR, "cw_r", "CWR"),
+            (CatMode::Rtty, "rtty", "RTTY"),
+            (CatMode::RttyR, "rtty_r", "RTTYR"),
+        ];
+        for (mode, text, hamlib) in names {
+            assert_eq!(serde_json::to_value(mode).expect("json"), serde_json::json!(text));
+            assert_eq!(serde_json::from_value::<CatMode>(serde_json::json!(text)).expect("lettura"), mode);
+            assert_eq!(mode.hamlib_name(), Some(hamlib));
+        }
+        assert_eq!(active_cat_mode(CatMode::Data, CatMode::Cw, true), CatMode::Cw);
+        assert_eq!(active_cat_mode(CatMode::Data, CatMode::Cw, false), CatMode::Data);
     }
 
     #[test]

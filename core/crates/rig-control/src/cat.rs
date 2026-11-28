@@ -203,6 +203,8 @@ pub struct CatService {
     offer_pending: AtomicBool,
     /// La frequenza e il modo che la radio aveva quando Aurora l'ha trovata (prima di spostarla): alla chiusura si rimettono, se la casella e' accesa.
     original: Mutex<Option<(u64, Option<String>)>>,
+    /// Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer): vale «Modo per il CW» (richiesta #129). Si da' anche alla radio collegata dopo.
+    cw_active: AtomicBool,
 }
 
 /// Lo split che vale per OmniRig: quello scelto se il sistema di controllo e' OmniRig, altrimenti nessuno (cosi' il distacco di un altro CAT
@@ -241,6 +243,7 @@ impl CatService {
             dx_split: Mutex::new(None),
             crash: Mutex::new(Crash { restarts, pending: None, gave_up: false }),
             offer_pending: AtomicBool::new(false),
+            cw_active: AtomicBool::new(false),
         });
         // il guardiano: se il thread della radio muore per un panic lo si vede qui e si ricollega (finisce con il servizio)
         let weak: Weak<CatService> = Arc::downgrade(&service);
@@ -478,7 +481,44 @@ impl CatService {
             }
             Backend::None => {}
         }
+        // la radio appena collegata sa gia' se Aurora e' in CW (il modo lo scrive lei al collegamento o al primo cambio di frequenza)
+        if self.cw_active.load(Ordering::SeqCst) {
+            self.forward_cw_active(true);
+        }
         Ok(self.status())
+    }
+
+    /// Aurora entra in CW (`true`: pagina dei modi testuali in CW, WinKeyer) o ne esce. Con «Modo per il CW» scelto la radio passa subito al
+    /// suo modo (e torna a quello dei modi digitali all'uscita); con «Non cambiare» (di fabbrica) non succede niente di nuovo. OmniRig non
+    /// scrive il modo.
+    pub fn set_cw_active(&self, on: bool) {
+        if self.cw_active.swap(on, Ordering::SeqCst) != on {
+            tracing::debug!("CAT: Aurora {} in CW", if on { "entra" } else { "esce" });
+            self.forward_cw_active(on);
+        }
+    }
+
+    /// Se Aurora e' in CW adesso (vedi [`CatService::set_cw_active`]).
+    pub fn cw_active(&self) -> bool {
+        self.cw_active.load(Ordering::SeqCst)
+    }
+
+    fn forward_cw_active(&self, on: bool) {
+        if let Some(rig) = self.current() {
+            rig.set_cw_active(on);
+        }
+        if let Some(rig) = self.tci_rig() {
+            rig.set_cw_active(on);
+        }
+        if let Some(rig) = self.ft991_rig() {
+            rig.set_cw_active(on);
+        }
+        if let Some(rig) = self.cat4om_rig() {
+            rig.set_cw_active(on);
+        }
+        if let Some(rig) = self.hrd_rig() {
+            rig.set_cw_active(on);
+        }
     }
 
     /// Con OmniRig scelto e collegato (o in errore), al massimo ogni 10 s rilegge la radio in un thread a parte: se si spegne l'interfaccia lo dice, se

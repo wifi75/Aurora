@@ -2467,6 +2467,22 @@ pub async fn run(
             _ => cat.status().rig.and_then(|r| r.mode),
         }));
     }
+    // «Modo per il CW» (richiesta #129): ogni secondo si guarda se Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer); al cambio il CAT
+    // scrive il modo giusto. Con «Non cambiare» (di fabbrica) non succede niente di nuovo
+    {
+        let (cat, digi) = (Arc::clone(&cat), Arc::clone(&digi));
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(Duration::from_secs(1));
+            loop {
+                tick.tick().await;
+                let on = digi.cw_in_use();
+                if on != cat.cw_active() {
+                    let cat = Arc::clone(&cat);
+                    let _ = tokio::task::spawn_blocking(move || cat.set_cw_active(on)).await;
+                }
+            }
+        });
+    }
     // la trasmissione e' sempre abilitata (nessuna opzione): restano STOP TX, i tetti, il dead-man e le automazioni spente di base
     let native_controls = Arc::new(engine_native::NativeControls::default());
     wire_erase_and_split(&native_controls, &bus, &cat);

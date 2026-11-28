@@ -247,13 +247,22 @@ pub fn meter_reading(name: &str, args: &[String], rx: u32) -> Vec<(Level, f32)> 
     }
 }
 
-/// Il modo della radio per il modo CAT scelto: USB oppure USB dati (`digu`); `None` = non si tocca.
+/// Il modo della radio per il modo CAT scelto: USB, USB dati (`digu`), LSB, LSB dati (`digl`) o CW (`cw`); `None` = non si tocca. TCI non ha
+/// il CW inverso ne' la RTTY: con quelle scelte il modo non si scrive (vedi [`tci_unsupported`]).
 pub fn tci_mode(mode: CatMode) -> Option<&'static str> {
     match mode {
-        CatMode::None => None,
+        CatMode::None | CatMode::CwR | CatMode::Rtty | CatMode::RttyR => None,
         CatMode::Usb => Some("usb"),
         CatMode::Data => Some("digu"),
+        CatMode::Lsb => Some("lsb"),
+        CatMode::DataLsb => Some("digl"),
+        CatMode::Cw => Some("cw"),
     }
+}
+
+/// Una scelta che TCI non sa scrivere (CW inverso, RTTY, RTTY inverso).
+pub fn tci_unsupported(mode: CatMode) -> bool {
+    mode != CatMode::None && tci_mode(mode).is_none()
 }
 
 // ---------------------------------------------------------------- flussi binari
@@ -453,6 +462,9 @@ const DRIVE_UNKNOWN: &str = "La SDR non ha ancora detto la potenza (drive): camb
 struct Inner {
     address: String,
     cat_mode: CatMode,
+    /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
+    cw_mode: CatMode,
+    cw_active: AtomicBool,
     split: SplitMode,
     power_on: bool,
     power_off: bool,
@@ -531,6 +543,21 @@ impl Inner {
 
     fn ptt(&self) -> bool {
         self.status.lock().is_ok_and(|s| s.ptt)
+    }
+
+    /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
+    fn active_cat_mode(&self) -> CatMode {
+        crate::cat_config::active_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    }
+
+    /// Scrive il modo scelto, se la radio non e' gia' li' (come prima della richiesta #129 al cambio di frequenza).
+    fn write_cat_mode(&self) -> Result<(), RigError> {
+        if let Some(mode) = tci_mode(self.active_cat_mode())
+            && !self.mode_is(mode)
+        {
+            self.confirm(&cmd_modulation(self.rx, mode), MODE_ECHO, |s| s.mode_is(mode))?;
+        }
+        Ok(())
     }
 
     fn mode_is(&self, mode: &str) -> bool {
@@ -836,11 +863,18 @@ impl TciRig {
 
     /// Dalla configurazione della radio: indirizzo, ricevitore, modo CAT, split, «Accendi» e «Spegni».
     pub fn from_config(config: &RigConfig) -> TciRig {
+        for mode in [config.cat_mode, config.cw_mode] {
+            if tci_unsupported(mode) {
+                tracing::warn!("TCI non ha il modo {mode:?} scelto in «Modo scritto nella radio»: non lo scrivo");
+            }
+        }
         let address = config.tci_address.trim();
         let address = if address.is_empty() { DEFAULT_TCI_ADDRESS.to_string() } else { address.to_string() };
         let inner = Arc::new(Inner {
             address,
             cat_mode: config.cat_mode,
+            cw_mode: config.cw_mode,
+            cw_active: AtomicBool::new(false),
             split: config.split,
             power_on: config.power_on,
             power_off: config.power_off,
@@ -899,6 +933,18 @@ impl TciRig {
     /// Il ricevitore comandato: 0 = RX1, 1 = RX2.
     pub fn receiver(&self) -> u32 {
         self.inner.rx
+    }
+
+    /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
+    pub fn set_cw_active(&self, on: bool) {
+        let before = self.inner.active_cat_mode();
+        self.inner.cw_active.store(on, Ordering::SeqCst);
+        if self.inner.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+            return;
+        }
+        if let Err(e) = self.inner.write_cat_mode() {
+            tracing::warn!("TCI: modo non scritto: {}", e.0);
+        }
     }
 
     pub fn status(&self) -> RigStatus {
@@ -1350,11 +1396,7 @@ impl Rig for TciRig {
         if let Err(e) = inner.xit_split_off() {
             tracing::warn!("TCI: split non spento dopo il cambio di frequenza: {e}");
         }
-        if let Some(mode) = tci_mode(inner.cat_mode)
-            && !inner.mode_is(mode) {
-                inner.confirm(&cmd_modulation(inner.rx, mode), MODE_ECHO, |s| s.mode_is(mode))?;
-            }
-        Ok(())
+        inner.write_cat_mode()
     }
 
     fn frequency(&self) -> Result<u64, RigError> {
@@ -1519,6 +1561,13 @@ mod tests {
         assert_eq!(cmd_audio_samplerate(48_000), "audio_samplerate:48000;");
         assert_eq!(tci_mode(CatMode::Data), Some("digu"));
         assert_eq!(tci_mode(CatMode::None), None);
+        assert_eq!((tci_mode(CatMode::Lsb), tci_mode(CatMode::DataLsb), tci_mode(CatMode::Cw)), (Some("lsb"), Some("digl"), Some("cw")));
+        // TCI non ha CW inverso ne' RTTY: non si scrive niente
+        for choice in [CatMode::CwR, CatMode::Rtty, CatMode::RttyR] {
+            assert_eq!(tci_mode(choice), None);
+            assert!(tci_unsupported(choice));
+        }
+        assert!(!tci_unsupported(CatMode::None) && !tci_unsupported(CatMode::Data));
     }
 
     #[test]

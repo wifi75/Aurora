@@ -403,9 +403,33 @@ pub fn meter_readings(metering: &Value) -> Vec<(Level, f32)> {
     out
 }
 
-/// Il modo da scrivere per il modo CAT scelto: USB, oppure USB dati col nome che la radio dichiara (`DATA-USB` di base). `None` = non si tocca.
+/// I nomi con cui le radio dichiarano lo stesso modo (il primo e' quello da scrivere se la radio non dichiara niente).
+fn cat4om_names(mode: CatMode) -> &'static [&'static str] {
+    match mode {
+        CatMode::None => &[],
+        CatMode::Usb => &["USB"],
+        CatMode::Data => &DATA_USB,
+        CatMode::Lsb => &["LSB"],
+        CatMode::DataLsb => &DATA_LSB,
+        CatMode::Cw => &CW,
+        CatMode::CwR => &CW_R,
+        CatMode::Rtty => &RTTY,
+        CatMode::RttyR => &RTTY_R,
+    }
+}
+
+const DATA_USB: [&str; 7] = ["DATA-USB", "PKTUSB", "USB-D", "DIGU", "USB-D1", "DATA-U", "USBD"];
+const DATA_LSB: [&str; 7] = ["DATA-LSB", "PKTLSB", "LSB-D", "DIGL", "LSB-D1", "DATA-L", "LSBD"];
+const CW: [&str; 2] = ["CW", "CW-U"];
+const CW_R: [&str; 4] = ["CW-R", "CWR", "CW-L", "CWL"];
+const RTTY: [&str; 4] = ["RTTY", "RTTY-L", "RTTY-LSB", "FSK"];
+const RTTY_R: [&str; 5] = ["RTTY-R", "RTTYR", "RTTY-U", "RTTY-USB", "FSK-R"];
+
+/// Il modo da scrivere per il modo CAT scelto, col nome che la radio dichiara (`DATA-USB` di base per l'USB dati). `None` = non si tocca:
+/// scelta «Non cambiare», oppure (richiesta #129) un modo nuovo che la radio non dichiara fra i suoi.
 pub fn cat4om_mode(mode: CatMode, supported: &[String]) -> Option<String> {
     let has = |m: &str| supported.iter().any(|s| s.eq_ignore_ascii_case(m));
+    let names = cat4om_names(mode);
     match mode {
         CatMode::None => None,
         CatMode::Usb => Some("USB".into()),
@@ -415,14 +439,15 @@ pub fn cat4om_mode(mode: CatMode, supported: &[String]) -> Option<String> {
             }
             ["DATA-USB", "PKTUSB", "USB-D", "DIGU"].iter().find(|m| has(m)).map(|m| m.to_string()).or_else(|| Some(if has("USB") { "USB" } else { "DATA-USB" }.to_string()))
         }
+        _ if supported.is_empty() => names.first().map(|m| m.to_string()),
+        _ => names.iter().find(|m| has(m)).map(|m| m.to_string()),
     }
 }
 
-/// Il modo letto va gia' bene per quello voluto: uguale, oppure un altro nome dell'USB dati.
+/// Il modo letto va gia' bene per quello voluto: uguale, oppure un altro nome dello stesso modo (USB dati, LSB dati, CW, CW inverso...).
 pub fn mode_satisfied(wanted: &str, current: &str) -> bool {
-    const DATA: [&str; 7] = ["DATA-USB", "PKTUSB", "USB-D", "USB-D1", "DIGU", "DATA-U", "USBD"];
     let (w, c) = (wanted.trim().to_ascii_uppercase(), current.trim().to_ascii_uppercase());
-    w == c || (DATA.contains(&w.as_str()) && DATA.contains(&c.as_str()))
+    w == c || [&DATA_USB[..], &DATA_LSB, &CW, &CW_R, &RTTY, &RTTY_R].iter().any(|group| group.contains(&w.as_str()) && group.contains(&c.as_str()))
 }
 
 /// Sceglie la radio: quella scritta (per `radioId` o per nome), altrimenti la prima collegata o la prima. L'errore e' il testo per l'utente.
@@ -693,6 +718,11 @@ struct Inner {
     key: String,
     wanted_radio: String,
     cat_mode: CatMode,
+    /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
+    cw_mode: CatMode,
+    cw_active: AtomicBool,
+    /// Il modo scelto che la radio non dichiara: l'avviso si scrive una volta sola.
+    unsupported_warned: AtomicBool,
     split: SplitMode,
     power_off: bool,
     /// «Accendi»: all'avvio Aurora chiede a Cat4OM di accendere la radio (`powerOnRadio` della gestione), una volta per avvio.
@@ -781,6 +811,29 @@ impl Inner {
     }
 
     /// La radio scelta, dallo stato ricevuto.
+    /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
+    fn active_cat_mode(&self) -> CatMode {
+        crate::cat_config::active_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    }
+
+    /// Scrive il modo scelto col nome che la radio dichiara, se non e' gia' quello (come prima della richiesta #129 al cambio di frequenza).
+    fn write_cat_mode(&self) -> Result<(), RigError> {
+        let chosen = self.active_cat_mode();
+        let supported = self.view().map(|v| v.supported_modes).unwrap_or_default();
+        let Some(mode) = cat4om_mode(chosen, &supported) else {
+            if chosen != CatMode::None && !self.unsupported_warned.swap(true, Ordering::SeqCst) {
+                tracing::warn!("Cat4OM: la radio non dichiara il modo {chosen:?} scelto in «Modo scritto nella radio» (modi: {}): non lo scrivo", supported.join(", "));
+            }
+            return Ok(());
+        };
+        let current = self.status.lock().ok().and_then(|s| s.mode.clone()).unwrap_or_default();
+        if !mode_satisfied(&mode, &current) {
+            self.command("setMode", json!({ "mode": mode }))?;
+            self.wait_until(self.timing.echo, |s| s.status.lock().is_ok_and(|st| st.mode.as_deref().is_some_and(|m| mode_satisfied(&mode, m))));
+        }
+        Ok(())
+    }
+
     fn view(&self) -> Option<RadioView> {
         let s = self.session.lock().ok()?;
         let id = s.radio_id.as_deref()?;
@@ -1480,6 +1533,9 @@ impl Cat4omRig {
             key: config.cat4om_key.clone(),
             wanted_radio: config.cat4om_radio.trim().to_string(),
             cat_mode: config.cat_mode,
+            cw_mode: config.cw_mode,
+            cw_active: AtomicBool::new(false),
+            unsupported_warned: AtomicBool::new(false),
             split: config.split,
             power_off: config.power_off,
             power_on: config.power_on,
@@ -1596,6 +1652,18 @@ impl Cat4omRig {
     /// Lo stream di ricezione e' aperto (la frequenza concessa), per lo stato e le prove.
     pub fn rx_audio_rate(&self) -> Option<u32> {
         self.inner.audio.lock().ok().and_then(|a| a.rx.map(|g| g.sample_rate))
+    }
+
+    /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
+    pub fn set_cw_active(&self, on: bool) {
+        let before = self.inner.active_cat_mode();
+        self.inner.cw_active.store(on, Ordering::SeqCst);
+        if self.inner.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+            return;
+        }
+        if let Err(e) = self.inner.write_cat_mode() {
+            tracing::warn!("Cat4OM: modo non scritto: {}", e.0);
+        }
     }
 
     pub fn status(&self) -> RigStatus {
@@ -2404,15 +2472,7 @@ impl Rig for Cat4omRig {
         if let Err(e) = inner.xit_split_off() {
             tracing::warn!("Cat4OM: split non spento dopo il cambio di frequenza: {e}");
         }
-        let supported = inner.view().map(|v| v.supported_modes).unwrap_or_default();
-        if let Some(mode) = cat4om_mode(inner.cat_mode, &supported) {
-            let current = inner.status.lock().ok().and_then(|s| s.mode.clone()).unwrap_or_default();
-            if !mode_satisfied(&mode, &current) {
-                inner.command("setMode", json!({ "mode": mode }))?;
-                inner.wait_until(inner.timing.echo, |s| s.status.lock().is_ok_and(|st| st.mode.as_deref().is_some_and(|m| mode_satisfied(&mode, m))));
-            }
-        }
-        Ok(())
+        inner.write_cat_mode()
     }
 
     fn frequency(&self) -> Result<u64, RigError> {
@@ -2560,6 +2620,17 @@ mod tests {
         assert_eq!(cat4om_mode(CatMode::Data, &[]).as_deref(), Some("DATA-USB"));
         assert_eq!(cat4om_mode(CatMode::Usb, &[]).as_deref(), Some("USB"));
         assert_eq!(cat4om_mode(CatMode::None, &[]), None);
+        // richiesta #129: il nome che la radio dichiara; se non lo dichiara non si scrive niente
+        let ftdx = modes(&["LSB", "USB", "CW-U", "CW-L", "DATA-LSB", "DATA-USB", "RTTY-LSB", "RTTY-USB"]);
+        assert_eq!(cat4om_mode(CatMode::DataLsb, &ftdx).as_deref(), Some("DATA-LSB"));
+        assert_eq!(cat4om_mode(CatMode::Cw, &ftdx).as_deref(), Some("CW-U"));
+        assert_eq!(cat4om_mode(CatMode::CwR, &ftdx).as_deref(), Some("CW-L"));
+        assert_eq!((cat4om_mode(CatMode::Rtty, &ftdx).as_deref(), cat4om_mode(CatMode::RttyR, &ftdx).as_deref()), (Some("RTTY-LSB"), Some("RTTY-USB")));
+        assert_eq!(cat4om_mode(CatMode::Lsb, &ftdx).as_deref(), Some("LSB"));
+        assert_eq!(cat4om_mode(CatMode::CwR, &modes(&["USB", "LSB", "CW"])), None, "la radio non ha il CW inverso");
+        assert_eq!(cat4om_mode(CatMode::Cw, &[]).as_deref(), Some("CW"), "senza elenco: il nome di base");
+        assert!(mode_satisfied("CW", "CW-U") && mode_satisfied("PKTLSB", "DATA-LSB") && !mode_satisfied("CW", "CW-R"));
+        assert!(mode_satisfied("DATA-USB", "USB-D1") && !mode_satisfied("DATA-USB", "USB"));
         assert!(mode_satisfied("DATA-USB", "pktusb") && !mode_satisfied("DATA-USB", "USB"));
         let radios = vec![{ let mut r = radio("a", &ALL); r["connectionStatus"] = json!("disconnected"); r }, radio("b", &ALL)];
         assert_eq!(choose_radio("", &radios), Ok("b".into()), "la prima collegata");

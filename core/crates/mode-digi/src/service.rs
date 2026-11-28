@@ -1349,6 +1349,12 @@ impl DigiService {
         }
     }
 
+    /// Aurora e' in CW: una pagina dei modi testuali e' aperta con il modo CW (anche con il WinKeyer). Il CAT scrive allora nella radio il
+    /// «Modo per il CW», se scelto (richiesta #129).
+    pub fn cw_in_use(&self) -> bool {
+        self.inner.users.any() && lock(&self.inner.settings).mode == DigiMode::Cw
+    }
+
     /// Il decodificatore di tutta la banda sta lavorando (ascolto acceso e CW o PSK con «tutta la banda»): solo allora servono le forme
     /// dei nominativi.
     pub fn band_in_use(&self) -> bool {

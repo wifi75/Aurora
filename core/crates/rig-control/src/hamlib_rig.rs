@@ -22,7 +22,7 @@ use serde::Serialize;
 use crate::{
     // `friendly_error` di `busy_port`: lascia intatta la diagnosi di una porta occupata (dice gia' quale programma la tiene)
     busy_port::friendly_error,
-    cat_config::{is_io_failure, is_serial_port, split_tx_dial_hz, PttMethod, RigConfig, SplitMode},
+    cat_config::{is_io_failure, is_serial_port, split_tx_dial_hz, CatMode, PttMethod, RigConfig, SplitMode},
     hamlib::{Rigctld, RigctldClient},
     meters::{self, Level, LevelMemory, Meters, TX_LEVELS},
     Rig, RigError,
@@ -189,6 +189,12 @@ struct Inner {
     /// La radio non ha accettato il modo dati `PKTUSB` (radio senza modo dati, come la TS-480): da qui in poi si
     /// scrive `USB`, senza riprovare il modo dati a ogni cambio di banda.
     pktusb_fallback: AtomicBool,
+    /// Come `pktusb_fallback` per `PKTLSB`: la radio non ha l'LSB dati e si scrive `LSB` (richiesta #129).
+    pktlsb_fallback: AtomicBool,
+    /// Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer): vale «Modo per il CW» (`cw_mode`), se scelto.
+    cw_active: AtomicBool,
+    /// I modi scelti che la radio ha rifiutato (CW, CWR, RTTY...): non si riscrivono piu' in questa sessione e l'avviso esce una volta sola.
+    refused_modes: Mutex<Vec<&'static str>>,
     /// La radio non scrive il modo nel VFO di trasmissione (`X`) ne' sa copiare A=B (`G CPY`): il modo di trasmissione segue quello di
     /// ricezione. Si scopre una volta per sessione della radio e da li' non si riprova (ne' `X` ne' la copia).
     split_mode_unsupported: AtomicBool,
@@ -596,16 +602,32 @@ impl Inner {
         }
     }
 
+    /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
+    fn active_cat_mode(&self) -> CatMode {
+        crate::cat_config::active_cat_mode(self.config.cat_mode, self.config.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    }
+
+    /// Il nome per Hamlib del modo da scrivere adesso, con i ripieghi gia' scoperti (`PKTUSB` -> `USB`, `PKTLSB` -> `LSB`); `None` = non si
+    /// tocca (scelta «Non cambiare», oppure un modo che la radio ha gia' rifiutato in questa sessione).
+    fn wanted_cat_mode(&self) -> Option<&'static str> {
+        match self.active_cat_mode() {
+            CatMode::Data if self.pktusb_fallback.load(Ordering::SeqCst) => Some("USB"),
+            CatMode::DataLsb if self.pktlsb_fallback.load(Ordering::SeqCst) => Some("LSB"),
+            mode => {
+                let name = mode.hamlib_name()?;
+                if self.refused_modes.lock().is_ok_and(|r| r.contains(&name)) { None } else { Some(name) }
+            }
+        }
+    }
+
     /// Scrive il modo della radio secondo la scelta «Modo» (dati/USB). Se la radio non accetta `PKTUSB` (modo dati)
     /// il comando di Hamlib fallisce e lei resta nel modo precedente: una Kenwood TS-480, per esempio, restava in
     /// LSB e sui modi digitali delle bande basse non si vedeva niente. Si ripiega allora su `USB` (per FT8/FT4/JT65
     /// la banda laterale giusta e' sempre la superiore) e il ripiego resta per la sessione, senza riprovarlo a ogni banda.
+    /// Le scelte della richiesta #129 (LSB, LSB dati, CW, CW inverso, RTTY, RTTY inverso): `PKTLSB` rifiutato ripiega su `LSB` come sopra;
+    /// gli altri modi rifiutati non si scrivono piu' (la radio resta com'e') e l'avviso esce una volta sola.
     fn set_cat_mode(&self, link: &Link) -> Option<String> {
-        let wanted = if self.pktusb_fallback.load(Ordering::SeqCst) {
-            "USB"
-        } else {
-            self.config.cat_mode.hamlib_name()?
-        };
+        let wanted = self.wanted_cat_mode()?;
         let current = link.client().mode().map(|m| m.0).ok();
         if current.as_deref().is_some_and(|c| mode_satisfies(wanted, c)) {
             return Some(wanted.to_string());
@@ -615,25 +637,36 @@ impl Inner {
                 self.update(|s| s.mode = Some(wanted.to_string()));
                 Some(wanted.to_string())
             }
-            Err(e) if wanted == "PKTUSB" => {
-                tracing::warn!("modo dati {wanted} non supportato dalla radio: si usa USB ({e})");
-                self.pktusb_fallback.store(true, Ordering::SeqCst);
+            Err(e) if wanted == "PKTUSB" || wanted == "PKTLSB" => {
+                let (plain, flag) = if wanted == "PKTUSB" { ("USB", &self.pktusb_fallback) } else { ("LSB", &self.pktlsb_fallback) };
+                tracing::warn!("modo dati {wanted} non supportato dalla radio: si usa {plain} ({e})");
+                flag.store(true, Ordering::SeqCst);
                 // se la radio e' gia' in USB non si riscrive: una Icom senza modo dati in Hamlib (IC-756PRO) puo' essere su USB-D, che Hamlib
                 // legge come «USB»: scrivere USB la toglierebbe dal modo dati scelto sulla radio
-                if current.as_deref().is_some_and(|c| mode_satisfies("USB", c)) {
-                    tracing::info!("la radio e' gia' in USB: il modo non si riscrive (se e' su USB-D resta cosi')");
-                    return Some("USB".to_string());
+                if current.as_deref().is_some_and(|c| mode_satisfies(plain, c)) {
+                    tracing::info!("la radio e' gia' in {plain}: il modo non si riscrive (se e' su {plain}-D resta cosi')");
+                    return Some(plain.to_string());
                 }
-                match link.client().set_mode("USB", 0) {
+                match link.client().set_mode(plain, 0) {
                     Ok(()) => {
-                        self.update(|s| s.mode = Some("USB".to_string()));
-                        Some("USB".to_string())
+                        self.update(|s| s.mode = Some(plain.to_string()));
+                        Some(plain.to_string())
                     }
                     Err(e2) => {
-                        tracing::warn!("nemmeno USB e' stato scritto: {e2}");
+                        tracing::warn!("nemmeno {plain} e' stato scritto: {e2}");
                         None
                     }
                 }
+            }
+            Err(e) if hamlib_unsupported(&e) => {
+                // la radio (o il suo modello in Hamlib) non ha questo modo: non lo si riscrive piu' a ogni cambio di frequenza
+                if let Ok(mut refused) = self.refused_modes.lock()
+                    && !refused.contains(&wanted)
+                {
+                    refused.push(wanted);
+                    tracing::warn!("la radio non accetta il modo {wanted} scelto in «Modo scritto nella radio»: non lo scrivo piu' ({e})");
+                }
+                None
             }
             Err(e) => {
                 tracing::warn!("modo {wanted} non scritto: {e}");
@@ -1236,7 +1269,7 @@ impl Inner {
         let (current, passband) = self.status.lock().map(|s| (s.mode.clone(), s.passband_hz.unwrap_or(0))).unwrap_or((None, 0));
         // modo scelto: banda normale del modo (0); modo copiato dalla ricezione: anche la sua banda passante
         // la radio senza modo dati (ripiego su USB, vedi `set_cat_mode`): anche il VFO di trasmissione va in USB
-        let chosen = if self.pktusb_fallback.load(Ordering::SeqCst) { Some("USB") } else { self.config.cat_mode.hamlib_name() };
+        let chosen = self.wanted_cat_mode();
         let Some((mode, passband)) = chosen.map(|m| (m.to_string(), 0)).or(current.map(|m| (m, passband))) else {
             return;
         };
@@ -1301,6 +1334,9 @@ impl HamlibRig {
         let inner = Arc::new(Inner {
             powered_on: AtomicBool::new(false),
             pktusb_fallback: AtomicBool::new(false),
+            pktlsb_fallback: AtomicBool::new(false),
+            cw_active: AtomicBool::new(false),
+            refused_modes: Mutex::new(Vec::new()),
             split_mode_unsupported: AtomicBool::new(false),
             split_unsupported: AtomicBool::new(false),
             session: AtomicU64::new(0),
@@ -1577,6 +1613,21 @@ impl HamlibRig {
         {
             tracing::info!("chiusura: potenza RF riportata a quella di prima");
         }
+    }
+
+    /// Aurora entra in CW (`true`) o ne esce: se cambia il modo da scrivere («Modo per il CW» diverso da quello dei modi digitali) lo si
+    /// scrive subito, come a un cambio di frequenza; mai in trasmissione (si scrive allora al prossimo cambio di frequenza).
+    pub fn set_cw_active(&self, on: bool) {
+        let inner = &self.inner;
+        let before = inner.active_cat_mode();
+        inner.cw_active.store(on, Ordering::SeqCst);
+        if inner.active_cat_mode() == before || inner.transmitting() {
+            return;
+        }
+        let Ok(link) = inner.connected_link() else { return };
+        inner.epoch.fetch_add(1, Ordering::SeqCst);
+        inner.set_cat_mode(&link);
+        inner.queue_quick_reads();
     }
 
     pub fn set_radio_mode(&self, mode: &str) -> Result<(), RigError> {
@@ -2514,6 +2565,60 @@ mod tests {
         rig.set_frequency(14_074_000).expect("QSY");
         assert_eq!(fake.mode(), "USB");
         assert!(!fake.commands().iter().any(|c| c.starts_with("M ")));
+    }
+
+    #[test]
+    fn every_new_mode_choice_writes_its_hamlib_name_at_a_qsy() {
+        // richiesta #129: LSB, LSB dati, CW, CW inverso, RTTY e RTTY inverso con i nomi di Hamlib
+        let choices = [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "PKTLSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CWR"), (CatMode::Rtty, "RTTY"), (CatMode::RttyR, "RTTYR")];
+        for (choice, name) in choices {
+            let fake = FakeRigctld::start(7_074_000);
+            fake.recall_mode_on_qsy(true);
+            let rig = start(&fake, RigConfig { cat_mode: choice, ..RigConfig::default() });
+            assert_eq!(fake.mode(), name, "al collegamento: {choice:?}");
+            rig.set_frequency(14_074_000).expect("QSY");
+            assert_eq!(fake.mode(), name, "dopo il cambio di frequenza: {choice:?}");
+        }
+    }
+
+    #[test]
+    fn a_mode_the_radio_refuses_is_not_written_again() {
+        let fake = FakeRigctld::start(7_030_000);
+        fake.refuse_mode("CWR");
+        let before = fake.mode();
+        let rig = start(&fake, RigConfig { cat_mode: CatMode::CwR, ..RigConfig::default() });
+        rig.set_frequency(14_030_000).expect("QSY");
+        rig.set_frequency(21_030_000).expect("QSY");
+        assert_eq!(fake.count("M CWR 0"), 1, "rifiutato una volta, poi non si riscrive: {:?}", fake.commands());
+        assert_eq!(fake.mode(), before, "la radio resta com'e'");
+        // l'LSB dati rifiutato ripiega sull'LSB, come l'USB dati su USB
+        let fake = FakeRigctld::start(7_074_000);
+        fake.refuse_mode("PKTLSB");
+        let rig = start(&fake, RigConfig { cat_mode: CatMode::DataLsb, ..RigConfig::default() });
+        assert_eq!(fake.mode(), "LSB");
+        rig.set_frequency(3_573_000).expect("QSY");
+        assert_eq!(fake.count("M PKTLSB 0"), 1);
+    }
+
+    #[test]
+    fn the_cw_mode_is_written_only_while_aurora_is_in_cw() {
+        let fake = FakeRigctld::start(14_074_000);
+        let rig = start(&fake, RigConfig { cat_mode: CatMode::Data, cw_mode: CatMode::Cw, ..RigConfig::default() });
+        assert_eq!(fake.mode(), "PKTUSB");
+        rig.set_cw_active(true);
+        assert_eq!(fake.mode(), "CW", "entrando in CW la radio passa subito al modo del CW");
+        rig.set_frequency(14_030_000).expect("QSY");
+        assert_eq!(fake.mode(), "CW");
+        rig.set_cw_active(false);
+        assert_eq!(fake.mode(), "PKTUSB", "uscendo dal CW torna il modo dei modi digitali");
+        // di fabbrica («Non cambiare» per il CW) anche in CW si scrive quello di sempre e non si manda niente in piu'
+        let fake = FakeRigctld::start(14_074_000);
+        let rig = start(&fake, RigConfig { cat_mode: CatMode::Data, ..RigConfig::default() });
+        fake.clear_commands();
+        rig.set_cw_active(true);
+        assert!(!fake.commands().iter().any(|c| c.starts_with("M ")), "{:?}", fake.commands());
+        rig.set_frequency(14_030_000).expect("QSY");
+        assert_eq!(fake.mode(), "PKTUSB");
     }
 
     #[test]
