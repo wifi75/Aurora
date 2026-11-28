@@ -766,6 +766,8 @@ impl DigiSettings {
             // MT63: la banda del modo piu' le portanti cercate ai lati dal ricevitore
             (false, None) if self.mode == DigiMode::Mt63 => (self.mt63.bandwidth_hz() * 1.3) as f32,
             (false, None) if self.mode == DigiMode::Throb => (self.throb.bandwidth_hz() + 2.0 * crate::throb::afc_limit_hz(self.throb) + 20.0) as f32,
+            // CW automatico: il BPF segue il filtro scelto (mai sotto quello di base), cosi' cambiando il filtro cambia davvero la banda ricevuta
+            (false, None) if self.mode == DigiMode::Cw => crate::notch::default_passband(self.mode, self.rtty_shift_hz, self.rtty_baud).max(self.cw_bandwidth_hz),
             (false, None) => crate::notch::default_passband(self.mode, self.rtty_shift_hz, self.rtty_baud),
         };
         Some((self.rx_freq_hz - w / 2.0, self.rx_freq_hz + w / 2.0))
@@ -2198,6 +2200,17 @@ mod tests {
         assert!(s.validate().is_ok());
         let bad = DigiSettings { band_sensitivity: "max".into(), ..DigiSettings::default() };
         assert!(bad.validate().is_err());
+    }
+
+    #[test]
+    fn il_bpf_automatico_del_cw_segue_il_filtro() {
+        let mk = |bw: f32| DigiSettings { mode: DigiMode::Cw, passband_on: true, passband_hz: 0.0, cw_bandwidth_hz: bw, rx_freq_hz: 700.0, ..DigiSettings::default() };
+        let width = |s: &DigiSettings| s.passband().map(|(lo, hi)| hi - lo).unwrap_or(0.0);
+        assert_eq!(width(&mk(50.0)), 80.0, "mai sotto gli 80 Hz di base");
+        assert_eq!(width(&mk(150.0)), 150.0);
+        assert_eq!(width(&mk(1000.0)), 1000.0);
+        let fisso = DigiSettings { passband_hz: 120.0, ..mk(1000.0) };
+        assert_eq!(width(&fisso), 120.0, "la larghezza scelta a mano resta quella");
     }
 
     #[test]

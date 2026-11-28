@@ -2722,6 +2722,8 @@ function passbandWidth(s: DigiSettings): number {
   if (s.mode === 'ssb') return 2400;
   // Olivia e Contestia: la banda del modo con un po' di margine per il sincronismo, come nel core
   if (isOliviaMode(s.mode)) return oliviaOf(s, s.mode).bandwidth_hz * 1.2;
+  // CW automatico: il BPF segue il filtro scelto (mai sotto gli 80 Hz di base), come nel core
+  if (s.mode === 'cw') return Math.max(80, s.cw_bandwidth_hz);
   return 80;
 }
 
