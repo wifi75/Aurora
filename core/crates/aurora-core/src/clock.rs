@@ -70,6 +70,11 @@ impl Correction {
         until != 0 && raw_ms > until
     }
 
+    /// C'e' una misura (anche scaduta).
+    pub fn has_measurement(&self) -> bool {
+        self.pending_until_ms.load(Ordering::SeqCst) != 0
+    }
+
     pub fn applied_ms(&self) -> i64 {
         self.applied_ms.load(Ordering::SeqCst)
     }

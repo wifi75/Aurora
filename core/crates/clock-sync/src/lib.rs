@@ -34,6 +34,9 @@ pub struct Config {
     /// All'avvio di Aurora: misura subito e, se l'ora e' fuori tolleranza, la corregge (serve poter cambiare l'ora del PC).
     #[serde(default = "yes")]
     pub correct_at_start: bool,
+    /// «Orologio interno corretto»: Aurora usa lo scarto misurato per i propri periodi, senza cambiare l'ora di Windows (spento di fabbrica).
+    #[serde(default)]
+    pub internal_correction: bool,
 }
 
 fn yes() -> bool {
@@ -52,6 +55,7 @@ impl Default for Config {
             // l'ora si tiene giusta da sola (se Windows lo permette): all'avvio, ogni 15 minuti e appena torna la rete dopo un periodo senza internet
             auto_correct: true,
             correct_at_start: true,
+            internal_correction: false,
         }
     }
 }
@@ -180,7 +184,57 @@ fn next_wait(config: &Config, start_pending: bool, last: Option<&Measurement>) -
         return normal;
     }
     let off = last.is_none_or(|m| m.offset_ms.is_none_or(|o| o.abs() > f64::from(config.warn_ms)));
+    // con l'orologio interno la misura vale 30 minuti: la si rinnova prima che scada
+    let normal = if config.internal_correction { normal.min(INTERNAL_RECHECK) } else { normal };
     if off { normal.min(RECHECK_WHILE_OFF) } else { normal }
+}
+
+/// Con l'orologio interno corretto la misura si rinnova almeno ogni 10 minuti (vale 30).
+const INTERNAL_RECHECK: Duration = Duration::from_secs(600);
+
+/// Lo stato dell'orologio interno corretto, per l'interfaccia.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct InternalStatus {
+    pub enabled: bool,
+    /// Lo scarto che Aurora somma ora all'ora del PC (ms).
+    pub applied_ms: i64,
+    /// Lo scarto che applichera' al prossimo cambio fra i periodi (ms).
+    pub pending_ms: i64,
+    /// `off`, `none` (nessuna misura), `active`, `waiting` (si applica fra un periodo e l'altro), `too_far` (oltre ±5 s), `stale` (misura vecchia).
+    pub state: &'static str,
+}
+
+/// Porta l'esito di una misura sulla correzione: con l'opzione spenta niente scarto; una misura buona entro ±5 s diventa lo scarto atteso;
+/// una misura fallita lascia l'ultimo valido (scade da solo dopo 30 minuti). Vale `true` se la misura era fuori limite.
+fn apply_measurement(correction: &aurora_core::clock::Correction, config: &Config, m: &Measurement) -> bool {
+    if !config.internal_correction {
+        correction.clear_pending();
+        return false;
+    }
+    match m.offset_ms {
+        // l'offset misurato e' rispetto all'ora del PC: si somma a quello che l'ora di Windows ha davvero
+        Some(off) => !correction.set_measurement(off, m.at_ms),
+        None => false,
+    }
+}
+
+fn internal_status(correction: &aurora_core::clock::Correction, config: &Config, too_far: bool, raw_ms: u64) -> InternalStatus {
+    let applied_ms = correction.applied_ms();
+    let pending_ms = correction.pending_at(raw_ms);
+    let state = if !config.internal_correction {
+        "off"
+    } else if too_far {
+        "too_far"
+    } else if correction.is_stale_at(raw_ms) {
+        "stale"
+    } else if pending_ms != applied_ms {
+        "waiting"
+    } else if applied_ms == 0 && pending_ms == 0 && !correction.has_measurement() {
+        "none"
+    } else {
+        "active"
+    };
+    InternalStatus { enabled: config.internal_correction, applied_ms, pending_ms, state }
 }
 
 /// Lo stesso errore ripetuto a ogni controllo (si ricontrolla ogni minuto mentre l'ora e' fuori) si scrive una volta sola nel registro:
@@ -217,6 +271,8 @@ pub struct ClockService {
     query: QueryFn,
     setter: Arc<dyn ClockSetter>,
     wake: Notify,
+    /// L'ultima misura era oltre il limite dell'orologio interno (±5 s).
+    too_far: std::sync::atomic::AtomicBool,
 }
 
 impl ClockService {
@@ -246,7 +302,7 @@ impl ClockService {
             let _ = std::fs::write(&migrated, b"1");
         }
         let last_good = std::fs::read_to_string(path.with_extension("good")).ok().and_then(|t| t.trim().parse::<u64>().ok());
-        Arc::new(ClockService { path: path.to_path_buf(), config: Mutex::new(config), last: Mutex::new(None), last_good: Mutex::new(last_good), query, setter, wake: Notify::new() })
+        Arc::new(ClockService { path: path.to_path_buf(), config: Mutex::new(config), last: Mutex::new(None), last_good: Mutex::new(last_good), query, setter, wake: Notify::new(), too_far: std::sync::atomic::AtomicBool::new(false) })
     }
 
     /// Quando l'ora e' risultata giusta l'ultima volta (ms Unix), anche in un avvio precedente.
@@ -265,6 +321,19 @@ impl ClockService {
         }
     }
 
+    fn apply(&self, m: &Measurement) {
+        let config = self.config();
+        let far = apply_measurement(aurora_core::clock::global(), &config, m);
+        if m.offset_ms.is_some() || !config.internal_correction {
+            self.too_far.store(far, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    /// Lo stato dell'orologio interno corretto.
+    pub fn internal(&self) -> InternalStatus {
+        internal_status(aurora_core::clock::global(), &self.config(), self.too_far.load(std::sync::atomic::Ordering::SeqCst), unix_ms())
+    }
+
     pub fn config(&self) -> Config {
         self.config.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
@@ -280,6 +349,12 @@ impl ClockService {
         let tmp = self.path.with_extension("json.tmp");
         std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, &self.path)).map_err(|e| format!("salvataggio: {e}"))?;
         *self.config.lock().unwrap_or_else(|p| p.into_inner()) = config;
+        // accesa o spenta l'opzione dell'orologio interno: vale subito con l'ultima misura (si applica fra un periodo e l'altro)
+        if let Some(m) = self.last() {
+            self.apply(&m);
+        } else if !self.config().internal_correction {
+            aurora_core::clock::global().clear_pending();
+        }
         self.wake.notify_one();
         Ok(())
     }
@@ -313,6 +388,7 @@ impl ClockService {
         };
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) = Some(measurement.clone());
         self.note(&measurement);
+        self.apply(&measurement);
         measurement
     }
 
@@ -321,6 +397,8 @@ impl ClockService {
         let before = self.check_now();
         let offset = before.offset_ms.ok_or_else(|| before.error.clone().unwrap_or_else(|| "nessuna misura".into()))?;
         self.setter.adjust(offset)?;
+        // l'ora di Windows ha appena fatto il salto: lo scarto interno si azzera subito, altrimenti si correggerebbe due volte
+        aurora_core::clock::global().reset();
         let mut after = self.check_now();
         after.corrected = true;
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) = Some(after.clone());
@@ -512,6 +590,56 @@ mod tests {
         let query: QueryFn = Arc::new(|_: &str| Err("x".into()));
         let service = ClockService::open(&path, query, Arc::new(FakeSetter { calls: Mutex::default(), fail: false }));
         assert_eq!(service.config(), Config::default());
+    }
+
+    fn measured(off: Option<f64>, at_ms: u64) -> Measurement {
+        Measurement { at_ms, server: None, offset_ms: off, delay_ms: None, servers_ok: 1, servers_tried: 1, error: None, corrected: false }
+    }
+
+    #[test]
+    fn the_internal_clock_is_off_by_default_and_then_does_nothing() {
+        let config = Config::default();
+        assert!(!config.internal_correction);
+        let old: Config = serde_json::from_str(r#"{"enabled":true,"servers":["a.example.org"],"interval_secs":900,"warn_ms":500,"auto_correct":true}"#).unwrap();
+        assert!(!old.internal_correction, "le impostazioni salvate prima restano senza orologio interno");
+        let c = aurora_core::clock::Correction::new();
+        assert!(!apply_measurement(&c, &config, &measured(Some(1049.0), 1_000)));
+        c.promote_at(1_000);
+        assert_eq!(c.applied_ms(), 0);
+        assert_eq!(internal_status(&c, &config, false, 1_000).state, "off");
+    }
+
+    #[test]
+    fn the_internal_clock_follows_the_good_measurements_within_five_seconds() {
+        let config = Config { internal_correction: true, ..Config::default() };
+        let c = aurora_core::clock::Correction::new();
+        assert_eq!(internal_status(&c, &config, false, 1_000).state, "none");
+        assert!(!apply_measurement(&c, &config, &measured(Some(1049.0), 1_000)));
+        assert_eq!(internal_status(&c, &config, false, 1_000).state, "waiting");
+        c.promote_at(1_000);
+        assert_eq!(internal_status(&c, &config, false, 1_000), InternalStatus { enabled: true, applied_ms: 1049, pending_ms: 1049, state: "active" });
+        // misura fallita: resta l'ultimo valido
+        assert!(!apply_measurement(&c, &config, &measured(None, 2_000)));
+        c.promote_at(2_000);
+        assert_eq!(c.applied_ms(), 1049);
+        // oltre i 30 minuti torna a zero e si dice
+        let late = 1_000 + aurora_core::clock::MAX_AGE_MS + 1;
+        assert_eq!(internal_status(&c, &config, false, late).state, "stale");
+        c.promote_at(late);
+        assert_eq!(c.applied_ms(), 0);
+        // oltre ±5 s non si usa
+        assert!(apply_measurement(&c, &config, &measured(Some(-6000.0), late)));
+        c.promote_at(late);
+        assert_eq!(c.applied_ms(), 0);
+        assert_eq!(internal_status(&c, &config, true, late).state, "too_far");
+    }
+
+    #[test]
+    fn with_the_internal_clock_the_measurement_is_renewed_before_it_expires() {
+        let config = Config { internal_correction: true, interval_secs: 3600, ..Config::default() };
+        let m = Measurement { at_ms: 0, server: None, offset_ms: Some(20.0), delay_ms: None, servers_ok: 1, servers_tried: 1, error: None, corrected: false };
+        assert_eq!(next_wait(&config, false, Some(&m)), INTERNAL_RECHECK);
+        assert_eq!(next_wait(&Config { internal_correction: false, ..config }, false, Some(&m)), Duration::from_secs(3600));
     }
 
     #[test]

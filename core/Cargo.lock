@@ -333,6 +333,7 @@ dependencies = [
 name = "clock-sync"
 version = "0.11.365"
 dependencies = [
+ "aurora-core",
  "serde",
  "serde_json",
  "tokio",
