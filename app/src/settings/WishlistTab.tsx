@@ -83,7 +83,7 @@ export function WishlistTab() {
   const save = useMutation({
     mutationFn: (list: Wishlist) => putWishlist(list),
     onSuccess: () => {
-      setDraft(null);
+      // il testo scritto resta com'e': rimetterlo dal salvato toglierebbe a capo e righe vuote mentre si scrive (il cursore tornava alla riga prima)
       setNote(t('wish.saved'));
       void client.invalidateQueries({ queryKey: ['wishlist'] });
     },

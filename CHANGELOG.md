@@ -1,7 +1,8 @@
 # Changelog
 
 ## Non rilasciato
-- CW: quando il BPF e' acceso ed e' piu' stretto del filtro scelto, nella barra in basso compare l'avviso «BPF 80 Hz restringe il filtro a 1000 Hz» (con spiegazione nel suggerimento): il BPF taglia prima del decodificatore e il selettore sembrava ignorato. Non cambia nessun comportamento.
+
+- Corretto: nelle Impostazioni › Desiderati (Wanted) andando a capo nelle caselle dei nominativi, prefissi, paesi e griglie il cursore tornava alla riga prima e le voci si incollavano; ora il testo scritto resta com'e' dopo il salvataggio automatico (#131).- CW: quando il BPF e' acceso ed e' piu' stretto del filtro scelto, nella barra in basso compare l'avviso «BPF 80 Hz restringe il filtro a 1000 Hz» (con spiegazione nel suggerimento): il BPF taglia prima del decodificatore e il selettore sembrava ignorato. Non cambia nessun comportamento.
 
 - Cascata del CW: la banda sfumata della larghezza del filtro e' piu' visibile (tinta al 30 % invece del 16 %, con i due bordi tratteggiati), perche' nelle schermate della 0.11.365 non si distingueva dalla cascata (`digi-extra-rx.css`).
 

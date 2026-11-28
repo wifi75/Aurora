@@ -57,6 +57,15 @@ describe('WishlistTab', () => {
     await waitFor(() => expect(putWishlist).toHaveBeenCalledWith(expect.objectContaining({ calls: ['3Y0J', 'K1ABC'] })), { timeout: 3000 });
   });
 
+  it('keeps the new line the user typed after the list is saved', async () => {
+    render(<WishlistTab />);
+    const calls = (await screen.findByLabelText('Nominativi')) as HTMLTextAreaElement;
+    fireEvent.change(calls, { target: { value: '3Y0J\n' } });
+    await waitFor(() => expect(putWishlist).toHaveBeenCalled(), { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.value).toBe('3Y0J\n');
+  });
+
   it('says so when an entry is not valid and does not save it', async () => {
     render(<WishlistTab />);
     fireEvent.change(await screen.findByLabelText('Griglie'), { target: { value: 'JN4' } });
