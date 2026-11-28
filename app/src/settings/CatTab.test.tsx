@@ -136,6 +136,16 @@ describe('CatTab', () => {
     expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ cat_mode: 'data', cw_mode: 'cw' });
   });
 
+  it('saves a change of the CW mode alone (#129)', async () => {
+    vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 1029, rig_name: 'Yaesu FT-2000', port: 'COM3', cat_mode: 'data' } });
+    render(<CatTab />);
+    await screen.findByText('Non collegata');
+    fireEvent.change(screen.getByLabelText('Modo per il CW'), { target: { value: 'cw_r' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Applica' }));
+    await waitFor(() => expect(putCat).toHaveBeenCalled());
+    expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ cat_mode: 'data', cw_mode: 'cw_r' });
+  });
+
   it('uses a rigctld that is already running: NET rigctl, the local address, sharing off', async () => {
     vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 3073, port: 'COM3', share_enabled: true } });
     render(<CatTab />);
