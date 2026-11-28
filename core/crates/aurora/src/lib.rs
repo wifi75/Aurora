@@ -3000,7 +3000,7 @@ pub async fn run(
             }) as remote_api::SupportBundle
         }))
         .with_error_reports_if(Some(Arc::clone(&rapporti) as remote_api::ErrorReportsHandle))
-        .with_online(online)
+        .with_online(Arc::clone(&online))
         .with_history_if(history)
         .with_lotw({
             let lotw = Arc::clone(&lotw);
@@ -3290,6 +3290,7 @@ pub async fn run(
             let grid_db = enrichment.as_ref().map(|(db, _)| Arc::clone(db));
             let enrich = enrichment.map(|(db, worked)| Arc::new(Mutex::new(engine_jtdx::enrich::Enrichment::with_shared(db, worked).with_flags(Arc::clone(&highlight_flags)))));
             let mode_controls = Arc::clone(&native_controls);
+            let (pota_online, pota_log) = (Arc::clone(&online), Arc::clone(&logbook));
             // con le Automazioni accese in modo reale il motore non risponde a chi le loro regole o i filtri di Attivita' di banda escludono
             {
                 let (automation, enrich, dial, controls) = (caller_automation.clone(), enrich.clone(), Arc::clone(&dial_hz), Arc::clone(&native_controls));
@@ -3374,8 +3375,15 @@ pub async fn run(
                 annotate: Arc::new(move |text, band| match &enrich {
                     Some(e) => match e.lock() {
                         Ok(e) => {
-                            let a = e.annotate_in(text, band, Some(mode_controls.mode().name()));
-                            (a.country, a.continent, a.tag, a.unconfirmed)
+                            let mode = mode_controls.mode().name();
+                            let a = e.annotate_in(text, band, Some(mode));
+                            // doppioni POTA (spenti di fabbrica): un «CQ POTA» gia' lavorato torna da lavorare se oggi (UTC) non e' a log su banda e modo
+                            let tag = online_info::pota::worked_tag_for_hunter(pota_online.settings().pota_dupes, text, a.tag, || {
+                                let (Some(call), Some(band)) = (engine_jtdx::text::parse_message(text).sender, band) else { return true };
+                                let today = logbook::adif::utc_date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()));
+                                pota_log.is_dupe_on_day(&call, band, mode, &today).unwrap_or(true)
+                            });
+                            (a.country, a.continent, tag, a.unconfirmed)
                         }
                         Err(_) => (None, None, None, false),
                     },

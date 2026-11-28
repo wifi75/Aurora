@@ -52,6 +52,20 @@ pub fn parse(body: &str) -> Result<BTreeMap<String, PotaSpot>, String> {
     Ok(out)
 }
 
+/// Vero se il messaggio e' un «CQ POTA ...».
+pub fn is_pota_cq(text: &str) -> bool {
+    let mut tokens = text.split_whitespace();
+    tokens.next().is_some_and(|t| t.eq_ignore_ascii_case("CQ")) && tokens.next().is_some_and(|t| t.eq_ignore_ascii_case("POTA"))
+}
+
+/// Doppioni POTA per chi caccia i parchi (opzione spenta di fabbrica): POTA accetta di nuovo la stessa stazione in un altro giorno UTC, su
+/// un'altra banda o in un altro modo. Un «CQ POTA» con l'etichetta «gia' lavorata» la perde (torna un semplice CQ) se `logged_today`
+/// (nominativo, banda e modo gia' a log oggi, giorno UTC) dice di no; tutto il resto resta com'e'. Il cambio di parco non si riconosce:
+/// ne' il CQ ne' il log dicono il parco.
+pub fn worked_tag_for_hunter(on: bool, text: &str, tag: Option<aurora_core::DecodeTag>, logged_today: impl FnOnce() -> bool) -> Option<aurora_core::DecodeTag> {
+    if on && tag == Some(aurora_core::DecodeTag::WorkedCall) && is_pota_cq(text) && !logged_today() { Some(aurora_core::DecodeTag::Cq) } else { tag }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +95,22 @@ mod tests {
         assert!(parse("<html>errore</html>").is_err());
         assert!(parse(r#"{"error": "busy"}"#).is_err());
         assert_eq!(parse("[]").map(|m| m.len()), Ok(0));
+    }
+
+    #[test]
+    fn pota_dupes_only_touch_worked_pota_cqs() {
+        use aurora_core::DecodeTag::{Cq, NewCall, WorkedCall};
+        let w = Some(WorkedCall);
+        // spenta: niente cambia
+        assert_eq!(worked_tag_for_hunter(false, "CQ POTA IU3ABC IO91", w, || false), w);
+        // accesa, non a log oggi su banda e modo: torna un CQ
+        assert_eq!(worked_tag_for_hunter(true, "CQ POTA IU3ABC IO91", w, || false), Some(Cq));
+        assert_eq!(worked_tag_for_hunter(true, "cq pota IU3ABC IO91", w, || false), Some(Cq));
+        // gia' a log oggi su questa banda in questo modo: resta «gia' lavorata»
+        assert_eq!(worked_tag_for_hunter(true, "CQ POTA IU3ABC IO91", w, || true), w);
+        // altri CQ e altre etichette non cambiano, e il log non si interroga
+        assert_eq!(worked_tag_for_hunter(true, "CQ SOTA IU3ABC IO91", w, || panic!("non serve")), w);
+        assert_eq!(worked_tag_for_hunter(true, "CQ IU3ABC IO91", w, || panic!("non serve")), w);
+        assert_eq!(worked_tag_for_hunter(true, "CQ POTA IU3ABC IO91", Some(NewCall), || panic!("non serve")), Some(NewCall));
     }
 }

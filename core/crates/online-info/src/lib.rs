@@ -96,11 +96,14 @@ pub struct Settings {
     pub solar: bool,
     pub dxped: bool,
     pub pota: bool,
+    /// Doppioni POTA (pagina «CQ speciali», spento di fabbrica): un «CQ POTA» di una stazione gia' lavorata e' di nuovo da lavorare se oggi
+    /// (giorno UTC) non e' a log sulla stessa banda e nello stesso modo (`pota::worked_tag_for_hunter`).
+    pub pota_dupes: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { psk: true, solar: true, dxped: true, pota: false }
+        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false }
     }
 }
 
