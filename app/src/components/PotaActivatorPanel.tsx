@@ -27,7 +27,7 @@ export function PotaActivatorPanel() {
     return () => window.clearInterval(id);
   }, [active]);
 
-  const log = useQuery({ queryKey: ['log-qsos', 'pota-activation'], queryFn: getLogQsos, enabled: !!active, retry: false, refetchInterval: 15_000 });
+  const log = useQuery({ queryKey: ['log-qsos', 'pota-activation'], queryFn: getLogQsos, enabled: !!active, retry: false, refetchInterval: 60_000 });
 
   if (!prefs.enabled) return null;
 

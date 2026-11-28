@@ -631,7 +631,7 @@ impl Logbook {
     /// La stessa stazione e' gia' a log sulla stessa banda e nello stesso modo nel giorno UTC `date` (`AAAAMMGG`)?
     pub fn is_dupe_on_day(&self, call: &str, band: &str, mode: &str, date: &str) -> Result<bool, LogError> {
         let found: i64 = self.conn()?.query_row(
-            "SELECT COUNT(*) FROM qso WHERE call = ?1 AND band = ?2 AND mode = ?3 AND date = ?4",
+            "SELECT COUNT(*) FROM qso WHERE call = ?1 AND lower(band) = lower(?2) AND upper(mode) = upper(?3) AND date = ?4",
             params![call.to_uppercase(), band, mode, date],
             |r| r.get(0),
         )?;
