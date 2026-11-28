@@ -453,3 +453,46 @@ fn udp_records_since_skips_the_qsos_from_other_logs_and_keeps_the_exchange() {
     let record = all[0].4.to_lowercase();
     assert!(record.contains("<name:5>mario") && record.contains("<qth:6>padova") && record.contains("prova"), "campi del QSO: {record}");
 }
+
+fn qso_at(call: &str, band: &str, mode: &str, on_ms: u64) -> QsoRecord {
+    QsoRecord { time_on_unix_ms: on_ms, time_off_unix_ms: on_ms + 60_000, time_ms: (on_ms / 1000 % 86_400 * 1000) as u32, ..qso(call, band, mode) }
+}
+
+#[test]
+fn pota_activation_exports_only_the_period_with_my_sig() {
+    let lb = Logbook::open_in_memory().unwrap();
+    // 2026-11-28 10:00 UTC = 1_795_860_000 s
+    let start = 1_795_860_000_000u64;
+    lb.add(&qso_at("JA1XYZ", "20m", "FT8", start - 60_000)).unwrap();
+    lb.add(&qso_at("DL2ABC", "20m", "FT8", start + 60_000)).unwrap();
+    lb.add(&qso_at("K1ABC", "40m", "FT4", start + 120_000)).unwrap();
+    let station = logbook::adif::Station { call: "IU3ABC".into(), grid: "IO91wm".into(), tx_power: String::new() };
+    let (text, n) = lb.export_pota_activation(&station, "IT-0001", start, start + 3_600_000).unwrap();
+    assert_eq!(n, 2);
+    assert!(!text.contains("JA1XYZ"), "il QSO prima dell'inizio resta fuori");
+    assert_eq!(text.matches("<my_sig:4>POTA <my_sig_info:7>IT-0001 <eor>\r\n").count(), 2);
+    assert!(text.contains("<station_callsign:6>IU3ABC") && text.contains("<my_gridsquare:6>IO91wm"));
+}
+
+#[test]
+fn pota_activation_crosses_midnight() {
+    let lb = Logbook::open_in_memory().unwrap();
+    // 2026-11-28 23:50 UTC
+    let start = 1_795_909_800_000u64;
+    lb.add(&qso_at("DL2ABC", "20m", "FT8", start + 300_000)).unwrap();
+    lb.add(&qso_at("DL2ABC", "20m", "FT8", start + 1_200_000)).unwrap();
+    let station = logbook::adif::Station::default();
+    let (_, n) = lb.export_pota_activation(&station, "IT-0001", start, start + 3_600_000).unwrap();
+    assert_eq!(n, 2);
+}
+
+#[test]
+fn dupe_on_day_looks_at_the_utc_date() {
+    let lb = Logbook::open_in_memory().unwrap();
+    let start = 1_795_860_000_000u64;
+    lb.add(&qso_at("DL2ABC", "20m", "FT8", start)).unwrap();
+    assert!(lb.is_dupe_on_day("dl2abc", "20m", "FT8", "20261128").unwrap());
+    assert!(!lb.is_dupe_on_day("DL2ABC", "20m", "FT8", "20261129").unwrap());
+    assert!(!lb.is_dupe_on_day("DL2ABC", "40m", "FT8", "20261128").unwrap());
+    assert!(!lb.is_dupe_on_day("DL2ABC", "20m", "FT4", "20261128").unwrap());
+}

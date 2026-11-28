@@ -67,6 +67,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
         page('automation', 'nav.automation'),
         page('messages', 'sw.pg.messages'),
         page('specialcq', 'sw.pg.specialCq'),
+        page('potaact', 'sw.pg.potaAct'),
         page('contest', 'sw.sub.contest'),
       ]),
       page('jt', 'sw.sub.jt'),

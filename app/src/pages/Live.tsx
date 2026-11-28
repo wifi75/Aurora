@@ -23,6 +23,7 @@ import { useEditLayout } from '../lib/bottomLayout';
 import { FrequencyMarkers } from '../components/FrequencyMarkers';
 import { FrequencyRuler } from '../components/FrequencyRuler';
 import { Log4omPanel, LogHeader } from '../components/Log4omPanel';
+import { PotaActivatorPanel } from '../components/PotaActivatorPanel';
 import { ModeSwitch, q65Parts } from '../components/ModeSwitch';
 import { retuneForMode } from '../lib/modeRetune';
 import { Q65Extras } from '../components/Q65Extras';
@@ -352,6 +353,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
           );
         return (
           <div className="log-dxcc">
+            {phone ? null : <PotaActivatorPanel />}
             {below}
           </div>
         );

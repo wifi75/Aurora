@@ -1,0 +1,65 @@
+/* Riquadro dell'attivatore POTA nella pagina FT8 (sopra il log): solo colori del tema, leggibile in chiaro e in scuro. */
+.pact-panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: var(--border-width, 1px) solid var(--border);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.pact-head,
+.pact-row,
+.pact-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.pact-park {
+  font-family: var(--mono, monospace);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.pact-clock {
+  font-family: var(--mono, monospace);
+}
+
+.pact-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pact-field input {
+  width: 7.5rem;
+  font-family: var(--mono, monospace);
+  text-transform: uppercase;
+}
+
+.pact-field input[aria-invalid='true'] {
+  outline: 2px solid var(--warn);
+}
+
+.pact-bad,
+.pact-msg--bad {
+  color: var(--text);
+  border-left: 3px solid var(--warn);
+  padding-left: 0.35rem;
+}
+
+.pact-msg {
+  word-break: break-all;
+  border-left: 3px solid var(--ok);
+  padding-left: 0.35rem;
+}
+
+.pact-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

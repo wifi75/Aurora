@@ -42,6 +42,7 @@ import { AppearanceTab } from '../settings/AppearanceTab';
 import { WaterfallTab } from '../settings/WaterfallTab';
 import { WishlistTab } from '../settings/WishlistTab';
 import { SpecialCqTab } from '../settings/SpecialCqTab';
+import { PotaActivatorTab } from '../settings/PotaActivatorTab';
 import { BandsTab, WindowsTab } from '../settings/WindowsBandsTabs';
 import { SessionDraft, type SharedDraft } from '../settings/session';
 import { PersonalTab } from '../settings/PersonalTab';
@@ -86,6 +87,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
     </div>
   ),
   specialcq: () => <SpecialCqTab />,
+  potaact: () => <PotaActivatorTab />,
   // Modi › gli altri modi del motore
   jt: () => <FiltersTab part="jtdecode" />,
   vhf: () => <FiltersTab part="vhfdecode" />,

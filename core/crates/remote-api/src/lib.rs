@@ -15,6 +15,7 @@ pub mod lan;
 pub mod log_prompt;
 pub mod pair_watch;
 mod policy;
+mod pota_api;
 mod qmap_api;
 mod contest_api;
 mod contest_testo_api;

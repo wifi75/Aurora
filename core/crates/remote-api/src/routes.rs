@@ -86,6 +86,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/log/qsos/{id}", get(log_qso_get).patch(log_qso_edit).delete(log_qso_delete))
         .route("/api/v1/log/export.adi", get(log_export))
         .route("/api/v1/log/export-save", post(log_export_save))
+        .route("/api/v1/pota/activation/export", post(crate::pota_api::activation_export))
         .route("/api/v1/log4om-db", get(log4om_db_get).put(log4om_db_put))
         .route("/api/v1/log4om-db/choose", post(log4om_db_choose))
         .route("/api/v1/diagnostics", get(diagnostics_get))
@@ -3000,7 +3001,7 @@ fn settings_only_from_this_pc(peer: Option<SocketAddr>, headers: &HeaderMap) -> 
 }
 
 /// La richiesta arriva da questo stesso PC (loopback, non da un proxy): solo qui si apre una finestra del programma.
-fn from_this_pc(peer: Option<SocketAddr>, headers: &HeaderMap) -> bool {
+pub(crate) fn from_this_pc(peer: Option<SocketAddr>, headers: &HeaderMap) -> bool {
     peer.is_some_and(|p| p.ip().is_loopback()) && !is_proxied(headers)
 }
 

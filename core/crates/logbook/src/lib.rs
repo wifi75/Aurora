@@ -594,12 +594,58 @@ impl Logbook {
 
     pub fn export_jtdx_adif_selected(&self, station: &adif::Station, from: Option<&str>, to: Option<&str>, ids: Option<&[i64]>) -> Result<(String, usize), LogError> {
         let wanted: Option<std::collections::HashSet<i64>> = ids.map(|ids| ids.iter().copied().collect());
+        let mut out = String::from(adif::JTDX_FILE_HEADER);
+        let mut count = 0;
+        for (q, date, id) in self.jtdx_rows(from.unwrap_or(""), to.unwrap_or(""))? {
+            if wanted.as_ref().is_some_and(|w| !w.contains(&id)) {
+                continue;
+            }
+            out.push_str(&adif::jtdx_file_record(&q, station, &date));
+            count += 1;
+        }
+        Ok((out, count))
+    }
+
+    /// Il log di un'attivazione POTA: i QSO iniziati tra `from_ms` e `to_ms` (ms Unix, estremi compresi) nel formato di `wsjtx_log.adi`,
+    /// con `<my_sig:4>POTA` e `<my_sig_info>` (il parco) in ogni record; `STATION_CALLSIGN` e `MY_GRIDSQUARE` vengono da `station`.
+    /// Restituisce il testo e il numero di QSO.
+    pub fn export_pota_activation(&self, station: &adif::Station, park: &str, from_ms: u64, to_ms: u64) -> Result<(String, usize), LogError> {
+        let (from_day, to_day) = (adif::utc_date(from_ms / 1000), adif::utc_date(to_ms / 1000));
+        let mut out = String::from(adif::JTDX_FILE_HEADER);
+        let mut count = 0;
+        for (q, date, _) in self.jtdx_rows(&from_day, &to_day)? {
+            if q.time_on_unix_ms < from_ms || q.time_on_unix_ms > to_ms {
+                continue;
+            }
+            let record = adif::jtdx_file_record(&q, station, &date);
+            let body = record.strip_suffix(" <eor>\r\n").unwrap_or(&record);
+            out.push_str(body);
+            out.push_str(" <my_sig:4>POTA");
+            out.push_str(&format!(" <my_sig_info:{}>{park}", park.len()));
+            out.push_str(" <eor>\r\n");
+            count += 1;
+        }
+        Ok((out, count))
+    }
+
+    /// La stessa stazione e' gia' a log sulla stessa banda e nello stesso modo nel giorno UTC `date` (`AAAAMMGG`)?
+    pub fn is_dupe_on_day(&self, call: &str, band: &str, mode: &str, date: &str) -> Result<bool, LogError> {
+        let found: i64 = self.conn()?.query_row(
+            "SELECT COUNT(*) FROM qso WHERE call = ?1 AND band = ?2 AND mode = ?3 AND date = ?4",
+            params![call.to_uppercase(), band, mode, date],
+            |r| r.get(0),
+        )?;
+        Ok(found > 0)
+    }
+
+    /// I QSO tra i giorni `from` e `to` (`AAAAMMGG`, vuoto = senza limite) come `QsoRecord` con inizio e fine in ms, la data e il numero.
+    fn jtdx_rows(&self, from: &str, to: &str) -> Result<Vec<(QsoRecord, String, i64)>, LogError> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
             "SELECT call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, date, time_on, date_off, time_off, id FROM qso
              WHERE (?1 = '' OR date >= ?1) AND (?2 = '' OR date <= ?2) ORDER BY date, time_on, id",
         )?;
-        let rows = stmt.query_map(params![from.unwrap_or(""), to.unwrap_or("")], |r| {
+        let rows = stmt.query_map(params![from, to], |r| {
             let id: i64 = r.get(11)?;
             let (date, time_on, date_off, time_off): (String, String, String, String) = (r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?);
             let on = unix_ms(&date, &time_on).unwrap_or(0);
@@ -622,17 +668,7 @@ impl Logbook {
                 id,
             ))
         })?;
-        let mut out = String::from(adif::JTDX_FILE_HEADER);
-        let mut count = 0;
-        for row in rows {
-            let (q, date, id) = row?;
-            if wanted.as_ref().is_some_and(|w| !w.contains(&id)) {
-                continue;
-            }
-            out.push_str(&adif::jtdx_file_record(&q, station, &date));
-            count += 1;
-        }
-        Ok((out, count))
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     /// I QSO dal giorno `from` (`AAAAMMGG`) come record ADIF per l'invio UDP (lo stesso di un QSO appena fatto), ognuno con la sua chiave
