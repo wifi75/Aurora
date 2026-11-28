@@ -1,6 +1,8 @@
 # Changelog
 
 ## Non rilasciato
+- Cascata del CW: la banda sfumata della larghezza del filtro e' piu' visibile (tinta al 30 % invece del 16 %, con i due bordi tratteggiati), perche' nelle schermate della 0.11.365 non si distingueva dalla cascata (`digi-extra-rx.css`).
+
 - Impostazioni › Radio (CAT e PTT), modo scritto nella radio anche con OmniRig (Roberto, #129): «Modo per FT8/FT4 e gli altri modi digitali» e «Modo per il CW» ora si scrivono anche con OmniRig (`Rig.Mode`): USB dati = DIG-U, LSB dati = DIG-L, CW = CW-U, CW inverso = CW-L, USB e LSB; la RTTY, che OmniRig non ha, diventa il modo digitale (RTTY = DIG-L, RTTY inverso = DIG-U). Si scrive a ogni cambio di frequenza (anche con lo Split DX) e all'entrata e all'uscita dal CW, mai in trasmissione e solo se OmniRig da' quel modo come scrivibile per la radio (altrimenti un avviso nel registro, una volta). Con «Non toccare» resta tutto come prima. Provato con le prove automatiche, non con OmniRig e una radio vera.
 - Impostazioni riordinate, ogni pagina con un tema solo (le scelte fatte restano tutte, cambia solo dove si trovano):
   - Modi › FT8 · FT4 › «Messaggi e filtri» si chiama «Filtri della lista» e tiene solo i filtri di Attivita' di banda e Finestra RX.
