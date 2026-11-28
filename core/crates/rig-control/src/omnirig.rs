@@ -6,7 +6,7 @@
 //! OmniRig, che e' un programma a parte, si chiude quando l'ultimo cliente se ne va e si riapre al successivo mostrando la sua finestrella
 //! (segnalazione #38: «si apre in permanenza»). Si lascia solo al distacco del CAT ([`release`]), per liberare la porta della radio.
 
-use crate::{Rig, RigError};
+use crate::{Rig, RigError, cat_config::CatMode};
 
 /// Quale delle due radio di OmniRig si comanda: 1 (`Rig1`) o 2 (`Rig2`), scelta in Impostazioni › Radio (richiesta di IK1SOW, 2026-11-09).
 static RIG: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
@@ -34,6 +34,13 @@ static SPLIT_BY_US: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 static DX_SPLIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Il PTT di OmniRig e' stato acceso da Aurora e non ancora spento.
 static PTT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// «Modo scritto nella radio» per OmniRig (richiesta #129): la scelta dei modi digitali e quella del CW. Di fabbrica «Non cambiare»: il modo
+/// non si scrive (al cambio di banda si rimette solo quello che la radio aveva, come sempre).
+static CAT_MODES: std::sync::Mutex<(CatMode, CatMode)> = std::sync::Mutex::new((CatMode::None, CatMode::None));
+/// Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer): vale «Modo per il CW».
+static CW_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// L'avviso «modo non scrivibile su questa radio» e' gia' stato dato (una volta per scelta).
+static MODE_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 // I parametri di OmniRig (`RigParamX` della sua libreria dei tipi). Verificati in wsjtx.exe 3.3.0-beta6 con Ghidra: i test bit a bit di
 // `handle_params_change` (FUN_1404ac450) seguono uno per uno l'ordine di `OmniRigTransceiver.cpp:428-650`, quelli di `do_frequency`
@@ -143,6 +150,104 @@ pub fn mode_name(param: i32) -> Option<&'static str> {
         .map(|(_, name)| name)
 }
 
+/// Il valore `PM_*` di `Mode` per la scelta di «Modo scritto nella radio» (richiesta #129). OmniRig non ha la RTTY: si usa il modo digitale
+/// della stessa banda laterale (RTTY normale = LSB, quindi DIG-L; RTTY inverso = DIG-U). Il CW e' CW-U (`PM_CW_U`, il CW normale delle Yaesu
+/// nei file .ini di OmniRig), il CW inverso CW-L.
+pub fn omnirig_mode(mode: CatMode) -> Option<i32> {
+    match mode {
+        CatMode::None => None,
+        CatMode::Usb => Some(PM_SSB_U),
+        CatMode::Lsb => Some(PM_SSB_L),
+        CatMode::Data | CatMode::RttyR => Some(PM_DIG_U),
+        CatMode::DataLsb | CatMode::Rtty => Some(PM_DIG_L),
+        CatMode::Cw => Some(PM_CW_U),
+        CatMode::CwR => Some(PM_CW_L),
+    }
+}
+
+/// Esito della scrittura del modo scelto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ModeWrite {
+    /// La radio era gia' in quel modo: nulla da scrivere.
+    Already,
+    /// Scritto.
+    Written,
+    /// OmniRig non rende scrivibile quel modo per questa radio (`WriteableParams`): non si scrive.
+    Unsupported,
+}
+
+/// Scrive in `Mode` il valore scelto, solo se OmniRig lo rende scrivibile per questa radio (`mapped & writable_params_` di `do_mode`,
+/// `OmniRigTransceiver.cpp:815`) e se la radio non e' gia' in quel modo; poi aspetta la conferma (al massimo 1 s).
+fn write_mode(r: &dyn RigApi, wanted: i32) -> Result<ModeWrite, RigError> {
+    if r.get("WriteableParams")? & wanted == 0 {
+        return Ok(ModeWrite::Unsupported);
+    }
+    if r.get("Mode").is_ok_and(|m| m & wanted != 0) {
+        return Ok(ModeWrite::Already);
+    }
+    r.put("Mode", wanted)?;
+    for _ in 0..10 {
+        r.pause(100);
+        if r.get("Mode").is_ok_and(|m| m & wanted != 0) {
+            break;
+        }
+    }
+    Ok(ModeWrite::Written)
+}
+
+/// Annota l'esito: nel registro il modo scritto, e una volta sola l'avviso del modo che la radio non accetta.
+fn report_mode(outcome: ModeWrite, wanted: i32) {
+    match outcome {
+        ModeWrite::Written => tracing::info!("OmniRig: modo della radio impostato a {} («Modo scritto nella radio»)", mode_name(wanted).unwrap_or("?")),
+        ModeWrite::Unsupported if !MODE_WARNED.swap(true, std::sync::atomic::Ordering::SeqCst) => tracing::warn!(
+            "OmniRig: il modo {} scelto in «Modo scritto nella radio» non e' scrivibile su questa radio (OmniRig non lo elenca tra i parametri scrivibili): non lo scrivo",
+            mode_name(wanted).unwrap_or("?")
+        ),
+        _ => {}
+    }
+}
+
+/// Sceglie «Modo scritto nella radio» per OmniRig (dalla configurazione: con un altro sistema di controllo si passa «Non cambiare»).
+pub fn set_cat_modes(digital: CatMode, cw: CatMode) {
+    if let Ok(mut modes) = CAT_MODES.lock()
+        && *modes != (digital, cw)
+    {
+        *modes = (digital, cw);
+        MODE_WARNED.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Il valore `PM_*` da scrivere adesso (nessuno con «Non cambiare»).
+fn wanted_mode() -> Option<i32> {
+    let (digital, cw) = CAT_MODES.lock().map(|m| *m).unwrap_or_default();
+    omnirig_mode(crate::cat_config::active_cat_mode(digital, cw, CW_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)))
+}
+
+/// Si scrive il modo adesso? Solo se c'e' un modo scelto, la radio non trasmette e c'e' gia' un collegamento aperto con OmniRig (non lo si
+/// apre per scrivere un modo).
+fn mode_write_due(wanted: Option<i32>, transmitting: bool, connected: bool) -> Option<i32> {
+    wanted.filter(|_| !transmitting && connected)
+}
+
+/// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione, mai con «Non cambiare»), come per gli
+/// altri sistemi di controllo.
+pub fn set_cw_active(on: bool) {
+    let before = wanted_mode();
+    CW_ACTIVE.store(on, std::sync::atomic::Ordering::SeqCst);
+    let now = wanted_mode();
+    if now == before {
+        return;
+    }
+    let Some(wanted) = mode_write_due(now, PTT_ON.load(std::sync::atomic::Ordering::SeqCst), workers::MAIN.is_running()) else { return };
+    match on_rig(&workers::MAIN, move |r| {
+        require_online(r)?;
+        write_mode(r, wanted)
+    }) {
+        Ok(outcome) => report_mode(outcome, wanted),
+        Err(e) => tracing::warn!("OmniRig: modo non scritto: {}", e.0),
+    }
+}
+
 /// La proprieta' con cui si scrive la frequenza, come `do_frequency` (`OmniRigTransceiver.cpp:722-740`): `Freq` se OmniRig la rende scrivibile,
 /// altrimenti `FreqB` con la radio sul VFO B (`reversed_`) o `FreqA`. Sulla FT-2000 `WriteableParams` non ha PM_FREQ (scriverla veniva ignorato
 /// senza errore): li' si scrive `FreqA`, come gia' faceva Aurora.
@@ -235,7 +340,10 @@ fn write_frequency(r: &dyn RigApi, hz: i32) -> Result<(), RigError> {
 /// Vale anche con lo split vero («Rig») scelto per FT8: come con Hamlib, il cambio di frequenza lascia la radio in simplex e lo split si
 /// accende solo prima del PTT di una trasmissione del motore ([`set_tx_audio_frequency`], `SetSplitMode (rx, rx + XIT)`). Prima ogni cambio
 /// di frequenza riaccendeva lo split con l'ultimo XIT di FT8, anche entrando nei modi testuali e tornando a FT8 senza avere trasmesso.
-fn tune(r: &dyn RigApi, hz: i32) -> Result<(), RigError> {
+///
+/// Con un modo scelto in «Modo scritto nella radio» (`wanted`, richiesta #129) dopo la frequenza si scrive quello ([`write_mode`]) al posto
+/// del modo di prima; con «Non cambiare» (`None`) tutto resta come sopra.
+fn tune(r: &dyn RigApi, hz: i32, wanted: Option<i32>) -> Result<(), RigError> {
     wait_online(r, 8, 400)?;
     let m0 = r.get("Mode").unwrap_or(0);
     if r.get("Split")? != PM_SPLITOFF {
@@ -253,6 +361,10 @@ fn tune(r: &dyn RigApi, hz: i32) -> Result<(), RigError> {
         r.put("Split", PM_SPLITOFF)?;
     }
     r.pause(200);
+    if let Some(wanted) = wanted {
+        report_mode(write_mode(r, wanted)?, wanted);
+        return Ok(());
+    }
     if m0 != 0 && r.get("Mode").is_ok_and(|m| m != m0) && r.get("WriteableParams").is_ok_and(|w| w & m0 != 0) {
         r.put("Mode", m0)?;
         for _ in 0..10 {
@@ -276,8 +388,8 @@ fn split_on(r: &dyn RigApi, xit: i64) -> Result<(), RigError> {
 
 /// Lo Split DX: la ricezione come un cambio di frequenza senza split (split spento, frequenza, modo rimesso: vedi [`tune`]), poi
 /// `SetSplitMode (rx, tx)` come `do_tx_frequency` di WSJT-X (`OmniRigTransceiver.cpp:776`), con la trasmissione scelta dallo spot.
-fn dx_split_sequence(r: &dyn RigApi, rx: i32, tx: i32) -> Result<(), RigError> {
-    tune(r, rx)?;
+fn dx_split_sequence(r: &dyn RigApi, rx: i32, tx: i32, wanted: Option<i32>) -> Result<(), RigError> {
+    tune(r, rx, wanted)?;
     r.call("SetSplitMode", &[rx, tx]).map(|_| ())
 }
 
@@ -518,7 +630,8 @@ pub fn reset_split() {
 pub fn set_dx_split(rx_hz: u64, tx_hz: u64) -> Result<(), RigError> {
     let (rx, tx) = (hz_i32(rx_hz)?, hz_i32(tx_hz)?);
     DX_SPLIT.store(true, std::sync::atomic::Ordering::SeqCst);
-    match on_rig(&workers::MAIN, move |r| dx_split_sequence(r, rx, tx)) {
+    let wanted = mode_write_due(wanted_mode(), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
+    match on_rig(&workers::MAIN, move |r| dx_split_sequence(r, rx, tx, wanted)) {
         Ok(()) => {
             SPLIT_BY_US.store(true, std::sync::atomic::Ordering::SeqCst);
             Ok(())
@@ -661,7 +774,8 @@ pub fn release() {
     workers::PTT.stop();
 }
 
-/// Con OmniRig Aurora comanda solo la frequenza della radio: modo, audio e trasmissione sono del motore di Aurora.
+/// Con OmniRig Aurora comanda la frequenza della radio e il modo scelto in «Modo scritto nella radio»: audio e trasmissione sono del motore
+/// di Aurora.
 const NOT_HERE: &str = "con OmniRig Aurora comanda solo la frequenza della radio";
 
 impl Rig for WindowsRig {
@@ -671,7 +785,9 @@ impl Rig for WindowsRig {
 
     fn set_frequency(&self, hz: u64) -> Result<(), RigError> {
         let hz = hz_i32(hz)?;
-        let attempt = || on_rig(&workers::MAIN, move |r| tune(r, hz));
+        // il modo scelto si riscrive a ogni cambio di frequenza, mai a PTT acceso
+        let wanted = mode_write_due(wanted_mode(), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
+        let attempt = || on_rig(&workers::MAIN, move |r| tune(r, hz, wanted));
         // OmniRig a volte e' occupato un istante (un altro programma che legge la radio): un secondo tentativo basta. Dopo un tempo scaduto
         // (OmniRig che si avvia o bloccato) non si riprova: si aspetterebbe di nuovo tutto il tempo, due volte
         let give_up = |e: &RigError| {
@@ -846,7 +962,7 @@ mod tests {
     fn a_band_change_turns_split_off_first_writes_freqa_and_never_uses_simplex_mode() {
         let r = ft2000();
         r.values.borrow_mut().insert("Split".into(), PM_SPLITON);
-        tune(&r, 7_074_000).expect("cambio");
+        tune(&r, 7_074_000, None).expect("cambio");
         let log = r.log();
         assert!(r.index("Split=65536") < r.index("FreqA=7074000"), "prima lo split spento, poi la frequenza: {log:?}");
         assert!(!log.iter().any(|l| l.starts_with("SetSimplexMode")), "SetSimplexMode rimette la radio in split: {log:?}");
@@ -858,7 +974,7 @@ mod tests {
     #[test]
     fn with_split_already_off_the_band_change_only_writes_the_frequency() {
         let r = ft2000();
-        tune(&r, 7_074_000).expect("cambio");
+        tune(&r, 7_074_000, None).expect("cambio");
         assert_eq!(r.log(), ["FreqA=7074000"]);
     }
 
@@ -866,7 +982,7 @@ mod tests {
     fn a_rig_with_writable_freq_gets_freq_like_wsjtx() {
         let r = ft2000();
         r.values.borrow_mut().insert("WriteableParams".into(), PM_FREQ | PM_FREQA | PM_FREQB);
-        tune(&r, 21_074_000).expect("cambio");
+        tune(&r, 21_074_000, None).expect("cambio");
         assert_eq!(r.log(), ["Freq=21074000"]);
     }
 
@@ -874,7 +990,7 @@ mod tests {
     fn a_radio_on_vfo_b_gets_freqb() {
         let r = ft2000();
         r.values.borrow_mut().insert("Vfo".into(), PM_VFOBB);
-        tune(&r, 21_074_000).expect("cambio");
+        tune(&r, 21_074_000, None).expect("cambio");
         assert_eq!(r.log(), ["FreqB=21074000"]);
     }
 
@@ -882,30 +998,91 @@ mod tests {
     fn the_radio_mode_is_restored_only_when_it_changed_and_is_writable() {
         let mut r = ft2000();
         r.mode_after_band = Some(PM_SSB_U);
-        tune(&r, 7_074_000).expect("cambio");
+        tune(&r, 7_074_000, None).expect("cambio");
         assert!(r.index("FreqA=7074000") < r.index(&format!("Mode={PM_DIG_U}")), "{:?}", r.log());
 
         let mut r = ft2000();
         r.values.borrow_mut().insert("WriteableParams".into(), PM_FREQA | PM_SSB_U);
         r.mode_after_band = Some(PM_SSB_U);
-        tune(&r, 7_074_000).expect("cambio");
+        tune(&r, 7_074_000, None).expect("cambio");
         assert!(!r.log().iter().any(|l| l.starts_with("Mode=")), "modo non scrivibile: {:?}", r.log());
 
         let r = ft2000();
         r.values.borrow_mut().insert("Mode".into(), 0);
-        tune(&r, 7_074_000).expect("cambio");
+        tune(&r, 7_074_000, None).expect("cambio");
         assert!(!r.log().iter().any(|l| l.starts_with("Mode=")), "un modo sconosciuto non si riscrive: {:?}", r.log());
+    }
+
+    #[test]
+    fn the_chosen_modes_map_to_omnirig_params() {
+        assert_eq!(omnirig_mode(CatMode::None), None, "«Non cambiare» non scrive niente");
+        assert_eq!(omnirig_mode(CatMode::Usb), Some(PM_SSB_U));
+        assert_eq!(omnirig_mode(CatMode::Lsb), Some(PM_SSB_L));
+        assert_eq!(omnirig_mode(CatMode::Data), Some(0x0800_0000), "USB dati = PM_DIG_U (DATA-U)");
+        assert_eq!(omnirig_mode(CatMode::DataLsb), Some(0x1000_0000), "LSB dati = PM_DIG_L (DATA-L)");
+        assert_eq!(omnirig_mode(CatMode::Cw), Some(0x0080_0000), "CW = PM_CW_U");
+        assert_eq!(omnirig_mode(CatMode::CwR), Some(0x0100_0000), "CW inverso = PM_CW_L (CW-L)");
+        assert_eq!(omnirig_mode(CatMode::Rtty), Some(PM_DIG_L), "OmniRig non ha la RTTY: RTTY normale (LSB) = DIG-L");
+        assert_eq!(omnirig_mode(CatMode::RttyR), Some(PM_DIG_U));
+    }
+
+    #[test]
+    fn the_mode_is_never_written_while_transmitting_or_without_a_connection() {
+        assert_eq!(mode_write_due(Some(PM_DIG_U), false, true), Some(PM_DIG_U));
+        assert_eq!(mode_write_due(Some(PM_DIG_U), true, true), None, "mai in trasmissione");
+        assert_eq!(mode_write_due(Some(PM_DIG_U), false, false), None, "OmniRig non si apre per scrivere un modo");
+        assert_eq!(mode_write_due(None, false, true), None, "«Non cambiare»");
+    }
+
+    #[test]
+    fn the_chosen_mode_is_written_after_the_frequency_on_every_change() {
+        let r = ft2000();
+        r.values.borrow_mut().insert("Mode".into(), PM_SSB_U);
+        tune(&r, 7_074_000, Some(PM_DIG_U)).expect("cambio");
+        assert!(r.index("FreqA=7074000") < r.index(&format!("Mode={PM_DIG_U}")), "{:?}", r.log());
+        // gia' in quel modo: non si riscrive
+        let r = ft2000();
+        tune(&r, 7_074_000, Some(PM_DIG_U)).expect("cambio");
+        assert_eq!(r.log(), ["FreqA=7074000"]);
+        // la scelta vince sul modo che la radio aveva prima del cambio di banda
+        let mut r = ft2000();
+        r.values.borrow_mut().insert("WriteableParams".into(), PM_FREQA | PM_SSB_U | PM_DIG_U | PM_CW_L);
+        r.mode_after_band = Some(PM_SSB_U);
+        tune(&r, 7_030_000, Some(PM_CW_L)).expect("cambio");
+        assert!(r.log().contains(&format!("Mode={PM_CW_L}")), "{:?}", r.log());
+        assert!(!r.log().contains(&format!("Mode={PM_DIG_U}")), "il modo di prima non si rimette: {:?}", r.log());
+    }
+
+    #[test]
+    fn a_mode_omnirig_does_not_declare_writable_is_refused() {
+        let r = ft2000();
+        assert_eq!(write_mode(&r, PM_CW_L), Ok(ModeWrite::Unsupported));
+        tune(&r, 7_030_000, Some(PM_CW_L)).expect("il cambio di frequenza riesce lo stesso");
+        assert!(!r.log().iter().any(|l| l.starts_with("Mode=")), "{:?}", r.log());
+        let r = ft2000();
+        r.values.borrow_mut().insert("Mode".into(), PM_SSB_U);
+        assert_eq!(write_mode(&r, PM_DIG_U), Ok(ModeWrite::Written));
+        assert_eq!(write_mode(&r, PM_DIG_U), Ok(ModeWrite::Already));
+        assert_eq!(r.log(), [format!("Mode={PM_DIG_U}")]);
+    }
+
+    #[test]
+    fn the_dx_split_also_writes_the_chosen_mode_before_split_mode() {
+        let r = ft2000();
+        r.values.borrow_mut().insert("WriteableParams".into(), PM_FREQA | PM_CW_U | PM_CW_L);
+        dx_split_sequence(&r, 14_025_000, 14_030_000, Some(PM_CW_U)).expect("split DX");
+        assert!(r.index(&format!("Mode={PM_CW_U}")) < r.index("SetSplitMode[14025000, 14030000]"), "{:?}", r.log());
     }
 
     #[test]
     fn the_rig_split_is_set_before_the_ptt_and_a_frequency_change_leaves_the_radio_in_simplex() {
         // il cambio di frequenza non accende lo split, e se la radio e' in split (quello di FT8 di prima) lo spegne
         let r = ft2000();
-        tune(&r, 14_074_000).expect("cambio");
+        tune(&r, 14_074_000, None).expect("cambio");
         assert_eq!(r.log(), ["FreqA=14074000"]);
         let r = ft2000();
         r.values.borrow_mut().insert("Split".into(), PM_SPLITON);
-        tune(&r, 14_074_000).expect("cambio");
+        tune(&r, 14_074_000, None).expect("cambio");
         assert!(r.index("Split=65536") < r.index("FreqA=14074000"), "{:?}", r.log());
         assert!(!r.log().iter().any(|l| l.starts_with("SetSplitMode")), "{:?}", r.log());
         let r = ft2000();
@@ -918,7 +1095,7 @@ mod tests {
         let r = ft2000();
         r.values.borrow_mut().insert("Status".into(), 2);
         assert_eq!(read_frequency(&r).unwrap_err().0, "radio non in linea");
-        assert_eq!(tune(&r, 7_074_000).unwrap_err().0, "radio non in linea");
+        assert_eq!(tune(&r, 7_074_000, None).unwrap_err().0, "radio non in linea");
         assert!(r.log().is_empty(), "a radio non in linea non si scrive nulla: {:?}", r.log());
     }
 
@@ -926,7 +1103,7 @@ mod tests {
     fn the_dx_split_turns_split_off_tunes_the_rx_and_sets_split_mode_last() {
         let r = ft2000();
         r.values.borrow_mut().insert("Split".into(), PM_SPLITON);
-        dx_split_sequence(&r, 14_025_000, 14_030_000).expect("split DX");
+        dx_split_sequence(&r, 14_025_000, 14_030_000, None).expect("split DX");
         let log = r.log();
         assert!(r.index("Split=65536") < r.index("FreqA=14025000"), "prima lo split di prima spento, poi la ricezione: {log:?}");
         assert_eq!(log.last().map(String::as_str), Some("SetSplitMode[14025000, 14030000]"), "lo split per ultimo: {log:?}");

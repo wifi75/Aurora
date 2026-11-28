@@ -213,6 +213,16 @@ fn omnirig_split(config: &RigConfig) -> crate::cat_config::SplitMode {
     if config.backend == Backend::Omnirig { config.split } else { crate::cat_config::SplitMode::None }
 }
 
+/// «Modo scritto nella radio» per OmniRig: quello scelto se il sistema di controllo e' OmniRig, altrimenti «Non cambiare» (richiesta #129).
+fn set_omnirig_modes(config: &RigConfig) {
+    use crate::cat_config::CatMode;
+    if config.backend == Backend::Omnirig {
+        crate::omnirig::set_cat_modes(config.cat_mode, config.cw_mode);
+    } else {
+        crate::omnirig::set_cat_modes(CatMode::None, CatMode::None);
+    }
+}
+
 impl CatService {
     /// Apre il servizio con il file `radio.json` indicato (se manca si parte dai valori di base).
     pub fn open(path: &Path) -> Arc<CatService> {
@@ -224,6 +234,7 @@ impl CatService {
         let store = RadioStore::open(path);
         crate::omnirig::set_rig(store.config().omnirig_rig);
         crate::omnirig::set_split_mode(omnirig_split(&store.config()));
+        set_omnirig_modes(&store.config());
         let restarts = Restarts::new(parts.restart_pause);
         let tick = (parts.restart_pause / 2).clamp(Duration::from_millis(10), Duration::from_millis(500));
         let service = Arc::new(CatService {
@@ -417,6 +428,7 @@ impl CatService {
         // riaprirebbe OmniRig con la sua finestra
         self.detach(config.backend != Backend::Omnirig);
         crate::omnirig::set_split_mode(omnirig_split(&config));
+        set_omnirig_modes(&config);
         match config.backend {
             Backend::Hamlib => {
                 let Some(exe) = (self.parts.locate)() else {
@@ -489,8 +501,8 @@ impl CatService {
     }
 
     /// Aurora entra in CW (`true`: pagina dei modi testuali in CW, WinKeyer) o ne esce. Con «Modo per il CW» scelto la radio passa subito al
-    /// suo modo (e torna a quello dei modi digitali all'uscita); con «Non cambiare» (di fabbrica) non succede niente di nuovo. OmniRig non
-    /// scrive il modo.
+    /// suo modo (e torna a quello dei modi digitali all'uscita); con «Non cambiare» (di fabbrica) non succede niente di nuovo. Vale anche per
+    /// OmniRig (`Rig.Mode`, se OmniRig lo rende scrivibile per la radio).
     pub fn set_cw_active(&self, on: bool) {
         if self.cw_active.swap(on, Ordering::SeqCst) != on {
             tracing::debug!("CAT: Aurora {} in CW", if on { "entra" } else { "esce" });
@@ -519,6 +531,8 @@ impl CatService {
         if let Some(rig) = self.hrd_rig() {
             rig.set_cw_active(on);
         }
+        // OmniRig: scrive solo se scelto come sistema di controllo e gia' collegato
+        crate::omnirig::set_cw_active(on);
     }
 
     /// Con OmniRig scelto e collegato (o in errore), al massimo ogni 10 s rilegge la radio in un thread a parte: se si spegne l'interfaccia lo dice, se
@@ -606,6 +620,7 @@ impl CatService {
     /// Salva la configurazione e la applica: se la radio era collegata (o in errore) la ricollega con i valori nuovi.
     pub fn apply_config(&self, config: RigConfig) -> Result<CatStatus, CatError> {
         let (rig, split) = (config.omnirig_rig, omnirig_split(&config));
+        set_omnirig_modes(&config);
         self.store.set_config(config)?;
         crate::omnirig::set_rig(rig);
         crate::omnirig::set_split_mode(split);
