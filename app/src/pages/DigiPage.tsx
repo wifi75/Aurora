@@ -2570,7 +2570,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
               ? { tones: oliviaOf(s, s.mode).tones, bandwidthHz: oliviaOf(s, s.mode).bandwidth_hz, onTones: (n) => saveOlivia({ tones: n }), onBandwidth: (hz) => saveOlivia({ bandwidth_hz: hz }) }
               : undefined
           }
-          cw={s.mode === 'cw' ? { bandwidthHz: s.cw_bandwidth_hz, onBandwidth: (hz) => save({ cw_bandwidth_hz: hz }), rxWpm, followRx: s.cw_wpm_follow_rx === true, onFollowRx: (on) => save(followRxPatch(on, rxWpm)), txWpm: s.cw_wpm, onTxWpm: (wpm) => save(wpmStepPatch(wpm)) } : undefined}
+          cw={s.mode === 'cw' ? { bandwidthHz: s.cw_bandwidth_hz, onBandwidth: (hz) => save({ cw_bandwidth_hz: hz }), bpfNarrowsHz: s.passband_on === true && passbandWidth(s) < s.cw_bandwidth_hz ? passbandWidth(s) : null, rxWpm, followRx: s.cw_wpm_follow_rx === true, onFollowRx: (on) => save(followRxPatch(on, rxWpm)), txWpm: s.cw_wpm, onTxWpm: (wpm) => save(wpmStepPatch(wpm)) } : undefined}
           modeName={MODE_NAMES[s.mode]}
           onModeClick={s.mode === 'rtty' ? () => setRttyOpen(true) : undefined}
           modes={snap.modes.map((m) => ({ id: m.id, name: m.name }))}

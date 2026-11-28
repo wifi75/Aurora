@@ -1588,6 +1588,8 @@ export const NL_UI: Record<string, string> = {
   "digi.bar.undo": "Ongedaan maken",
   "digi.cw.bandwidth": "Bandbreedte CW-filter",
   "digi.cw.bandwidthTip": "Smaller haalt meer ruis en nabije stations weg, maar wil de toon in het midden (de AFC volgt hem); 150 Hz zoals in fldigi past bijna altijd, 50-100 Hz voor zwakke signalen in de drukte, 250-500 Hz om te zoeken.",
+  "digi.cw.bpfNarrows": "BPF {bpf} Hz maakt het filter van {filter} Hz smaller",
+  "digi.cw.bpfNarrowsTip": "Met BPF aan hoort de decoder alleen de band ervan, ook als het gekozen filter breder is. Maak het BPF breder (Opties › BPF-breedte) of zet het uit om de volledige filterband te gebruiken.",
   "digi.cw.bpfWidth": "BPF-breedte (met BPF aan)",
   "digi.cw.receiver": "CW-ontvanger",
   "digi.cw.receiverFast": "Snel",

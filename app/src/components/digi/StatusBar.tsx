@@ -22,6 +22,8 @@ export interface RttyStatus {
 export interface CwStatus {
   bandwidthHz: number;
   onBandwidth(hz: number): void;
+  /** Il BPF e' acceso ed e' piu' stretto del filtro scelto (Hz del BPF): il decodificatore sente solo quella banda; `null` = nessun conflitto. */
+  bpfNarrowsHz?: number | null;
   /** La velocita' capita in ricezione (WPM interi), se c'e' un segnale. */
   rxWpm?: number | null;
   /** Interruttore «TX = RX»: acceso, la velocita' di trasmissione segue quella ricevuta (campo `cw_wpm_follow_rx`). */
@@ -268,6 +270,11 @@ export function DigiStatusBar(p: Props) {
             ))}
           </select>
         </label>
+      ) : null}
+      {p.cw?.bpfNarrowsHz ? (
+        <span className="digi-st digi-st--info digi-st--warn" role="status" title={t('digi.cw.bpfNarrowsTip')}>
+          {t('digi.cw.bpfNarrows', { bpf: Math.round(p.cw.bpfNarrowsHz), filter: Math.round(p.cw.bandwidthHz) })}
+        </span>
       ) : null}
       {p.cw?.onFollowRx ? (
         <button type="button" className={`digi-st${p.cw.followRx ? ' on' : ''}`} aria-pressed={p.cw.followRx === true} title={t('digi.st.txAtRxSwitchTip')} onClick={() => p.cw?.onFollowRx?.(p.cw?.followRx !== true)}>
