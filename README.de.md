@@ -99,6 +99,8 @@ Was fehlt: `docs/mancante.md`. Ergebnisse der Tests mit JTDX: `docs/fase0-rappor
 
 Der einfachste Weg: der Installer `Aurora_X.Y.Z_x64-setup.exe` (Programm mit Tray-Symbol, Start mit Windows und signierte Updates). Wie man installiert, wo die Daten liegen und wie man ein Release erstellt: `docs/installer-windows.md` (Dokumentation auf Italienisch).
 
+**Voraussetzungen** (Richtwerte, werden noch geprüft): Windows 10 oder 11, 64 Bit. Minimum für FT8 und CW mit einem Kanal: Prozessor mit 2 Kernen und 4 GB Arbeitsspeicher. Empfohlen für BIGScan (Dekodierung des ganzen Bandes) und CW mit dem breiten 1000-Hz-Filter auf einem vollen Band: 4 Kerne und 8 GB. Gemessen auf einem aktuellen Desktop-Prozessor brauchen die CW-Empfänger etwa 2 % eines Kerns und BIGScan mit 30 CW-Stationen etwa 14 % (`docs/prestazioni-cw.md`); auf langsamen oder heiß werdenden PCs reduziert Energiesparen BIGScan von selbst (Anleitung, „Langsamer PC oder einer, der heiß wird“).
+
 ## Schnellstart (Windows)
 
 ```
