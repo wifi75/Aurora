@@ -1,6 +1,16 @@
 # Changelog
 
 ## Non rilasciato
+- Impostazioni riordinate, ogni pagina con un tema solo (le scelte fatte restano tutte, cambia solo dove si trovano):
+  - Modi › FT8 · FT4 › «Messaggi e filtri» si chiama «Filtri della lista» e tiene solo i filtri di Attivita' di banda e Finestra RX.
+  - «CQ e novita'» (cosa elenca la finestra) ha una pagina sua: Modi › FT8 · FT4 › CQ e novita' (indirizzo `#/impostazioni/cqnews`).
+  - Il vecchio riquadro «Schermo» e' diviso: righe vuote, separatore, miglia, i miei Tx, paese e bandiera, distanza, azimut, DT, eta', svuota al cambio, righe di Log4OM2 e «Ripristina» vanno in Aspetto e avvisi › Aspetto › «Lista e unita'»; Esc ferma la trasmissione, doppio clic, conferme e pulsanti Tune / Log QSO vanno in Modi › FT8 · FT4 › Sequenza › «Comandi e avvio».
+  - Modi › Comune a tutti i modi › «Registrazione e comportamento» si chiama «Registrazione dei QSO» (registrazione del log e ALL.TXT); «Monitor spento all'avvio» e' in Sequenza › «Comandi e avvio», «Filtro del log» (nominativo, locatore, da data) in Evidenziazioni e colori, accanto ai gia' lavorati.
+  - Aspetto e avvisi › «Colori» si chiama «Evidenziazioni e colori».
+  - «Finestre della pagina FT8» (sposta e ridimensiona, disposizione iniziale di tutte le finestre) passa da Aspetto a Aspetto e avvisi › Finestre; gli Effetti a tema sono l'ultimo riquadro di Aspetto.
+  - WEFAX e' una pagina diretta di Modi (prima un ramo con una pagina sola); il vecchio indirizzo `modewefax` porta li'.
+  - Satelliti: le pagine si chiamano «Doppler» e «Rotore e inseguimento».
+  - Guida, olandese e russo aggiornati; l'albero completo e' in `docs/impostazioni-albero.md`.
 - Nuova opzione «Orologio interno corretto (senza amministratore)» in Impostazioni › Stazione › Orologio, spenta di fabbrica: Aurora usa lo scarto misurato con NTP per allineare da sola i periodi FT8/FT4 e degli altri modi a periodi (inizio della trasmissione, divisione dei periodi in ricezione e DT, orari dei QSO e di ALL.TXT) senza cambiare l'ora di Windows e senza amministratore. Il nuovo scarto si applica solo fra un periodo e l'altro e mai con una trasmissione pianificata o in corso; vale fino a ±5 s e con una misura di al massimo 30 minuti (rinnovata ogni 10), altrimenti torna a zero e la pagina lo dice. Con la correzione attiva l'avviso «Orologio sbagliato» diventa informativo («corretto da Aurora: +1049 ms»). Opzione spenta: tutto come prima.
 - Satelliti, ripiego a due VFO / CI-V dell'IC-820H: l'intervallo «Aggiorna la trasmissione ogni (s)» scende fino a 1 secondo (prima 2; Vladimir, #83); resta 10 s di fabbrica. Prova nelle impostazioni dei satelliti (`mode-sat`).
 - Satelliti, trasmissione CI-V dell'IC-820H (#83): la pausa minima fra due scritture della trasmissione scende da 5 s a 1 s, cosi' l'intervallo scelto vale davvero (con 1-2 s la trasmissione seguiva comunque ogni 5 s o piu'). Con la stessa opzione accesa, una lettura della radio fuori dalle bande 2 m e 70 cm (trama CI-V rovinata mentre si gira la manopola, per esempio 35,678 MHz invece di 435,678) non toglie piu' l'attesa della manopola: prima Aurora la prendeva per un salto e riscriveva la ricezione al punto di partenza. Al massimo tre letture rovinate di fila; le altre radio e l'opzione spenta come prima. Provato solo con le prove automatiche, non con la radio.
