@@ -239,8 +239,35 @@ function EngineCheckWithId({ id, k, label, doc, draft }: { id: string; k: string
 
 /* ---------------------------------------------------------------- Generali */
 
-/** Il resto dello schermo (del browser): bandiera, DT, ESC, svuota al cambio, doppio clic, righe di Log4OM2, ripristino. */
+/** Il resto dello schermo (del browser): come si vedono le liste e i comandi (doppio clic, Esc, pulsanti), ripristino. */
 export function ScreenExtras() {
+  return (
+    <>
+      <ListBehaviorChecks />
+      <ListDisplayExtras />
+    </>
+  );
+}
+
+/** I comandi delle liste e della trasmissione (preferenze del browser): Esc, doppio clic, conferme, pulsanti Tune e Log QSO. */
+export function ListBehaviorChecks() {
+  const t = useT();
+  const prefs = usePrefs((s) => s.prefs);
+  const set = usePrefs.getState().set;
+  return (
+    <>
+      <Check label={t('gen.escStop')} hint={t('tip.gen.escStop')} checked={prefs.escStop} onChange={(v) => set({ escStop: v })} />
+      <Check label={t('gen.dblReply')} hint={t('tip.gen.dblReply')} checked={prefs.doubleClickReply} onChange={(v) => set({ doubleClickReply: v })} />
+      <Check label={t('gen.confirmUnseen')} hint={t('tip.gen.confirmUnseen')} checked={prefs.confirmUnseenCall} onChange={(v) => set({ confirmUnseenCall: v })} />
+      <Check label={t('gen.confirmList')} hint={t('tip.gen.confirmList')} checked={prefs.confirmListCall} onChange={(v) => set({ confirmListCall: v })} />
+      <Check label={t('pref.cmdTune')} hint={t('tip.pref.cmdTune')} checked={prefs.cmdTune} onChange={(v) => set({ cmdTune: v })} />
+      <Check label={t('pref.cmdLogQso')} hint={t('tip.pref.cmdLogQso')} checked={prefs.cmdLogQso} onChange={(v) => set({ cmdLogQso: v })} />
+    </>
+  );
+}
+
+/** Come si vedono le liste (preferenze del browser): bandiera, DT, eta', svuota al cambio, righe di Log4OM2, ripristino di tutte le preferenze. */
+export function ListDisplayExtras() {
   const t = useT();
   const prefs = usePrefs((s) => s.prefs);
   const set = usePrefs.getState().set;
@@ -249,13 +276,7 @@ export function ScreenExtras() {
       <Check label={t('gen.showFlag')} hint={t('tip.gen.flag')} checked={prefs.showFlag} onChange={(v) => set({ showFlag: v })} />
       <Check label={t('gen.showDt')} hint={t('tip.gen.dt')} checked={prefs.showDt} onChange={(v) => set({ showDt: v })} />
       <Check label={t('gen.showAge')} hint={t('tip.gen.age')} checked={prefs.showAge} onChange={(v) => set({ showAge: v })} />
-      <Check label={t('gen.escStop')} hint={t('tip.gen.escStop')} checked={prefs.escStop} onChange={(v) => set({ escStop: v })} />
       <Check label={t('gen.clearOnChange')} hint={t('tip.gen.clearOnChange')} checked={prefs.clearOnChange} onChange={(v) => set({ clearOnChange: v })} />
-      <Check label={t('gen.dblReply')} hint={t('tip.gen.dblReply')} checked={prefs.doubleClickReply} onChange={(v) => set({ doubleClickReply: v })} />
-      <Check label={t('gen.confirmUnseen')} hint={t('tip.gen.confirmUnseen')} checked={prefs.confirmUnseenCall} onChange={(v) => set({ confirmUnseenCall: v })} />
-      <Check label={t('gen.confirmList')} hint={t('tip.gen.confirmList')} checked={prefs.confirmListCall} onChange={(v) => set({ confirmListCall: v })} />
-      <Check label={t('pref.cmdTune')} hint={t('tip.pref.cmdTune')} checked={prefs.cmdTune} onChange={(v) => set({ cmdTune: v })} />
-      <Check label={t('pref.cmdLogQso')} hint={t('tip.pref.cmdLogQso')} checked={prefs.cmdLogQso} onChange={(v) => set({ cmdLogQso: v })} />
       <Field label={t('gen.log4omCount')} hint={t('tip.gen.log4omCount')}>
         <input
           type="number"

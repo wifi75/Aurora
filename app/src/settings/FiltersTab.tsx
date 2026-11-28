@@ -28,7 +28,7 @@ function Pill({ label, checked, onChange }: { label: string; checked: boolean; o
 
 const list = (text: string) => text.split(',').map((x) => x.trim()).filter(Boolean);
 
-/** Le parti della vecchia scheda Filtri: gli elenchi (Modi › FT8 · FT4 › Messaggi e filtri) e la decodifica, divisa per modo. */
+/** Le parti della vecchia scheda Filtri: gli elenchi (Modi › FT8 · FT4 › Filtri della lista) e la decodifica, divisa per modo. */
 export type FiltersPart = 'all' | 'lists' | 'ft8decode' | 'jtdecode' | 'vhfdecode';
 
 const DECODE_OF = { ft8decode: 'ft8', jtdecode: 'jt', vhfdecode: 'vhf' } as const;

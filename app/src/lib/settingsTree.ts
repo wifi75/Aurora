@@ -66,6 +66,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
         page('macros', 'sw.tab.macros'),
         page('automation', 'nav.automation'),
         page('messages', 'sw.pg.messages'),
+        page('cqnews', 'panel.cq'),
         page('specialcq', 'sw.pg.specialCq'),
         page('potaact', 'sw.pg.potaAct'),
         page('contest', 'sw.sub.contest'),
@@ -118,7 +119,6 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
 export const LEGACY_IDS: Readonly<Record<string, string>> = {
   general: 'personal',
   filters: 'messages',
-  cqnews: 'messages',
 };
 
 /** Gli id delle 34 schede piatte di prima: devono tutti portare a una pagina (lo controlla una prova). */

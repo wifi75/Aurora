@@ -21,6 +21,9 @@ import { useThemeEffects } from '../lib/themeEffects';
 import { clearLayouts } from '../lib/resetLayouts';
 import { toast } from '../lib/toast';
 import { Actions, Cell, Cells, Field, Group, Message, Page } from './layout';
+import { Check } from './common';
+import { usePrefs } from '../lib/prefs';
+import { GapStyleCheck, ListDisplayExtras, PrefCheck } from './JtdxTabs';
 
 /** Dimensioni del testo offerte qui: dal 90% al 140% a passi di 5. */
 const SIZES = [0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4] as const;
@@ -42,6 +45,7 @@ export function AppearanceTab() {
   const editLayout = useEditLayout((s) => s.on);
   const fx = useThemeEffects((s) => s.fx);
   const setFx = useThemeEffects((s) => s.set);
+  const distanceUnit = usePrefs((s) => s.prefs.distanceUnit);
 
   // le scelte fatte in un'altra finestra (o dall'interruttore della testata) si vedono anche qui
   useEffect(() => {
@@ -227,6 +231,20 @@ export function AppearanceTab() {
         </Cells>
         {worst !== null && worst < MIN_RATIO ? <Message kind="alert">{t('ap.lowContrast', { ratio: worst.toFixed(1) })}</Message> : null}
         {worst !== null && worst >= MIN_RATIO ? <Message kind="muted">{t('ap.contrastOk', { ratio: worst.toFixed(1) })}</Message> : null}
+      </Group>
+
+      {/* come si vedono le liste di Attivita' di banda e Finestra RX (preferenze del browser, valgono subito; Chiudi senza salvare le rimette) */}
+      <Group title={t('ap.listUnits')} span={2}>
+        <Cells min={13}>
+          <PrefCheck k="insertBlank" label={t('gen2.blank')} />
+          <GapStyleCheck />
+          <Check label={t('gen.miles')} hint={t('tip.gen.miles')} checked={distanceUnit === 'mi'} onChange={(v) => usePrefs.getState().set({ distanceUnit: v ? 'mi' : 'km' })} />
+          <PrefCheck k="showTx" label={t('gen2.showTx')} />
+          <PrefCheck k="showCountry" label={t('gen.showCountry')} />
+          <PrefCheck k="showDistance" label={t('gen.showDistance')} />
+          <PrefCheck k="showAzimuth" label={t('gen2.azimuth')} />
+          <ListDisplayExtras />
+        </Cells>
       </Group>
 
       <Group title={t('ap.preview')} span={2}>

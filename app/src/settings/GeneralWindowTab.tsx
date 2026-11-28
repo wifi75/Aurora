@@ -1,30 +1,26 @@
 import { useT, type Key } from '../i18n';
 import type { SettingRow } from '../lib/engineSettingsLayout';
-import { GapStyleCheck, PrefCheck, REGION_OPTIONS, ScreenExtras, TYPE2_OPTIONS } from './JtdxTabs';
+import { REGION_OPTIONS, TYPE2_OPTIONS } from './JtdxTabs';
 import { QSO_LOG_GROUPS } from '../lib/engineSettingsLayout';
 import { EngineGroups, SettingField, useDraft, useSettings } from './NativeSettings';
 import { Page } from './layout';
 import { UpdatesTab } from './UpdatesTab';
-import { Check } from './common';
-import { usePrefs } from '../lib/prefs';
 
 type Extra = { min?: number; max?: number; step?: number; options?: SettingRow['options'] };
 
 /** Le parti della vecchia scheda Generale, ognuna nella sua pagina dell'albero delle Impostazioni. */
-export type GeneralPart = 'all' | 'station' | 'qso' | 'screen' | 'updates';
+export type GeneralPart = 'all' | 'station' | 'qso' | 'updates';
 
 /**
  * La vecchia scheda Generale, divisa in parti: dati della stazione (Stazione › Dati personali), registrazione dei QSO e comportamento
- * (Modi › Comune a tutti i modi), schermo (Modi › FT8 · FT4 › Messaggi e filtri) e aggiornamenti (Accesso e assistenza). Lingua, tema
- * e dimensione del testo stanno solo in Aspetto e avvisi › Aspetto.
+ * (Modi › Comune a tutti i modi) e aggiornamenti (Accesso e assistenza). Le scelte dello schermo stanno in Aspetto e avvisi › Aspetto
+ * («Lista e unita'») e in Modi › FT8 · FT4 › Sequenza («Comandi e avvio»), con lingua, tema e dimensione del testo.
  */
 export function GeneralWindowTab({ part = 'all' }: { part?: GeneralPart } = {}) {
   const t = useT();
   const settings = useSettings();
   const draft = useDraft();
-  const prefs = usePrefs((s) => s.prefs);
-  const set = usePrefs.getState().set;
-  // aggiornamenti e schermo non sono voci del motore: si vedono anche quando le impostazioni del motore non si leggono
+  // gli aggiornamenti non sono voci del motore: si vedono anche quando le impostazioni del motore non si leggono
   const updates = (
     <section className="sw-box" aria-label={t('tab.updates')}>
       <h3>{t('tab.updates')}</h3>
@@ -32,23 +28,7 @@ export function GeneralWindowTab({ part = 'all' }: { part?: GeneralPart } = {}) 
       <p className="sw-note">{t('sw.updatesSelf')}</p>
     </section>
   );
-  const screen = (
-    <section className="sw-box" aria-label={t('gen.screen')}>
-      <h3>{t('gen.screen')}</h3>
-      <div className="sw-grid">
-        <PrefCheck k="insertBlank" label={t('gen2.blank')} />
-        <GapStyleCheck />
-        <Check label={t('gen.miles')} hint={t('tip.gen.miles')} checked={prefs.distanceUnit === 'mi'} onChange={(v) => set({ distanceUnit: v ? 'mi' : 'km' })} />
-        <PrefCheck k="showTx" label={t('gen2.showTx')} />
-        <PrefCheck k="showCountry" label={t('gen.showCountry')} />
-        <PrefCheck k="showDistance" label={t('gen.showDistance')} />
-        <PrefCheck k="showAzimuth" label={t('gen2.azimuth')} />
-        <ScreenExtras />
-      </div>
-    </section>
-  );
   if (part === 'updates') return <div className="sw-page">{updates}</div>;
-  if (part === 'screen') return <div className="sw-page">{screen}</div>;
   if (settings.isError) return <p className="notice">{t('ens.unavailable')}</p>;
   if (!settings.data) return <p className="muted">{t('set.loading')}</p>;
   const doc = settings.data;
@@ -101,7 +81,6 @@ export function GeneralWindowTab({ part = 'all' }: { part?: GeneralPart } = {}) 
     <div className="sw-page">
       {updates}
       {station}
-      {screen}
       {qso}
     </div>
   );

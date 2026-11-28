@@ -57,7 +57,7 @@ describe('SettingsWindow', () => {
 
   it('un collegamento vecchio porta alla pagina nuova', () => {
     render(<SettingsWindow embedded initialTab="filters" onClose={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'Messaggi e filtri' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Filtri della lista' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /^FT8 · FT4/ })).toHaveAttribute('aria-expanded', 'true');
   });
 

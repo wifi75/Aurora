@@ -43,7 +43,7 @@ describe('i collegamenti vecchi', () => {
   it('le schede che hanno cambiato nome vanno alla pagina giusta', () => {
     expect(resolveNode('general')).toMatchObject({ page: 'personal', family: { id: 'station' }, sub: null });
     expect(resolveNode('filters')).toMatchObject({ page: 'messages', family: { id: 'modes' }, sub: { id: 'modeft8' } });
-    expect(resolveNode('cqnews').page).toBe('messages');
+    expect(resolveNode('cqnews')).toMatchObject({ page: 'cqnews', family: { id: 'modes' }, sub: { id: 'modeft8' } });
     expect(resolveNode('sstvtx')).toMatchObject({ page: 'sstvtx', family: { id: 'modes' }, sub: { id: 'modesstv' } });
     expect(resolveNode('automation')).toMatchObject({ page: 'automation', sub: { id: 'modeft8' } });
     expect(resolveNode('support')).toMatchObject({ page: 'support', family: { id: 'access' } });

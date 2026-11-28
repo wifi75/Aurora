@@ -79,13 +79,9 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
   sequence: () => <SequenceTab part="qso" />,
   macros: () => <MacrosTab />,
   automation: () => <AutomationTab />,
-  messages: () => (
-    <div className="sw-page">
-      <FiltersTab part="lists" />
-      <CqNewsTab />
-      <GeneralWindowTab part="screen" />
-    </div>
-  ),
+  // i filtri delle liste (Attivita' di banda e Finestra RX); la finestra «CQ e novita'» ha la sua pagina, come si vedono le righe sta in Aspetto
+  messages: () => <FiltersTab part="lists" />,
+  cqnews: () => <CqNewsTab />,
   specialcq: () => <SpecialCqTab />,
   potaact: () => <PotaActivatorTab />,
   // Modi › gli altri modi del motore

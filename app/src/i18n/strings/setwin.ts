@@ -64,7 +64,7 @@ export const setWinStrings = {
   'sw.pg.winkeyer': ['WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer'],
   'sw.pg.sdr': ['SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP'],
   'sw.pg.qso': ['Registrazione e comportamento', 'Logging and behavior', 'Protokollierung und Verhalten', 'Enregistrement et comportement', 'Registro y comportamiento', 'Registo e comportamento'],
-  'sw.pg.messages': ['Messaggi e filtri', 'Messages and filters', 'Meldungen und Filter', 'Messages et filtres', 'Mensajes y filtros', 'Mensagens e filtros'],
+  'sw.pg.messages': ['Filtri della lista', 'List filters', 'Listenfilter', 'Filtres de la liste', 'Filtros de la lista', 'Filtros da lista'],
   'sw.pg.digiRxTx': ['Ricezione e trasmissione', 'Receive and transmit', 'Empfang und Senden', 'Réception et émission', 'Recepción y transmisión', 'Receção e transmissão'],
   'sw.pg.digiMacros': ['Macro (F1…)', 'Macros (F1…)', 'Makros (F1…)', 'Macros (F1…)', 'Macros (F1…)', 'Macros (F1…)'],
   'sw.pg.rx': ['Ricezione', 'Receive', 'Empfang', 'Réception', 'Recepción', 'Receção'],

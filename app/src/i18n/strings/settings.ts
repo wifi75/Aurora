@@ -49,7 +49,7 @@ export const settingsStrings = {
     'Parâmetros do descodificador: estão na Aurora.',
   ],
   // Generali
-  'gen.screen': ['Schermo', 'Display', 'Anzeige', 'Affichage', 'Pantalla', 'Ecrã'],
+  'gen.screen': ['Comandi e avvio', 'Commands and startup', 'Befehle und Start', 'Commandes et démarrage', 'Comandos e inicio', 'Comandos e arranque'],
   'gen.miles': ['Distanza in miglia invece che in km', 'Distance in miles instead of km', 'Entfernung in Meilen statt km', 'Distance en miles au lieu de km', 'Distancia en millas en lugar de km', 'Distância em milhas em vez de km'],
   'gen.showCountry': ['Mostra il nome del paese', 'Show the country name', 'Ländernamen anzeigen', 'Afficher le nom du pays', 'Mostrar el nombre del país', 'Mostrar o nome do país'],
   'gen.showFlag': ['Mostra la bandiera', 'Show the flag', 'Flagge anzeigen', 'Afficher le drapeau', 'Mostrar la bandera', 'Mostrar a bandeira'],
