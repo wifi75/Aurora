@@ -1461,6 +1461,13 @@ fn spawn_start_on_main_frequency(state: AppState, data_dir: std::path::PathBuf) 
                     None => None,
                 };
                 let (freq, mode) = last.restore_plan(hz, radio_mode_of(&state).as_deref());
+                // «Modo per il CW» (richiesta #129): il modo del CW salvato l'ultima volta non si rimette all'avvio fuori dal CW (resterebbe sulla
+                // pagina FT8); lo riscrive la pagina dei modi testuali quando si torna in CW. Con «Non cambiare» tutto come prima
+                let mode = mode.filter(|m| {
+                    let Some(cat) = &state.cat else { return true };
+                    let config = cat.config();
+                    cat.cw_active() || config.cw_mode == config.cat_mode || config.cw_mode.hamlib_name().is_none_or(|cw| !cw.eq_ignore_ascii_case(m))
+                });
                 if let Some(main) = freq {
                     let rig = Arc::clone(&rig);
                     match tokio::task::spawn_blocking(move || rig.set_frequency(main)).await {

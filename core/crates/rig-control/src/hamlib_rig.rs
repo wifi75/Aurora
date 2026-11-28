@@ -658,7 +658,8 @@ impl Inner {
                     }
                 }
             }
-            Err(e) if hamlib_unsupported(&e) => {
+            // solo le scelte nuove: un USB rifiutato si riprova a ogni cambio di frequenza, come prima della richiesta #129
+            Err(e) if hamlib_unsupported(&e) && wanted != "USB" => {
                 // la radio (o il suo modello in Hamlib) non ha questo modo: non lo si riscrive piu' a ogni cambio di frequenza
                 if let Ok(mut refused) = self.refused_modes.lock()
                     && !refused.contains(&wanted)
@@ -2598,6 +2599,13 @@ mod tests {
         assert_eq!(fake.mode(), "LSB");
         rig.set_frequency(3_573_000).expect("QSY");
         assert_eq!(fake.count("M PKTLSB 0"), 1);
+        // l'USB rifiutato si riprova a ogni cambio di frequenza, come sempre
+        let fake = FakeRigctld::start(7_074_000);
+        fake.refuse_mode("USB");
+        let rig = start(&fake, RigConfig { cat_mode: CatMode::Usb, ..RigConfig::default() });
+        rig.set_frequency(14_074_000).expect("QSY");
+        rig.set_frequency(21_074_000).expect("QSY");
+        assert_eq!(fake.count("M USB 0"), 3, "{:?}", fake.commands());
     }
 
     #[test]
