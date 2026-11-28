@@ -198,7 +198,7 @@ export const satStrings = {
   'sat.list.ticked': ['Spuntati', 'Ticked', 'Angehakt', 'Cochés', 'Marcados', 'Marcados'],
   'sat.list.all': ['Tutti', 'All', 'Alle', 'Tous', 'Todos', 'Todos'],
   'sat.dash.width': ['Trascina per cambiare la larghezza; doppio clic per ripristinare', 'Drag to change the width; double-click to restore it', 'Ziehen, um die Breite zu ändern; Doppelklick zum Zurücksetzen', 'Glisse pour changer la largeur ; double-clic pour la rétablir', 'Arrastra para cambiar el ancho; doble clic para restaurarlo', 'Arrasta para mudar a largura; duplo clique para repor'],
-  'sw.pg.tracking': ['Inseguimento e rotore', 'Tracking and rotator', 'Nachführung und Rotor', 'Suivi et rotor', 'Seguimiento y rotor', 'Seguimento e rotor'],
+  'sw.pg.tracking': ['Rotore e inseguimento', 'Rotator and tracking', 'Rotor und Nachführung', 'Rotor et suivi', 'Rotor y seguimiento', 'Rotor e seguimento'],
   'sat.trk.intro': [
     'Qui decidi cosa fa il rotore prima, durante e dopo ogni passaggio. Tutto è opzionale. L’avviso sonoro del rotore (campanella nella pagina Satelliti) è un’altra cosa: avvisa soltanto, non muove niente.',
     'Here you decide what the rotator does before, during and after each pass. Everything is optional. The rotator sound alert (bell on the Satellites page) is a different thing: it only alerts, it moves nothing.',

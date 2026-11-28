@@ -760,7 +760,7 @@ sw.pg.tx,Transmit,Передача
 sw.pg.images,Pictures,Изображения
 sw.pg.wefaxFreq,Frequencies,Частоты
 sw.pg.orbits,Orbits,Орбиты
-sw.pg.doppler,Doppler and rotator,Доплер и ротор
+sw.pg.doppler,Doppler,Доплер
 sw.pg.files,ADIF files,Файлы ADIF
 sw.pg.reporting,Connected programs,Подключённые программы
 sw.pg.alerts,Alerts and sounds,Оповещения и звуки
@@ -4993,7 +4993,7 @@ sat.list.clear,Untick all,Снять все
 sat.list.ticked,Ticked,Отмечены
 sat.list.all,All,Все
 sat.dash.width,Drag to change the width; double-click to restore it,"Перетащите, чтобы изменить ширину; двойной щелчок — вернуть прежнюю"
-sw.pg.tracking,Tracking and rotator,Слежение и ротор
+sw.pg.tracking,Rotator and tracking,Ротатор и сопровождение
 sat.trk.intro,"Here you decide what the rotator does before, during and after each pass. Everything is optional. The rotator sound alert (bell on the Satellites page) is a different thing: it only alerts, it moves nothing.","Здесь задаётся, что делает ротор перед пролётом, во время него и после. Всё необязательно. Звуковое оповещение ротора (колокольчик на странице «Спутники») — другое: оно только предупреждает и ничего не двигает."
 sat.trk.master,The rotator is controlled by Aurora,Ротором управляет Aurora
 sat.trk.masterHelp,"Master switch: when off, the rotator never receives commands from here. A rotator connected in Settings › Station › Rotator is needed.","Главный выключатель: когда выключен, ротор не получает команд отсюда. Нужен ротор, подключённый в Настройки › Станция › Ротор."

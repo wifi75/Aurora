@@ -130,7 +130,7 @@ interface Props {
 }
 
 /**
- * Impostazioni › Modi › Satelliti › Inseguimento e rotore: cosa fa il rotore prima, durante e dopo il passaggio. Ogni numero ha un cursore e una
+ * Impostazioni › Modi › Satelliti › Rotore e inseguimento: cosa fa il rotore prima, durante e dopo il passaggio. Ogni numero ha un cursore e una
  * casella collegati. L'avviso sonoro del rotore (pagina Satelliti) e questo movimento sono due cose separate.
  */
 export function SatTrackingPane({ snap, onSave }: Props) {

@@ -72,7 +72,7 @@ export const setWinStrings = {
   'sw.pg.images': ['Immagini', 'Pictures', 'Bilder', 'Images', 'Imágenes', 'Imagens'],
   'sw.pg.wefaxFreq': ['Frequenze', 'Frequencies', 'Frequenzen', 'Fréquences', 'Frecuencias', 'Frequências'],
   'sw.pg.orbits': ['Orbite', 'Orbits', 'Bahnen', 'Orbites', 'Órbitas', 'Órbitas'],
-  'sw.pg.doppler': ['Doppler e rotore', 'Doppler and rotator', 'Doppler und Rotor', 'Doppler et rotor', 'Doppler y rotor', 'Doppler e rotor'],
+  'sw.pg.doppler': ['Doppler', 'Doppler', 'Doppler', 'Doppler', 'Doppler', 'Doppler'],
   'sw.pg.files': ['File ADIF', 'ADIF files', 'ADIF-Dateien', 'Fichiers ADIF', 'Archivos ADIF', 'Ficheiros ADIF'],
   'sw.pg.reporting': ['Programmi collegati', 'Connected programs', 'Verbundene Programme', 'Programmes connectés', 'Programas conectados', 'Programas ligados'],
   'sw.pg.alerts': ['Avvisi e suoni', 'Alerts and sounds', 'Hinweise und Töne', 'Alertes et sons', 'Avisos y sonidos', 'Avisos e sons'],

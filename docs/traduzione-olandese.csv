@@ -760,7 +760,7 @@ sw.pg.tx,Transmit,Zenden
 sw.pg.images,Pictures,Afbeeldingen
 sw.pg.wefaxFreq,Frequencies,Frequenties
 sw.pg.orbits,Orbits,Banen
-sw.pg.doppler,Doppler and rotator,Doppler en rotor
+sw.pg.doppler,Doppler,Doppler
 sw.pg.files,ADIF files,ADIF-bestanden
 sw.pg.reporting,Connected programs,Gekoppelde programma’s
 sw.pg.alerts,Alerts and sounds,Meldingen en geluiden
@@ -4993,7 +4993,7 @@ sat.list.clear,Untick all,Alles uitvinken
 sat.list.ticked,Ticked,Aangevinkt
 sat.list.all,All,Alle
 sat.dash.width,Drag to change the width; double-click to restore it,Sleep om de breedte te wijzigen; dubbelklik om te herstellen
-sw.pg.tracking,Tracking and rotator,Volgen en rotor
+sw.pg.tracking,Rotator and tracking,Rotor en volgen
 sat.trk.intro,"Here you decide what the rotator does before, during and after each pass. Everything is optional. The rotator sound alert (bell on the Satellites page) is a different thing: it only alerts, it moves nothing.","Hier bepaal je wat de rotor doet voor, tijdens en na elke passage. Alles is optioneel. De geluidsmelding van de rotor (belletje op de Satellietenpagina) is iets anders: die waarschuwt alleen en beweegt niets."
 sat.trk.master,The rotator is controlled by Aurora,De rotor wordt door Aurora aangestuurd
 sat.trk.masterHelp,"Master switch: when off, the rotator never receives commands from here. A rotator connected in Settings › Station › Rotator is needed.","Hoofdschakelaar: als hij uit staat, krijgt de rotor van hier nooit commando's. Er is een rotor nodig die is aangesloten bij Instellingen › Station › Rotor."
