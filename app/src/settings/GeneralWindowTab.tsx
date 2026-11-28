@@ -47,31 +47,12 @@ export function GeneralWindowTab({ part = 'all' }: { part?: GeneralPart } = {}) 
       </div>
     </section>
   );
-  const qso = (
-    <>
-      <section className="sw-box" aria-label={t('sw.behavior')}>
-        <h3>{t('sw.behavior')}</h3>
-        <div className="sw-grid">
-          {f('MonitorOFF', 'bool', 'gen2.monitorOff')}
-        </div>
-      </section>
-      <section className="sw-box" aria-label={t('gen2.logFilter')}>
-        <h3>{t('gen2.logFilter')}</h3>
-        <div className="sw-grid">
-          {f('callsignLogFiltering', 'bool', 'gen2.useCall')}
-          {f('gridLogFiltering', 'bool', 'gen2.useGrid')}
-          {f('timeFromLogFiltering', 'text', 'gen2.fromDate')}
-        </div>
-      </section>
-    </>
-  );
   if (part === 'station') return <div className="sw-page">{station}</div>;
   // la registrazione dei QSO (chiedere, registrare da solo, svuotare DX Call e Grid, ALL.TXT) e' di tutti i modi: sta qui e non nella
   // Sequenza di FT8; il tempo di sorveglianza Tx invece sta con le altre opzioni di trasmissione (Modi › FT8 · FT4 › Sequenza)
   if (part === 'qso')
     return (
       <div className="sw-page">
-        {qso}
         <Page>
           <EngineGroups groups={QSO_LOG_GROUPS} />
         </Page>
@@ -81,7 +62,6 @@ export function GeneralWindowTab({ part = 'all' }: { part?: GeneralPart } = {}) 
     <div className="sw-page">
       {updates}
       {station}
-      {qso}
     </div>
   );
 }

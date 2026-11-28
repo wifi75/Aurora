@@ -701,6 +701,15 @@ export function NativeNotifications({ part = 'all' }: { part?: 'all' | 'colors' 
         </Cells>
       </Group>
 
+      {/* quali QSO del log contano per «gia' lavorato» (voci del motore, con «Applica» in fondo alla pagina) */}
+      <Group title={t('gen2.logFilter')}>
+        <Cells min={13}>
+          <SettingField row={{ key: 'callsignLogFiltering', kind: 'bool' }} label={t('gen2.useCall')} doc={doc} draft={draft} />
+          <SettingField row={{ key: 'gridLogFiltering', kind: 'bool' }} label={t('gen2.useGrid')} doc={doc} draft={draft} />
+          <SettingField row={{ key: 'timeFromLogFiltering', kind: 'text' }} label={t('gen2.fromDate')} doc={doc} draft={draft} />
+        </Cells>
+      </Group>
+
       <Group title={t('not2.grpColors')} span={2} rows={2}>
         <Cells min={22} className="sx-cells--tight jt-colors">
           {PREVIEW_ROWS.map((key) => {

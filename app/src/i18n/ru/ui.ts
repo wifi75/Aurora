@@ -4846,7 +4846,7 @@ export const RU_UI: Record<string, string> = {
   "sw.pg.personal": "Личные данные",
   "sw.pg.potaAct": "Активатор POTA",
   "sw.pg.profiles": "Профили радио",
-  "sw.pg.qso": "Журнал и поведение",
+  "sw.pg.qso": "Запись QSO",
   "sw.pg.radio": "Радио (CAT и PTT)",
   "sw.pg.reporting": "Подключённые программы",
   "sw.pg.rx": "Приём",

@@ -63,7 +63,7 @@ export const setWinStrings = {
   'sw.pg.profiles': ['Profili radio', 'Radio profiles', 'Funkgeräteprofile', 'Profils radio', 'Perfiles de radio', 'Perfis de rádio'],
   'sw.pg.winkeyer': ['WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer', 'WinKeyer'],
   'sw.pg.sdr': ['SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP', 'SDR · TCI · QMAP'],
-  'sw.pg.qso': ['Registrazione e comportamento', 'Logging and behavior', 'Protokollierung und Verhalten', 'Enregistrement et comportement', 'Registro y comportamiento', 'Registo e comportamento'],
+  'sw.pg.qso': ['Registrazione dei QSO', 'QSO logging', 'QSO-Protokollierung', 'Enregistrement des QSO', 'Registro de los QSO', 'Registo dos QSO'],
   'sw.pg.messages': ['Filtri della lista', 'List filters', 'Listenfilter', 'Filtres de la liste', 'Filtros de la lista', 'Filtros da lista'],
   'sw.pg.digiRxTx': ['Ricezione e trasmissione', 'Receive and transmit', 'Empfang und Senden', 'Réception et émission', 'Recepción y transmisión', 'Receção e transmissão'],
   'sw.pg.digiMacros': ['Macro (F1…)', 'Macros (F1…)', 'Makros (F1…)', 'Macros (F1…)', 'Macros (F1…)', 'Macros (F1…)'],

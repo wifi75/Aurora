@@ -4846,7 +4846,7 @@ export const NL_UI: Record<string, string> = {
   "sw.pg.personal": "Persoonlijke gegevens",
   "sw.pg.potaAct": "POTA-activator",
   "sw.pg.profiles": "Radioprofielen",
-  "sw.pg.qso": "Loggen en gedrag",
+  "sw.pg.qso": "QSO-registratie",
   "sw.pg.radio": "Radio (CAT en PTT)",
   "sw.pg.reporting": "Gekoppelde programma’s",
   "sw.pg.rx": "Ontvangen",

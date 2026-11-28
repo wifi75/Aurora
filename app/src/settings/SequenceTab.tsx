@@ -1,7 +1,7 @@
 import { useT } from '../i18n';
 import { EngineValues } from './EngineValues';
 import { ListBehaviorChecks, NativeSequence, NativeTxOptions } from './JtdxTabs';
-import { useIsNative } from './NativeSettings';
+import { SettingField, useDraft, useIsNative, useSettings } from './NativeSettings';
 import { Help } from './common';
 import { Cells, Group, Notes, Page } from './layout';
 
@@ -48,9 +48,14 @@ export function SequenceTab({ part = 'all' }: { part?: 'all' | 'qso' | 'fox' } =
 /** «Comandi e avvio»: Esc, doppio clic, conferme e pulsanti dei comandi (preferenze del browser, valgono subito). */
 function CommandsGroup() {
   const t = useT();
+  const settings = useSettings();
+  const draft = useDraft();
+  const doc = settings.data;
   return (
     <Group title={t('gen.screen')} span={2}>
       <Cells min={13}>
+        {/* voce del motore: va nella bozza unica e parte con «Applica» / «Salva» come le altre della pagina */}
+        {doc ? <SettingField row={{ key: 'MonitorOFF', kind: 'bool' }} label={t('gen2.monitorOff')} doc={doc} draft={draft} /> : null}
         <ListBehaviorChecks />
       </Cells>
     </Group>
