@@ -624,6 +624,8 @@ struct LoopState {
     knob_seen: Option<(f64, u8)>,
     /// La manopola e' in movimento: Aurora non riscrive la ricezione finche' non si ferma.
     hold_rx: bool,
+    /// IC-820H: letture rovinate di fila (fuori dalle bande della radio) ignorate mentre si guarda la manopola, al massimo `KNOB_GLITCH_MAX`.
+    knob_glitches: u8,
     last_tx: Option<u64>,
     split_on: bool,
     /// La radio non accetta il comando di split (Hamlib: «funzione non disponibile»): non lo si riprova ogni secondo e il Doppler della ricezione va avanti lo stesso.
@@ -781,6 +783,35 @@ fn knob_shift(seen: &mut Option<(f64, u8)>, written: u64, read: u64) -> Option<f
             None
         }
     }
+}
+
+/// IC-820H: quante letture rovinate di fila si ignorano prima di tornare al comportamento normale.
+const KNOB_GLITCH_MAX: u8 = 3;
+
+/// Le bande in cui l'IC-820H (e la sua famiglia) puo' davvero stare: 2 m e 70 cm.
+fn ic820h_band(hz: u64) -> bool {
+    (144_000_000..=148_000_000).contains(&hz) || (430_000_000..=450_000_000).contains(&hz)
+}
+
+/// Un secondo di osservazione della manopola: `Some(scarto)` se l'operatore ha sintonizzato una stazione; aggiorna `st.hold_rx` (la manopola
+/// gira, la ricezione non si riscrive). Con la trasmissione CI-V dell'IC-820H (`ic820h`) una lettura fuori dalle bande della radio e' una trama
+/// rovinata sul bus CI-V (pacchetto `34B0E01A`: 435,680 MHz letto girando, poi 35,678 MHz, la ricezione riscritta al punto di partenza): vale
+/// come nessuna lettura, la manopola resta «in movimento» com'era, per al massimo `KNOB_GLITCH_MAX` secondi di fila.
+fn knob_step(st: &mut LoopState, ic820h: bool, held: bool, written: u64, read: u64) -> Option<f64> {
+    if ic820h && !ic820h_band(read) && st.knob_glitches < KNOB_GLITCH_MAX {
+        st.knob_glitches += 1;
+        st.hold_rx = held;
+        tracing::debug!("satelliti: lettura della radio fuori banda ({read} Hz), ignorata");
+        return None;
+    }
+    st.knob_glitches = 0;
+    let dev = read as f64 - written as f64;
+    let shift = knob_shift(&mut st.knob_seen, written, read);
+    if shift.is_none() && dev.abs() >= KNOB_MIN_HZ && dev.abs() <= KNOB_MAX_HZ {
+        // la manopola gira ancora: non si riscrive la ricezione
+        st.hold_rx = true;
+    }
+    shift
 }
 
 /// La parte radio di un secondo di inseguimento: split o ripiego a due VFO, frequenze, modi. `true` se la ricezione ha funzionato.
@@ -1070,11 +1101,11 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         let (low, high) = (tp.down_low_hz.min(tp.down_high_hz), tp.down_low_hz.max(tp.down_high_hz).max(1.0));
         let mut down = settings.down_hz.unwrap_or_else(|| tp.down_center_hz()).clamp(low, high);
         // la manopola della radio: se l'operatore sintonizza una stazione, la nuova ricezione diventa la frequenza scelta (e la trasmissione la segue)
+        let held = st.hold_rx;
         st.hold_rx = false;
         let knob_page = lock(&inner.seen).is_some_and(|t| t.elapsed() < PAGE_GONE);
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
-            let dev = read as f64 - written as f64;
-            if let Some(shift) = knob_shift(&mut st.knob_seen, written, read) {
+            if let Some(shift) = knob_step(st, settings.uplink_civ_ic820h, held, written, read) {
                 down = (down + shift).clamp(low, high);
                 let mut cur = lock(&inner.settings).clone();
                 cur.down_hz = Some(down);
@@ -1082,12 +1113,10 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
                     Ok(()) => tracing::info!("satelliti: manopola della radio, ricezione {read} Hz (scarto {shift:+.0} Hz): nuova frequenza di discesa {down:.0} Hz"),
                     Err(e) => tracing::warn!("satelliti: manopola della radio, frequenza scelta non salvata: {e}"),
                 }
-            } else if dev.abs() >= KNOB_MIN_HZ && dev.abs() <= KNOB_MAX_HZ {
-                // la manopola gira ancora: non si riscrive la ricezione
-                st.hold_rx = true;
             }
         } else {
             st.knob_seen = None;
+            st.knob_glitches = 0;
         }
         now.plan = Some(doppler_plan(&look, tp, down, settings.tx_offset_hz));
     }
@@ -1471,6 +1500,59 @@ mod tests {
             assert_eq!(knob_shift(&mut seen, 145_950_000, 435_950_000), None);
         }
         assert!(seen.is_none());
+    }
+
+    /// Pacchetto `34B0E01A` (IC-820H, RS-44): la manopola gira (435,628 -> 435,635 -> 435,680 MHz), poi una lettura rovinata (35,678 MHz).
+    fn giro_con_trama_rovinata(ic820h: bool) -> (LoopState, Vec<(Option<f64>, bool)>) {
+        let written = 435_626_131;
+        let mut st = LoopState::default();
+        let mut out = Vec::new();
+        for read in [435_628_050, 435_635_030, 435_680_080, 35_678_550] {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            let shift = knob_step(&mut st, ic820h, held, written, read);
+            out.push((shift, st.hold_rx));
+        }
+        (st, out)
+    }
+
+    #[test]
+    fn ic820h_una_lettura_fuori_banda_non_riporta_la_ricezione_al_punto_di_partenza() {
+        let (mut st, out) = giro_con_trama_rovinata(true);
+        assert!(out.iter().all(|(shift, hold)| shift.is_none() && *hold), "durante il giro e sulla trama rovinata la ricezione resta ferma: {out:?}");
+        // la manopola si ferma su 435,680 MHz: dopo le letture di conferma e' la nuova frequenza
+        let mut accepted = None;
+        for _ in 0..KNOB_CONFIRMS {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            if let Some(s) = knob_step(&mut st, true, held, 435_626_131, 435_680_080) {
+                accepted = Some(s);
+                break;
+            }
+        }
+        assert_eq!(accepted, Some(53_949.0));
+    }
+
+    #[test]
+    fn ic820h_le_letture_rovinate_si_ignorano_al_massimo_tre_volte_di_fila() {
+        let mut st = LoopState { hold_rx: true, ..LoopState::default() };
+        for _ in 0..KNOB_GLITCH_MAX {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            assert_eq!(knob_step(&mut st, true, held, 435_626_131, 35_678_550), None);
+            assert!(st.hold_rx);
+        }
+        let held = st.hold_rx;
+        st.hold_rx = false;
+        assert_eq!(knob_step(&mut st, true, held, 435_626_131, 35_678_550), None);
+        assert!(!st.hold_rx, "dopo tre letture fuori banda di fila si torna a scrivere la ricezione");
+    }
+
+    #[test]
+    fn senza_la_trasmissione_ci_v_la_manopola_si_comporta_come_prima() {
+        let (_, out) = giro_con_trama_rovinata(false);
+        assert!(out[..3].iter().all(|(_, hold)| *hold));
+        assert_eq!(out[3], (None, false), "le altre radio: la lettura fuori soglia toglie l'attesa, come sempre");
     }
 
     #[test]

@@ -281,8 +281,9 @@ const MAIN_SUB_SAME: u8 = 3;
 /// Il modello Hamlib dell'IC-820H: a due bande (144 e 430 MHz), con «Main» sulla 144 e «Sub» sulla 430 di fabbrica.
 const IC_820H_MODEL: u32 = 3032;
 
-/// IC-820H con trame CI-V dirette: fra due scambi di banda passano almeno questi secondi (ogni scambio disturba la ricezione).
-const CIV_MIN_GAP: Duration = Duration::from_secs(5);
+/// IC-820H con trame CI-V dirette: fra due scambi di banda passa almeno questo tempo (ogni scambio disturba la ricezione). Era 5 s e
+/// copriva l'intervallo scelto nei satelliti (che scende fino a 1 s, #83): ora la cadenza la decide quell'intervallo.
+const CIV_MIN_GAP: Duration = Duration::from_secs(1);
 /// Dopo quanto una prova o una scrittura CI-V fallita si riprova da sola.
 const CIV_RETRY: Duration = Duration::from_secs(15);
 

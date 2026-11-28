@@ -1,7 +1,9 @@
 # Changelog
 
 ## Non rilasciato
+- Nuova opzione «Orologio interno corretto (senza amministratore)» in Impostazioni › Stazione › Orologio, spenta di fabbrica: Aurora usa lo scarto misurato con NTP per allineare da sola i periodi FT8/FT4 e degli altri modi a periodi (inizio della trasmissione, divisione dei periodi in ricezione e DT, orari dei QSO e di ALL.TXT) senza cambiare l'ora di Windows e senza amministratore. Il nuovo scarto si applica solo fra un periodo e l'altro e mai con una trasmissione pianificata o in corso; vale fino a ±5 s e con una misura di al massimo 30 minuti (rinnovata ogni 10), altrimenti torna a zero e la pagina lo dice. Con la correzione attiva l'avviso «Orologio sbagliato» diventa informativo («corretto da Aurora: +1049 ms»). Opzione spenta: tutto come prima.
 - Satelliti, ripiego a due VFO / CI-V dell'IC-820H: l'intervallo «Aggiorna la trasmissione ogni (s)» scende fino a 1 secondo (prima 2; Vladimir, #83); resta 10 s di fabbrica. Prova nelle impostazioni dei satelliti (`mode-sat`).
+- Satelliti, trasmissione CI-V dell'IC-820H (#83): la pausa minima fra due scritture della trasmissione scende da 5 s a 1 s, cosi' l'intervallo scelto vale davvero (con 1-2 s la trasmissione seguiva comunque ogni 5 s o piu'). Con la stessa opzione accesa, una lettura della radio fuori dalle bande 2 m e 70 cm (trama CI-V rovinata mentre si gira la manopola, per esempio 35,678 MHz invece di 435,678) non toglie piu' l'attesa della manopola: prima Aurora la prendeva per un salto e riscriveva la ricezione al punto di partenza. Al massimo tre letture rovinate di fila; le altre radio e l'opzione spenta come prima. Provato solo con le prove automatiche, non con la radio.
 
 
 ## 0.11.365 - 2026-11-28
