@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.365',
-    released: '2026-11-28T14:25:20Z',
+    released: '2026-11-28T14:31:16Z',
     kind: 'new',
     title: [
       'Effetti a tema: neve e luci a filo (opzione)',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.365',
-    released: '2026-11-28T14:25:20Z',
+    released: '2026-11-28T14:31:16Z',
     kind: 'changed',
     title: [
       'Avvisi di trasmissione ben visibili e ROS che torna a posto',
