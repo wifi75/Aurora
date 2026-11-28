@@ -696,7 +696,7 @@ sw.tab.audio,Audio,Аудио
 sw.tab.macros,Tx Macros,Макросы TX
 sw.tab.reporting,Reporting,Отчёты
 sw.tab.freq,Frequencies,Частоты
-sw.tab.colors,Colors,Цвета
+sw.tab.colors,Highlights and colors,Выделение и цвета
 sw.tab.logbooks,Logbooks,Журналы
 sw.tab.files,Files,Файлы
 sw.tab.autocq,Auto CQ,Авто CQ

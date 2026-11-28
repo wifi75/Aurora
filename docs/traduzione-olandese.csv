@@ -696,7 +696,7 @@ sw.tab.audio,Audio,Audio
 sw.tab.macros,Tx Macros,Tx-macro’s
 sw.tab.reporting,Reporting,Rapportage
 sw.tab.freq,Frequencies,Frequenties
-sw.tab.colors,Colors,Kleuren
+sw.tab.colors,Highlights and colors,Markeringen en kleuren
 sw.tab.logbooks,Logbooks,Logboeken
 sw.tab.files,Files,Bestanden
 sw.tab.autocq,Auto CQ,Auto CQ

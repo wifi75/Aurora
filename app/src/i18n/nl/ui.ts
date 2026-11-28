@@ -4885,7 +4885,7 @@ export const NL_UI: Record<string, string> = {
   "sw.tab.appearance": "Uiterlijk",
   "sw.tab.audio": "Audio",
   "sw.tab.autocq": "Auto CQ",
-  "sw.tab.colors": "Kleuren",
+  "sw.tab.colors": "Markeringen en kleuren",
   "sw.tab.files": "Bestanden",
   "sw.tab.filters": "Filters",
   "sw.tab.freq": "Frequenties",

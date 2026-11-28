@@ -7,7 +7,7 @@ export const setWinStrings = {
   'sw.tab.macros': ['Macro Tx', 'Tx Macros', 'Tx-Makros', 'Macros Tx', 'Macros Tx', 'Macros Tx'],
   'sw.tab.reporting': ['Segnalazioni', 'Reporting', 'Meldungen', 'Rapports', 'Informes', 'Relatórios'],
   'sw.tab.freq': ['Frequenze', 'Frequencies', 'Frequenzen', 'Fréquences', 'Frecuencias', 'Frequências'],
-  'sw.tab.colors': ['Colori', 'Colors', 'Farben', 'Couleurs', 'Colores', 'Cores'],
+  'sw.tab.colors': ['Evidenziazioni e colori', 'Highlights and colors', 'Hervorhebungen und Farben', 'Mises en évidence et couleurs', 'Resaltados y colores', 'Destaques e cores'],
   'sw.tab.logbooks': ['Log', 'Logbooks', 'Logbücher', 'Journaux', 'Libros de guardia', 'Diários'],
   'sw.tab.files': ['File', 'Files', 'Dateien', 'Fichiers', 'Archivos', 'Ficheiros'],
   'sw.tab.autocq': ['Auto CQ', 'Auto CQ', 'Auto-CQ', 'CQ auto', 'CQ automático', 'CQ automático'],

@@ -4885,7 +4885,7 @@ export const RU_UI: Record<string, string> = {
   "sw.tab.appearance": "Оформление",
   "sw.tab.audio": "Аудио",
   "sw.tab.autocq": "Авто CQ",
-  "sw.tab.colors": "Цвета",
+  "sw.tab.colors": "Выделение и цвета",
   "sw.tab.files": "Файлы",
   "sw.tab.filters": "Фильтры",
   "sw.tab.freq": "Частоты",
