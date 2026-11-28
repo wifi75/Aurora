@@ -31,7 +31,7 @@ use std::{
     io::Write,
     path::PathBuf,
     sync::{atomic::{AtomicU64, Ordering}, mpsc, Arc, Mutex},
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::Instant,
 };
 
 use audio_spectrum::ChunkSource;
@@ -130,8 +130,9 @@ impl BandWatch {
     }
 }
 
+/// L'ora di Aurora: quella del PC, piu' lo scarto dell'«Orologio interno corretto» quando e' acceso.
 fn now_unix_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+    aurora_core::clock::now_unix_ms()
 }
 
 /// Il periodo cui appartiene un messaggio di JTDX: `time_ms` sono i millisecondi dalla mezzanotte UTC.
@@ -605,6 +606,8 @@ pub fn start_with_save(
                 }
             };
             let samples = rs.push(&chunk.samples);
+            // l'istante del blocco sull'ora di Aurora (con l'orologio interno spento e' quello del PC)
+            let rx_ms = aurora_core::clock::correct(chunk.received_unix_ms);
             // MSK144: i ping si decodificano mentre il periodo scorre, blocchi di 0,6 s ogni 0,3 s (`hspec.f90:91-100`, `mskrtd.f90`)
             if mode == Mode::Msk144 {
                 if let Some(l) = live.as_ref()
@@ -613,7 +616,7 @@ pub fn start_with_save(
                 {
                     let his = driver.as_ref().and_then(|d| d.dx_call()).unwrap_or_default();
                     let o = msk144_options(Some(l.controls.rx_df.load(Ordering::Relaxed) as f32), &l.de_call, &his, l.controls.switch_on("swl"));
-                    for (slot_ms, fresh) in msk_rt.push(&samples, chunk.received_unix_ms, mode.period_ms(), &o, &mut hashes) {
+                    for (slot_ms, fresh) in msk_rt.push(&samples, rx_ms, mode.period_ms(), &o, &mut hashes) {
                         tracing::info!("motore proprio (MSK144): {} messaggi in tempo reale nel periodo {slot_ms}", fresh.len());
                         publish(l, driver.as_mut(), &message_events, &next_id, slot_ms, &fresh);
                     }
@@ -623,7 +626,7 @@ pub fn start_with_save(
             }
             if let Some(l) = live.as_ref() {
                 if l.controls.transmitting.load(Ordering::Relaxed) {
-                    tx_periods.note(chunk.received_unix_ms, mode.period_ms());
+                    tx_periods.note(rx_ms, mode.period_ms());
                 }
                 // momento di avvio della decodifica FT8 (`m_ft8DecoderStart` di WSJT-X); gli altri modi restano come sono
                 let early = if mode == Mode::Ft8 { l.controls.decoder_start().early_ms() } else { slots::EARLY_MS };
@@ -646,7 +649,7 @@ pub fn start_with_save(
                     l.controls.set_s_estimate(None);
                 }
             }
-            for slot in assembler.push(&samples, chunk.received_unix_ms) {
+            for slot in assembler.push(&samples, rx_ms) {
                 // copia anticipata del periodo FT8 (a 11,81 s): una decodifica veloce (una passata, al piu' 1,5 s, cosi' quella intera non
                 // ritarda) mostra subito le stazioni forti; la decodifica intera a fine periodo pubblica solo i messaggi nuovi
                 if slot.partial {
@@ -674,6 +677,10 @@ pub fn start_with_save(
                     let keep_from = slot.start_unix_ms.saturating_sub(60_000);
                     preview_shown.retain(|start, _| *start >= keep_from);
                     continue;
+                }
+                // fra un periodo e l'altro (e mai con una trasmissione pianificata o in corso) si applica il nuovo scarto dell'orologio interno, prima di pianificare la prossima trasmissione
+                if aurora_core::clock::promote() {
+                    tracing::info!("orologio interno: scarto applicato {} ms", aurora_core::clock::global().applied_ms());
                 }
                 // avvio anticipato (AutoSeq 3): il periodo di trasmissione comincia ora, prima della decodifica di quello appena finito; parte il messaggio
                 // che la sequenza ha adesso e, se la decodifica lo cambia, ripartira' con il nuovo (ritrasmissione)

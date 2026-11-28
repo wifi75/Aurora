@@ -1879,7 +1879,7 @@ fn from_home_network(peer: Option<SocketAddr>, headers: &HeaderMap) -> bool {
 #[utoipa::path(get, path = "/api/v1/clock", responses((status = 200, description = "Impostazioni del client NTP e ultima misura dell'orologio"), (status = 404, description = "Non disponibile (clock_unavailable)")))]
 async fn clock_get(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
     let clock = clock_service(&state)?;
-    Ok(Json(json!({ "config": clock.config(), "last": clock.last(), "last_good_ms": clock.last_good_ms() })))
+    Ok(Json(json!({ "config": clock.config(), "last": clock.last(), "last_good_ms": clock.last_good_ms(), "internal": clock.internal() })))
 }
 
 #[utoipa::path(put, path = "/api/v1/clock", responses((status = 200, description = "Impostazioni salvate"), (status = 400, description = "Valori non validi (bad_clock)"), (status = 403, description = "Solo dal PC (local_only)"), (status = 404, description = "Non disponibile (clock_unavailable)"), (status = 500, description = "Scrittura non riuscita (clock_write)")))]
@@ -2453,7 +2453,7 @@ fn support_live(state: &AppState) -> Value {
             Err(e) => json!(format!("errore: {e}")),
         }),
         "audio": state.audio.as_ref().map(|a| json!(a.devices())),
-        "clock": state.clock.as_ref().map(|c| json!({ "last": c.last(), "last_good_ms": c.last_good_ms() })),
+        "clock": state.clock.as_ref().map(|c| json!({ "last": c.last(), "last_good_ms": c.last_good_ms(), "internal": c.internal() })),
         "cluster": state.cluster.as_ref().map(|c| json!({ "config": c.config(), "servers": c.statuses() })),
         "lan": { "port": state.lan.port(), "mdns_host": state.lan.host() },
         "paired_devices": state.auth.list().map(|l| l.len()).ok(),
