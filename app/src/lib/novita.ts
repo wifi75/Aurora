@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'new',
     title: [
       'Attivatore POTA e doppioni POTA (opzioni)',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'new',
     title: [
       'Modo scritto nella radio, anche con OmniRig',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'new',
     title: [
       'Orologio interno corretto (senza amministratore)',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'new',
     title: [
       'Risparmio energia di BIGScan',
@@ -107,7 +107,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'changed',
     title: [
       'Impostazioni riordinate per tema',
@@ -128,7 +128,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'changed',
     title: [
       'Filtro del CW più chiaro',
@@ -149,7 +149,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'fixed',
     title: [
       'Satelliti IC-820H più veloci',
@@ -170,7 +170,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.366',
-    released: '2026-11-28T22:23:16Z',
+    released: '2026-11-28T22:29:17Z',
     kind: 'fixed',
     title: [
       'Desiderati: a capo senza saltare',
