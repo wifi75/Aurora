@@ -3,6 +3,7 @@
 pub mod adif;
 pub mod audio_format;
 pub mod bus;
+pub mod clock;
 pub mod command;
 pub mod engine;
 pub mod event;
