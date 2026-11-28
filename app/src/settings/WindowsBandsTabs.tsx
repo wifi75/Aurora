@@ -7,15 +7,42 @@ import { browserStorage } from '../lib/theme';
 import { Help } from './common';
 import { attachAll } from '../lib/detached';
 import { WhereGroups } from './WhereTab';
-import { Actions, Group, Notes, Page } from './layout';
+import { Actions, Field, Group, Notes, Page, Cells } from './layout';
+import { useEditLayout } from '../lib/bottomLayout';
+import { clearLayouts } from '../lib/resetLayouts';
+import { toast } from '../lib/toast';
 
 /** Scheda Finestre: ripristina la disposizione dei pannelli. */
 export function WindowsTab() {
   const t = useT();
   const [note, setNote] = useState('');
+  const editLayout = useEditLayout((s) => s.on);
   return (
     <Page>
       <WhereGroups />
+      {/* le finestre della pagina FT8 (prima in Aspetto): sposta e ridimensiona, e il ripristino di TUTTE le disposizioni salvate */}
+      <Group title={t('ap.board')}>
+        <Cells>
+          <Field label={t('ap.boardEdit')} hint={t('tip.ap.boardEdit')} wide>
+            <input type="checkbox" checked={editLayout} onChange={(e) => useEditLayout.getState().set(e.target.checked)} />
+          </Field>
+          <Field label={t('ap.boardReset')} hint={t('tip.ap.boardReset')} wide>
+            <button
+              type="button"
+              className="glass chip"
+              onClick={() => {
+                if (!window.confirm(t('ap.boardResetAsk'))) return;
+                // si tolgono tutte le disposizioni salvate (anche dal server delle preferenze) e si ricarica: ogni pagina riparte da quella iniziale
+                clearLayouts(window.localStorage);
+                toast(t('ap.boardResetDone'), 'ok');
+                window.setTimeout(() => window.location.reload(), 1600);
+              }}
+            >
+              {t('ap.boardResetBtn')}
+            </button>
+          </Field>
+        </Cells>
+      </Group>
       <Group title={t('tab.windows')}>
         <Actions>
           <button title={t('tip.ui.reset')}

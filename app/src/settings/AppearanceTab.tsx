@@ -16,10 +16,7 @@ import {
 } from '../lib/appearance';
 import { browserStorage, chooseTheme, readThemeChoice, resolveTheme, THEME_EVENT, type ThemeChoice } from '../lib/theme';
 import { useUiScale } from '../lib/uiScale';
-import { useEditLayout } from '../lib/bottomLayout';
 import { useThemeEffects } from '../lib/themeEffects';
-import { clearLayouts } from '../lib/resetLayouts';
-import { toast } from '../lib/toast';
 import { Actions, Cell, Cells, Field, Group, Message, Page } from './layout';
 import { Check } from './common';
 import { usePrefs } from '../lib/prefs';
@@ -42,7 +39,6 @@ export function AppearanceTab() {
   const [a, setA] = useState<Appearance>(() => readAppearance());
   const [choice, setChoice] = useState<ThemeChoice>(() => readThemeChoice(browserStorage()));
   const scale = useUiScale((s) => s.scale);
-  const editLayout = useEditLayout((s) => s.on);
   const fx = useThemeEffects((s) => s.fx);
   const setFx = useThemeEffects((s) => s.set);
   const distanceUnit = usePrefs((s) => s.prefs.distanceUnit);
@@ -113,50 +109,6 @@ export function AppearanceTab() {
           </Cell>
           <Field label={t('ap.contrast')} hint={t('tip.ap.contrast')} wide>
             <input type="checkbox" checked={a.contrast === 'high'} onChange={(e) => update({ contrast: e.target.checked ? 'high' : 'normal' })} />
-          </Field>
-        </Cells>
-      </Group>
-
-      <Group title={t('fx.title')}>
-        <Message kind="muted">{t('fx.lead')}</Message>
-        <Cells>
-          {(['snow', 'lights'] as const).map((k) => (
-            <Cell key={k} label={t(k === 'snow' ? 'fx.snow' : 'fx.lights')} hint={t(k === 'snow' ? 'tip.fx.snow' : 'tip.fx.lights')} wide>
-              {(['auto', 'on', 'off'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`glass chip${fx[k] === m ? ' glass--on' : ''}`}
-                  aria-pressed={fx[k] === m}
-                  onClick={() => setFx({ ...fx, [k]: m })}
-                >
-                  {t(m === 'auto' ? 'fx.auto' : m === 'on' ? 'fx.on' : 'fx.off')}
-                </button>
-              ))}
-            </Cell>
-          ))}
-        </Cells>
-      </Group>
-
-      <Group title={t('ap.board')}>
-        <Cells>
-          <Field label={t('ap.boardEdit')} hint={t('tip.ap.boardEdit')} wide>
-            <input type="checkbox" checked={editLayout} onChange={(e) => useEditLayout.getState().set(e.target.checked)} />
-          </Field>
-          <Field label={t('ap.boardReset')} hint={t('tip.ap.boardReset')} wide>
-            <button
-              type="button"
-              className="glass chip"
-              onClick={() => {
-                if (!window.confirm(t('ap.boardResetAsk'))) return;
-                // si tolgono tutte le disposizioni salvate (anche dal server delle preferenze) e si ricarica: ogni pagina riparte da quella iniziale
-                clearLayouts(window.localStorage);
-                toast(t('ap.boardResetDone'), 'ok');
-                window.setTimeout(() => window.location.reload(), 1600);
-              }}
-            >
-              {t('ap.boardResetBtn')}
-            </button>
           </Field>
         </Cells>
       </Group>
@@ -262,6 +214,27 @@ export function AppearanceTab() {
             {t('ap.reset')}
           </button>
         </Actions>
+      </Group>
+
+      <Group title={t('fx.title')}>
+        <Message kind="muted">{t('fx.lead')}</Message>
+        <Cells>
+          {(['snow', 'lights'] as const).map((k) => (
+            <Cell key={k} label={t(k === 'snow' ? 'fx.snow' : 'fx.lights')} hint={t(k === 'snow' ? 'tip.fx.snow' : 'tip.fx.lights')} wide>
+              {(['auto', 'on', 'off'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`glass chip${fx[k] === m ? ' glass--on' : ''}`}
+                  aria-pressed={fx[k] === m}
+                  onClick={() => setFx({ ...fx, [k]: m })}
+                >
+                  {t(m === 'auto' ? 'fx.auto' : m === 'on' ? 'fx.on' : 'fx.off')}
+                </button>
+              ))}
+            </Cell>
+          ))}
+        </Cells>
       </Group>
     </Page>
   );
