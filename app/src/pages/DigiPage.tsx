@@ -653,8 +653,12 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     [client, onChanged, t],
   );
   // risparmio automatico: il giudizio sul PC va al motore quando cambia
+  // (una volta per valore: finche' il salvataggio non torna il giudizio resta da mandare, e un errore non deve ripetersi a ogni evento)
+  const weakSent = useRef<boolean | null>(null);
   useEffect(() => {
-    if (weakWanted !== undefined) save({ power_save_weak_pc: weakWanted });
+    if (weakWanted === undefined || weakSent.current === weakWanted) return;
+    weakSent.current = weakWanted;
+    save({ power_save_weak_pc: weakWanted });
   }, [weakWanted, save]);
 
   // Olivia e Contestia: toni o banda dal menu o dalla barra; se non entrano nella banda audio lo si dice subito (il motore li salva ma non
