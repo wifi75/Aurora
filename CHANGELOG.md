@@ -1,6 +1,8 @@
 # Changelog
 
 ## Non rilasciato
+- Satelliti, ripiego a due VFO / CI-V dell'IC-820H: l'intervallo «Aggiorna la trasmissione ogni (s)» scende fino a 1 secondo (prima 2; Vladimir, #83); resta 10 s di fabbrica. Prova nelle impostazioni dei satelliti (`mode-sat`).
+
 
 ## 0.11.365 - 2026-11-28
 - ROS alto in trasmissione: l'avviso «Trasmissione fermata: ROS ... oltre la soglia» sparisce subito quando il ROS letto dalla radio, in trasmissione (per esempio nel Tune dopo aver sistemato l'accordatore), torna sotto la soglia, senza aspettare i due minuti. In ricezione una lettura buona non lo toglie.

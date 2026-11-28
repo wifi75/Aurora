@@ -153,8 +153,8 @@ impl SatSettings {
         if !self.tx_offset_hz.is_finite() || self.tx_offset_hz.abs() > 100_000.0 {
             return Err("correzione della salita oltre 100 kHz".into());
         }
-        if !(2..=120).contains(&self.uplink_interval_s) {
-            return Err("intervallo del ripiego a due VFO fuori da 2-120 secondi".into());
+        if !(1..=120).contains(&self.uplink_interval_s) {
+            return Err("intervallo del ripiego a due VFO fuori da 1-120 secondi".into());
         }
         if !(20..=5000).contains(&self.uplink_threshold_hz) {
             return Err("soglia del ripiego a due VFO fuori da 20-5000 Hz".into());
@@ -1504,6 +1504,10 @@ mod tests {
         assert_eq!((old.rotor_after.as_str(), old.rotor_start_el_deg), ("stay", 0.0));
         assert!(old.validate().is_ok());
         assert!(SatSettings { rotor_lead_s: 601, ..SatSettings::default() }.validate().is_err());
+        // l'intervallo del ripiego a due VFO scende fino a 1 s (Vladimir, #83); 0 e oltre 120 s no
+        assert!(SatSettings { uplink_interval_s: 1, ..SatSettings::default() }.validate().is_ok());
+        assert!(SatSettings { uplink_interval_s: 0, ..SatSettings::default() }.validate().is_err());
+        assert!(SatSettings { uplink_interval_s: 121, ..SatSettings::default() }.validate().is_err());
         assert!(SatSettings { rotor_interval_s: 0, ..SatSettings::default() }.validate().is_err());
         assert!(SatSettings { rotor_after: "boh".into(), ..SatSettings::default() }.validate().is_err());
         assert!(SatSettings { rotor_park_el_deg: 91.0, ..SatSettings::default() }.validate().is_err());
