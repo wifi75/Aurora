@@ -44,6 +44,7 @@ describe('i collegamenti vecchi', () => {
     expect(resolveNode('general')).toMatchObject({ page: 'personal', family: { id: 'station' }, sub: null });
     expect(resolveNode('filters')).toMatchObject({ page: 'messages', family: { id: 'modes' }, sub: { id: 'modeft8' } });
     expect(resolveNode('cqnews')).toMatchObject({ page: 'cqnews', family: { id: 'modes' }, sub: { id: 'modeft8' } });
+    expect(resolveNode('modewefax')).toMatchObject({ page: 'wefaxfreq', family: { id: 'modes' }, sub: null });
     expect(resolveNode('sstvtx')).toMatchObject({ page: 'sstvtx', family: { id: 'modes' }, sub: { id: 'modesstv' } });
     expect(resolveNode('automation')).toMatchObject({ page: 'automation', sub: { id: 'modeft8' } });
     expect(resolveNode('support')).toMatchObject({ page: 'support', family: { id: 'access' } });

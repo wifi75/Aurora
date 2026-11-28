@@ -76,7 +76,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
       page('wspr', 'sw.sub.wspr'),
       sub('modedigi', 'sw.sub.digi', [page('digi', 'sw.pg.digiRxTx'), page('digimacros', 'sw.pg.digiMacros'), page('digiscan', 'sw.pg.digiScan'), page('digicluster', 'cop.title')]),
       sub('modesstv', 'sw.sec.sstv', [page('sstv', 'sw.pg.rx'), page('sstvtx', 'sw.pg.tx'), page('sstvimages', 'sw.pg.images')]),
-      sub('modewefax', 'nav.wefax', [page('wefaxfreq', 'sw.pg.wefaxFreq')]),
+      page('wefaxfreq', 'nav.wefax'),
       sub('modesat', 'nav.sat', [page('satorbits', 'sw.pg.orbits'), page('satmap', 'sat.set.catMap'), page('satradio', 'sw.pg.doppler'), page('sattrack', 'sw.pg.tracking')]),
     ],
   },
@@ -119,6 +119,8 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
 export const LEGACY_IDS: Readonly<Record<string, string>> = {
   general: 'personal',
   filters: 'messages',
+  // WEFAX era una sottofamiglia con una pagina sola: oggi e' una pagina diretta di Modi
+  modewefax: 'wefaxfreq',
 };
 
 /** Gli id delle 34 schede piatte di prima: devono tutti portare a una pagina (lo controlla una prova). */

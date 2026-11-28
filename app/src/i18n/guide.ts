@@ -751,12 +751,12 @@ export const GUIDE: readonly GuideChapter[] = [
         ],
         steps: [
           [
-            'Apri [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]]: la tabella mostra tutte le frequenze con nominativo, luogo, frequenza in kHz e banda.',
-            'Open [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]]: the table shows all frequencies with call sign, location, frequency in kHz and band.',
-            'Öffne [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]]: Die Tabelle zeigt alle Frequenzen mit Rufzeichen, Ort, Frequenz in kHz und Band.',
-            'Ouvre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]] : le tableau montre toutes les fréquences avec indicatif, lieu, fréquence en kHz et bande.',
-            'Abre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]]: la tabla muestra todas las frecuencias con indicativo, lugar, frecuencia en kHz y banda.',
-            'Abre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] › [[sw.pg.wefaxFreq]]: a tabela mostra todas as frequências com indicativo, local, frequência em kHz e banda.',
+            'Apri [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]]: la tabella mostra tutte le frequenze con nominativo, luogo, frequenza in kHz e banda.',
+            'Open [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]]: the table shows all frequencies with call sign, location, frequency in kHz and band.',
+            'Öffne [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]]: Die Tabelle zeigt alle Frequenzen mit Rufzeichen, Ort, Frequenz in kHz und Band.',
+            'Ouvre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]] : le tableau montre toutes les fréquences avec indicatif, lieu, fréquence en kHz et bande.',
+            'Abre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]]: la tabla muestra todas las frecuencias con indicativo, lugar, frecuencia en kHz y banda.',
+            'Abre [[nav.settings]] › [[sw.fam.modes]] › [[nav.wefax]]: a tabela mostra todas as frequências com indicativo, local, frequência em kHz e banda.',
           ],
           [
             'Per aggiungerne una scrivi «[[wefax.fl.call]]», «[[wefax.fl.place]]» e «[[wefax.fl.khz]]» (la frequenza assegnata, tra 100 e 30000 kHz: la radio va 1,9 kHz sotto, in USB) e premi «[[wefax.fl.add]]».',
