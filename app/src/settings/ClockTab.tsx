@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiError, checkClock, correctClock, getClock, putClock, type ClockConfig, type ClockMeasurement } from '../api/client';
+import { ApiError, checkClock, correctClock, getClock, putClock, type ClockConfig, type ClockInternal, type ClockMeasurement } from '../api/client';
 import { useT, type T } from '../i18n';
-import { clockInTolerance, offsetLabel } from '../lib/clock';
+import { clockInTolerance, offsetLabel, signedMs } from '../lib/clock';
 import { Check, Help, Row } from './common';
 import { Actions, Cells, Field, Group, Message, Notes, Page } from './layout';
 import { useAutosave } from './useAutosave';
@@ -15,10 +15,11 @@ interface Draft {
   warn: string;
   auto: boolean;
   atStart: boolean;
+  internal: boolean;
 }
 
 function toDraft(c: ClockConfig): Draft {
-  return { enabled: c.enabled, servers: c.servers.join('\n'), minutes: String(Math.round(c.interval_secs / 60)), warn: String(c.warn_ms), auto: c.auto_correct, atStart: c.correct_at_start };
+  return { enabled: c.enabled, servers: c.servers.join('\n'), minutes: String(Math.round(c.interval_secs / 60)), warn: String(c.warn_ms), auto: c.auto_correct, atStart: c.correct_at_start, internal: c.internal_correction === true };
 }
 
 /** Il testo della scheda in un'impostazione valida per il core, o `null` se i valori non vanno. */
@@ -29,7 +30,7 @@ export function draftToConfig(d: Draft): ClockConfig | null {
   if (servers.length < 1 || servers.length > 8) return null;
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return null;
   if (!Number.isInteger(warn) || warn < 10 || warn > 5000) return null;
-  return { enabled: d.enabled, servers, interval_secs: minutes * 60, warn_ms: warn, auto_correct: d.auto, correct_at_start: d.atStart };
+  return { enabled: d.enabled, servers, interval_secs: minutes * 60, warn_ms: warn, auto_correct: d.auto, correct_at_start: d.atStart, internal_correction: d.internal };
 }
 
 function errorText(error: unknown, t: T): string {
@@ -41,17 +42,43 @@ function errorText(error: unknown, t: T): string {
   return t('clock.failed');
 }
 
-function Status({ last, warnMs }: { last: ClockMeasurement | null; warnMs: number }) {
+
+/** La riga dell'orologio interno corretto, o 
+ull se l'opzione e' spenta. */
+export function internalText(internal: ClockInternal | undefined, t: T): string | null {
+  if (!internal || !internal.enabled) return null;
+  switch (internal.state) {
+    case 'active':
+      return t('clock.internal.active', { ms: signedMs(internal.applied_ms) });
+    case 'waiting':
+      return t('clock.internal.waiting', { ms: signedMs(internal.pending_ms) });
+    case 'too_far':
+      return t('clock.internal.tooFar');
+    case 'stale':
+      return t('clock.internal.stale');
+    case 'none':
+      return t('clock.internal.none');
+    default:
+      return null;
+  }
+}
+
+function Status({ last, warnMs, internal }: { last: ClockMeasurement | null; warnMs: number; internal?: ClockInternal }) {
   const t = useT();
-  if (!last) return <p className="muted">{t('clock.none')}</p>;
-  if (last.offset_ms === null) return <p className="notice">{last.error ?? t('clock.failed')}</p>;
+  const extra = internalText(internal, t);
+  const working = internal?.state === 'active' || internal?.state === 'waiting';
+  const internalLine = extra ? <p className={working ? 'live-note' : 'notice'}>{extra}</p> : null;
+  if (!last) return <><p className="muted">{t('clock.none')}</p>{internalLine}</>;
+  if (last.offset_ms === null) return <><p className="notice">{last.error ?? t('clock.failed')}</p>{internalLine}</>;
+  // con l'orologio interno che funziona lo scarto del PC non e' un allarme: Aurora usa gia' l'ora giusta
   const good = clockInTolerance(last.offset_ms, warnMs);
   const { ms, behind } = offsetLabel(last.offset_ms);
   return (
     <>
-      <p className={good ? 'live-note' : 'notice'} role="status">
+      <p className={good || working ? 'live-note' : 'notice'} role="status">
         {good ? t('clock.good') : t('clock.bad')}
       </p>
+      {internalLine}
       <Cells min={13}>
         <Row name={t('clock.offset')}>{t(behind ? 'clock.behind' : 'clock.ahead', { ms })}</Row>
         <Row name={t('clock.delay')}>{last.delay_ms === null ? '—' : `${Math.round(last.delay_ms)} ms`}</Row>
@@ -125,7 +152,7 @@ export function ClockTab() {
           </>
         }
       >
-        <Status last={clock.data.last} warnMs={clock.data.config.warn_ms} />
+        <Status last={clock.data.last} warnMs={clock.data.config.warn_ms} internal={clock.data.internal} />
         <Actions>
           <button type="button" className="glass" title={t('tip.clock.check')} disabled={measure.isPending} onClick={() => measure.mutate()}>
             {t('clock.check')}
@@ -142,6 +169,7 @@ export function ClockTab() {
           <Check label={t('clock.enabled')} hint={t('tip.clock.enabled')} checked={shown.enabled} onChange={(v) => set({ enabled: v })} />
           <Check label={t('clock.auto')} hint={t('tip.clock.auto')} checked={shown.auto} onChange={(v) => set({ auto: v })} />
           <Check label={t('clock.atStart')} hint={t('tip.clock.atStart')} checked={shown.atStart} onChange={(v) => set({ atStart: v })} />
+          <Check label={t('clock.internal')} hint={t('tip.clock.internal')} checked={shown.internal} onChange={(v) => set({ internal: v })} />
           <Field label={t('clock.interval')} hint={t('tip.clock.interval')}>
             <input type="number" className="set-number" min={1} max={1440} value={shown.minutes} onChange={(e) => set({ minutes: e.target.value })} />
           </Field>

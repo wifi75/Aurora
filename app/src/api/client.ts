@@ -723,6 +723,16 @@ export interface ClockConfig {
   auto_correct: boolean;
   /** All'avvio di Aurora si misura subito e, se fuori tolleranza, si corregge. */
   correct_at_start: boolean;
+  /** Orologio interno corretto: Aurora usa lo scarto misurato per i propri periodi, senza cambiare l'ora di Windows. */
+  internal_correction?: boolean;
+}
+
+/** Stato dell'orologio interno corretto. */
+export interface ClockInternal {
+  enabled: boolean;
+  applied_ms: number;
+  pending_ms: number;
+  state: 'off' | 'none' | 'active' | 'waiting' | 'too_far' | 'stale';
 }
 
 export interface ClockMeasurement {
@@ -742,6 +752,7 @@ export interface ClockState {
   last: ClockMeasurement | null;
   /** L'ultima volta (ms Unix) che l'ora risultava giusta, anche in un avvio precedente. */
   last_good_ms?: number | null;
+  internal?: ClockInternal;
 }
 
 export async function getClock(): Promise<ClockState> {

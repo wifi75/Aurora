@@ -3,10 +3,18 @@ import { useState } from 'react';
 import { correctClock, getClock, type ClockState } from '../api/client';
 import { toast } from '../lib/toast';
 import { useT, type T } from '../i18n';
-import { clockInTolerance } from '../lib/clock';
+import { clockInTolerance, signedMs } from '../lib/clock';
 
 /** Oltre questo tempo senza una verifica riuscita l'orologio si segnala anche se l'ultima misura era buona. */
 export const CLOCK_STALE_MS = 24 * 60 * 60_000;
+
+/** Con l'orologio interno corretto attivo e il PC fuori tolleranza: il testo informativo («corretto da Aurora: +1049 ms»), altrimenti `null`. */
+export function clockInfo(state: ClockState | undefined, t: T): string | null {
+  const internal = state?.internal;
+  const offset = state?.last?.offset_ms ?? null;
+  if (!state || !internal || internal.state !== 'active' || offset === null || clockInTolerance(offset, state.config.warn_ms)) return null;
+  return `${t('clock.alert.off', { ms: Math.round(Math.abs(offset)) })} · ${t('clock.internal.active', { ms: signedMs(internal.applied_ms) })}`;
+}
 
 /** Il testo dell'avviso, o `null` se l'orologio va bene (niente da mostrare). */
 export function clockAlert(state: ClockState | undefined, now: number, t: T): string | null {
@@ -36,7 +44,16 @@ export function ClockPill() {
   const clock = useQuery({ queryKey: ['clock'], queryFn: getClock, retry: false, refetchInterval: 60_000 });
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const info = clockInfo(clock.data, t);
   const text = clockAlert(clock.data, Date.now(), t);
+  // l'orologio interno corretto funziona: niente allarme, solo un'informazione (un clic apre le impostazioni dell'orologio)
+  if (info) {
+    return (
+      <button type="button" className="pill clock-alert" title={t('tip.clock.internalPill')} onClick={() => (location.hash = '#/impostazioni/clock')}>
+        {info}
+      </button>
+    );
+  }
   if (!text) return null;
   const fix = async () => {
     setBusy(true);

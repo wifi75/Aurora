@@ -5,6 +5,12 @@ export function offsetLabel(offsetMs: number): { ms: number; behind: boolean } {
   return { ms: Math.round(Math.abs(offsetMs)), behind: offsetMs >= 0 };
 }
 
+/** Lo scarto con il segno, come lo somma Aurora: `+1049`, `-300`. */
+export function signedMs(ms: number): string {
+  const n = Math.round(ms);
+  return n > 0 ? `+${n}` : String(n);
+}
+
 /** L'orologio e' in tolleranza se lo scarto, in valore assoluto, non supera la soglia. */
 export function clockInTolerance(offsetMs: number, warnMs: number): boolean {
   return Math.abs(offsetMs) <= warnMs;
