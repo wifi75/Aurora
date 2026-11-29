@@ -26,6 +26,9 @@ export interface MacroPlan {
   /** Tornati in ricezione si pulisce la finestra di ricezione: `<CLEARWINDOW>` o `<CLEARRXWINDOW>` scritti dopo un `<RX>`. Eseguiti
    * subito, la finestra si puliva prima della trasmissione e subito dopo ci ricomparivano le righe trasmesse. */
   clearRxAfter: boolean;
+  /** `<ESCAPE>`: la macro si e' fermata li'. Il resto non si esegue, nessuna trasmissione parte o riparte; il testo prima resta
+   * nella casella. */
+  escaped: boolean;
 }
 
 /**
@@ -55,6 +58,11 @@ export function planMacro(steps: readonly MacroStep[], sending: boolean): MacroP
     }
   };
   for (const step of steps) {
+    // <ESCAPE> ferma la trasmissione e interrompe la macro nel punto in cui compare: quello che segue non si esegue e il <TX> non parte
+    if ('action' in step && step.action.type === 'cmd' && step.action.tag === 'ESCAPE') {
+      actions.push(step.action);
+      return { actions, clearBox, text: clean(pre), after: '', tx: 'none', waitCarrier: false, rxAfter: false, clearAfter: false, clearRxAfter: false, escaped: true };
+    }
     if ('text' in step) {
       if (afterRx) post += step.text;
       else pre += step.text;
@@ -92,7 +100,7 @@ export function planMacro(steps: readonly MacroStep[], sending: boolean): MacroP
       default: actions.push(a);
     }
   }
-  return { actions, clearBox, text: clean(pre), after: clean(post), tx, waitCarrier, rxAfter, clearAfter, clearRxAfter };
+  return { actions, clearBox, text: clean(pre), after: clean(post), tx, waitCarrier, rxAfter, clearAfter, clearRxAfter, escaped: false };
 }
 
 const clean = (s: string) => tidyText(s).replace(/^[\r\n\t ]+|[\r\n\t ]+$/g, '');

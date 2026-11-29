@@ -1546,6 +1546,11 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         }
         case 'cmd':
           if (a.tag === 'FORCELANGUAGE') forcedLang.current = a.arg;
+          // <ESCAPE> come il tasto Esc: annulla l'attesa di <TXE> e le macro in fila, poi ferma la trasmissione
+          if (a.tag === 'ESCAPE') {
+            stopTxe();
+            macroSeq.current.cancel();
+          }
           runCommand(a.tag, a.arg, deps);
           break;
         // EXEC ignorato in silenzio: Aurora non avvia programmi esterni (l'avviso a ogni macro disturbava, scelta del proprietario 2026-11-15)
@@ -1578,7 +1583,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     const toTx = plan.tx === 'start';
     // una macro che trasmette, o premuta mentre si trasmette, ricomincia da capo: il testo non ancora partito si butta e parte questa
     // dall'inizio senza togliere il PTT; vince l'ultima pressione, e solo lei decide <RX> e la pulizia (vedi macroRestart)
-    const transmitting = toTx || busy || plan.tx === 'stop';
+    // dopo <ESCAPE> niente parte o riparte: il testo scritto prima resta nella casella
+    const transmitting = !plan.escaped && (toTx || busy || plan.tx === 'stop');
     if (transmitting) {
       // un comando <TX> da solo trasmette quello che c'e' nella casella (se non e' stata appena pulita); mai una trasmissione vuota
       const what = body !== '' ? body : toTx && !plan.clearBox ? l.tx : '';
