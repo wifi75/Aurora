@@ -28,7 +28,7 @@
 
 **English** · [Italiano](README.it.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md)
 
-🌐 **[Website](https://aurora.iu3wjq.com/en/)**
+🌐 **[Website](https://aurora.iu3wjq.com)**
 
 📘 **Manual:** [PDF manual (English)](https://aurora.iu3wjq.com/manuals/aurora-manual-en.pdf) · [online guides](https://aurora.iu3wjq.com/en/docs/) · inside Aurora: menu **Guide** (`#/guida`) — also in Italian, German, French, Spanish, Dutch, Russian, Japanese and Chinese on the website.
 
