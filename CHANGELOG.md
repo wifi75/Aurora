@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.369 - 2026-11-29
+
 - Pagina PSK · RTTY · CW, scheda Log: doppio clic su un QSO del log interno di Aurora apre la scheda per correggere ogni campo o eliminare il QSO (come gia' nel pannello Log delle modalita' veloci); col log di Log4OM2, in sola lettura, compare l'avviso che non si puo' modificare.
 
 - Corretto: premendo piu' volte «Salva» (dischetto o Invio sul nome) lo stesso QSO veniva annunciato e messo a log piu' volte (tre righe uguali nel pannello Log). Ora un salvataggio alla volta nella pagina, il pannello mostra una riga sola e il servizio ignora lo stesso QSO (nominativo, banda, modo, minuto) gia' scritto un attimo prima.
