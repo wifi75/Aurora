@@ -2424,6 +2424,18 @@ l4.removed,Log4OM is no longer used.,Log4OM больше не используе
 l4.invalid,Not a Log4OM database: {message},Это не база Log4OM: {message}
 l4.localOnly,It can only be changed from the home network.,Изменить можно только из домашней сети.
 l4.failed,Failed: {message},Ошибка: {message}
+l4.deleteOpt,Allow deleting QSOs in Log4OM2 too,Разрешить удалять QSO и в Log4OM2
+l4.deleteOptHint,"Off by default. With the option on, the edit card of a Log4OM2 QSO shows “Also delete from Log4OM2”. It only works with Log4OM2 closed: first Aurora makes a backup copy of the database next to the file (the last ten are kept) and then removes that single row.","По умолчанию выключено. При включённой опции в карточке правки QSO из Log4OM2 появляется «Удалить и из Log4OM2». Работает только при закрытом Log4OM2: сначала Aurora делает резервную копию базы рядом с файлом (хранятся последние десять), а затем удаляет только эту одну строку."
+exp.edit.deleteL4,Also delete from Log4OM2,Удалить и из Log4OM2
+exp.edit.deleteL4Tip,"Removes the QSO from Aurora’s copy and from the Log4OM2 database (which must be closed), after a backup copy.","Удаляет QSO из копии Aurora и из базы Log4OM2 (она должна быть закрыта), после резервной копии."
+exp.edit.deleteL4Ask,Delete the QSO with {call} of {date} from the Log4OM2 database too? Log4OM2 must be closed. Aurora first makes a backup copy of the database.,Удалить QSO с {call} от {date} и из базы Log4OM2? Log4OM2 должен быть закрыт. Сначала Aurora сделает резервную копию базы.
+exp.edit.deletedL4,QSO with {call} also deleted from Log4OM2.,QSO с {call} удалено и из Log4OM2.
+l4.err.running,Log4OM2 is open: close it and try again. Nothing was deleted.,Log4OM2 открыт: закройте его и повторите. Ничего не удалено.
+l4.err.busy,The Log4OM2 database is in use by another program. Nothing was deleted.,База Log4OM2 занята другой программой. Ничего не удалено.
+l4.err.backup,The backup copy failed: nothing was deleted.,Резервная копия не удалась: ничего не удалено.
+l4.err.gone,The QSO is no longer in the Log4OM2 database (or the database is not set up).,QSO больше нет в базе Log4OM2 (или база не настроена).
+l4.err.local,It can only be done from the PC where Aurora runs.,"Это можно сделать только на ПК, где работает Aurora."
+l4.err.write,The QSO could not be deleted from the Log4OM2 database.,Не удалось удалить QSO из базы Log4OM2.
 nav.propagation,Propagation,Прохождение
 tab.online,Online services,Онлайн-сервисы
 onl.intro,"Optional services, on from the factory: you can switch them off here at any time. Aurora only makes rare, read-only requests (it sends your callsign to PSK Reporter to learn who received you) and sends nothing you receive or transmit.","Дополнительные сервисы, включённые по умолчанию: их можно выключить здесь в любой момент. Aurora делает лишь редкие запросы только для чтения (она передаёт ваш позывной в PSK Reporter, чтобы узнать, кто вас принял) и ничего из того, что вы принимаете или передаёте, не отправляет."

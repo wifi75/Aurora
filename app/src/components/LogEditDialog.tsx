@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ApiError, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch } from '../api/client';
+import { ApiError, deleteLog4omQso, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch } from '../api/client';
+import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { useT } from '../i18n';
 import { toast } from '../lib/toast';
 import { askConfirm } from './ConfirmHost';
@@ -108,8 +109,9 @@ const ERROR_TEXT = { call: 'exp.edit.badCall', time: 'exp.edit.badTime', grid: '
  * La finestra per correggere o cancellare un QSO del log interno di Aurora. «Salva» manda i soli campi cambiati, «Elimina» chiede
  * conferma. `onClose` dice com'e' finita: `saved`, `deleted` oppure `null` (annullato).
  */
-export function LogEditDialog({ qso, onClose, copyOf4om = false }: { qso: LogQso; onClose(done: 'saved' | 'deleted' | null): void; /** La riga cliccata viene dal log di Log4OM2 (sola lettura): qui si corregge o si cancella solo la copia nel log di Aurora. */ copyOf4om?: boolean }) {
+export function LogEditDialog({ qso, onClose, copyOf4om = false, log4omId }: { qso: LogQso; onClose(done: 'saved' | 'deleted' | null): void; /** La riga cliccata viene dal log di Log4OM2 (sola lettura): qui si corregge o si cancella solo la copia nel log di Aurora. */ copyOf4om?: boolean; /** Il numero della riga nel database di Log4OM2: con l'opzione accesa si puo' cancellare anche li'. */ log4omId?: number }) {
   const t = useT();
+  const l4Delete = useLog4omDelete((s) => s.on);
   const client = useQueryClient();
   const [v, setV] = useState<LogEditValues>(() => valuesOf(qso));
   const [busy, setBusy] = useState(false);
@@ -179,6 +181,31 @@ export function LogEditDialog({ qso, onClose, copyOf4om = false }: { qso: LogQso
       onClose('deleted');
     } catch (error) {
       failed(error, t('exp.deleteFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // «Cancella anche da Log4OM2»: la copia di Aurora e la riga di Log4OM2 (chiuso, con una copia di sicurezza fatta da Aurora)
+  const removeFromLog4om = async () => {
+    if (log4omId === undefined) return;
+    asking.current = true;
+    const yes = await askConfirm(t('exp.edit.deleteL4Ask', { call: qso.call, date: qso.date }));
+    asking.current = false;
+    if (!yes) return;
+    setBusy(true);
+    try {
+      await deleteLog4omQso(log4omId);
+      try {
+        await deleteLogQso(qso.id);
+      } catch {
+        // la copia di Aurora puo' non esserci piu': l'importante e' la riga di Log4OM2
+      }
+      toast(t('exp.edit.deletedL4', { call: qso.call }), 'ok');
+      refresh();
+      onClose('deleted');
+    } catch (error) {
+      toast(t(l4Failure(error)), 'error');
     } finally {
       setBusy(false);
     }
@@ -280,6 +307,11 @@ export function LogEditDialog({ qso, onClose, copyOf4om = false }: { qso: LogQso
           <button type="button" className="glass export-danger" title={t('exp.edit.deleteTip')} disabled={busy} onClick={() => void remove()}>
             {t('exp.edit.delete')}
           </button>
+          {copyOf4om && l4Delete && log4omId !== undefined ? (
+            <button type="button" className="glass export-danger" title={t('exp.edit.deleteL4Tip')} disabled={busy} onClick={() => void removeFromLog4om()}>
+              {t('exp.edit.deleteL4')}
+            </button>
+          ) : null}
           <button type="button" className="glass" disabled={busy} onClick={() => onClose(null)}>
             {t('exp.edit.cancel')}
           </button>

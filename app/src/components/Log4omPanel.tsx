@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AddQso } from '../pages/ExportPage';
 import { useEffect, useLayoutEffect, useRef, useState, memo } from 'react';
-import { getLog4om, getLogQso, type LogQso } from '../api/client';
+import { deleteLog4omQso, getLog4om, getLogQso, type LogQso } from '../api/client';
+import { askConfirm } from './ConfirmHost';
 import { LogEditDialog } from './LogEditDialog';
 import { toast } from '../lib/toast';
 import { findInternalQso } from '../lib/internalQso';
+import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { useT } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
@@ -133,6 +135,8 @@ function Log4omPanelInner() {
 
   // doppio clic su un QSO del log interno di Aurora: si apre la finestra per correggerlo o cancellarlo (il log di Log4OM2 e' in sola lettura)
   const [editing, setEditing] = useState<LogQso | null>(null);
+  const [editingL4, setEditingL4] = useState<number | undefined>(undefined);
+  const l4Delete = useLog4omDelete((s) => s.on);
   const [adding, setAdding] = useState(false);
   const readOnly = log.data?.source === 'log4om';
   const edit = (q: Log4omQso) => {
@@ -140,8 +144,16 @@ function Log4omPanelInner() {
     const open = q.id !== undefined && !readOnly ? getLogQso(q.id) : findInternalQso(q).then((f) => { if (f !== null && readOnly) toast(t('log.editCopy'), 'info'); return f; });
     open
       .then((f) => {
-        if (f === null) toast(t(readOnly ? 'log.readonly4om' : 'exp.edit.gone'), readOnly ? 'info' : 'error');
-        else setEditing(f);
+        if (f === null && readOnly && l4Delete && q.l4id !== undefined) {
+          // niente copia nel log di Aurora: si puo' comunque togliere la riga di Log4OM2
+          void askConfirm(t('exp.edit.deleteL4Ask', { call: q.call, date: q.date }))
+            .then((yes) => (yes ? deleteLog4omQso(q.l4id!).then(() => { toast(t('exp.edit.deletedL4', { call: q.call }), 'ok'); void client.invalidateQueries({ queryKey: ['log4om'] }); }) : undefined))
+            .catch((error: unknown) => toast(t(l4Failure(error)), 'error'));
+        } else if (f === null) toast(t(readOnly ? 'log.readonly4om' : 'exp.edit.gone'), readOnly ? 'info' : 'error');
+        else {
+          setEditingL4(readOnly ? q.l4id : undefined);
+          setEditing(f);
+        }
       })
       .catch(() => toast(t('exp.edit.gone'), 'error'));
   };
@@ -210,7 +222,7 @@ function Log4omPanelInner() {
       </table>
       <ColumnsMenu cols={cols} />
       {readOnly ? <p className="muted log4om-note log4om-readonly">{t('log.readonly4om')}</p> : null}
-      {editing ? <LogEditDialog qso={editing} copyOf4om={readOnly} onClose={() => setEditing(null)} /> : null}
+      {editing ? <LogEditDialog qso={editing} copyOf4om={readOnly} log4omId={editingL4} onClose={() => { setEditing(null); void client.invalidateQueries({ queryKey: ['log4om'] }); }} /> : null}
     </div>
   );
 }

@@ -417,7 +417,7 @@ impl Logbook {
             let d = if date.len() >= 8 { format!("{}-{}-{}", &date[0..4], &date[4..6], &date[6..8]) } else { date.clone() };
             let t = if time.len() >= 4 { format!("{}:{}:{}", &time[0..2], &time[2..4], if time.len() >= 6 { &time[4..6] } else { "00" }) } else { "00:00:00".to_string() };
             let country = country_of(&call);
-            qsos.push(log4om::Log4omQso { date: format!("{d} {t}Z"), call, band: band.to_lowercase(), mode: mode.to_uppercase(), rst_sent, rst_rcvd, country, grid, freq_hz, name, qth, id: Some(id), exch_sent, exch_rcvd });
+            qsos.push(log4om::Log4omQso { date: format!("{d} {t}Z"), call, band: band.to_lowercase(), mode: mode.to_uppercase(), rst_sent, rst_rcvd, country, grid, freq_hz, name, qth, id: Some(id), l4id: None, exch_sent, exch_rcvd });
         }
         Ok(log4om::Log4omView { total, qsos })
     }

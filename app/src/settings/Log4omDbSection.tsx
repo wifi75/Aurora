@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, chooseLog4omDb, getLog4omDb, setLog4omDb, type Log4omDb } from '../api/client';
 import { useT } from '../i18n';
+import { useLog4omDelete } from '../lib/log4omDelete';
 
 /**
  * Riquadro «Database di Log4OM»: il file SQLite di Log4OM2 da cui Aurora legge i QSO gia' fatti (etichette «gia' lavorato / nuovo
@@ -14,6 +15,7 @@ export function Log4omDbSection() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
   const [failure, setFailure] = useState('');
+  const del = useLog4omDelete();
 
   useEffect(() => {
     getLog4omDb()
@@ -70,6 +72,14 @@ export function Log4omDbSection() {
           </button>
         </div>
       )}
+      {db.path ? (
+        <div>
+          <label>
+            <input type="checkbox" checked={del.on} onChange={(e) => del.set(e.target.checked)} /> {t('l4.deleteOpt')}
+          </label>
+          <p className="muted">{t('l4.deleteOptHint')}</p>
+        </div>
+      ) : null}
       {done && <p role="status">{done}</p>}
       {failure && <p role="alert">{failure}</p>}
     </section>

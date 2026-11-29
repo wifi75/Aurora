@@ -2424,6 +2424,18 @@ l4.removed,Log4OM is no longer used.,Log4OM wordt niet meer gebruikt.
 l4.invalid,Not a Log4OM database: {message},Geen Log4OM-database: {message}
 l4.localOnly,It can only be changed from the home network.,Dit kan alleen vanaf het thuisnetwerk worden gewijzigd.
 l4.failed,Failed: {message},Mislukt: {message}
+l4.deleteOpt,Allow deleting QSOs in Log4OM2 too,QSO’s ook in Log4OM2 laten wissen
+l4.deleteOptHint,"Off by default. With the option on, the edit card of a Log4OM2 QSO shows “Also delete from Log4OM2”. It only works with Log4OM2 closed: first Aurora makes a backup copy of the database next to the file (the last ten are kept) and then removes that single row.",Standaard uit. Met de optie aan toont de bewerkkaart van een Log4OM2-QSO «Ook uit Log4OM2 wissen». Het werkt alleen met Log4OM2 gesloten: Aurora maakt eerst een reservekopie van de database naast het bestand (de laatste tien blijven bewaard) en verwijdert dan alleen die ene rij.
+exp.edit.deleteL4,Also delete from Log4OM2,Ook uit Log4OM2 wissen
+exp.edit.deleteL4Tip,"Removes the QSO from Aurora’s copy and from the Log4OM2 database (which must be closed), after a backup copy.","Verwijdert de QSO uit de kopie van Aurora en uit de database van Log4OM2 (die gesloten moet zijn), na een reservekopie."
+exp.edit.deleteL4Ask,Delete the QSO with {call} of {date} from the Log4OM2 database too? Log4OM2 must be closed. Aurora first makes a backup copy of the database.,De QSO met {call} van {date} ook uit de database van Log4OM2 wissen? Log4OM2 moet gesloten zijn. Aurora maakt eerst een reservekopie van de database.
+exp.edit.deletedL4,QSO with {call} also deleted from Log4OM2.,QSO met {call} ook uit Log4OM2 gewist.
+l4.err.running,Log4OM2 is open: close it and try again. Nothing was deleted.,Log4OM2 is open: sluit het en probeer opnieuw. Er is niets gewist.
+l4.err.busy,The Log4OM2 database is in use by another program. Nothing was deleted.,De database van Log4OM2 wordt door een ander programma gebruikt. Er is niets gewist.
+l4.err.backup,The backup copy failed: nothing was deleted.,De reservekopie is mislukt: er is niets gewist.
+l4.err.gone,The QSO is no longer in the Log4OM2 database (or the database is not set up).,De QSO staat niet meer in de database van Log4OM2 (of de database is niet ingesteld).
+l4.err.local,It can only be done from the PC where Aurora runs.,Dit kan alleen vanaf de pc waarop Aurora draait.
+l4.err.write,The QSO could not be deleted from the Log4OM2 database.,De QSO kon niet uit de database van Log4OM2 worden gewist.
 nav.propagation,Propagation,Propagatie
 tab.online,Online services,Onlinediensten
 onl.intro,"Optional services, on from the factory: you can switch them off here at any time. Aurora only makes rare, read-only requests (it sends your callsign to PSK Reporter to learn who received you) and sends nothing you receive or transmit.","Optionele diensten, standaard aan: je kunt ze hier op elk moment uitschakelen. Aurora doet slechts zeldzame, alleen-lezen verzoeken (het stuurt je roepnaam naar PSK Reporter om te weten wie jou ontving) en verstuurt niets van wat je ontvangt of zendt."

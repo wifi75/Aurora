@@ -25,6 +25,9 @@ pub struct Log4omQso {
     /// Il numero del QSO nel log interno di Aurora (per correggerlo o cancellarlo); assente nel log di Log4OM2, che e' in sola lettura.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<i64>,
+    /// Il numero della riga nel database di Log4OM2 (`qsoid`), per cancellarla da Aurora quando l'utente lo ha acceso; assente se il file non lo ha.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub l4id: Option<i64>,
     /// Lo scambio del contest mandato e ricevuto (vuoti fuori da un contest e nel log di Log4OM2).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub exch_sent: String,
@@ -63,11 +66,12 @@ pub fn read_recent(path: &Path, limit: usize) -> Result<Log4omView, LogError> {
     let col = |c: &str| if columns.iter().any(|x| x == c) { format!("COALESCE(CAST({c} AS TEXT), '')") } else { "''".to_string() };
     let sql = format!(
         "SELECT COALESCE(qsodate, ''), COALESCE(callsign, ''), COALESCE(band, ''), COALESCE(mode, ''),
-                COALESCE(rstsent, ''), COALESCE(rstrcvd, ''), COALESCE(country, ''), COALESCE(gridsquare, ''), {}, {}, {}
+                COALESCE(rstsent, ''), COALESCE(rstrcvd, ''), COALESCE(country, ''), COALESCE(gridsquare, ''), {}, {}, {}, {}
          FROM Log ORDER BY qsodate DESC LIMIT ?1",
         col("freq"),
         col("name"),
-        col("qth")
+        col("qth"),
+        col("qsoid")
     );
     let mut stmt = conn.prepare(&sql)?;
     let qsos = stmt
@@ -85,12 +89,103 @@ pub fn read_recent(path: &Path, limit: usize) -> Result<Log4omView, LogError> {
                 name: r.get(9)?,
                 qth: r.get(10)?,
                 id: None,
+                l4id: r.get::<_, String>(11)?.trim().parse::<i64>().ok(),
                 exch_sent: String::new(),
                 exch_rcvd: String::new(),
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Log4omView { total: total.max(0) as u64, qsos })
+}
+
+/// Log4OM2 e' acceso? (Windows: un processo il cui nome comincia per «Log4OM»; altrove non si sa e si risponde di no.)
+#[cfg(windows)]
+pub fn is_running() -> bool {
+    use std::os::windows::process::CommandExt;
+    // CREATE_NO_WINDOW: nessuna finestra nera
+    let out = std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq Log4OM*", "/NH"]).creation_flags(0x0800_0000).output();
+    match out {
+        Ok(o) => String::from_utf8_lossy(&o.stdout).to_lowercase().contains("log4om"),
+        Err(_) => false,
+    }
+}
+
+#[cfg(not(windows))]
+pub fn is_running() -> bool {
+    false
+}
+
+/// Perche' una cancellazione in Log4OM2 non e' stata fatta.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DeleteError {
+    /// Log4OM2 e' aperto: va chiuso prima.
+    Running,
+    /// Il file e' occupato da un altro programma.
+    Busy,
+    /// Il QSO non c'e' (piu') nel file.
+    NotFound,
+    /// La copia di sicurezza non e' riuscita: non si e' toccato niente.
+    Backup(String),
+    Other(String),
+}
+
+/// Quante copie di sicurezza prima delle cancellazioni si tengono vicino al database.
+const BACKUPS_KEPT: usize = 10;
+
+/// Cancella il QSO `qsoid` dal database di Log4OM2. Prima, con Log4OM2 chiuso, fa una copia di sicurezza accanto al file
+/// (`<nome>.aurora-copia-<secondi>.sqlite`, le ultime dieci); poi blocca il file in esclusiva e toglie quella riga sola.
+/// Restituisce il percorso della copia.
+pub fn delete_qso(path: &Path, qsoid: i64) -> Result<std::path::PathBuf, DeleteError> {
+    delete_qso_checked(path, qsoid, is_running())
+}
+
+fn delete_qso_checked(path: &Path, qsoid: i64, running: bool) -> Result<std::path::PathBuf, DeleteError> {
+    if running {
+        return Err(DeleteError::Running);
+    }
+    let other = |e: rusqlite::Error| DeleteError::Other(e.to_string());
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(other)?;
+    conn.busy_timeout(std::time::Duration::from_millis(1500)).map_err(other)?;
+    let exists: i64 = conn.query_row("SELECT COUNT(*) FROM Log WHERE qsoid = ?1", [qsoid], |r| r.get(0)).map_err(other)?;
+    if exists == 0 {
+        return Err(DeleteError::NotFound);
+    }
+    // la copia coerente di tutto il database (anche con un file WAL): se non riesce non si cancella niente
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "log4om".to_string());
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let backup = dir.join(format!("{stem}.aurora-copia-{stamp}.sqlite"));
+    let escaped = backup.to_string_lossy().replace('\'', "''");
+    conn.execute_batch(&format!("VACUUM INTO '{escaped}'")).map_err(|e| DeleteError::Backup(e.to_string()))?;
+    if !backup.is_file() {
+        return Err(DeleteError::Backup("il file della copia non c'e'".to_string()));
+    }
+    if let Err(e) = conn.execute_batch("BEGIN EXCLUSIVE") {
+        let _ = std::fs::remove_file(&backup);
+        let why = e.to_string();
+        return Err(if why.contains("locked") || why.contains("busy") { DeleteError::Busy } else { DeleteError::Other(why) });
+    }
+    match conn.execute("DELETE FROM Log WHERE qsoid = ?1", [qsoid]) {
+        Ok(1) => conn.execute_batch("COMMIT").map_err(other)?,
+        Ok(_) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            return Err(DeleteError::NotFound);
+        }
+        Err(e) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            return Err(other(e));
+        }
+    }
+    // si tengono le ultime copie, le altre si tolgono (solo quelle fatte da Aurora)
+    if let Ok(read) = std::fs::read_dir(dir) {
+        let prefix = format!("{stem}.aurora-copia-");
+        let mut all: Vec<std::path::PathBuf> = read.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect();
+        all.sort();
+        while all.len() > BACKUPS_KEPT {
+            let _ = std::fs::remove_file(all.remove(0));
+        }
+    }
+    Ok(backup)
 }
 
 /// Un quadrato locatore (4 caratteri) con almeno un QSO: quanti e su quali bande.
@@ -478,5 +573,49 @@ mod tests {
         assert!(contains(&[log_qso("IU3ABC", "20m", "FT8", "20261122", "")], &key));
         assert!(!contains(&[log_qso("IU3ABC", "20m", "FT8", "20261121", "")], &key));
         assert!(!contains(&[log_qso("IU3ABC", "20m", "FT8", "", "")], &key));
+    }
+
+    #[test]
+    fn cancella_un_qso_con_la_copia_di_sicurezza() {
+        let dir = std::env::temp_dir().join(format!("aurora-log4om-del-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = sample(&dir);
+        let backup = delete_qso_checked(&path, 2, false).unwrap();
+        assert!(backup.is_file());
+        // il file ha due QSO, la copia ancora tre
+        assert_eq!(check(&path).unwrap(), 2);
+        assert_eq!(check(&backup).unwrap(), 3);
+        let calls: Vec<String> = read_recent(&path, 10).unwrap().qsos.into_iter().map(|q| q.call).collect();
+        assert_eq!(calls, vec!["AA1AA".to_string(), "CC3CC".to_string()]);
+        assert_eq!(delete_qso_checked(&path, 2, false), Err(DeleteError::NotFound));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn con_log4om_acceso_non_si_tocca_niente() {
+        let dir = std::env::temp_dir().join(format!("aurora-log4om-run-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = sample(&dir);
+        assert_eq!(delete_qso_checked(&path, 1, true), Err(DeleteError::Running));
+        assert_eq!(check(&path).unwrap(), 3);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn un_file_occupato_non_viene_toccato() {
+        let dir = std::env::temp_dir().join(format!("aurora-log4om-busy-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = sample(&dir);
+        let other = Connection::open(&path).unwrap();
+        other.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        assert!(delete_qso_checked(&path, 1, false).is_err());
+        other.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(check(&path).unwrap(), 3);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

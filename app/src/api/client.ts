@@ -1239,6 +1239,8 @@ export interface Log4omQso {
   qth?: string;
   /** Il numero del QSO nel log interno di Aurora, per correggerlo; assente nel log di Log4OM2 (sola lettura). */
   id?: number;
+  /** Il numero della riga nel database di Log4OM2 (`qsoid`), per cancellarla da Aurora se l'utente lo ha acceso. */
+  l4id?: number;
   /** Lo scambio del contest inviato e ricevuto (seriale, stato o sezione); assente fuori da un contest. */
   exch_sent?: string;
   exch_rcvd?: string;
@@ -1531,6 +1533,11 @@ export async function editLogQso(id: number, patch: LogQsoPatch): Promise<LogQso
 /** Cancella un QSO dal log interno (e dal file ADIF di Aurora). */
 export async function deleteLogQso(id: number): Promise<void> {
   await request(`/log/qsos/${id}`, { method: 'DELETE' });
+}
+
+/** Cancella un QSO dal database di Log4OM2 (con Log4OM2 chiuso, dopo una copia di sicurezza accanto al file). Solo dal PC. */
+export async function deleteLog4omQso(qsoid: number): Promise<{ deleted: number; backup: string }> {
+  return (await (await request(`/log4om/qsos/${qsoid}`, { method: 'DELETE' })).json()) as { deleted: number; backup: string };
 }
 
 /** Un QSO scritto a mano (data `AAAA-MM-GG` e ora `HH:MM` UTC). */

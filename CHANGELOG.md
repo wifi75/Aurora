@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Log4OM2: opzione «Permetti di cancellare i QSO anche in Log4OM2» (Impostazioni > Log > Database di Log4OM, spenta di fabbrica, richiesta dal proprietario). Accesa, la scheda di modifica di un QSO di Log4OM2 mostra «Cancella anche da Log4OM2»: funziona solo dal PC e con Log4OM2 chiuso; Aurora fa prima una copia di sicurezza del database accanto al file (`<nome>.aurora-copia-<secondi>.sqlite`, le ultime dieci), blocca il file in esclusiva e toglie quella riga sola. Se Log4OM2 e' acceso o il file e' occupato non cancella niente. Nuovo `DELETE /api/v1/log4om/qsos/{qsoid}`
 - Macro come nel programma di riferimento, come chiesto dal proprietario: `<CLEAR>` da solo non fa niente (prima cancellava le due finestre); `<AUTOCQ>` accende l'Auto CQ e fa partire subito la macro AutoCqText senza spegnerlo se e' acceso, e il testo che lo segue resta una normale parte della macro (solo `<ASAUTOCQ>` lo prende come chiamata); `<ACQ>` e `<AUTOCQRESUME>` lo accendono e ripartono al prossimo giro; `<TUNE>` accende e spegne l'accordo (anche `<ESCAPE>` lo ferma); `<PTT>` senza argomento inverte il PTT; `<GA>` dice il saluto dell'ora locale come `<GM>`, `<GE>` e `<GN>`, usando la macro `ga` dell'utente se c'e'; `<CLEARQSO>` chiede conferma se il QSO ha dei campi e non e' ancora a log, salvo Shift o Ctrl premuti
 
 ## 0.11.376 - 2026-11-29
