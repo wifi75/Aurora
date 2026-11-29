@@ -202,6 +202,12 @@ fn close(a: u64, b: u64) -> bool {
     a.abs_diff(b) <= TOLERANCE_HZ
 }
 
+/// La radio arrotonda ai chilohertz (passo di sintonia in FM): rilegge un multiplo di 1 kHz entro un chilohertz da quello scritto
+/// (pacchetto di Vladimir, 2026-11-29: scritto 145.963895, riletto 145.963000). Un chilohertz esatto di scarto resta una scrittura sbagliata.
+fn rounded_by_radio(read: u64, wrote: u64) -> bool {
+    read % 1000 == 0 && read.abs_diff(wrote) < 1000
+}
+
 fn sel_name(code: u8) -> &'static str {
     if code == SEL_SUB { "07 D1" } else { "07 D0" }
 }
@@ -391,7 +397,7 @@ pub fn write_tx(port: &mut dyn CivPort, log: &mut Vec<String>, probe: &Probe, tx
             return Err(e);
         }
     };
-    if !close(confirmed, tx_hz) {
+    if !close(confirmed, tx_hz) && !rounded_by_radio(confirmed, tx_hz) {
         back(port, log);
         return Err(format!("la trasmissione riletta e' {} invece di {}", mhz(confirmed), mhz(tx_hz)));
     }
@@ -438,6 +444,19 @@ mod tests {
                 Ok((Answer::Ack, String::new()))
             }
         }
+    }
+
+    #[test]
+    fn la_radio_che_arrotonda_ai_chilohertz_non_e_una_scrittura_sbagliata() {
+        // pacchetto di Vladimir: scritto 145.963895, riletto 145.963000
+        assert!(rounded_by_radio(145_963_000, 145_963_895));
+        // un chilohertz esatto di scarto o una lettura non arrotondata restano errori
+        assert!(!rounded_by_radio(145_964_895, 145_963_895));
+        assert!(!rounded_by_radio(145_963_500, 145_963_895));
+        let probe = Probe { to_tx: SEL_SUB, to_rx: 0xD0, rx_hz: 435_615_000, tx_band_hz: 145_992_000 };
+        let mut port = Scripted { reads: vec![435_615_000, 145_992_000, 145_963_000, 435_615_000] };
+        let out = write_tx(&mut port, &mut Vec::new(), &probe, 145_963_895).expect("radio che arrotonda");
+        assert_eq!(out.tx_hz, 145_963_000);
     }
 
     #[test]
