@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+- Scheda DXCC: riga CW facoltativa (Impostazioni › Log › DXCC › Righe (modi) da mostrare), spenta di fabbrica (#132).
+
+- Scheda DXCC: nuova opzione «DIG conta anche FT8 e FT4 non mostrate»: mostrando solo DIG, la riga raccoglie tutti i modi digitali e ogni paese si conta una volta per casella; spenta di fabbrica (#132).
+
+- API: `GET /api/v1/dxcc-matrix` accetta `dig_ft8`, `dig_ft4` e `cw` (facoltativi, spenti se assenti).
+
+
 - Log: quando la scheda di modifica di un QSO si apre da una riga del log di Log4OM2 (sola lettura) mostra in alto che si sta modificando la copia nel log di Aurora, e cancellando chiede una conferma diversa: «cancello solo la copia di Aurora, il QSO resta nel log di Log4OM2 (e nell'elenco) finche' non lo cancelli li'». Prima diceva solo «cancellare il QSO» e sembrava non funzionare (segnalazione del proprietario).
 
 - Log: la riga del QSO appena salvato (provvisoria, nelle schede Log delle pagine FT8 e PSK · RTTY · CW) ora ha subito la frequenza e il locatore del QSO invece di restare vuota fino all'arrivo della riga vera; nella pagina dei modi testuali il log si rilegge subito e dopo 1,5, 4 e 8 secondi dal salvataggio, come nel pannello FT8, cosi' nome e paese arrivano prima. Prova in `justLoggedRow.test.ts` (segnalazione del proprietario).
