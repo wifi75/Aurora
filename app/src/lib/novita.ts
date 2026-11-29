@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.379',
-    released: '2026-11-29T22:22:54Z',
+    released: '2026-11-29T22:28:26Z',
     kind: 'fixed',
     title: [
       'DX Cluster: mai accessi troppo ravvicinati',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.379',
-    released: '2026-11-29T22:22:54Z',
+    released: '2026-11-29T22:28:26Z',
     kind: 'fixed',
     title: [
       'Controllo radio con HRD: il modo si legge',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.379',
-    released: '2026-11-29T22:22:54Z',
+    released: '2026-11-29T22:28:26Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
