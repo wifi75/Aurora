@@ -52,3 +52,10 @@ describe('<ESCAPE> ferma la macro nel punto in cui compare', () => {
     expect(plan('<TX>CQ').escaped).toBe(false);
   });
 });
+
+describe('<CLEARNRR> svuota il numero ricevuto e fissa l\'ora d\'inizio', () => {
+  it('numero vuoto e ora d\'inizio adesso', () => {
+    const r = runMacro('<CLEARNRR>', ctx);
+    expect(r.actions).toEqual([{ type: 'setField', field: 'nrr', value: '' }, { type: 'fixStartTime' }]);
+  });
+});

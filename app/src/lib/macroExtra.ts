@@ -248,7 +248,8 @@ function family4(tag: string, c: MacroContext): string | null {
 function special5(tag: string, r: MacroRun): boolean {
   const c = r.ctx;
   switch (tag) {
-    case 'CLEARNRR': setField(r, 'nrr', ''); return true;
+    // numero ricevuto vuoto e ora d'inizio del QSO adesso (si riparte con un QSO nuovo)
+    case 'CLEARNRR': setField(r, 'nrr', ''); r.act({ type: 'fixStartTime' }); return true;
     case 'INCNRR': {
       // il numero ricevuto piu' uno, con gli stessi zeri davanti
       const m = /^(\D*)(\d+)(.*)$/.exec(fromCutNumbers(c.nrr.trim()));

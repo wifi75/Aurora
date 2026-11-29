@@ -289,7 +289,7 @@ describe('ora e data', () => {
 describe('QSO e log', () => {
   it('scambio, salvataggio e comandi del log', () => {
     expect(cmdOf('<INCNRR>', { nrr: '009' })).toEqual([{ type: 'setField', field: 'nrr', value: '010' }]);
-    expect(cmdOf('<CLEARNRR>')).toEqual([{ type: 'setField', field: 'nrr', value: '' }]);
+    expect(cmdOf('<CLEARNRR>')).toEqual([{ type: 'setField', field: 'nrr', value: '' }, { type: 'fixStartTime' }]);
     expect(cmdOf('<SAVE><SAVESHAUTO>')).toEqual([{ type: 'saveQso' }, { type: 'saveQso' }, { type: 'clearQso' }]);
     expect(cmdOf('<ERASE>')).toEqual([{ type: 'ignoreBefore', at: 'erase' }]);
     expect(cmdOf('<WKDIGNOREBEFORE:ERASE>')).toEqual([{ type: 'ignoreBefore', at: 'erase' }]);
