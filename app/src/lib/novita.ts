@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.376',
-    released: '2026-11-29T15:33:24Z',
+    released: '2026-11-29T15:38:34Z',
     kind: 'fixed',
     title: [
       'Satelliti: IC-820H con la manopola girata',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.376',
-    released: '2026-11-29T15:33:24Z',
+    released: '2026-11-29T15:38:34Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
