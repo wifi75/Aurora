@@ -59,3 +59,11 @@ describe('<CLEARNRR> svuota il numero ricevuto e fissa l\'ora d\'inizio', () => 
     expect(r.actions).toEqual([{ type: 'setField', field: 'nrr', value: '' }, { type: 'fixStartTime' }]);
   });
 });
+
+describe('<PTTON>, <PTTOFF>: solo il PTT, non finiscono nel testo', () => {
+  it('sono comandi PTT', () => {
+    const r = runMacro('<PTTON><PTTOFF>', ctx);
+    expect(r.text).toBe('');
+    expect(r.actions).toEqual([{ type: 'cmd', tag: 'PTT', arg: 'ON' }, { type: 'cmd', tag: 'PTT', arg: 'OFF' }]);
+  });
+});

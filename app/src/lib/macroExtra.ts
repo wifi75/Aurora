@@ -341,6 +341,9 @@ function action6(tag: string, arg: string | undefined): MacroAction | null {
     case 'AMPLITUDE':
     case 'ZFQ':
     case 'FQB': return cmd(tag, arg);
+    // le forme attaccate <PTTON> e <PTTOFF>, uguali a <PTT:ON> e <PTT:OFF>
+    case 'PTTON': return cmd('PTT', 'ON');
+    case 'PTTOFF': return cmd('PTT', 'OFF');
     default: return null;
   }
 }
