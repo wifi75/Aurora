@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.371 - 2026-11-29
+
 - Cliccando «PSK · RTTY · SSTV» da un'altra pagina la radio torna a spostarsi sul piano di banda del modo (CW sui 20 m: da 14,074 a 14,025 MHz) e non compare piu' l'avviso rosso «… su una frequenza di PSK». Il modo si leggeva dalla cache condivisa della pagina dei modi testuali, che la pagina appena aperta rinfresca a ogni evento di ricezione: due rinfreschi durante la lettura la annullavano (`CancelledError`) prima ancora del comando di frequenza. Ora il modo si legge con una richiesta propria (`retuneEnteringText`). Prova in `modeRetuneEnter.test.ts`.
 
 - Satelliti, IC-820H con trasmissione CI-V: se la radio rilegge la frequenza di trasmissione arrotondata ai chilohertz (scritto 145.963895, riletto 145.963000, passo di sintonia in FM) non e' piu' una scrittura sbagliata e il ripiego non si spegne; un chilohertz esatto di scarto resta un errore. Prova in `ic820h_civ.rs` (#83, pacchetto di Vladimir).
