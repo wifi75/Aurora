@@ -786,6 +786,12 @@ fn knob_shift(seen: &mut Option<(f64, u8)>, written: u64, read: u64) -> Option<f
     }
 }
 
+/// La nuova frequenza di discesa scelta con la manopola: lo scarto si misura sulla ricezione che il Doppler vuole adesso, non su quella
+/// scritta prima della pausa. Durante le conferme il Doppler si muove (circa −90 Hz, #83: 435,620 diventava 435,619).
+fn knob_down(look: &Look, tp: &Transponder, down: f64, read: u64, tx_offset_hz: f64) -> f64 {
+    down + (read as f64 - doppler_plan(look, tp, down, tx_offset_hz).rx_hz)
+}
+
 /// IC-820H: quante letture rovinate di fila si ignorano prima di tornare al comportamento normale.
 const KNOB_GLITCH_MAX: u8 = 3;
 
@@ -1106,8 +1112,9 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         st.hold_rx = false;
         let knob_page = lock(&inner.seen).is_some_and(|t| t.elapsed() < PAGE_GONE);
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
-            if let Some(shift) = knob_step(st, settings.uplink_civ_ic820h, held, written, read) {
-                down = (down + shift).clamp(low, high);
+            if knob_step(st, settings.uplink_civ_ic820h, held, written, read).is_some() {
+                let shift = read as f64 - doppler_plan(&look, tp, down, settings.tx_offset_hz).rx_hz;
+                down = knob_down(&look, tp, down, read, settings.tx_offset_hz).clamp(low, high);
                 let mut cur = lock(&inner.settings).clone();
                 cur.down_hz = Some(down);
                 match store_settings(inner, cur) {
@@ -1192,6 +1199,16 @@ mod tests {
         // in trasmissione si scende per compensare: la salita nominale e' 145.965
         assert!(plan.tx_shift_hz < 0.0);
         assert!((plan.up_nominal_hz - 145.965e6).abs() < 1.0);
+    }
+
+    #[test]
+    fn la_manopola_si_misura_sul_doppler_di_adesso() {
+        // scritta col Doppler di prima; durante le conferme il satellite cambia velocita': la ricezione riscritta deve essere la manopola
+        let t = rs44();
+        let now = look_with_rate(-4.0);
+        let down = knob_down(&now, &t, 435.625e6, 435_620_000, 0.0);
+        let rx = doppler_plan(&now, &t, down, 0.0).rx_hz;
+        assert!((rx - 435_620_000.0).abs() < 1.0, "{rx}");
     }
 
     #[test]
