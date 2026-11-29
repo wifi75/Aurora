@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.373 - 2026-11-29
+
 - Macro: `<ESCAPE>` ferma anche il resto della macro: i comandi dopo non si eseguono e il `<TX>` finale non parte (il testo scritto prima resta nella casella). Prove in `macroSemantica.test.ts`.
 
 - Macro: `<CLEARNRR>` svuota il numero ricevuto e mette anche l'ora d'inizio del QSO ad adesso.
