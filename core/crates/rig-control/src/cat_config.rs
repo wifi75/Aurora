@@ -170,9 +170,14 @@ pub struct RigConfig {
     pub power_on: bool,
     /// «Spegni» di JTDX (`RigPower_off`): spegne la radio via CAT (`\set_powerstat 0`) alla chiusura di Aurora (non al cambio di radio).
     pub power_off: bool,
-    /// «All'avvio riporta la radio all'ultima frequenza e al modo dell'ultima volta»: acceso di base (come ha voluto il proprietario il 2026-11-14);
-    /// spento, Aurora non sposta la radio all'avvio e legge soltanto dov'e'.
+    /// «All'avvio riporta la radio all'ultima frequenza e al modo dell'ultima volta»: SPENTO di base dal 2026-11-29 (il proprietario: chi usa anche
+    /// altri programmi non vuole che Aurora ricordi e imponga il suo ultimo stato); spento, Aurora non sposta la radio all'avvio e legge soltanto
+    /// dov'e'. Chiave nuova: le copie con la scelta vecchia (acceso di fabbrica) ripartono da spento.
+    #[serde(rename = "restore_on_start_v2")]
     pub restore_on_start: bool,
+    /// «Ricorda la potenza scelta in Aurora e rimettila al collegamento»: spento di base; acceso, la potenza scelta con + e − si salva e si riscrive alla
+    /// radio a ogni collegamento (senza, Aurora non scrive mai la potenza da sola).
+    pub remember_power: bool,
     /// «Alla chiusura riporta la radio com'era prima di aprire Aurora»: SPENTO di base dal 2026-11-29 (il proprietario non capiva perche' la radio
     /// cambiasse frequenza chiudendo Aurora); acceso, alla chiusura la radio torna sulla frequenza e nel modo
     /// che aveva quando Aurora l'ha trovata (solo con Hamlib).
@@ -248,7 +253,8 @@ impl Default for RigConfig {
             share_port: DEFAULT_SHARE_PORT,
             power_on: false,
             power_off: false,
-            restore_on_start: true,
+            restore_on_start: false,
+            remember_power: false,
             restore_on_exit: false,
             read_tx_power: true,
             read_tx_swr: true,
@@ -761,7 +767,8 @@ mod tests {
         let on: RigConfig = serde_json::from_str(r#"{"restore_on_exit_v2": true}"#).expect("config nuova");
         assert!(on.restore_on_exit);
         // il ritorno alla frequenza dell'ultima volta all'avvio resta acceso
-        assert!(RigConfig::default().restore_on_start);
+        // dal 2026-11-29 all'avvio Aurora non sposta la radio e non scrive la potenza: legge soltanto com'e'
+        assert!(!RigConfig::default().restore_on_start && !RigConfig::default().remember_power);
     }
 
     #[test]

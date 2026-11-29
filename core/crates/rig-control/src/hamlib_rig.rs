@@ -755,7 +755,9 @@ impl Inner {
         }
         self.session.fetch_add(1, Ordering::SeqCst);
         // la potenza scelta l'ultima volta con + e − (la radio puo' ripartire con la sua, es. 99%)
-        crate::extras::restore_power(link.client());
+        if self.config.remember_power {
+            crate::extras::restore_power(link.client());
+        }
         if let Ok(mut slot) = self.link.lock() {
             *slot = Some(link);
         }

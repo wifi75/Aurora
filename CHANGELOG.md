@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Radio: Aurora non impone piu' alla radio il suo ultimo stato (scelta del proprietario: chi usa anche altri programmi non vuole che Aurora ricordi e imponga). All'avvio legge soltanto dov'e' la radio (frequenza, modo, potenza) e si adatta; alla chiusura la lascia dove l'hai lasciata. «All'avvio riporta la radio all'ultima frequenza e al modo» (chiave nuova `restore_on_start_v2`) e «Alla chiusura riporta la radio com'era» sono spente di fabbrica, anche per chi le aveva salvate accese; nuova scelta «Ricorda la potenza scelta in Aurora e rimettila al collegamento» (`remember_power`, spenta): senza, Aurora non scrive mai la potenza da sola. La potenza che Aurora ha cambiato la riporta comunque com'era alla chiusura. Testi e Guida in tutte le lingue, prova in `cat_config.rs`.
+
 - Radio: la potenza RF che Aurora rimette all'avvio (quella scelta con + e −, ricordata in `potenza-rf.txt`) si riporta SEMPRE a quella che aveva la radio alla chiusura, anche con «Alla chiusura riporta la radio com'era» spenta (che dalla 0.11.371 e' spenta di fabbrica e prima la riportava insieme a frequenza e modo): senza questa correzione la radio poteva restare a mezza potenza dopo aver usato Aurora (segnalazione del proprietario, FT-2000). Prova esistente in `extras.rs`; la chiamata ora e' in `cat.rs`.
 
 - Macro: `<ANYQSOBEFORE>` (uguale a `<ANYQSOBEFOREDATE>`) scrive la data dell'ultimo QSO con quel nominativo; prima restava nel testo come comando sconosciuto. Prova in `macroLang.test.ts`.

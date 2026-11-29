@@ -810,7 +810,9 @@ export interface CatConfig {
   power_on?: boolean;
   power_off?: boolean;
   /** All'avvio riporta la radio all'ultima frequenza e al modo dell'ultima volta (acceso di base). */
-  restore_on_start?: boolean;
+  restore_on_start_v2?: boolean;
+  /** Ricorda la potenza scelta in Aurora e rimettila al collegamento (spento di base). */
+  remember_power?: boolean;
   /** Alla chiusura riporta la radio com'era prima di aprire Aurora (spento di base, Hamlib; chiave nuova, la vecchia restore_on_exit e' ignorata). */
   restore_on_exit_v2?: boolean;
   /** In trasmissione legge la potenza e/o il ROS (accesi di base): spegnerne uno riduce le richieste alla radio (clic dei misuratori). */
