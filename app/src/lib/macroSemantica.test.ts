@@ -67,3 +67,11 @@ describe('<PTTON>, <PTTOFF>: solo il PTT, non finiscono nel testo', () => {
     expect(r.actions).toEqual([{ type: 'cmd', tag: 'PTT', arg: 'ON' }, { type: 'cmd', tag: 'PTT', arg: 'OFF' }]);
   });
 });
+
+describe('<WPM:RX>: la velocita\' di trasmissione uguale a quella ricevuta', () => {
+  it('e\' un comando, non testo', () => {
+    const r = runMacro('<WPM:RX>CQ', ctx);
+    expect(r.text).toBe('CQ');
+    expect(r.actions).toEqual([{ type: 'cmd', tag: 'WPM', arg: 'RX' }]);
+  });
+});

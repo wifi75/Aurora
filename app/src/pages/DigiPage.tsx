@@ -1551,6 +1551,11 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             stopTxe();
             macroSeq.current.cancel();
           }
+          // <WPM:RX>: la velocita' di trasmissione uguale a quella ricevuta, come la voce del menu
+          if (a.tag === 'WPM' && a.arg === 'RX') {
+            txAtRx();
+            break;
+          }
           runCommand(a.tag, a.arg, deps);
           break;
         // EXEC ignorato in silenzio: Aurora non avvia programmi esterni (l'avviso a ogni macro disturbava, scelta del proprietario 2026-11-15)

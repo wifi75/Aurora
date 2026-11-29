@@ -352,6 +352,8 @@ function actionOf(tag: string, arg: string | undefined): MacroAction | null {
     case 'EDITMACRO': return arg === undefined || arg.trim() === '' ? null : { type: 'editMacro', name: arg.trim() };
     case 'ALARM': return arg === undefined ? null : { type: 'alarm', text: arg };
     case 'WPM': {
+      // <WPM:RX>: la velocita' di trasmissione uguale a quella ricevuta (la esegue la pagina)
+      if ((arg ?? '').trim().toUpperCase() === 'RX') return { type: 'cmd', tag: 'WPM', arg: 'RX' };
       const wpm = number(arg);
       return wpm === null || wpm === 0 ? null : { type: 'wpm', wpm, relative: /^[+-]/.test((arg ?? '').trim()) };
     }
