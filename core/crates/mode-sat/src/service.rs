@@ -747,8 +747,9 @@ pub fn uplink_due(last: Option<(u64, f64)>, hz: u64, t: f64, interval_s: u32, th
 /// Dopo un rifiuto il ripiego a due VFO si riprova dopo questi secondi.
 const VFO_RETRY_S: f64 = 60.0;
 /// La trasmissione CI-V fallita si riprova dopo poco: il caso piu' comune (SAT spento sulla radio, le due bande uguali) si scopre alla prima
-/// lettura, senza toccare la radio, e l'operatore non deve aspettare un minuto dopo aver acceso SAT.
-const CIV_RETRY_S: f64 = 15.0;
+/// lettura, senza toccare la radio, e l'operatore non deve aspettare un minuto dopo aver acceso SAT. Un secondo piu' dell'attesa di
+/// `rig-control` (15 s): con lo stesso valore il tentativo arrivava a 14,6 s, trovava il ripiego ancora spento e ne aspettava altri 15 (#83).
+const CIV_RETRY_S: f64 = 16.0;
 
 /// Sotto questo scarto (Hz) la ricezione letta e quella scritta sono la stessa (arrotondamenti della radio e passo del Doppler).
 const KNOB_MIN_HZ: f64 = 300.0;

@@ -216,6 +216,9 @@ fn mhz(hz: u64) -> String {
     format!("{:.6} MHz", hz as f64 / 1e6)
 }
 
+/// L'inizio dell'errore di una trama arrivata rovinata (collisione sul bus CI-V).
+const GARBLED: &str = "risposta non leggibile";
+
 /// Legge la frequenza della banda selezionata (`03`).
 fn read(port: &mut dyn CivPort, log: &mut Vec<String>, what: &str) -> Result<u64, String> {
     match port.exchange(&[0x03]) {
@@ -233,7 +236,7 @@ fn read(port: &mut dyn CivPort, log: &mut Vec<String>, what: &str) -> Result<u64
         }
         Ok((other, raw)) => {
             log.push(format!("03 ({what}): risposta non leggibile {other:?} [{raw}]"));
-            Err(format!("risposta non leggibile alla lettura 03 ({what})"))
+            Err(format!("{GARBLED} alla lettura 03 ({what})"))
         }
         Err(e) => {
             log.push(format!("03 ({what}): errore {e}"));
@@ -346,7 +349,13 @@ pub fn write_tx(port: &mut dyn CivPort, log: &mut Vec<String>, probe: &Probe, tx
     let Some(bcd) = encode_freq(tx_hz) else {
         return Err(format!("frequenza di trasmissione non valida: {tx_hz} Hz"));
     };
-    let rx = read(port, log, "ricezione, prima")?;
+    // la prima lettura non ha ancora cambiato nulla: una trama rovinata da una collisione sul bus (FC, la radio che manda la propria frequenza
+    // mentre si gira la manopola, #83) si riprova una volta invece di spegnere il ripiego; senza risposta (radio spenta) non si riprova
+    let rx = match read(port, log, "ricezione, prima") {
+        Ok(hz) => hz,
+        Err(e) if e.starts_with(GARBLED) => read(port, log, "ricezione, prima, di nuovo")?,
+        Err(e) => return Err(e),
+    };
     if is_uhf(rx) == is_uhf(tx_hz) {
         return Err(format!("la banda selezionata ({}) e' quella della trasmissione: niente scritto", mhz(rx)));
     }
@@ -457,6 +466,36 @@ mod tests {
         let mut port = Scripted { reads: vec![435_615_000, 145_992_000, 145_963_000, 435_615_000] };
         let out = write_tx(&mut port, &mut Vec::new(), &probe, 145_963_895).expect("radio che arrotonda");
         assert_eq!(out.tx_hz, 145_963_000);
+    }
+
+    /// Radio finta che rovina le prime `garbled` letture `03` (collisione FC sul bus), poi risponde come `Scripted`.
+    struct Colliding {
+        garbled: usize,
+        inner: Scripted,
+    }
+
+    impl CivPort for Colliding {
+        fn exchange(&mut self, body: &[u8]) -> Result<(Answer, String), String> {
+            if body == [0x03] && self.garbled > 0 {
+                self.garbled -= 1;
+                return Ok((Answer::Other(vec![0x03]), String::new()));
+            }
+            self.inner.exchange(body)
+        }
+    }
+
+    #[test]
+    fn una_collisione_alla_prima_lettura_si_riprova_una_volta() {
+        let probe = Probe { to_tx: SEL_SUB, to_rx: 0xD0, rx_hz: 435_615_000, tx_band_hz: 145_992_000 };
+        let reads = || Scripted { reads: vec![435_615_000, 145_992_000, 145_993_000, 435_615_000] };
+        let mut log = Vec::new();
+        let mut port = Colliding { garbled: 1, inner: reads() };
+        let out = write_tx(&mut port, &mut log, &probe, 145_993_000).expect("collisione riprovata");
+        assert_eq!(out.tx_hz, 145_993_000);
+        assert!(log.iter().any(|l| l.contains("di nuovo")));
+        // due trame rovinate di fila: errore, come prima
+        let mut port = Colliding { garbled: 2, inner: reads() };
+        assert!(write_tx(&mut port, &mut Vec::new(), &probe, 145_993_000).is_err());
     }
 
     #[test]
