@@ -149,6 +149,17 @@ pub fn dropdown_value(text: &str) -> Option<String> {
     text.split_once(':').map(|(_, v)| v.trim().to_string())
 }
 
+/// La voce del modo dalla risposta a `get dropdown-text`: `Mode: USB` -> `USB`; alcune versioni di HRD rispondono solo `USB` (senza i due
+/// punti) e anche quello vale, a meno che sia un errore o sia vuoto (segnalazione di un utente: «can't read the mode», connessione e
+/// disconnessione ogni pochi secondi con il controllo HRD).
+pub fn mode_entry_from_reply(reply: &str) -> Option<String> {
+    if let Some(v) = dropdown_value(reply).filter(|v| !v.is_empty()) {
+        return Some(v);
+    }
+    let t = reply.trim();
+    (!t.is_empty() && !t.contains(':') && !t.to_ascii_uppercase().starts_with("ERROR")).then(|| t.to_string())
+}
+
 /// Nome con gli spazi scritti come `~`, come vogliono i comandi `set`.
 fn tilde(text: &str) -> String {
     text.replace(' ', "~")
@@ -600,7 +611,7 @@ impl Conn {
     fn read_mode(&mut self) -> Result<Option<String>, HrdError> {
         let Some(dd) = self.mode_dropdown.clone() else { return Ok(None) };
         let reply = self.command(&format!("get dropdown-text {{{dd}}}"))?;
-        let Some(entry) = dropdown_value(&reply) else {
+        let Some(entry) = mode_entry_from_reply(&reply) else {
             return Err(HrdError::Reply(format!("modo illeggibile «{reply}»")));
         };
         let data = self.read_data()?.unwrap_or(false);
@@ -758,7 +769,16 @@ impl Inner {
                 return Ok((None, None));
             }
             let hz = c.read_frequency()?;
-            let mode = c.read_mode()?;
+            // il modo che non si legge non e' un collegamento perso: si tiene quello di prima e si va avanti (altrimenti HRD si scollegava e
+            // ricollegava a ogni giro); solo un errore del collegamento vero fa ripartire la connessione
+            let mode = match c.read_mode() {
+                Ok(m) => m,
+                Err(e @ HrdError::Link(_)) => return Err(e),
+                Err(e) => {
+                    tracing::debug!("{}", e.message());
+                    None
+                }
+            };
             Ok((Some(hz), mode))
         });
         match read {
@@ -1368,6 +1388,13 @@ mod tests {
         assert_eq!(parse_frequencies("14074000-14075000"), Some((14_074_000, 14_075_000)));
         assert_eq!(dropdown_value("Mode: DATA-U"), Some("DATA-U".into()));
         assert_eq!(dropdown_value("niente"), None);
+        // senza i due punti vale la risposta intera, tranne un errore o il vuoto
+        assert_eq!(mode_entry_from_reply("Mode: USB"), Some("USB".into()));
+        assert_eq!(mode_entry_from_reply("USB"), Some("USB".into()));
+        assert_eq!(mode_entry_from_reply("  DATA-U 
+"), Some("DATA-U".into()));
+        assert_eq!(mode_entry_from_reply(""), None);
+        assert_eq!(mode_entry_from_reply("ERROR no such control"), None);
         let list: Vec<String> = "LSB,USB,CW,DATA-L,DATA-U".split(',').map(String::from).collect();
         assert_eq!(pick_entry(&list, HrdMode::DataUsb), Some(("DATA-U".into(), 4)));
         assert_eq!(pick_entry(&list, HrdMode::Usb), Some(("USB".into(), 1)));

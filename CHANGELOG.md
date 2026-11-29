@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Controllo radio con HRD: se HRD risponde alla lettura del modo senza i due punti (solo «USB» invece di «Mode: USB») Aurora ora la capisce, e un modo che non si legge non fa piu' scollegare e ricollegare HRD a ogni giro: si tiene il modo di prima e si va avanti, solo un errore vero del collegamento lo riapre (segnalazione di un utente: «connects & disconnects every few seconds, can't read the mode»; versione di HRD e radio non note, correzione da confermare)
+
 ## 0.11.378 - 2026-11-29
 
 - Macro premuta mentre si trasmette: il suo testo si accoda a quello gia' in coda, come nel programma di riferimento (prima ricominciava da capo e buttava il testo non ancora partito, scelta precedente del proprietario, ora cambiata su sua richiesta); se la macro finisce con `<RX>` si torna in ricezione a fine coda; `<TX>` da solo durante la trasmissione non fa niente
