@@ -3,6 +3,7 @@
 //! Impostazioni (modo, frequenze, macro) in `digi.json`.
 
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     sync::{
         Arc, Mutex, MutexGuard,
@@ -132,6 +133,14 @@ pub enum DigiMode {
 }
 
 impl DigiMode {
+    /// I modi che condividono il tono: tutti i PSK insieme, CW e RTTY ciascuno per conto suo, gli altri uno per uno.
+    pub fn tone_family(self) -> &'static str {
+        match self {
+            DigiMode::Psk31 | DigiMode::Psk63 | DigiMode::Qpsk31 => "psk",
+            other => other.id(),
+        }
+    }
+
     pub const ALL: [DigiMode; 11] = [
         DigiMode::Psk31,
         DigiMode::Psk63,
@@ -351,10 +360,23 @@ pub enum CwOutput {
     Tci,
 }
 
+/// I toni di un modo (o di una famiglia di modi) ricordati quando si passa a un altro: CW, RTTY e PSK non condividono piu' la frequenza.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ModeTones {
+    pub rx_freq_hz: f32,
+    pub tx_freq_hz: f32,
+    pub tx_follow_rx: bool,
+}
+
+/// Il tono con cui si entra in CW la prima volta: dentro il filtro SSB della radio (300-2700 Hz) e vicino al tono che si sente in cuffia.
+pub const CW_DEFAULT_TONE_HZ: f32 = 700.0;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DigiSettings {
     pub mode: DigiMode,
+    /// Toni ricordati per ogni famiglia di modi (`DigiMode::tone_family`), riempiti da `apply_settings` al cambio di modo.
+    pub mode_tones: BTreeMap<String, ModeTones>,
     /// Frequenza della portante in ricezione (PSK, CW) o del centro fra mark e space (RTTY, come in fldigi e come la disegna la cascata),
     /// in Hz sull'audio.
     pub rx_freq_hz: f32,
@@ -384,6 +406,8 @@ pub struct DigiSettings {
     pub cw_wpm: f32,
     /// CW: la velocita' di trasmissione segue quella misurata in ricezione (interruttore «TX = RX» della barra; spento di base).
     pub cw_wpm_follow_rx: bool,
+    /// CW: il clic su un segnale della cascata porta anche la radio, cosi' che il segnale cada sul tono di 700 Hz (spento di base).
+    pub cw_click_tune: bool,
     /// CW: banda del filtro di ricezione (Hz: 50, 100, 150, 250 o 500; 150 di base come fldigi).
     pub cw_bandwidth_hz: f32,
     /// CW: soglia dello squelch sul rapporto segnale/rumore (dB in 3 kHz, media nel tempo; -30..+20).
@@ -505,6 +529,7 @@ impl Default for DigiSettings {
     fn default() -> Self {
         DigiSettings {
             mode: DigiMode::Psk31,
+            mode_tones: BTreeMap::new(),
             rx_freq_hz: 1000.0,
             tx_follow_rx: true,
             tx_freq_hz: 1000.0,
@@ -520,6 +545,7 @@ impl Default for DigiSettings {
             rtty_profiles: RttyProfile::factory(),
             cw_wpm: 20.0,
             cw_wpm_follow_rx: false,
+            cw_click_tune: false,
             cw_bandwidth_hz: cw::BANDWIDTH_DEFAULT,
             cw_squelch_snr_db: cw::SQUELCH_DEFAULT_DB,
             cw_som: false,
@@ -1312,7 +1338,27 @@ impl DigiService {
         lock(&self.inner.settings).clone()
     }
 
-    pub fn apply_settings(&self, s: DigiSettings) -> Result<(), DigiError> {
+    pub fn apply_settings(&self, mut s: DigiSettings) -> Result<(), DigiError> {
+        // al cambio di modo i toni di quello che si lascia si ricordano e quelli del nuovo si rimettono (la prima volta in CW: 700 Hz);
+        // la memoria non arriva dal client: vale quella del servizio
+        let old = self.settings();
+        s.mode_tones = old.mode_tones.clone();
+        // se nella stessa richiesta cambiano anche i toni, valgono quelli scelti dall'utente
+        let tones_untouched = s.rx_freq_hz == old.rx_freq_hz && s.tx_freq_hz == old.tx_freq_hz && s.tx_follow_rx == old.tx_follow_rx;
+        if old.mode != s.mode && old.mode.tone_family() != s.mode.tone_family() {
+            s.mode_tones.insert(old.mode.tone_family().to_string(), ModeTones { rx_freq_hz: old.rx_freq_hz, tx_freq_hz: old.tx_freq_hz, tx_follow_rx: old.tx_follow_rx });
+            if !tones_untouched {
+                // toni scelti nella stessa richiesta: restano
+            } else if let Some(t) = s.mode_tones.get(s.mode.tone_family()) {
+                s.rx_freq_hz = t.rx_freq_hz;
+                s.tx_freq_hz = t.tx_freq_hz;
+                s.tx_follow_rx = t.tx_follow_rx;
+            } else if s.mode == DigiMode::Cw {
+                s.rx_freq_hz = CW_DEFAULT_TONE_HZ;
+                s.tx_freq_hz = CW_DEFAULT_TONE_HZ;
+                s.tx_follow_rx = true;
+            }
+        }
         s.validate()?;
         if let Some(dir) = self.inner.settings_path.parent() {
             save_macro_files(dir, &s).map_err(|e| DigiError::Io(format!("file delle macro: {e}")))?;
@@ -2533,5 +2579,49 @@ mod tests {
         svc.release_rx("principale");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(svc.is_listening(), "«Ascolto acceso all'avvio»: resta acceso");
+    }
+
+    #[test]
+    fn i_toni_si_ricordano_per_modo_e_il_cw_parte_a_700_hz() {
+        let dir = std::env::temp_dir().join(format!("aurora-digi-toni-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cartella di prova");
+        let svc = DigiService::open(&dir);
+        let mut s = svc.settings();
+        s.mode = DigiMode::Rtty;
+        s.rx_freq_hz = 2125.0;
+        s.tx_follow_rx = true;
+        svc.apply_settings(s).expect("rtty");
+        // prima volta in CW: 700 Hz, e RTTY non cambia
+        let mut s = svc.settings();
+        s.mode = DigiMode::Cw;
+        svc.apply_settings(s).expect("cw");
+        assert_eq!((svc.settings().rx_freq_hz, svc.settings().tx_freq_hz), (CW_DEFAULT_TONE_HZ, CW_DEFAULT_TONE_HZ));
+        // il tono del CW scelto dall'utente non tocca RTTY
+        let mut s = svc.settings();
+        s.rx_freq_hz = 650.0;
+        svc.apply_settings(s).expect("tono cw");
+        let mut s = svc.settings();
+        s.mode = DigiMode::Rtty;
+        svc.apply_settings(s).expect("di nuovo rtty");
+        assert_eq!(svc.settings().rx_freq_hz, 2125.0, "RTTY ritrova il suo tono");
+        let mut s = svc.settings();
+        s.mode = DigiMode::Cw;
+        svc.apply_settings(s).expect("di nuovo cw");
+        assert_eq!(svc.settings().rx_freq_hz, 650.0, "il CW ritrova il suo tono");
+        // PSK31 e PSK63 condividono il tono
+        let mut s = svc.settings();
+        s.mode = DigiMode::Psk31;
+        s.rx_freq_hz = 1500.0;
+        svc.apply_settings(s).expect("psk31");
+        let mut s = svc.settings();
+        s.mode = DigiMode::Psk63;
+        svc.apply_settings(s).expect("psk63");
+        assert_eq!(svc.settings().rx_freq_hz, 1500.0);
+        // la memoria sopravvive al riavvio
+        drop(svc);
+        let again = DigiService::open(&dir).settings();
+        assert_eq!(again.mode_tones["rtty"].rx_freq_hz, 2125.0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
