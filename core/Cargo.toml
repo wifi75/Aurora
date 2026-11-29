@@ -6,7 +6,7 @@ resolver = "3"
 
 [workspace.package]
 edition = "2024"
-version = "0.11.376"
+version = "0.11.377"
 authors = ["Tiziano Cassone (IU3WJQ)"]
 license = "GPL-3.0-only"
 

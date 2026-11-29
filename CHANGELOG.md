@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.377 - 2026-11-29
+
 - Barra dei modi: il pulsante «PSK · RTTY · SSTV» si chiama ora «PSK · RTTY · CW · SSTV»: il CW c'era gia' in quella pagina (si sceglie dal menu Modo) ma il nome non lo diceva e sembrava mancare
 - Satelliti (#83, pacchetto 80BCBBE2 di Vladimir, 0.11.376): la manopola della radio puo' arrivare fino a 20 kHz oltre il bordo del transponder (il faro di RS-44 a 435,605 MHz sta sotto la banda 435,610-435,670: prima la frequenza tornava al bordo a ogni secondo e non si riusciva a sintonizzarlo ne' le stazioni vicine al bordo); IC-820H con trasmissione CI-V: una risposta tagliata non fa piu' ricordare il metodo di lettura sbagliato, che faceva fallire ogni prova successiva con «risposta non leggibile»
 - Macro ancora piu' vicine al programma di riferimento (richiesta del proprietario: stesse macro, stessa funzionalita'): `<RX>`, `<RXC>` e `<RXE>` da soli durante la trasmissione tornano in ricezione quando il testo gia' in coda e' finito, senza buttarlo (per fermarsi subito c'e' `<ESCAPE>`); `<PTT>` e `<PTT:ON>` invertono il PTT, solo `<PTTON>` e `<PTTOFF>` lo accendono e lo spengono; `<TUNE>` da solo accorda fino a un secondo `<TUNE>` o `<ESCAPE>` (al massimo 60 s); un secondo `<ESCAPE>` entro mezzo secondo svuota anche la finestra di trasmissione; `<ACQDELAY:n>` accetta da 1 a 999 secondi; `<HIDETEXT>` e `<SHOWTEXT>` non cambiano niente sul canale audio (il testo in mezzo si trasmette)
