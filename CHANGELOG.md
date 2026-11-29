@@ -2,7 +2,10 @@
 
 ## Non rilasciato
 
+## 0.11.378 - 2026-11-29
+
 - Macro premuta mentre si trasmette: il suo testo si accoda a quello gia' in coda, come nel programma di riferimento (prima ricominciava da capo e buttava il testo non ancora partito, scelta precedente del proprietario, ora cambiata su sua richiesta); se la macro finisce con `<RX>` si torna in ricezione a fine coda; `<TX>` da solo durante la trasmissione non fa niente
+
 ## 0.11.377 - 2026-11-29
 
 - Barra dei modi: il pulsante «PSK · RTTY · SSTV» si chiama ora «PSK · RTTY · CW · SSTV»: il CW c'era gia' in quella pagina (si sceglie dal menu Modo) ma il nome non lo diceva e sembrava mancare
