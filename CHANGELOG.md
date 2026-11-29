@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Quando cambiando pagina o modo la radio non si sposta sul piano di banda, l'avviso rosso («La radio non si è spostata su una frequenza di …») ora dice anche il motivo: il testo del core (CAT) o il codice dell'errore, per capire perche' (segnalazione del proprietario: l'avviso compare sempre cliccando PSK · RTTY · SSTV e la frequenza resta quella dell'FT8; causa ancora da trovare con il pacchetto).
+
 ## 0.11.370 - 2026-11-29
 
 - Scheda Log (pagine PSK · RTTY · CW e FT8): il doppio clic modifica il QSO anche quando la riga viene dal log di Log4OM2 (sola lettura) o e' appena stata salvata e non ha ancora un numero: Aurora cerca lo stesso QSO (nominativo, banda, modo, giorno, ora entro 15 minuti) nel suo log interno e apre la scheda di quella copia, con l'avviso che Log4OM2 non cambia. Niente piu' esportare e reimportare per correggere data e ora. Prova in `lib/internalQso.test.ts`.

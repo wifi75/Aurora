@@ -156,7 +156,8 @@ export function ModeNav({ route, showQmap, remote }: Props) {
   const onModePage = MODE_ROUTES.includes(route.name);
   /** La radio resta dov'era: se il modo non ha frequenze sulla banda di adesso va alla prima banda dove esiste; un errore si dice, non toglie il modo. */
   /** L'avviso di una radio che non si e' spostata: il testo del core (CAT) in coda, cosi' si capisce perche'. */
-  const retuneText = (e: unknown, name: string) => t('mode.retuneFail', { mode: name }) + (e instanceof ApiError && e.detail ? ` (${e.detail})` : '');
+  // il motivo in coda: il testo del core (CAT) se c'e', altrimenti il codice dell'errore (o il messaggio), cosi' si capisce perche' la radio non si e' spostata
+  const retuneText = (e: unknown, name: string) => t('mode.retuneFail', { mode: name }) + (e instanceof ApiError ? ` (${e.detail || `${e.status} ${e.code}`})` : e instanceof Error && e.message ? ` (${e.message})` : '');
   const retune = (run: () => Promise<number | null>, name: string) => {
     void run().catch((e: unknown) => toast(retuneText(e, name), 'error'));
   };
