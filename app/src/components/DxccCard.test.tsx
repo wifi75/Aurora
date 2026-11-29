@@ -8,6 +8,7 @@ import type { DxccMatrix } from '../lib/dxccCard';
 vi.mock('../api/client', () => ({ getDxccMatrix: vi.fn() }));
 import { getDxccMatrix } from '../api/client';
 import { DxccCard, DxccLive } from './DxccCard';
+import { defaultDxccPrefs, useDxccPrefs } from '../lib/dxccPrefs';
 import { DxccCountries } from './DxccCountries';
 
 const BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '4m', 'U'];
@@ -45,9 +46,21 @@ function wrap(ui: ReactNode) {
 
 beforeEach(() => {
   vi.mocked(getDxccMatrix).mockReset();
+  useDxccPrefs.setState({ prefs: defaultDxccPrefs() });
 });
 
 describe('DxccCard', () => {
+  it('asks the core for the merged DIG row and the CW row only when the options are on (#132)', async () => {
+    vi.mocked(getDxccMatrix).mockResolvedValue(matrix({ rows: ['FT8', 'FT4', 'DIG', 'CW'], totals: { CW: { '20m': { countries: 7, unconfirmed: 0, state: 'worked' } } } }));
+    useDxccPrefs.setState({ prefs: { ...defaultDxccPrefs(), digAll: true, rows: { FT8: true, FT4: false, DIG: true, CW: true } } });
+    wrap(<DxccCard />);
+    const grid = await screen.findByRole('table', { name: /Scheda DXCC/ });
+    expect(vi.mocked(getDxccMatrix)).toHaveBeenCalledWith({ dig_ft4: true, cw: true });
+    const row = within(grid).getByRole('row', { name: /CW/ });
+    expect(within(row).getAllByRole('cell')[5]).toHaveTextContent('7');
+    expect(within(grid).queryByRole('row', { name: /FT4/ })).toBeNull();
+  });
+
   it('shows the six labels off, the total of worked countries and the counts per cell when no station is chosen', async () => {
     vi.mocked(getDxccMatrix).mockResolvedValue(matrix());
     wrap(<DxccCard />);

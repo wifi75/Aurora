@@ -18,15 +18,18 @@ import {
 } from '../lib/dxccCard';
 import { flagCode } from '../lib/flags';
 import { emptyMatrix } from '../lib/dxccSample';
-import { cellStyle, labelStyle, useDxccPrefs } from '../lib/dxccPrefs';
+import { cellStyle, labelStyle, matrixOptions, useDxccPrefs, type DxccRow } from '../lib/dxccPrefs';
 import { useStation } from '../state/station';
 
 /** La scheda DXCC dal core; si rilegge da sola quando si registra un QSO (evento `qso_logged`). */
 export function useDxccMatrix(query: DxccQuery, enabled = true) {
   const logged = useStation((s) => s.qsosLogged);
+  const prefs = useDxccPrefs((s) => s.prefs);
+  // le opzioni della scheda (DIG fuso, riga CW) si aggiungono solo se accese: spente, la richiesta e' quella di sempre
+  const full: DxccQuery = { ...query, ...matrixOptions(prefs) };
   return useQuery({
-    queryKey: ['dxcc-matrix', query.call ?? '', query.grid ?? '', query.band ?? '', query.mode ?? '', query.compact === true, logged],
-    queryFn: () => getDxccMatrix(query),
+    queryKey: ['dxcc-matrix', full.call ?? '', full.grid ?? '', full.band ?? '', full.mode ?? '', full.compact === true, full.dig_ft8 === true, full.dig_ft4 === true, full.cw === true, logged],
+    queryFn: () => getDxccMatrix(full),
     enabled,
     retry: false,
     staleTime: 10_000,
@@ -72,12 +75,14 @@ interface MatrixProps {
   station: Record<string, Record<string, 'worked' | 'unconfirmed'>> | null;
 }
 
-/** La matrice: righe FT8, FT4, DIG; colonne 160...4 e U; in alto a sinistra il totale dei paesi lavorati. */
+/** La matrice: righe FT8, FT4, DIG (e CW, facoltativa); colonne 160...4 e U; in alto a sinistra il totale dei paesi lavorati. */
 export function DxccGrid({ matrix, station }: MatrixProps) {
   const t = useT();
   const prefs = useDxccPrefs((s) => s.prefs);
   // righe e colonne mostrate: quelle scelte nelle impostazioni (di base FT8 e FT4, tutte le bande)
-  const rows = matrix.rows.filter((r) => prefs.rows[r as 'FT8' | 'FT4' | 'DIG'] === true);
+  const rows = matrix.rows.filter((r) => prefs.rows[r as DxccRow] === true);
+  const opts = matrixOptions(prefs);
+  const digTip = opts.dig_ft8 || opts.dig_ft4 ? t('dxcc.rowDigAll') : t('dxcc.rowDig');
   const bands = matrix.bands.filter((b) => prefs.bands.includes(b));
   return (
     <table className="dxcc-grid" aria-label={t('dxcc.title')}>
@@ -96,7 +101,7 @@ export function DxccGrid({ matrix, station }: MatrixProps) {
       <tbody>
         {rows.map((row) => (
           <tr key={row}>
-            <th scope="row" className="dxcc-row" title={row === 'DIG' ? t('dxcc.rowDig') : t(`dxcc.row.${row}` as Key)}>
+            <th scope="row" className="dxcc-row" title={row === 'DIG' ? digTip : t(`dxcc.row.${row}` as Key)}>
               {row}
             </th>
             {bands.map((band) => {

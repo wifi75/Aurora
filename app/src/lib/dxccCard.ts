@@ -79,6 +79,10 @@ export interface DxccQuery {
   mode?: string;
   /** Senza l'elenco dei paesi: per chi vuole solo le etichette. */
   compact?: boolean;
+  /** Opzioni della scheda: riga DIG con anche FT8, con anche FT4, riga CW (assenti = spente). */
+  dig_ft8?: boolean;
+  dig_ft4?: boolean;
+  cw?: boolean;
 }
 
 /** La parte di indirizzo con i parametri (vuoti esclusi). */
@@ -88,7 +92,7 @@ export function dxccQueryString(q: DxccQuery): string {
     const v = q[key]?.trim();
     if (v) p.set(key, v);
   }
-  if (q.compact) p.set('compact', '1');
+  for (const key of ['compact', 'dig_ft8', 'dig_ft4', 'cw'] as const) if (q[key]) p.set(key, '1');
   const s = p.toString();
   return s ? `?${s}` : '';
 }

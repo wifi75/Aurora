@@ -8,6 +8,7 @@ import {
   DXCC_ROWS,
   LABEL_FIELDS,
   hasCustomColors,
+  matrixOptions,
   useDxccPrefs,
   type CellKindKey,
   type DxccRow,
@@ -112,7 +113,7 @@ export function DxccTab() {
         <div className="dxcc-set-preview">
           <div className={`dxcc-card dxcc-card--panel${prefs.compact ? ' dxcc-card--compact' : ''}`}>
             <DxccLabelStrip labels={sampleLabels()} captions={[`${t('dxcc.cap.country')} - IU3ABC`, `20m - IU3ABC`, `FT8 - IU3ABC`]} />
-            <DxccGrid matrix={sampleMatrix()} station={sampleStationCells()} />
+            <DxccGrid matrix={sampleMatrix(matrixOptions(prefs))} station={sampleStationCells(matrixOptions(prefs))} />
           </div>
         </div>
       </Group>
@@ -134,6 +135,7 @@ export function DxccTab() {
             ))}
           </Cells>
         </div>
+        <Check label={t('dxs.digAll')} hint={t('dxs.digAllTip')} checked={prefs.digAll} onChange={(digAll) => set({ digAll })} />
       </Group>
 
       <Group title={t('dxs.bands')} span={3}>

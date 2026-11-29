@@ -23,8 +23,8 @@ describe('dxccPrefs', () => {
   it('start with every band, FT8 and FT4 (not DIG), factory colours and the full look', () => {
     const p = defaultDxccPrefs();
     expect(p.bands).toHaveLength(13);
-    expect(p.rows).toEqual({ FT8: true, FT4: true, DIG: false });
-    expect(p.cells).toEqual({ FT8: {}, FT4: {}, DIG: {} });
+    expect(p.rows).toEqual({ FT8: true, FT4: true, DIG: false, CW: false });
+    expect(p.cells).toEqual({ FT8: {}, FT4: {}, DIG: {}, CW: {} });
     expect([p.captions, p.total, p.tryField, p.compact]).toEqual([true, true, true, false]);
   });
 
@@ -90,7 +90,7 @@ describe('the chosen colours reach the card', () => {
   it('shows only the chosen bands and rows, and hides the total', () => {
     const p = defaultDxccPrefs();
     p.bands = ['20m', '40m'];
-    p.rows = { FT8: true, FT4: false, DIG: true };
+    p.rows = { FT8: true, FT4: false, DIG: true, CW: false };
     p.total = false;
     useDxccPrefs.setState({ prefs: p });
     render(<DxccGrid matrix={sampleMatrix()} station={null} />);
@@ -124,6 +124,20 @@ describe('DxccTab', () => {
     useDxccPrefs.getState().set({ bands: ['20m'] });
     await user.click(band20);
     expect(useDxccPrefs.getState().prefs.bands).toEqual(['20m']);
+  });
+
+  it('turns on the CW row and the merged DIG row, and the preview follows (#132)', async () => {
+    const user = userEvent.setup();
+    wrap();
+    expect(screen.queryByRole('row', { name: /^CW/ })).toBeNull();
+    const checks = screen.getAllByRole('checkbox');
+    await user.click(checks.find((c) => c.closest('label')?.textContent === 'CW')!);
+    expect(useDxccPrefs.getState().prefs.rows.CW).toBe(true);
+    expect(screen.getByRole('row', { name: /^CW/ })).toBeInTheDocument();
+    const digAll = checks.find((c) => c.closest('label')?.textContent?.startsWith('DIG conta'))!;
+    expect(digAll).not.toBeChecked();
+    await user.click(digAll);
+    expect(useDxccPrefs.getState().prefs.digAll).toBe(true);
   });
 
   it('saves a colour chosen for one mode, shows it in the preview and restores the factory colours', async () => {

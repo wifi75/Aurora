@@ -6,8 +6,8 @@ import { browserStorage } from './theme';
 /** Le colonne della scheda DXCC, nell'ordine della scheda (le stesse del core). */
 export const DXCC_BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '4m', 'U'] as const;
 
-/** Le righe (modi) della scheda. */
-export const DXCC_ROWS = ['FT8', 'FT4', 'DIG'] as const;
+/** Le righe (modi) della scheda; CW e' facoltativa (spenta di fabbrica). */
+export const DXCC_ROWS = ['FT8', 'FT4', 'DIG', 'CW'] as const;
 export type DxccRow = (typeof DXCC_ROWS)[number];
 
 /** I tre aspetti di una casella: lavorato/confermato, lavorato non confermato, mai lavorato. */
@@ -23,8 +23,10 @@ export type LabelColors = Partial<Record<LabelField, string>>;
 export interface DxccPrefs {
   /** Le bande mostrate (di base tutte). */
   bands: string[];
-  /** Le righe mostrate: FT8 e FT4 si, DIG no. */
+  /** Le righe mostrate: FT8 e FT4 si, DIG e CW no. */
   rows: Record<DxccRow, boolean>;
+  /** La riga DIG conta anche FT8 e FT4 quando le loro righe non sono mostrate (spento di fabbrica). */
+  digAll: boolean;
   /** Colori delle caselle, per modo. */
   cells: Record<DxccRow, Partial<Record<CellKindKey, string>>>;
   /** Colori delle sei etichette. */
@@ -49,13 +51,14 @@ type WritableStorage = Pick<Storage, 'setItem'> | null;
 export function factoryColors(): Pick<DxccPrefs, 'cells' | 'labels'> {
   const labels = {} as Record<LabelId, LabelColors>;
   for (const id of LABEL_IDS) labels[id] = {};
-  return { cells: { FT8: {}, FT4: {}, DIG: {} }, labels };
+  return { cells: { FT8: {}, FT4: {}, DIG: {}, CW: {} }, labels };
 }
 
 export function defaultDxccPrefs(): DxccPrefs {
   return {
     bands: [...DXCC_BANDS],
-    rows: { FT8: true, FT4: true, DIG: false },
+    rows: { FT8: true, FT4: true, DIG: false, CW: false },
+    digAll: false,
     ...factoryColors(),
     captions: true,
     total: true,
@@ -105,7 +108,7 @@ export function readDxccPrefs(storage: ReadableStorage): DxccPrefs {
         }
       }
     }
-    for (const key of ['captions', 'total', 'tryField', 'compact'] as const) if (typeof p[key] === 'boolean') prefs[key] = p[key];
+    for (const key of ['captions', 'total', 'tryField', 'compact', 'digAll'] as const) if (typeof p[key] === 'boolean') prefs[key] = p[key];
   } catch {
     return defaultDxccPrefs();
   }
@@ -130,6 +133,16 @@ export function inkFor(color: string): string {
   };
   const lum = 0.2126 * lin(m[1]!) + 0.7152 * lin(m[2]!) + 0.0722 * lin(m[3]!);
   return lum > 0.35 ? '#000000' : '#ffffff';
+}
+
+/** Le opzioni della scheda da chiedere al core (solo quelle accese): DIG fuso con FT8 (FT4) se l'opzione e' accesa e la riga FT8 (FT4)
+ *  non e' mostrata; riga CW se e' mostrata. Senza opzioni accese l'oggetto e' vuoto e la richiesta e' quella di sempre. */
+export function matrixOptions(prefs: Pick<DxccPrefs, 'rows' | 'digAll'>): { dig_ft8?: true; dig_ft4?: true; cw?: true } {
+  const out: { dig_ft8?: true; dig_ft4?: true; cw?: true } = {};
+  if (prefs.digAll && prefs.rows.DIG && !prefs.rows.FT8) out.dig_ft8 = true;
+  if (prefs.digAll && prefs.rows.DIG && !prefs.rows.FT4) out.dig_ft4 = true;
+  if (prefs.rows.CW) out.cw = true;
+  return out;
 }
 
 /** Lo stile di una casella per il modo e l'aspetto dati; senza colore scelto resta quello del tema. */
