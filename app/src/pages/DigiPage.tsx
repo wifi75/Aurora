@@ -243,6 +243,16 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     setTx('');
     setTxSent('');
   }, []);
+  // la pulizia a fine trasmissione chiesta dalla macro; si ripete dopo 600 ms perche' le ultime righe trasmesse arrivano dopo
+  const clearAfterRx = () => {
+    const { tx: tx2, rx } = clearAfterWhat.current;
+    const go = () => {
+      if (tx2) clearTxWindow();
+      if (rx) clearDigiText();
+    };
+    go();
+    window.setTimeout(go, 600);
+  };
   useEffect(() => {
     if (txSentBox.current) txSentBox.current.scrollTop = txSentBox.current.scrollHeight;
   }, [txSent]);
@@ -446,6 +456,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const sending = snap.tx.state === 'sending';
   // <RXANDCLEAR>: pulizia della finestra di trasmissione rimandata alla fine della trasmissione
   const clearAfterTx = useRef(false);
+  // cosa pulire tornati in ricezione: la finestra di trasmissione (<RXC>, <CLEARTXWINDOW> dopo <RX>) e/o quella di ricezione
+  // (<CLEARWINDOW>, <CLEARRXWINDOW> dopo <RX>)
+  const clearAfterWhat = useRef({ tx: false, rx: false });
   const clearAfterTimer = useRef<number | null>(null);
   // il menu del tasto destro nella finestra di trasmissione
   const [txMenu, setTxMenu] = useState<{ x: number; y: number } | null>(null);
@@ -466,8 +479,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       if (clearAfterTx.current && macroInflight.current === 0) {
         clearAfterTx.current = false;
         // il testo appena partito passa nello storico a fine trasmissione: si pulisce subito dopo, cosi' non ricompare
-        clearTxWindow();
-        window.setTimeout(clearTxWindow, 600);
+        clearAfterRx();
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1573,7 +1585,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       // senza <RX> finito il testo si resta in trasmissione (si continua a scrivere); <TXTOGGLE> mentre si trasmette chiude
       // <BROADCASTMODE:ON>: anche con <RX> si resta in trasmissione finche' non si preme RX
       const open = plan.tx !== 'stop' && (!plan.rxAfter || macroState.broadcast);
-      clearAfterTx.current = plan.clearAfter;
+      clearAfterTx.current = plan.clearAfter || plan.clearRxAfter;
+      clearAfterWhat.current = { tx: plan.clearAfter, rx: plan.clearRxAfter };
       const fire = () => {
         const step = macroTxStep(what, busy, open, plan.tx === 'stop');
         if (step.kind !== 'restart') {
@@ -1621,7 +1634,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       keepAfter();
     }
     // <RXC>: la finestra di trasmissione si pulisce quando il testo e' partito e si e' tornati in ricezione
-    if (plan.clearAfter) {
+    if (plan.clearAfter || plan.clearRxAfter) {
       if (transmitting) {
         // riserva: se la pagina non vede mai «in trasmissione» (trasmissione cortissima), pulisce appena il core dice che non trasmette piu'
         const t0 = Date.now();
@@ -1638,8 +1651,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             clearAfterTx.current = false;
             window.clearInterval(id);
             if (clearAfterTimer.current === id) clearAfterTimer.current = null;
-            clearTxWindow();
-            window.setTimeout(clearTxWindow, 600);
+            clearAfterRx();
           }
         }, 500);
         clearAfterTimer.current = id;

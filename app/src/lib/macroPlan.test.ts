@@ -203,3 +203,28 @@ describe('l\'elenco dei comandi (unica fonte per editor e Guida)', () => {
     expect(MACRO_EVENTS.map((e) => e.name).sort()).toEqual([...EVENT_MACROS].sort());
   });
 });
+
+describe('planMacro: pulizia della finestra di ricezione al suo posto', () => {
+  it('<CLEARWINDOW> da solo pulisce subito ricezione e trasmissione', () => {
+    const p = plan('<CLEARWINDOW>');
+    expect(p.actions).toEqual([{ type: 'clearRx' }]);
+    expect(p.clearBox).toBe(true);
+    expect(p.clearRxAfter).toBe(false);
+  });
+  it('<CLEARWINDOW> dopo <RX>: entrambe si puliscono tornati in ricezione, non prima di trasmettere', () => {
+    const p = plan('<TX>CQ DE <MYCALL> K<RX><CLEARWINDOW>');
+    expect(p.actions).toEqual([]);
+    expect(p.clearRxAfter).toBe(true);
+    expect(p.clearAfter).toBe(true);
+    expect(p.text).toBe('CQ DE IU3ABC K');
+  });
+  it('<CLEARRXWINDOW> dopo <RX>: la ricezione si pulisce a fine trasmissione', () => {
+    const p = plan('<TX>TU<RX><CLEARRXWINDOW>');
+    expect(p.actions).toEqual([]);
+    expect(p.clearRxAfter).toBe(true);
+    expect(p.clearAfter).toBe(false);
+  });
+  it('<CLEARRXWINDOW> prima di <TX>: subito', () => {
+    expect(plan('<CLEARRXWINDOW><TX>CQ<RX>').actions).toEqual([{ type: 'clearRx' }]);
+  });
+});
