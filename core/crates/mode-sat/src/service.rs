@@ -1589,6 +1589,31 @@ mod tests {
     }
 
     #[test]
+    fn la_manopola_letta_dopo_la_scrittura_ferma_la_ricezione_fino_alla_conferma() {
+        // la radio rimanda solo letture vere fatte dopo l'ultima scrittura (#83): l'operatore porta la ricezione 838 Hz sotto e la tiene
+        let radio = FakeRadio::default();
+        let mut st = LoopState::default();
+        let s = SatSettings { uplink_civ_ic820h: true, ..SatSettings::default() };
+        drive_radio(&radio, &mut st, &s, &plan_at(-5.0), &rs44(), 0.0);
+        let written = st.last_rx.unwrap_or_default();
+        let (scritte, civ) = (radio.count("rx "), radio.count("civ "));
+        let read = written - 838;
+        let mut shift = None;
+        for i in 1..=KNOB_CONFIRMS {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            shift = knob_step(&mut st, true, held, written, read);
+            drive_radio(&radio, &mut st, &s, &plan_at(-5.0 + 0.01 * f64::from(i)), &rs44(), f64::from(i));
+            if shift.is_none() {
+                assert!(st.hold_rx, "giro {i}: la manopola si muove");
+                assert_eq!(radio.count("rx "), scritte, "giro {i}: la ricezione non si riscrive sopra la manopola");
+                assert_eq!(radio.count("civ "), civ, "giro {i}: neanche la trasmissione");
+            }
+        }
+        assert_eq!(shift, Some(-838.0), "dopo {KNOB_CONFIRMS} letture uguali la manopola e' confermata");
+    }
+
+    #[test]
     fn i_modi_automatici_e_la_scelta_dell_operatore() {
         assert_eq!(sat_modes(&rs44(), "Auto", "Auto"), ("USB".to_string(), "LSB".to_string()));
         assert_eq!(sat_modes(&rs44(), "usb", "CW"), ("USB".to_string(), "CW".to_string()));

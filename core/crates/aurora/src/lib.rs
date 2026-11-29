@@ -2136,8 +2136,9 @@ impl mode_sat::SatRadio for SatRadioAdapter {
     }
 
     fn rx_hz(&self) -> Option<u64> {
-        // l'ultima lettura della radio (la frequenza che l'operatore ha messo con la manopola), senza un nuovo comando
-        self.cat.hamlib().ok()?.status().frequency_hz
+        // l'ultima lettura vera della radio fatta dopo l'ultima scrittura della ricezione (la manopola), senza un nuovo comando: lo stato
+        // mostrava il valore comandato e la manopola girata sembrava ferma (#83)
+        self.cat.hamlib().ok()?.rx_read_after_command()
     }
 
     fn set_rx_mode(&self, mode: &str) -> Result<(), String> {

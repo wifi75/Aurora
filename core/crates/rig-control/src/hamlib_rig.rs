@@ -261,6 +261,8 @@ struct Inner {
     split_checks: AtomicU32,
     /// Cresce a ogni comando: una lettura iniziata prima di un comando non ne cancella l'effetto.
     epoch: AtomicU64,
+    /// Le frequenze davvero lette dalla radio e l'ultima ricezione scritta dai satelliti (la manopola, #83).
+    rx_reads: Mutex<RxReads>,
     /// L'ultima volta che la frequenza letta e' cambiata: per qualche secondo la lettura della sola frequenza va piu' spesso.
     freq_moved_at: Mutex<Option<Instant>>,
     /// Conta i cambi di frequenza chiesti: un cambio che ne vede arrivare uno piu' recente non insiste sulla sua frequenza.
@@ -290,6 +292,34 @@ const IC_820H_MODEL: u32 = 3032;
 /// IC-820H con trame CI-V dirette: fra due scambi di banda passa almeno questo tempo (ogni scambio disturba la ricezione). Era 5 s e
 /// copriva l'intervallo scelto nei satelliti (che scende fino a 1 s, #83): ora la cadenza la decide quell'intervallo.
 const CIV_MIN_GAP: Duration = Duration::from_secs(1);
+
+/// La frequenza letta dalla radio separata da quella comandata: la ricezione dei satelliti si riscrive quasi ogni secondo e lo stato
+/// mostrava il valore scritto, cosi' la manopola girata sembrava ferma e veniva riscritta (#83). Una lettura conta solo se e' iniziata
+/// dopo l'ultima scrittura della ricezione.
+#[derive(Debug, Default, Clone, Copy)]
+struct RxReads {
+    /// Ultima lettura riuscita e quando e' iniziata.
+    read: Option<(u64, Instant)>,
+    /// Ultima scrittura della ricezione dei satelliti.
+    command: Option<Instant>,
+}
+
+impl RxReads {
+    fn note_read(&mut self, hz: u64, started: Instant) {
+        if self.read.is_none_or(|(_, at)| started >= at) {
+            self.read = Some((hz, started));
+        }
+    }
+
+    fn note_command(&mut self, at: Instant) {
+        self.command = Some(at);
+    }
+
+    fn after_command(&self) -> Option<u64> {
+        let (hz, at) = self.read?;
+        self.command.is_none_or(|c| at > c).then_some(hz)
+    }
+}
 /// Dopo quanto una prova o una scrittura CI-V fallita si riprova da sola.
 const CIV_RETRY: Duration = Duration::from_secs(15);
 
@@ -863,7 +893,10 @@ impl Inner {
         let client = link.client();
         let (mut freq, mut mode, mut passband) = (None, None, None);
         if !self.transmitting() {
-            freq = Some(client.frequency()?);
+            let started = Instant::now();
+            let f = client.frequency()?;
+            self.note_rx_read(f, started);
+            freq = Some(f);
             // un errore sul modo non conta come guasto (`HamlibTransceiver.cpp` di WSJT-X: alcune Yaesu FTdx rispondono male): si tiene l'ultimo
             // modo noto. Prima tre errori di fila facevano ricollegare la radio
             if let Ok((m, width)) = client.mode() {
@@ -938,6 +971,15 @@ impl Inner {
         Ok(())
     }
 
+    /// Una frequenza davvero letta dalla radio (non il valore comandato), per la manopola dei satelliti.
+    fn note_rx_read(&self, hz: u64, started: Instant) {
+        if valid_dial_hz(hz)
+            && let Ok(mut r) = self.rx_reads.lock()
+        {
+            r.note_read(hz, started);
+        }
+    }
+
     fn note_freq_moved(&self) {
         if let Ok(mut at) = self.freq_moved_at.lock() {
             *at = Some(Instant::now());
@@ -969,8 +1011,10 @@ impl Inner {
             return;
         }
         let epoch = self.epoch.load(Ordering::SeqCst);
+        let started = Instant::now();
         match client.frequency() {
             Ok(f) if valid_dial_hz(f) => {
+                self.note_rx_read(f, started);
                 // un comando arrivato nel frattempo (cambio di frequenza, PTT) vince sulla lettura
                 if self.epoch.load(Ordering::SeqCst) != epoch || self.transmitting() {
                     return;
@@ -1389,6 +1433,7 @@ impl HamlibRig {
             split_cmd_at: Mutex::new(None),
             split_checks: AtomicU32::new(0),
             epoch: AtomicU64::new(0),
+            rx_reads: Mutex::new(RxReads::default()),
             freq_moved_at: Mutex::new(None),
             qsy_seq: AtomicU64::new(0),
             meter: Mutex::new(MeterPoll::default()),
@@ -1729,9 +1774,18 @@ impl HamlibRig {
         }
         inner.epoch.fetch_add(1, Ordering::SeqCst);
         link.client().set_frequency(hz).map_err(|e| RigError(friendly_error(&e.0)))?;
+        if let Ok(mut r) = inner.rx_reads.lock() {
+            r.note_command(Instant::now());
+        }
         inner.rx_dial.store(hz, Ordering::SeqCst);
         inner.update(|s| s.frequency_hz = Some(hz));
         Ok(())
+    }
+
+    /// La frequenza letta dalla radio dopo l'ultima scrittura della ricezione dei satelliti (la manopola); `None` se dopo la scrittura non
+    /// c'e' ancora stata una lettura.
+    pub fn rx_read_after_command(&self) -> Option<u64> {
+        self.inner.rx_reads.lock().ok()?.after_command()
     }
 
     /// Il modo di ricezione dei satelliti («USB», «LSB», «FM», «CW»), scritto una volta quando cambia.
@@ -2216,6 +2270,24 @@ impl Rig for HamlibRig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_lettura_conta_solo_se_iniziata_dopo_la_scrittura() {
+        let t0 = Instant::now();
+        let mut r = RxReads::default();
+        assert_eq!(r.after_command(), None);
+        r.note_read(435_620_000, t0);
+        assert_eq!(r.after_command(), Some(435_620_000), "senza scritture vale ogni lettura");
+        // lettura iniziata prima della scrittura: e' il valore di prima, non la manopola
+        r.note_command(t0 + Duration::from_millis(10));
+        assert_eq!(r.after_command(), None);
+        // lettura iniziata dopo: e' la radio
+        r.note_read(435_619_000, t0 + Duration::from_millis(20));
+        assert_eq!(r.after_command(), Some(435_619_000));
+        // una lettura piu' vecchia arrivata in ritardo non sostituisce quella nuova
+        r.note_read(435_600_000, t0 + Duration::from_millis(15));
+        assert_eq!(r.after_command(), Some(435_619_000));
+    }
     use crate::{cat_config::CatMode, fake_rigctld::FakeRigctld, hamlib::RigctldConfig};
 
     fn fast() -> Timing {
