@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Novita': in ogni versione compare anche la voce «Correzioni di bug minori e piccoli miglioramenti» (finora era solo nelle note di rilascio su GitHub), in tutte le lingue; aggiunta alle versioni dalla 0.11.366 e da ora a ogni versione (`TASK.md`).
+
 ## 0.11.372 - 2026-11-29
 
 - Macro: vanno in sequenza, come sono scritte. Un `<RX>`, `<RXANDCLEAR>` o `<RXC>` prima del `<TX>` non ha niente da chiudere (non si sta trasmettendo): pulisce soltanto e il testo dopo il `<TX>` parte. Prima il testo dopo quel comando restava fermo nella finestra e la macro (per esempio `<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>`) non trasmetteva. Prova in `macroPlan.test.ts` (segnalazione del proprietario).

@@ -5,7 +5,7 @@ Ogni versione che aggiunge, modifica o corregge qualcosa si chiude con questi pa
 ## Nel programma
 
 1. **CHANGELOG.md**: le voci sotto `## Non rilasciato` diventano la sezione della nuova versione, con la data.
-2. **Novita'** (`app/src/lib/novita.ts`): una voce per ogni funzione nuova, modificata o corretta, nelle sei lingue (it, en, de, fr, es, pt), con data e ora UTC del rilascio su GitHub. Restano le ultime 40: si tolgono le piu' vecchie. Dopo la pubblicazione si corregge l'ora con quella vera della release (`gh release view vX --json publishedAt`).
+2. **Novita'** (`app/src/lib/novita.ts`): una voce per ogni funzione nuova, modificata o corretta, nelle sei lingue (it, en, de, fr, es, pt), con data e ora UTC del rilascio su GitHub. Restano le ultime 40: si tolgono le piu' vecchie. L'ultima voce di ogni versione e' sempre «Correzioni di bug minori e piccoli miglioramenti» (tipo `fixed`, stesso testo in tutte le lingue, nl e ru incluse), come nelle note di rilascio. Dopo la pubblicazione si corregge l'ora con quella vera della release (`gh release view vX --json publishedAt`).
 3. **Guida** (`app/src/i18n/guide.ts`): ogni funzione nuova o cambiata va spiegata nella Guida, nelle sei lingue, con passi numerati; i nomi di schede e pulsanti si citano con `[[chiave]]`. Le parti non piu' vere si correggono.
 
 ## Su GitHub
