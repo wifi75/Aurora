@@ -2,6 +2,15 @@
 
 ## Non rilasciato
 
+- Satelliti, RS-44: la banda di discesa e' 435,610-435,670 MHz (nel catalogo era 435,610-435,640): prima la manopola si fermava a 435,640 e la trasmissione si spostava del doppio della ricezione (#83). Prova su tutti i transponder lineari del catalogo.
+
+- IC-820H: una trama rovinata sul bus CI-V mentre si gira la manopola (collisione) non ferma piu' la trasmissione per 30 s: la prima lettura si ripete subito e il nuovo tentativo arriva a 16 s (#83).
+
+- Satelliti: la frequenza scelta con la manopola resta quella impostata (prima la ricezione riscritta finiva circa 90 Hz sotto: 435,620 diventava 435,619) (#83).
+
+- Satelliti: Aurora non riporta piu' la manopola al punto di partenza nei primi secondi: conta la frequenza letta dalla radio dopo l'ultima scrittura, non quella comandata (#83).
+
+
 ## 0.11.374 - 2026-11-29
 
 - Scheda DXCC: riga CW facoltativa (Impostazioni › Log › DXCC › Righe (modi) da mostrare), spenta di fabbrica (#132).
