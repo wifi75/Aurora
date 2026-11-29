@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.374',
-    released: '2026-11-29T13:47:57Z',
+    released: '2026-11-29T13:53:21Z',
     kind: 'new',
     title: [
       'Scheda DXCC: riga CW e DIG che conta anche FT8 e FT4 (opzioni)',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.374',
-    released: '2026-11-29T13:47:57Z',
+    released: '2026-11-29T13:53:21Z',
     kind: 'fixed',
     title: [
       'Log: il QSO appena salvato ha subito la frequenza; cancellare dalla copia è chiaro',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.374',
-    released: '2026-11-29T13:47:57Z',
+    released: '2026-11-29T13:53:21Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
