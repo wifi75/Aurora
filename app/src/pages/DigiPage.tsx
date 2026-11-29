@@ -4,7 +4,7 @@ import { bearingDeg } from '../lib/geo';
 import { gridToLatLon } from '../lib/maidenhead';
 import { FldigiImportDialog } from '../components/FldigiImportDialog';
 import { applyImport, buildImport, parseFldigiFile, type ImportReport } from '../lib/fldigiMacros';
-import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
+import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, digiTxUnsend, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
 import { ControlBar } from '../components/digi/ControlBar';
 import { FreqPicker } from '../components/FreqPicker';
 import { bandPlanRows } from '../lib/bandplan';
@@ -63,7 +63,7 @@ import { txeStep } from '../lib/txeWait';
 import { DigiTxBox } from '../components/DigiTxBox';
 import { RttySettingsDialog } from '../components/digi/RttySettingsDialog';
 import { useDigiTxLive } from '../lib/digiTxLive';
-import { createLatestSequencer, restartBox } from '../lib/macroRestart';
+import { createLatestSequencer, macroTxStep, restartBox } from '../lib/macroRestart';
 import { TxMenu } from '../components/digi/TxMenu';
 import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type SpectrumRow } from '../lib/digiSpectrum';
 import { guessMode, type ModeGuessResult } from '../lib/modeGuess';
@@ -1575,10 +1575,25 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       const open = plan.tx !== 'stop' && (!plan.rxAfter || macroState.broadcast);
       clearAfterTx.current = plan.clearAfter;
       const fire = () => {
-        if (what.trim() === '') {
-          if (busy && !open) {
+        const step = macroTxStep(what, busy, open, plan.tx === 'stop');
+        if (step.kind !== 'restart') {
+          if (step.kind === 'close') {
             const r = macroSeq.current.run(() => digiTxClose());
             void r.done.then(onChanged, onChanged);
+          } else if (step.kind === 'stop') {
+            // il testo non ancora partito si butta (come ogni macro premuta in trasmissione), poi si chiude e si torna in ricezione
+            const r = macroSeq.current.run(async () => {
+              const removed = await digiTxUnsend(1_000_000).catch(() => 0);
+              await digiTxClose();
+              return removed;
+            });
+            void r.done.then((removed) => {
+              const { txLive: tl } = txLiveRef.current;
+              const kept = Math.max(0, tl.progress.queued - removed);
+              setTx((v) => restartBox(v, kept, ''));
+              tl.restart(kept, 0);
+              onChanged();
+            }, onChanged);
           }
           keepAfter();
           return;

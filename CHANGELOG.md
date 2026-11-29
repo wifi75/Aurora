@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Macro: una macro con solo `<RX>`, `<RXANDCLEAR>`, `<RXC>` o `<RXE>` premuta mentre si trasmette torna davvero in ricezione: il testo non ancora partito si butta (come per ogni macro premuta in trasmissione) e la trasmissione si chiude; con `<RXANDCLEAR>`/`<RXC>` poi si pulisce la finestra di trasmissione. Prima si chiudeva soltanto e la radio restava in trasmissione fino alla fine del testo in coda. `<TXTOGGLE>` resta com'e' (torna in ricezione a fine testo). Prova in `macroRestart.test.ts`.
 - Novita': in ogni versione compare anche la voce «Correzioni di bug minori e piccoli miglioramenti» (finora era solo nelle note di rilascio su GitHub), in tutte le lingue; aggiunta alle versioni dalla 0.11.366 e da ora a ogni versione (`TASK.md`).
 
 ## 0.11.372 - 2026-11-29

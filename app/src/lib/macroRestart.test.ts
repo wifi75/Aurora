@@ -96,3 +96,30 @@ describe('tasto nel pulsante', () => {
     expect(shortKey('Ctrl-Shift-F3')).toBe('CS-F3');
   });
 });
+
+import { macroTxStep as step } from './macroRestart';
+import { runMacro as runM, type MacroContext as Ctx } from './macroLang';
+import { planMacro as planM } from './macroPlan';
+
+describe('macroTxStep: una macro con solo <RX> mentre si trasmette', () => {
+  const c = { mycall: 'iu3abc', myname: '', myqth: '', mywwloc: 'io91wm', call: '', name: '', qth: '', wwloc: '', rstr: '', rsts: '', notes: '', nrr: '', nrs: '', startTime: null, now: new Date(0), dialHz: 0, band: '', modeName: 'RTTY', qsoNumber: 1 } as Ctx;
+  const decide = (script: string, busy: boolean) => {
+    const p = planM(runM(script, c).steps, busy);
+    return { p, s: step(p.text, busy, p.tx !== 'stop' && !p.rxAfter, p.tx === 'stop') };
+  };
+  it.each(['<RX>', '<RXANDCLEAR>', '<RXC>', '<RXE>'])('%s da solo in trasmissione ferma e torna in ricezione', (m) => {
+    expect(decide(m, true).s).toEqual({ kind: 'stop' });
+  });
+  it('<RXC> da solo pulisce poi la finestra', () => {
+    expect(decide('<RXC>', true).p.clearAfter).toBe(true);
+  });
+  it('<TXTOGGLE> in trasmissione chiude a fine testo, non butta il testo', () => {
+    expect(decide('<TXTOGGLE>', true).s).toEqual({ kind: 'close' });
+  });
+  it('senza trasmissione <RX> non chiede niente', () => {
+    expect(decide('<RX>', false).s).toEqual({ kind: 'none' });
+  });
+  it('<RX> prima di <TX>: il testo parte', () => {
+    expect(decide('<RX><TX>CQ<RX>', false).s).toEqual({ kind: 'restart', text: 'CQ', open: false });
+  });
+});
