@@ -637,18 +637,59 @@ impl ClusterService {
 }
 
 /// Attesa massima fra due tentativi di riconnessione del primo cluster dell'elenco (secondi).
-const PRIMARY_RETRY_MAX_SECS: u64 = 10;
+const PRIMARY_RETRY_MAX_SECS: u64 = 120;
+/// Attesa massima per gli altri cluster (secondi).
+const OTHER_RETRY_MAX_SECS: u64 = 300;
+/// Fra un accesso e il successivo dello stesso nominativo allo stesso cluster passano almeno questi secondi: DXSpider (e molti altri) chiude
+/// l'accesso troppo ravvicinato e allunga il blocco a ogni nuovo tentativo («Accesso troppo ravvicinato: bloccato per N secondi»); con
+/// tentativi ogni 10 s una stazione restava fuori per sempre (segnalazione del gestore di un cluster, 2026-11-29: 1048 chiusure in 2 ore).
+const LOGIN_GAP_SECS: u64 = 30;
 
-/// Tiene un server collegato: se cade riprova con attese sempre piu' lunghe (da 5 s a 2 minuti).
+/// L'ultimo avvio di un accesso per ogni cluster e nominativo, in tutto il programma: anche una riapertura dei collegamenti dalle
+/// impostazioni non si fa prima di `LOGIN_GAP_SECS`.
+fn last_logins() -> &'static Mutex<std::collections::HashMap<String, std::time::Instant>> {
+    static LAST: std::sync::OnceLock<Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Quanto aspettare ancora (secondi) prima di un nuovo accesso: `LOGIN_GAP_SECS` dall'ultimo avvio con quella chiave (0 se e' il primo).
+fn login_pause(last: Option<std::time::Instant>, now: std::time::Instant) -> u64 {
+    match last {
+        Some(t) => LOGIN_GAP_SECS.saturating_sub(now.saturating_duration_since(t).as_secs()),
+        None => 0,
+    }
+}
+
+/// I secondi di blocco che il cluster ha detto («bloccato per 120 secondi», «login delayed for 30 secs», «too quickly, wait 60 seconds»):
+/// il primo numero seguito da una parola che comincia per «sec», solo se il testo parla di accesso ravvicinato.
+pub fn blocked_seconds(text: &str) -> Option<u64> {
+    let low = text.to_lowercase();
+    let about_login = ["too quickly", "troppo ravvicinato", "login delayed", "login-delay", "too soon", "too fast"].iter().any(|k| low.contains(k));
+    if !about_login {
+        return None;
+    }
+    let words: Vec<&str> = low.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    words.windows(2).find_map(|w| (w[1].starts_with("sec") && w[0].chars().all(|c| c.is_ascii_digit())).then(|| w[0].parse().ok()).flatten())
+}
+
+/// Tiene un server collegato: se cade riprova con attese sempre piu' lunghe (da 30 s a 2 o 5 minuti), mai a meno di 30 s dall'accesso
+/// precedente, e aspetta quanto dice il cluster se rifiuta un accesso troppo ravvicinato.
 async fn run_server(svc: Arc<ClusterService>, server: ServerCfg, callsign: String, commands: Vec<String>) {
     let key = server.key();
-    let mut wait = 5u64;
+    let mut wait = LOGIN_GAP_SECS;
     // il primo cluster dell'elenco e' quello da cui partono gli spot: se cade lo si riprova ogni pochi secondi (gli altri fino a 2 minuti),
     // cosi' appena torna disponibile gli spot tornano a lui
     let is_primary = svc.config().servers.first().is_some_and(|s| s.key() == key);
-    let max_wait = if is_primary { PRIMARY_RETRY_MAX_SECS } else { 120 };
+    let max_wait = if is_primary { PRIMARY_RETRY_MAX_SECS } else { OTHER_RETRY_MAX_SECS };
+    let login_key = format!("{key}|{}", callsign.to_uppercase());
     loop {
         svc.set_status(&server, "connecting", None);
+        // mai due accessi dello stesso nominativo allo stesso cluster a meno di 30 s (anche dopo una riapertura dalle impostazioni)
+        let pause = login_pause(lock(last_logins()).get(&login_key).copied(), std::time::Instant::now());
+        if pause > 0 {
+            tokio::time::sleep(Duration::from_secs(pause)).await;
+        }
+        lock(last_logins()).insert(login_key.clone(), std::time::Instant::now());
         let (tx, rx) = mpsc::unbounded_channel();
         lock(&svc.senders).insert(key.clone(), tx);
         let started = std::time::Instant::now();
@@ -659,11 +700,15 @@ async fn run_server(svc: Arc<ClusterService>, server: ServerCfg, callsign: Strin
             Err(e) => e,
         };
         tracing::info!("dx cluster {}: {detail}", server.name);
+        let detail_for_wait = detail.clone();
         svc.set_status(&server, "error", Some(detail));
         if started.elapsed() > Duration::from_secs(60) {
-            wait = 5;
+            wait = LOGIN_GAP_SECS;
         }
-        tokio::time::sleep(Duration::from_secs(wait)).await;
+        // il cluster ha detto per quanto tempo l'accesso e' bloccato: non si riprova prima (con un po' di margine, al massimo 15 minuti)
+        let told = blocked_seconds(&detail_for_wait).map(|n| (n + 5).min(900));
+        let this_wait = told.map_or(wait, |n| n.max(wait));
+        tokio::time::sleep(Duration::from_secs(this_wait)).await;
         wait = (wait * 2).min(max_wait);
     }
 }
@@ -787,6 +832,29 @@ async fn log_in(writer: &mut tokio::net::tcp::OwnedWriteHalf, callsign: &str, co
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn il_cluster_che_dice_i_secondi_di_blocco_si_ascolta() {
+        use super::blocked_seconds;
+        assert_eq!(blocked_seconds("connessione chiusa dal server dopo «Accesso troppo ravvicinato: bloccato per 120 secondi»"), Some(120));
+        assert_eq!(blocked_seconds("Logging in too quickly, login delayed for 30 secs"), Some(30));
+        assert_eq!(blocked_seconds("too quickly, wait 60 seconds"), Some(60));
+        // senza accesso ravvicinato o senza numero non c'e' niente da ascoltare
+        assert_eq!(blocked_seconds("Sorry, wrong password after 3 seconds"), None);
+        assert_eq!(blocked_seconds("login delayed"), None);
+        assert_eq!(blocked_seconds(""), None);
+    }
+
+    #[test]
+    fn fra_due_accessi_passano_almeno_trenta_secondi() {
+        use super::{login_pause, LOGIN_GAP_SECS};
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        assert_eq!(login_pause(None, now), 0);
+        assert_eq!(login_pause(Some(now), now), LOGIN_GAP_SECS);
+        assert_eq!(login_pause(Some(now - Duration::from_secs(10)), now), LOGIN_GAP_SECS - 10);
+        assert_eq!(login_pause(Some(now - Duration::from_secs(45)), now), 0);
+    }
+
     use super::*;
     use tokio::{
         io::{AsyncBufReadExt, BufReader},

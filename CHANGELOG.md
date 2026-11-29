@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- DX Cluster: il primo cluster dell'elenco si riprovava ogni 10 secondi quando cadeva, e DXSpider (come gli altri) chiude un accesso dello stesso nominativo a meno di 30 secondi dal precedente e allunga il blocco a ogni tentativo: la stazione restava fuori per sempre (segnalazione del gestore di un cluster: 1048 chiusure in 2 ore per una sola stazione). Ora fra due accessi dello stesso nominativo allo stesso cluster passano sempre almeno 30 secondi (anche dopo una riapertura dei collegamenti dalle impostazioni), le attese crescono 30, 60, 120 secondi (300 per gli altri cluster) e tornano a 30 dopo una connessione stabile, e se il cluster dice per quanti secondi l'accesso e' bloccato («bloccato per N secondi», «login delayed for N secs») Aurora aspetta quel tempo piu' 5 secondi
 - Controllo radio con HRD: se HRD risponde alla lettura del modo senza i due punti (solo «USB» invece di «Mode: USB») Aurora ora la capisce, e un modo che non si legge non fa piu' scollegare e ricollegare HRD a ogni giro: si tiene il modo di prima e si va avanti, solo un errore vero del collegamento lo riapre (segnalazione di un utente: «connects & disconnects every few seconds, can't read the mode»; versione di HRD e radio non note, correzione da confermare)
 
 ## 0.11.378 - 2026-11-29
