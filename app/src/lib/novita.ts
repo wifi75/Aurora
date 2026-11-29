@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.378',
-    released: '2026-11-29T20:47:27Z',
+    released: '2026-11-29T20:53:09Z',
     kind: 'changed',
     title: [
       'Macro in trasmissione: si accodano',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.378',
-    released: '2026-11-29T20:47:27Z',
+    released: '2026-11-29T20:53:09Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
