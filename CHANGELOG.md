@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Macro: `<ANYQSOBEFORE>` (uguale a `<ANYQSOBEFOREDATE>`) scrive la data dell'ultimo QSO con quel nominativo; prima restava nel testo come comando sconosciuto. Prova in `macroLang.test.ts`.
 - Macro: nuovi comandi `<CALL:nominativo>`, `<RSTS:rapporto>` e `<NRS:numero>`, che mettono quel valore nel QSO (i comandi che seguono nella stessa macro lo usano gia'). Prima l'argomento si ignorava e il comando scriveva il valore vecchio. Prova in `macroLang.test.ts`.
 - Macro: `<CLEARWINDOW>` e `<CLEARRXWINDOW>` scritti dopo un `<RX>` puliscono la finestra di ricezione quando si e' tornati in ricezione, nell'ordine dello script (con `<CLEARWINDOW>` anche quella di trasmissione). Prima la ricezione si puliva subito, prima di trasmettere, e a fine macro la finestra conteneva di nuovo le righe trasmesse: sembrava non pulire niente. Prova in `macroPlan.test.ts`.
 - Macro: una macro con solo `<RX>`, `<RXANDCLEAR>`, `<RXC>` o `<RXE>` premuta mentre si trasmette torna davvero in ricezione: il testo non ancora partito si butta (come per ogni macro premuta in trasmissione) e la trasmissione si chiude; con `<RXANDCLEAR>`/`<RXC>` poi si pulisce la finestra di trasmissione. Prima si chiudeva soltanto e la radio restava in trasmissione fino alla fine del testo in coda. `<TXTOGGLE>` resta com'e' (torna in ricezione a fine testo). Prova in `macroRestart.test.ts`.

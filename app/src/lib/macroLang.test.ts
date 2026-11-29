@@ -406,3 +406,10 @@ describe('comandi che mettono un valore nel QSO', () => {
     expect(r.text).toBe('579 012');
   });
 });
+
+describe('<ANYQSOBEFORE>', () => {
+  it('data dell’ultimo QSO con quel nominativo, vuoto senza', () => {
+    expect(runMacro('<ANYQSOBEFORE>', { ...ctx, lastQso: { date: '20260101', band: '20m', mode: 'RTTY' } }).text).toBe('20260101');
+    expect(runMacro('<ANYQSOBEFORE>', ctx).text).toBe('');
+  });
+});

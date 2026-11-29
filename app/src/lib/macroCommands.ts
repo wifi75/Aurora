@@ -590,6 +590,7 @@ EXAMPLE["<INTE>"] = "<NAME> <INTE> <QTH>";
 CATEGORY["<GM>"] = 'phrases';
 EXAMPLE["<GM>"] = "<GM> <NAME>";
 ALIASES["<GM>"] = ["<GE>", "<GN>"];
+ALIASES["<ANYQSOBEFOREDATE>"] = ["<ANYQSOBEFORE>"];
 CATEGORY["<LANG_xx>"] = 'phrases';
 EXAMPLE["<LANG_xx>"] = "<LANG_DE><INTQSL>";
 CATEGORY["<FORCELANGUAGE:xx>"] = 'phrases';

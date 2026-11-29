@@ -220,6 +220,7 @@ function textTag(tag: string, arg: string | undefined, c: MacroContext): string 
     case 'QSONR': return formatSerial(c.qsoNumber);
     case 'VER': return 'Aurora';
     // l'ultimo QSO con questo nominativo, dal log
+    case 'ANYQSOBEFORE':
     case 'ANYQSOBEFOREDATE': return c.lastQso?.date ?? '';
     case 'ANYQSOBEFOREBAND': return c.lastQso?.band ?? '';
     case 'ANYQSOBEFOREMODE': return c.lastQso?.mode ?? '';
@@ -491,7 +492,7 @@ export function macroNeeds(script: string, macros?: ReadonlyMap<string, string>)
   walk(script, 0);
   return {
     files: [...files],
-    log: /<(?:ANYQSOBEFORE(?:DATE|BAND|MODE)|PREV[A-Z0-9]+|LASTCALL|QSOBEFORE[A-Z0-9]*|TIME1|ONQSOBEFORE:[^<>]*)>/i.test(all),
+    log: /<(?:ANYQSOBEFORE(?:DATE|BAND|MODE)?|PREV[A-Z0-9]+|LASTCALL|QSOBEFORE[A-Z0-9]*|TIME1|ONQSOBEFORE:[^<>]*)>/i.test(all),
     contest: /<(?:PREVNRS|PREVCALL|PREVRSTS|QSOBEFORE[A-Z0-9]*|TIME1|ONQSOBEFORE:[^<>]*|LASTCALL)>/i.test(all),
     selection: /<(?:SEL[A-Z]+|SAVESELTEXT)>/i.test(all),
     grab: /<GRABCALL>/i.test(all),
