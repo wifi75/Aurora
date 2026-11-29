@@ -416,7 +416,7 @@ async function calcolaUtilizzo(url: URL, env: Env): Promise<unknown> {
   const unOra = ora - 3_600_000;
   const media = `ROUND(AVG(battiti * ${MINUTI_BATTITO}.0 / 60), 1)`;
   const db = env.INDICE;
-  const [online, perGiorno, perVersione, perVersioneGiorno, perPaese, inst] = await db.batch([
+  const [online, perGiorno, perVersione, perVersioneGiorno, perPaese, inst, perPaeseTotale] = await db.batch([
     db.prepare('SELECT COUNT(DISTINCT installazione) AS n FROM battiti WHERE ultimo_ms >= ?1').bind(unOra),
     db.prepare(`SELECT giorno, COUNT(*) AS aperte, SUM(uso >= 1) AS usate, ${media} AS ore_medie FROM battiti WHERE giorno >= ?1 GROUP BY giorno ORDER BY giorno`).bind(dal),
     db.prepare('SELECT versione, COUNT(*) AS aperte, SUM(uso >= 1) AS usate, SUM(ultimo_ms >= ?2) AS online FROM battiti WHERE giorno = ?1 GROUP BY versione ORDER BY aperte DESC, versione').bind(oggiG, unOra),
@@ -429,6 +429,8 @@ async function calcolaUtilizzo(url: URL, env: Env): Promise<unknown> {
          (SELECT COUNT(DISTINCT y.giorno) FROM battiti y WHERE y.installazione = b.installazione AND y.giorno >= ?2) AS giorni_attivi_30
        FROM battiti b LEFT JOIN installazioni i ON i.installazione = b.installazione WHERE b.giorno = ?1 ORDER BY b.ultimo_ms DESC LIMIT 2000`,
     ).bind(oggiG, dal30),
+    // tutte le installazioni, non solo chi ha aperto oggi: i paesi di chi non apre Aurora nei giorni della sincronizzazione del portale
+    db.prepare("SELECT COALESCE(paese, 'XX') AS paese, COUNT(*) AS installazioni, MIN(prima) AS prima FROM installazioni GROUP BY COALESCE(paese, 'XX') ORDER BY installazioni DESC, paese"),
   ]);
   type Riga = Record<string, unknown>;
   const righe = (r: D1Result<unknown> | undefined) => (r?.results ?? []) as Riga[];
@@ -441,6 +443,7 @@ async function calcolaUtilizzo(url: URL, env: Env): Promise<unknown> {
     per_giorno: giorniOut,
     per_versione: righe(perVersione).map((r) => ({ versione: String(r.versione), aperte: intero(r.aperte), usate: intero(r.usate), online: intero(r.online) })),
     per_versione_giorno: righe(perVersioneGiorno).map((r) => ({ giorno: String(r.giorno), versione: String(r.versione), aperte: intero(r.aperte), usate: intero(r.usate) })),
+    per_paese_totale: righe(perPaeseTotale).map((r) => ({ paese: String(r.paese), installazioni: intero(r.installazioni), prima: String(r.prima ?? '') })),
     per_paese: righe(perPaese).map((r) => ({ paese: String(r.paese), aperte: intero(r.aperte), usate: intero(r.usate) })),
     installazioni: righe(inst).map((r) => ({
       codice: String(r.codice),

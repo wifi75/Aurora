@@ -121,7 +121,7 @@ D1 gratuito concede 5.000.000 di righe LETTE al giorno (azzeramento a mezzanotte
 dell'amministratore che scansionano piu' tabelle, `GET /v1/utilizzo?giorni=N` e `GET /v1/attivi`, passano da `conCache` (`src/index.ts`): la
 risposta si salva come JSON nella tabella `cache_risposte` (chiave, scadenza, corpo) e vale 20 minuti (`utilizzo`) o 30 (`attivi`); una
 richiesta nel frattempo legge UNA riga. La chiave contiene la data UTC, quindi a mezzanotte si ricalcola. Se la tabella manca o D1 sbaglia,
-il Worker calcola come prima, senza cache. Il portale (sito del progetto) scarica questi dati ogni 30 minuti, non a ogni visita.
+il Worker calcola come prima, senza cache. `GET /v1/utilizzo` include `per_paese_totale`: `[{paese, installazioni, prima}]` su TUTTE le installazioni (tabella `installazioni`, `XX` se il paese non si sa), non solo chi ha aperto oggi come `per_paese`. Il portale (sito del progetto) scarica questi dati ogni 30 minuti, non a ogni visita.
 Sul database gia' creato, PRIMA del deploy (fatto il 2026-11-27):
 
 ```powershell

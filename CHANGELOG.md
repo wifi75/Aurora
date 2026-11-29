@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Servizio dei rapporti: `GET /v1/utilizzo` aggiunge `per_paese_totale` (paese, installazioni, prima) su tutte le installazioni, perche' `per_paese` conta solo chi ha aperto Aurora oggi e il portale non vedeva i paesi di chi non l'apre nei giorni della sincronizzazione (es. India). NON ancora messo in linea (serve `wrangler deploy` con il via libera del proprietario).
+
 - Satelliti, IC-820H con trasmissione CI-V: se la manopola della radio viene girata durante il ciclo di scrittura (la ricezione riletta dopo il ritorno si sposta di qualche chilohertz sulla stessa banda) non e' piu' un errore: il ripiego non si spegne per 15 s. Restano errori il ritorno sulla banda sbagliata. Prova in `ic820h_civ.rs` (#83).
 
 ## 0.11.366 - 2026-11-28
