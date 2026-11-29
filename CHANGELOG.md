@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Macro come nel programma di riferimento, come chiesto dal proprietario: `<CLEAR>` da solo non fa niente (prima cancellava le due finestre); `<AUTOCQ>` accende l'Auto CQ e fa partire subito la macro AutoCqText senza spegnerlo se e' acceso, e il testo che lo segue resta una normale parte della macro (solo `<ASAUTOCQ>` lo prende come chiamata); `<ACQ>` e `<AUTOCQRESUME>` lo accendono e ripartono al prossimo giro; `<TUNE>` accende e spegne l'accordo (anche `<ESCAPE>` lo ferma); `<PTT>` senza argomento inverte il PTT; `<GA>` dice il saluto dell'ora locale come `<GM>`, `<GE>` e `<GN>`, usando la macro `ga` dell'utente se c'e'; `<CLEARQSO>` chiede conferma se il QSO ha dei campi e non e' ancora a log, salvo Shift o Ctrl premuti
+
 ## 0.11.376 - 2026-11-29
 
 - Satelliti, IC-820H con trasmissione CI-V: con la manopola girata la radio passa a un passo di sintonia piu' largo e rilegge la trasmissione a un multiplo di 1 kHz fino a 5 kHz dal valore scritto (145,957868 -> 145,956000); prima Aurora lo prendeva per un errore e spegneva la trasmissione CI-V per 16 secondi, ora lo accetta e la scrittura seguente corregge (#83)

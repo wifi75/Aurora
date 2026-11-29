@@ -1846,6 +1846,7 @@ export const RU_UI: Record<string, string> = {
   "digi.run.autoCqPaused": "Передача остановлена, авто CQ выключено",
   "digi.run.baudUnsupported": "Скорость в этом режиме недоступна: {baud}",
   "digi.run.catFail": "Команда CAT не отправлена: {why}",
+  "digi.run.clearQsoAsk": "QSO не сохранено в журнале: всё равно очистить?",
   "digi.run.cmdFail": "{tag} не сработала: {why}",
   "digi.run.copied": "Текст скопирован в буфер обмена",
   "digi.run.eqsl": "Онлайн-подтверждения отправляются автоматически с каждым сохранённым QSO (Настройки › Журнал)",

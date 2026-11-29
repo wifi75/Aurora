@@ -106,12 +106,12 @@ export function planMacro(steps: readonly MacroStep[], sending: boolean): MacroP
 const clean = (s: string) => tidyText(s).replace(/^[\r\n\t ]+|[\r\n\t ]+$/g, '');
 
 /**
- * `<AUTOCQ>` / `<ASAUTOCQ>` seguito da un testo: quel testo (con i suoi comandi, che si riempiono a ogni giro) diventa la chiamata
+ * `<ASAUTOCQ>` seguito da un testo (`<AUTOCQ>` no: esegue la macro AutoCqText e il resto continua): quel testo (con i suoi comandi, che si riempiono a ogni giro) diventa la chiamata
  * dell'Auto CQ, che si accende. Restituisce lo script da eseguire subito (quello prima del comando) e la chiamata; `cq` e' `null` se
  * dopo il comando non c'e' niente (allora vale il comando da solo: `<AUTOCQ>` accende o spegne).
  */
 export function splitAutoCq(script: string): { before: string; cq: string | null } {
-  const m = /<(?:AS)?AUTOCQ>|<ACQ>/.exec(script);
+  const m = /<ASAUTOCQ>/.exec(script);
   if (!m) return { before: script, cq: null };
   const rest = script.slice(m.index + m[0].length);
   if (rest.trim() === '') return { before: script, cq: null };

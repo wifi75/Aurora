@@ -404,6 +404,17 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   };
   const [acqDelayOpen, setAcqDelayOpen] = useState(false);
   const autoCqScript = useRef<string | null>(null);
+  const autoCqNow = useRef(false);
+  const [autoCqKick, setAutoCqKick] = useState(0);
+  // il nominativo dell'ultimo QSO messo a log e se Shift o Ctrl erano premuti all'ultimo tasto o clic (<CLEARQSO> non chiede conferma)
+  const savedCallRef = useRef('');
+  const modsRef = useRef(false);
+  useEffect(() => {
+    const f = (e: KeyboardEvent | MouseEvent) => { modsRef.current = e.shiftKey || e.ctrlKey; };
+    window.addEventListener('keydown', f, true);
+    window.addEventListener('mousedown', f, true);
+    return () => { window.removeEventListener('keydown', f, true); window.removeEventListener('mousedown', f, true); };
+  }, []);
   const lastEsc = useRef(0);
   // <TXE>: l'attesa che cada il segnale ricevuto (Esc la annulla)
   const txeTimer = useRef<number | null>(null);
@@ -1299,6 +1310,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     }, l.inContest).then(
       () => {
         savingRef.current = false;
+        savedCallRef.current = call.trim().toUpperCase();
         // il QSO e' a log: il numero progressivo avanza (in gara lo da' il log del contest) e gli scambi si azzerano
         if (l.inContest) void client.invalidateQueries({ queryKey: ['contest'] });
         else setSerialState((n) => writeSerial(browserStorage(), n + 1));
@@ -1440,7 +1452,16 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           if (textContest && textContest.contest.qtc > 0) setQtcOpen(a.dir);
           else toast(t('qtc.notWae'), 'info');
           break;
-        case 'clearQso': setQso(EMPTY_QSO); setStartAt(null); resetRst(); break;
+        case 'clearQso': {
+          // come nel programma di riferimento: se il QSO ha dei campi e non e' a log chiede conferma, salvo Shift o Ctrl premuti
+          const q = live.current.qso;
+          const filled = [q.call, q.name, q.qth, q.wwloc, q.notes, q.nrs ?? '', q.nrr ?? '', q.extra ?? ''].some((v) => v.trim() !== '');
+          if (!filled) break;
+          const unsaved = q.call.trim().toUpperCase() !== savedCallRef.current;
+          if (unsaved && !modsRef.current && !window.confirm(t('digi.run.clearQsoAsk'))) break;
+          setQso(EMPTY_QSO); setStartAt(null); resetRst();
+          break;
+        }
         case 'grabCall': if (a.call !== '') takeCall(a.call); break;
         case 'fixStartTime': setStartAt(new Date()); break;
         case 'mode': {
@@ -1500,15 +1521,18 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         case 'cursor': if (a.target === 'TX') txBox.current?.focus(); break;
         case 'beep': beep(); break;
         case 'autoCq':
-          if (a.how === 'start' || (a.how === 'resume' && !autoCq)) {
+          if (a.how === 'now') {
+            // <AUTOCQ>: accende l'Auto CQ e la macro AutoCqText parte subito (appena la trasmissione libera), non dopo la pausa
+            setAutoCqPaused(false);
+            autoCqNow.current = true;
+            setAutoCqKick((k) => k + 1);
+            setAutoCq(true);
+          } else if (a.how === 'start' || (a.how === 'resume' && !autoCq)) {
             setAutoCqPaused(false);
             setAutoCq(true);
           } else if (autoCqPaused && autoCq) {
             setAutoCqPaused(false);
             toast(t('digi.run.autoCqOn', { s: autoCqDelay }), 'info');
-          } else if (a.how === 'toggle') {
-            setAutoCqPaused(false);
-            setAutoCq((on) => !on);
           }
           break;
         case 'acqDelay': setAutoCqDelay(a.seconds); break;
@@ -1526,9 +1550,18 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         // i comandi CAT vanno in coda: <CATWAIT> li distanzia
         case 'cat': sendCat(deps, a.cmd); break;
         // la portante per accordare sulla frequenza di trasmissione (di base 10 s)
-        case 'tune':
-          void digiMacroPlay({ tune_s: a.seconds !== null && a.seconds > 0 ? a.seconds : 10 }).catch((e: unknown) => toast(t('digi.run.cmdFail', { tag: 'TUNE', why: e instanceof ApiError ? (e.message ?? e.code) : String(e) }), 'error'));
+        case 'tune': {
+          // <TUNE> accende e spegne l'accordo: con la portante in corso un secondo <TUNE> la ferma
+          if (Date.now() < macroState.tuningUntil) {
+            macroState.tuningUntil = 0;
+            void digiAbort().catch(() => undefined);
+            break;
+          }
+          const tuneS = a.seconds !== null && a.seconds > 0 ? a.seconds : 10;
+          macroState.tuningUntil = Date.now() + tuneS * 1000;
+          void digiMacroPlay({ tune_s: tuneS }).catch((e: unknown) => toast(t('digi.run.cmdFail', { tag: 'TUNE', why: e instanceof ApiError ? (e.message ?? e.code) : String(e) }), 'error'));
           break;
+        }
         case 'bookmark': mark(deps); break;
         // <MACROS:file>: Aurora tiene le macro nelle impostazioni; si ricorda una volta dove importarle
         case 'macros':
@@ -1736,10 +1769,12 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       setAutoCq(false);
       return;
     }
-    const timer = window.setTimeout(() => execute(m.text), autoCqDelay * 1000);
+    const wait = autoCqNow.current ? 0 : autoCqDelay * 1000;
+    autoCqNow.current = false;
+    const timer = window.setTimeout(() => execute(m.text), wait);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoCq, autoCqPaused, autoCqDelay, sending, snap.can_transmit, snap.tx.state]);
+  }, [autoCq, autoCqKick, autoCqPaused, autoCqDelay, sending, snap.can_transmit, snap.tx.state]);
 
   // l'avviso del CQ automatico solo quando cambia, non all'apertura della pagina
   const autoCqFirst = useRef(true);

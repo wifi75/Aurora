@@ -4721,6 +4721,7 @@ digi.run.autoCqOff,Automatic CQ off,Automatische CQ uit
 digi.run.txeWait,"<TXE>: transmitting when the received signal drops (30 s at most, Esc cancels)","<TXE>: zenden zodra het ontvangen signaal wegvalt (hooguit 30 s, Esc annuleert)"
 digi.run.txeCancel,<TXE> cancelled,<TXE> geannuleerd
 digi.run.autoCqPaused,Transmission stopped and automatic CQ turned off,Uitzending gestopt en automatische CQ uitgezet
+digi.run.clearQsoAsk,The QSO has not been saved to the log: clear it anyway?,Het QSO is niet in het log opgeslagen: toch wissen?
 digi.run.autoCqNoMacro,Automatic CQ repeats the “CQ” macro (F2): assign it first.,Automatische CQ herhaalt de macro “CQ” (F2): wijs die eerst toe.
 digi.f.rstr,RST received,RST ontvangen
 digi.f.rsts,RST sent,RST gegeven

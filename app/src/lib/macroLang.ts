@@ -110,7 +110,7 @@ export type MacroAction =
   | { type: 'alarm'; text: string }
   | { type: 'audioFq'; hz: number; relative: boolean }
   /** Auto CQ: `toggle` accende o spegne (o riprende se e' in pausa), `start` lo accende, `resume` riprende quello fermato. */
-  | { type: 'autoCq'; how: 'toggle' | 'start' | 'resume' }
+  | { type: 'autoCq'; how: 'now' | 'start' | 'resume' }
   /** Pausa fra due chiamate dell'Auto CQ, in secondi. */
   | { type: 'acqDelay'; seconds: number }
   /** L'ascolto sulla frequenza di trasmissione. */
@@ -275,9 +275,10 @@ function actionOf(tag: string, arg: string | undefined): MacroAction | null {
       const a = (arg ?? '').trim().toUpperCase();
       return a === 'SENDQTC' ? { type: 'qtc', dir: 'send' } : a === 'READQTC' ? { type: 'qtc', dir: 'receive' } : null;
     }
-    case 'AUTOCQ':
-    case 'ACQ': return { type: 'autoCq', how: 'toggle' };
+    // <AUTOCQ>: accende l'Auto CQ e fa partire subito la macro AutoCqText; <ACQ> = <AUTOCQRESUME>: lo accende e riparte al prossimo giro
+    case 'AUTOCQ': return { type: 'autoCq', how: 'now' };
     case 'ASAUTOCQ': return { type: 'autoCq', how: 'start' };
+    case 'ACQ':
     case 'AUTOCQRESUME': return { type: 'autoCq', how: 'resume' };
     case 'ACQDELAY': {
       const n = number(arg);

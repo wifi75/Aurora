@@ -207,7 +207,7 @@ function family3(tag: string, c: MacroContext): string | null {
 
 function special3(tag: string, arg: string | undefined, r: MacroRun): boolean {
   const c = r.ctx;
-  if (tag === 'GM' || tag === 'GE' || tag === 'GN') {
+  if (tag === 'GM' || tag === 'GA' || tag === 'GE' || tag === 'GN') {
     // il saluto del momento; se l'utente ha la macro gm, ga, ge o gn di quel momento si usa quella
     const slot = daySlot(c.now);
     const name = (['GM', 'GA', 'GE', 'GN'] as const)[slot];

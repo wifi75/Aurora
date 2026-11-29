@@ -69,6 +69,9 @@ export interface MacroDeps {
 /** Lo stato dei comandi che dura finche' la pagina e' aperta (blocchi, timer, attese, colore dei segni...). */
 export const macroState = {
   modeLocked: false,
+  // <TUNE> accende e spegne l'accordo; <PTT> da solo inverte il PTT
+  tuningUntil: 0,
+  pttOn: false,
   rxLocked: false,
   wordMode: false,
   broadcast: false,
@@ -247,9 +250,11 @@ export function runCommand(tag: string, arg: string, d: MacroDeps): void {
     }
     case 'BROADCASTMODE': macroState.broadcast = on(arg); return;
     case 'TOGGLECHANNEL': d.extras.swapFirst(); return;
-    case 'ESCAPE': void digiAbort(); return;
+    case 'ESCAPE': macroState.tuningUntil = 0; void digiAbort(); return;
     case 'PTT': {
-      if (on(arg)) void digiTxOpen(' ').catch(fail(d, tag));
+      const open = arg.trim() === '' ? !macroState.pttOn : on(arg);
+      macroState.pttOn = open;
+      if (open) void digiTxOpen(' ').catch(fail(d, tag));
       else void digiTxClose().catch(fail(d, tag));
       return;
     }
@@ -313,7 +318,8 @@ export function runCommand(tag: string, arg: string, d: MacroDeps): void {
     case 'NEWRXWINDOW1':
     case 'NEWRXWINDOW2': d.extras.add(); return;
     case 'CLOSERXWINDOWS': d.extras.closeAll(); return;
-    case 'CLEAR': d.clearRx(); d.clearTx(); return;
+    // <CLEAR> da solo e' solo il prefisso di CLEARWINDOW, CLEARRXWINDOW, CLEARTXWINDOW e CLEARQSO: non fa niente
+    case 'CLEAR': return;
     case 'SHOW':
     case 'HIDE':
     case 'TOGGLE': {

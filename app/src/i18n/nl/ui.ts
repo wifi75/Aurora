@@ -1846,6 +1846,7 @@ export const NL_UI: Record<string, string> = {
   "digi.run.autoCqPaused": "Uitzending gestopt en automatische CQ uitgezet",
   "digi.run.baudUnsupported": "Snelheid niet beschikbaar in deze modus: {baud}",
   "digi.run.catFail": "De CAT-opdracht is niet verzonden: {why}",
+  "digi.run.clearQsoAsk": "Het QSO is niet in het log opgeslagen: toch wissen?",
   "digi.run.cmdFail": "{tag} werkte niet: {why}",
   "digi.run.copied": "Tekst naar het klembord gekopieerd",
   "digi.run.eqsl": "Online bevestigingen gaan vanzelf de deur uit bij elk opgeslagen QSO (Instellingen › Log)",

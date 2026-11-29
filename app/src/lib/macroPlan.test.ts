@@ -113,7 +113,8 @@ describe('planMacro: gli altri comandi subito, nell\'ordine', () => {
 
 describe('splitAutoCq', () => {
   it('<AUTOCQ> seguito da testo: il testo e\' la chiamata', () => {
-    expect(splitAutoCq('<AUTOCQ>CQ CQ DE <MYCALL> K<RX>')).toEqual({ before: '', cq: 'CQ CQ DE <MYCALL> K<RX>' });
+    expect(splitAutoCq('<ASAUTOCQ>CQ CQ DE <MYCALL> K<RX>')).toEqual({ before: '', cq: 'CQ CQ DE <MYCALL> K<RX>' });
+    expect(splitAutoCq('<AUTOCQ>CQ TEST')).toEqual({ before: '<AUTOCQ>CQ TEST', cq: null });
     expect(splitAutoCq('<CLEARTXWINDOW><ASAUTOCQ>CQ TEST<RX>')).toEqual({ before: '<CLEARTXWINDOW>', cq: 'CQ TEST<RX>' });
   });
   it('<AUTOCQ> da solo resta un comando', () => {
@@ -154,7 +155,7 @@ describe('ogni comando ha il suo effetto', () => {
     expect(runMacro('<ACQDELAY:15>', ctx).actions).toEqual([{ type: 'acqDelay', seconds: 15 }]);
     expect(runMacro('<ALIGN:50>', ctx).actions).toEqual([{ type: 'align', hz: 50 }]);
     expect(runMacro('<AUTOCQ><ASAUTOCQ><AUTOCQRESUME>', ctx).actions).toEqual([
-      { type: 'autoCq', how: 'toggle' },
+      { type: 'autoCq', how: 'now' },
       { type: 'autoCq', how: 'start' },
       { type: 'autoCq', how: 'resume' },
     ]);
