@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.367',
-    released: '2026-11-29T08:32:44Z',
+    released: '2026-11-29T08:42:58Z',
     kind: 'fixed',
     title: [
       'CW: la trasmissione non si ferma più per il ROS a vuoto',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.367',
-    released: '2026-11-29T08:32:44Z',
+    released: '2026-11-29T08:42:58Z',
     kind: 'fixed',
     title: [
       'IC-820H: la manopola girata non spegne più la trasmissione CI-V',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.367',
-    released: '2026-11-29T08:32:44Z',
+    released: '2026-11-29T08:42:58Z',
     kind: 'new',
     title: [
       'Copia codice del pacchetto di assistenza',
