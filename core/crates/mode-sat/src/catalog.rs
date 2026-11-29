@@ -107,7 +107,8 @@ pub fn default_catalog() -> Vec<SatInfo> {
         SatInfo {
             norad: 44909,
             name: "RS-44".into(),
-            transponders: vec![tp("Lineare invertente", "USB/CW", (145.935, 145.995), (435.610, 435.640), true, None)],
+            // discesa 435,610-435,670 (AMSAT), larga quanto la salita: con 30 kHz la trasmissione si spostava del doppio della ricezione (#83)
+            transponders: vec![tp("Lineare invertente", "USB/CW", (145.935, 145.995), (435.610, 435.670), true, None)],
             notes: "DOSAAF-85. Linear transponder inverting, SSB and CW. CW beacon on 435.605 MHz.".into(),
         },
         SatInfo {
@@ -164,13 +165,26 @@ mod tests {
     }
 
     #[test]
+    fn i_lineari_hanno_salita_e_discesa_larghe_uguali() {
+        // un Hz girato in ricezione deve essere un Hz in trasmissione (#83: RS-44 con la discesa larga la meta' spostava la trasmissione del doppio)
+        for s in default_catalog() {
+            for t in s.transponders.iter().filter(|t| t.is_linear()) {
+                let (up, down) = (t.up_high_hz - t.up_low_hz, t.down_high_hz - t.down_low_hz);
+                assert!((up - down).abs() < 1.0, "{} {}: salita {up} Hz, discesa {down} Hz", s.name, t.name);
+            }
+        }
+        let t = rs44();
+        assert!((t.up_for_down(435.630e6) - t.up_for_down(435.631e6) - 1000.0).abs() < 1e-3);
+    }
+
+    #[test]
     fn l_invertente_specchia_la_banda() {
         let t = rs44();
         // il bordo alto della discesa corrisponde al bordo basso della salita
-        assert!((t.up_for_down(435.640e6) - 145.935e6).abs() < 1.0);
+        assert!((t.up_for_down(435.670e6) - 145.935e6).abs() < 1.0);
         assert!((t.up_for_down(435.610e6) - 145.995e6).abs() < 1.0);
         // il centro resta il centro
-        assert!((t.up_for_down(435.625e6) - 145.965e6).abs() < 1.0);
+        assert!((t.up_for_down(435.640e6) - 145.965e6).abs() < 1.0);
         // la conversione inversa torna indietro
         let down = 435.6321e6;
         assert!((t.down_for_up(t.up_for_down(down)) - down).abs() < 1.0);

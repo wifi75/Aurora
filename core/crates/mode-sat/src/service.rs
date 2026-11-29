@@ -1184,7 +1184,7 @@ mod tests {
     #[test]
     fn il_doppler_sale_in_ricezione_quando_si_avvicina() {
         let t = rs44();
-        let plan = doppler_plan(&look_with_rate(-5.0), &t, 435.625e6, 0.0);
+        let plan = doppler_plan(&look_with_rate(-5.0), &t, 435.640e6, 0.0);
         // si avvicina a 5 km/s: sulla ricezione +7,3 kHz circa
         assert!((plan.rx_shift_hz - 7_265.0).abs() < 30.0, "{}", plan.rx_shift_hz);
         assert!(plan.rx_hz > plan.down_nominal_hz);
