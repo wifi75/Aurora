@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { getEngineSettings, getFrequencies, postFrequency, type FrequencyEntry, type IaruRegion } from '../api/client';
+import { getDigi, getEngineSettings, getFrequencies, postFrequency, type FrequencyEntry, type IaruRegion } from '../api/client';
 import { useStation } from '../state/station';
 import { bandPlanRows, type TextMode } from './bandplan';
 import { bandOf } from './format';
@@ -135,6 +135,20 @@ export function textPlanOf(mode: string): TextMode | null {
 /** Lo stesso per i modi testuali e l'SSTV, che hanno il piano di banda IARU (`bandPlanRows`). */
 export async function retuneForText(client: QueryClient, mode: TextMode): Promise<number | null> {
   return retuneTo(client, bandPlanRows(mode));
+}
+
+/**
+ * Entrando nella pagina dei modi testuali da un'altra pagina: la radio va sul piano di banda del modo scelto (CW 14,025 sui 20 m...); in SSB resta dov'e'.
+ * Il modo si legge con una richiesta propria e non con la cache condivisa `['digi']`: la pagina che si apre nello stesso clic la rinfresca a ogni evento
+ * di ricezione e ogni secondo, e due rinfreschi durante la stessa lettura facevano fallire `fetchQuery` con un `CancelledError` (avviso «PSK» ogni volta,
+ * radio ferma). `onPlan` riceve il nome del piano scelto, per l'avviso.
+ */
+export async function retuneEnteringText(client: QueryClient, onPlan?: (plan: TextMode) => void): Promise<number | null> {
+  const digi = await getDigi();
+  if (digi.settings.mode === 'ssb') return null;
+  const plan = textPlanOf(digi.settings.mode) ?? 'PSK31';
+  onPlan?.(plan);
+  return retuneForText(client, plan);
 }
 
 /** Frequenza di chiamata SSTV dei 20 m (manopola in USB): la banda principale dell'SSTV, dove si va entrando nella pagina. */

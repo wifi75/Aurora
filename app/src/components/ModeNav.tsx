@@ -3,14 +3,14 @@ import { HealthLight } from './HealthLight';
 import { SatAlertLabel } from './sat/SatAlertLabel';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteSplitDx, getDigi, getFrequencies, postMode, ApiError } from '../api/client';
+import { deleteSplitDx, getFrequencies, postMode, ApiError } from '../api/client';
 import { toast } from '../lib/toast';
 import { useT } from '../i18n';
 import type { Route } from '../lib/route';
 import { browserStorage } from '../lib/theme';
 import { lastTextPage } from '../lib/lastPage';
 import { useStation } from '../state/station';
-import { rememberDial, retuneForMode, retuneForText, textPlanOf } from '../lib/modeRetune';
+import { rememberDial, retuneForMode, retuneEnteringText } from '../lib/modeRetune';
 import { modeBase } from '../lib/period';
 
 /** I modi in alto: ognuno ha le sue pagine; i gruppi FT8 e VHF dividono i modi del motore. Gli altri modi arrivano uno alla volta. */
@@ -192,14 +192,10 @@ export function ModeNav({ route, showQmap, remote }: Props) {
     if (transmitting || route.name === 'digi' || (route.name === 'sstv' || route.name === 'wefax')) return;
     // il nome del modo nell'avviso e' quello vero (CW, RTTY...), non sempre «PSK»
     let name = 'PSK';
-    void (async () => {
-      const digi = await client.fetchQuery({ queryKey: ['digi'], queryFn: getDigi, staleTime: 5_000 });
-      // in SSB la radio resta dov'e': il piano delle frequenze dei modi testuali non vale per la fonia
-      if (digi.settings.mode === 'ssb') return;
-      const text = textPlanOf(digi.settings.mode) ?? 'PSK31';
-      name = text;
-      await retuneForText(client, text);
-    })().catch((e: unknown) => toast(retuneText(e, name), 'error'));
+    // in SSB la radio resta dov'e'; il modo si legge senza la cache ['digi'] (vedi retuneEnteringText)
+    void retuneEnteringText(client, (plan) => {
+      name = plan;
+    }).catch((e: unknown) => toast(retuneText(e, name), 'error'));
   };
   const pill = (target: ModeGroup, label: string) => (
     <a
