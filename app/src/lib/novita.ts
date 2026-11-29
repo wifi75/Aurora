@@ -22,8 +22,29 @@ export const NOVITA_MAX = 40;
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '0.11.372',
+    released: '2026-11-29T11:20:38Z',
+    kind: 'fixed',
+    title: [
+      'Macro: si eseguono in sequenza, come sono scritte',
+      'Macros: they run in sequence, as written',
+      'Makros: sie laufen der Reihe nach, wie geschrieben',
+      'Macros : elles s’exécutent en séquence, comme écrites',
+      'Macros: se ejecutan en secuencia, como están escritas',
+      'Macros: executam-se em sequência, como estão escritas',
+    ],
+    text: [
+      'Un <RX>, <RXANDCLEAR> o <RXC> messo prima del <TX> non ha niente da chiudere, perché non si sta ancora trasmettendo: pulisce soltanto e il testo dopo il <TX> parte. Prima quel testo restava fermo nella finestra e macro come «<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>» non trasmettevano. Nota: <RXANDCLEAR> torna in ricezione e pulisce la finestra di trasmissione; per pulire quella di ricezione c’è <CLEARRXWINDOW>.',
+      'An <RX>, <RXANDCLEAR> or <RXC> placed before <TX> has nothing to close, because you are not transmitting yet: it only clears, and the text after <TX> goes out. Before, that text stayed in the window and macros like “<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>” did not transmit. Note: <RXANDCLEAR> goes back to receive and clears the transmit window; to clear the receive window there is <CLEARRXWINDOW>.',
+      'Ein <RX>, <RXANDCLEAR> oder <RXC> vor dem <TX> hat nichts zu schließen, weil noch nicht gesendet wird: Es löscht nur, und der Text nach <TX> wird gesendet. Früher blieb dieser Text im Fenster, und Makros wie „<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>“ sendeten nicht. Hinweis: <RXANDCLEAR> geht in den Empfang zurück und leert das Sendefenster; zum Leeren des Empfangsfensters gibt es <CLEARRXWINDOW>.',
+      'Un <RX>, <RXANDCLEAR> ou <RXC> placé avant <TX> n’a rien à fermer, car on n’émet pas encore : il efface seulement, et le texte après <TX> part. Avant, ce texte restait dans la fenêtre et des macros comme « <CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX> » n’émettaient pas. Note : <RXANDCLEAR> revient en réception et efface la fenêtre d’émission ; pour effacer celle de réception il y a <CLEARRXWINDOW>.',
+      'Un <RX>, <RXANDCLEAR> o <RXC> puesto antes del <TX> no tiene nada que cerrar, porque aún no se transmite: solo limpia, y el texto después del <TX> sale. Antes ese texto se quedaba en la ventana y macros como «<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>» no transmitían. Nota: <RXANDCLEAR> vuelve a recepción y limpia la ventana de transmisión; para limpiar la de recepción está <CLEARRXWINDOW>.',
+      'Um <RX>, <RXANDCLEAR> ou <RXC> posto antes do <TX> não tem nada a fechar, porque ainda não se transmite: só limpa, e o texto depois do <TX> sai. Antes esse texto ficava na janela e macros como «<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>» não transmitiam. Nota: <RXANDCLEAR> volta à receção e limpa a janela de transmissão; para limpar a de receção existe <CLEARRXWINDOW>.',
+    ],
+  },
+  {
     version: '0.11.371',
-    released: '2026-11-29T11:14:25Z',
+    released: '2026-11-29T11:20:13Z',
     kind: 'fixed',
     title: [
       'PSK · RTTY · SSTV: la radio va di nuovo sul piano di banda del modo',
@@ -44,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.371',
-    released: '2026-11-29T11:14:25Z',
+    released: '2026-11-29T11:20:13Z',
     kind: 'changed',
     title: [
       'Alla chiusura di Aurora la radio resta dove l’hai lasciata',
@@ -65,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.371',
-    released: '2026-11-29T11:14:25Z',
+    released: '2026-11-29T11:20:13Z',
     kind: 'fixed',
     title: [
       'IC-820H: la frequenza di trasmissione arrotondata ai kHz non spegne più il CI-V',
@@ -838,27 +859,6 @@ export const NOVITA: readonly Novita[] = [
       'Dans Réglages › Station › Radio il y a maintenant « Ham Radio Deluxe (HRD Rig Control) » : Aurora se connecte par le réseau au programme HRD Rig Control déjà ouvert (adresse 127.0.0.1 et port 7809 par défaut, radio facultative) et commande fréquence, mode et PTT ; le PTT utilise le bouton TX de HRD. Pas encore testé avec un vrai HRD : si vous l’utilisez, dites-moi comment ça se passe. En plus : SSTV en réception avec la fiche latérale et l’écran comme en émission, et le voyant « À l’écoute » avec l’entrée muette ; en CW et RTTY, après RX/TX avec la zone vide le curseur passe dans la zone et on peut écrire à la main.',
       'En Ajustes › Estación › Radio ahora está «Ham Radio Deluxe (HRD Rig Control)»: Aurora se conecta por red al programa HRD Rig Control ya abierto (dirección 127.0.0.1 y puerto 7809 por defecto, radio opcional) y controla frecuencia, modo y PTT; el PTT usa el botón TX de HRD. Todavía no está probado con un HRD real: si lo usas, cuéntame cómo va. Además: SSTV en recepción con la ficha lateral y la pantalla como en transmisión, y el indicador «Escuchando» con la entrada muda; en CW y RTTY, tras RX/TX con la casilla vacía el cursor pasa a la casilla y se puede escribir a mano.',
       'Em Definições › Estação › Rádio há agora «Ham Radio Deluxe (HRD Rig Control)»: o Aurora liga-se pela rede ao programa HRD Rig Control já aberto (endereço 127.0.0.1 e porta 7809 por omissão, rádio opcional) e controla frequência, modo e PTT; o PTT usa o botão TX do HRD. Ainda não foi testado com um HRD real: se o usares, diz-me como corre. Além disso: SSTV na receção com a ficha lateral e o ecrã como na transmissão, e o indicador «À escuta» com a entrada muda; em CW e RTTY, depois de RX/TX com a caixa vazia o cursor passa para a caixa e pode escrever-se à mão.',
-    ],
-  },
-  {
-    version: '0.11.352',
-    released: '2026-11-25T20:44:06Z',
-    kind: 'changed',
-    title: [
-      'La radio torna alla sua potenza, e più domini nei contest',
-      'The radio goes back to its own power, and more contest domains',
-      'Das Funkgerät kehrt zu seiner Leistung zurück, und mehr Contest-Domains',
-      'La radio retrouve sa puissance, et plus de domaines de contest',
-      'La radio vuelve a su potencia, y más dominios en los concursos',
-      'O rádio volta à sua potência, e mais domínios nos concursos',
-    ],
-    text: [
-      'Alla chiusura Aurora riporta ora anche la potenza RF che la radio aveva prima (insieme a frequenza e modo, con «Alla chiusura riporta la radio com’era prima» acceso): prima rimetteva a ogni avvio la potenza ricordata con i pulsanti PWR e non riportava quella di prima, così chi usava anche altri programmi si ritrovava con la potenza abbassata. Nei contest UBA DX (CW e SSB), EUDX e REF CW è ora compreso l’elenco dei domini dello scambio (sezioni UBA, regioni UE, dipartimenti francesi).',
-      'On exit Aurora now also puts back the RF power the radio had before (together with frequency and mode, with “On exit restore the radio as before” on): before, it set at every start the power remembered with the PWR buttons and did not restore the previous one, so anyone using other programs too found the power lowered. The UBA DX (CW and SSB), EUDX and REF CW contests now include the list of exchange domains (UBA sections, EU regions, French departments).',
-      'Beim Beenden stellt Aurora jetzt auch die HF-Leistung wieder her, die das Funkgerät vorher hatte (zusammen mit Frequenz und Betriebsart, mit eingeschaltetem „Beim Beenden das Funkgerät wie vorher einstellen“): Vorher setzte es bei jedem Start die mit den PWR-Tasten gemerkte Leistung und stellte die frühere nicht wieder her, sodass, wer auch andere Programme nutzte, eine gesenkte Leistung vorfand. Die Contests UBA DX (CW und SSB), EUDX und REF CW enthalten jetzt die Liste der Austausch-Domains (UBA-Sektionen, EU-Regionen, französische Départements).',
-      'À la fermeture, Aurora remet maintenant aussi la puissance HF que la radio avait avant (avec la fréquence et le mode, avec « À la fermeture, remettre la radio comme avant » activé) : avant, elle remettait à chaque démarrage la puissance mémorisée avec les boutons PWR et ne rétablissait pas la précédente, si bien que celui qui utilisait aussi d’autres programmes retrouvait une puissance abaissée. Les contests UBA DX (CW et SSB), EUDX et REF CW incluent maintenant la liste des domaines de l’échange (sections UBA, régions UE, départements français).',
-      'Al cerrar, Aurora ahora también devuelve la potencia de RF que tenía la radio antes (junto con frecuencia y modo, con «Al cerrar, dejar la radio como antes» activado): antes ponía en cada arranque la potencia recordada con los botones PWR y no devolvía la anterior, así que quien usaba también otros programas se encontraba con la potencia bajada. Los concursos UBA DX (CW y SSB), EUDX y REF CW incluyen ahora la lista de dominios del intercambio (secciones UBA, regiones UE, departamentos franceses).',
-      'Ao fechar, o Aurora agora também repõe a potência de RF que o rádio tinha antes (com frequência e modo, com «Ao fechar, repor o rádio como antes» ligado): antes colocava em cada arranque a potência memorizada com os botões PWR e não repunha a anterior, pelo que quem usava também outros programas encontrava a potência reduzida. Os concursos UBA DX (CW e SSB), EUDX e REF CW incluem agora a lista dos domínios da troca (secções UBA, regiões UE, departamentos franceses).',
     ],
   },
 ];
