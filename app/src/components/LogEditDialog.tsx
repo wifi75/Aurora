@@ -108,7 +108,7 @@ const ERROR_TEXT = { call: 'exp.edit.badCall', time: 'exp.edit.badTime', grid: '
  * La finestra per correggere o cancellare un QSO del log interno di Aurora. «Salva» manda i soli campi cambiati, «Elimina» chiede
  * conferma. `onClose` dice com'e' finita: `saved`, `deleted` oppure `null` (annullato).
  */
-export function LogEditDialog({ qso, onClose }: { qso: LogQso; onClose(done: 'saved' | 'deleted' | null): void }) {
+export function LogEditDialog({ qso, onClose, copyOf4om = false }: { qso: LogQso; onClose(done: 'saved' | 'deleted' | null): void; /** La riga cliccata viene dal log di Log4OM2 (sola lettura): qui si corregge o si cancella solo la copia nel log di Aurora. */ copyOf4om?: boolean }) {
   const t = useT();
   const client = useQueryClient();
   const [v, setV] = useState<LogEditValues>(() => valuesOf(qso));
@@ -168,7 +168,7 @@ export function LogEditDialog({ qso, onClose }: { qso: LogQso; onClose(done: 'sa
 
   const remove = async () => {
     asking.current = true;
-    const yes = await askConfirm(t('exp.edit.deleteAsk', { call: qso.call, date: qso.date }));
+    const yes = await askConfirm(t(copyOf4om ? 'exp.edit.deleteAskCopy' : 'exp.edit.deleteAsk', { call: qso.call, date: qso.date }));
     asking.current = false;
     if (!yes) return;
     setBusy(true);
@@ -201,6 +201,7 @@ export function LogEditDialog({ qso, onClose }: { qso: LogQso; onClose(done: 'sa
         <h2 id="log-edit-title" className="log-edit-title">
           {t('exp.edit.title')}
         </h2>
+        {copyOf4om ? <p className="about-support-note">{t('log.editCopy')}</p> : null}
         <div className="log-edit-fields">
           <label>
             {t('exp.f.call')}

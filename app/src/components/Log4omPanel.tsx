@@ -210,7 +210,7 @@ function Log4omPanelInner() {
       </table>
       <ColumnsMenu cols={cols} />
       {readOnly ? <p className="muted log4om-note log4om-readonly">{t('log.readonly4om')}</p> : null}
-      {editing ? <LogEditDialog qso={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <LogEditDialog qso={editing} copyOf4om={readOnly} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }

@@ -2425,6 +2425,7 @@ export const RU_UI: Record<string, string> = {
   "exp.edit.btn": "Изменить",
   "exp.edit.cancel": "Отмена",
   "exp.edit.delete": "Удалить",
+  "exp.edit.deleteAskCopy": "Я удаляю только копию в журнале Aurora: QSO с {call} от {date} остаётся в журнале Log4OM2 (и в списке), пока вы не удалите его там. Удалить копию Aurora?",
   "exp.edit.deleteAsk": "Удалить QSO с {call} от {date}? Программа не сможет его восстановить. Во внешних журналах оно останется.",
   "exp.edit.deleteTip": "Удаляет это QSO из журнала Aurora и его файла ADIF после подтверждения. Во внешних журналах оно остаётся.",
   "exp.edit.deletedOne": "QSO с {call} удалено.",

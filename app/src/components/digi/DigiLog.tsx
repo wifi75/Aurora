@@ -485,7 +485,7 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
               </tbody>
             </table>
             <ColumnsMenu cols={grid} />
-            {editing ? <LogEditDialog qso={editing} onClose={() => setEditing(null)} /> : null}
+            {editing ? <LogEditDialog qso={editing} copyOf4om={readOnlyLog} onClose={() => setEditing(null)} /> : null}
             {rows.length === 0 ? <p className="digi-log-empty">{t('digi.log.empty')}</p> : null}
           </div>
           {view || !saveError ? null : <SaveFailAlert msg={saveError} compact />}

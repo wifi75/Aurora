@@ -226,6 +226,14 @@ export const logExportStrings = {
     'Quita este QSO del log de Aurora y de su archivo ADIF, tras una confirmación. En los logs externos se queda.',
     'Tira este QSO do log da Aurora e do seu ficheiro ADIF, depois de uma confirmação. Nos logs externos fica.',
   ],
+  'exp.edit.deleteAskCopy': [
+    "Cancello solo la copia nel log di Aurora: il QSO con {call} del {date} resta nel log di Log4OM2 (e nell'elenco) finché non lo cancelli lì. Cancellare la copia di Aurora?",
+    'I delete only the copy in Aurora’s log: the QSO with {call} of {date} stays in the Log4OM2 log (and in the list) until you delete it there. Delete Aurora’s copy?',
+    'Ich lösche nur die Kopie im Aurora-Log: das QSO mit {call} vom {date} bleibt im Log4OM2-Log (und in der Liste), bis du es dort löschst. Die Aurora-Kopie löschen?',
+    'Je supprime seulement la copie dans le log d’Aurora : le QSO avec {call} du {date} reste dans le log de Log4OM2 (et dans la liste) tant que tu ne le supprimes pas là. Supprimer la copie d’Aurora ?',
+    'Borro solo la copia en el log de Aurora: el QSO con {call} del {date} sigue en el log de Log4OM2 (y en la lista) hasta que lo borres allí. ¿Borrar la copia de Aurora?',
+    'Apago só a cópia no log do Aurora: o QSO com {call} de {date} continua no log do Log4OM2 (e na lista) até o apagares lá. Apagar a cópia do Aurora?',
+  ],
   'exp.edit.deleteAsk': [
     'Eliminare il QSO con {call} del {date}? Non si può recuperare dal programma. Nei log esterni resta.',
     'Delete the QSO with {call} of {date}? It cannot be recovered from the program. It stays in the external logs.',

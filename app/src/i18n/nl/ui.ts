@@ -2425,6 +2425,7 @@ export const NL_UI: Record<string, string> = {
   "exp.edit.btn": "Bewerken",
   "exp.edit.cancel": "Annuleren",
   "exp.edit.delete": "Verwijderen",
+  "exp.edit.deleteAskCopy": "Ik verwijder alleen de kopie in het log van Aurora: de QSO met {call} van {date} blijft in het Log4OM2-log (en in de lijst) staan tot je hem daar verwijdert. De kopie van Aurora verwijderen?",
   "exp.edit.deleteAsk": "De QSO met {call} van {date} verwijderen? Hij kan niet vanuit het programma worden hersteld. In de externe logboeken blijft hij staan.",
   "exp.edit.deleteTip": "Verwijdert deze QSO na een bevestiging uit het logboek van Aurora en het bijbehorende ADIF-bestand. In de externe logboeken blijft hij staan.",
   "exp.edit.deletedOne": "QSO met {call} verwijderd.",
