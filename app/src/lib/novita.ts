@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.373',
-    released: '2026-11-29T12:03:17Z',
+    released: '2026-11-29T12:08:54Z',
     kind: 'fixed',
     title: [
       'Macro: ora fanno quello che dicono, in sequenza',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.373',
-    released: '2026-11-29T12:03:17Z',
+    released: '2026-11-29T12:08:54Z',
     kind: 'changed',
     title: [
       'Aurora non impone più alla radio il suo ultimo stato',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.373',
-    released: '2026-11-29T12:03:17Z',
+    released: '2026-11-29T12:08:54Z',
     kind: 'changed',
     title: [
       'Statistiche anche dal sito di Aurora (reti dove workers.dev è bloccato)',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.373',
-    released: '2026-11-29T12:03:17Z',
+    released: '2026-11-29T12:08:54Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
