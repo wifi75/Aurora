@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.375',
-    released: '2026-11-29T14:04:47Z',
+    released: '2026-11-29T14:09:36Z',
     kind: 'fixed',
     title: [
       'Satelliti: RS-44 e manopola dell’IC-820H',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.375',
-    released: '2026-11-29T14:04:47Z',
+    released: '2026-11-29T14:09:36Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
