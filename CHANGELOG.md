@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.374 - 2026-11-29
+
 - Scheda DXCC: riga CW facoltativa (Impostazioni › Log › DXCC › Righe (modi) da mostrare), spenta di fabbrica (#132).
 
 - Scheda DXCC: nuova opzione «DIG conta anche FT8 e FT4 non mostrate»: mostrando solo DIG, la riga raccoglie tutti i modi digitali e ogni paese si conta una volta per casella; spenta di fabbrica (#132).
