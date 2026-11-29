@@ -125,7 +125,15 @@ export function setField(r: MacroRun, field: Field, value: string): void {
   r.act({ type: 'setField', field, value: v });
 }
 
-function special2(tag: string, r: MacroRun): boolean {
+/** `<CALL:x>`, `<RSTS:x>`, `<NRS:x>`: con un argomento il comando mette quel valore nel campo del QSO (senza argomento ne scrive il valore). */
+const SET_FIELDS: Record<string, Field> = { CALL: 'call', RSTS: 'rsts', NRS: 'nrs' };
+
+function special2(tag: string, r: MacroRun, arg?: string): boolean {
+  const set = SET_FIELDS[tag];
+  if (set && arg !== undefined) {
+    setField(r, set, arg.trim());
+    return true;
+  }
   const field = SEL_FIELDS[tag];
   if (field) {
     const sel = (r.ctx.selection ?? '').trim();
@@ -542,7 +550,7 @@ function action14(tag: string, arg: string | undefined): MacroAction | null {
 export function special(tag: string, arg: string | undefined, r: MacroRun): boolean {
   return (
     special1(tag, arg, r) ||
-    special2(tag, r) ||
+    special2(tag, r, arg) ||
     special3(tag, arg, r) ||
     special5(tag, r) ||
     special10(tag, r) ||

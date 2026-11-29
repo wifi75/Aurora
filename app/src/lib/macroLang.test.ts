@@ -392,3 +392,17 @@ describe('packet e rete', () => {
     ]);
   });
 });
+
+describe('comandi che mettono un valore nel QSO', () => {
+  it('<CALL:x> mette il nominativo e il <CALL> dopo lo usa', () => {
+    const r = runMacro('<CALL:iu3abc><CALL> DE <MYCALL>', ctx);
+    expect(r.actions).toContainEqual({ type: 'setField', field: 'call', value: 'IU3ABC' });
+    expect(r.text.startsWith('IU3ABC DE')).toBe(true);
+  });
+  it('<RSTS:x> e <NRS:x>', () => {
+    const r = runMacro('<RSTS:579><NRS:012><RSTS> <NRS>', ctx);
+    expect(r.actions).toContainEqual({ type: 'setField', field: 'rsts', value: '579' });
+    expect(r.actions).toContainEqual({ type: 'setField', field: 'nrs', value: '012' });
+    expect(r.text).toBe('579 012');
+  });
+});
