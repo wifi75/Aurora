@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Alla chiusura di Aurora la radio resta dove e' (era la scelta «Alla chiusura riporta la radio com'era prima di aprire Aurora», accesa di fabbrica: cambiava frequenza e modo senza che si capisse perche'). Ora e' spenta di fabbrica e la chiave e' nuova (`restore_on_exit_v2`), cosi' anche chi l'aveva salvata accesa riparte da spenta; chi la vuole la riaccende in Impostazioni › Radio (CAT e PTT). All'avvio Aurora continua a ricordare l'ultima frequenza e il modo (`restore_on_start`, acceso). Prova in `cat_config.rs`, testi in sei lingue piu' olandese e russo, Guida.
+
 ## 0.11.369 - 2026-11-29
 
 - Pagina PSK · RTTY · CW, scheda Log: doppio clic su un QSO del log interno di Aurora apre la scheda per correggere ogni campo o eliminare il QSO (come gia' nel pannello Log delle modalita' veloci); col log di Log4OM2, in sola lettura, compare l'avviso che non si puo' modificare.
