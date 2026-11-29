@@ -174,6 +174,7 @@ export const stationStrings = {
   'log.total': ['{n} QSO', '{n} QSOs', '{n} QSOs', '{n} QSO', '{n} QSO', '{n} QSO'],
   'log.empty': ['Nessun QSO nel log', 'No QSOs in the log', 'Keine QSOs im Log', 'Aucun QSO dans le journal', 'Ningún QSO en el log', 'Nenhum QSO no log'],
   'log.loggedBadge': ["A LOG", "LOGGED", "GELOGGT", "AU LOG", "EN LOG", "NO LOG"],
+  'log.editCopy': ['Stai modificando la copia nel log di Aurora: il log di Log4OM2 non cambia.', 'You are editing the copy in Aurora’s log: the Log4OM2 log does not change.', 'Du bearbeitest die Kopie im Aurora-Log: das Log4OM2-Log ändert sich nicht.', 'Tu modifies la copie dans le log d’Aurora : le log de Log4OM2 ne change pas.', 'Estás editando la copia en el log de Aurora: el log de Log4OM2 no cambia.', 'Estás a editar a cópia no log do Aurora: o log do Log4OM2 não muda.'],
   'log.readonly4om': [
     'Log di Log4OM2, in sola lettura: i QSO si correggono e si cancellano in Log4OM2.',
     'Log4OM2 log, read only: QSOs are corrected and deleted in Log4OM2.',

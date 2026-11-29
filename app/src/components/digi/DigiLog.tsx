@@ -6,6 +6,7 @@ import { ClusterPanel } from '../ClusterPanel';
 import { SpotDialog } from './SpotDialog';
 import { getLog4om, getLogQso, type ClusterSpot, type Log4omQso, type LogQso } from '../../api/client';
 import { LogEditDialog } from '../LogEditDialog';
+import { findInternalQso } from '../../lib/internalQso';
 import { toast } from '../../lib/toast';
 import type { TextContestScore } from '../../api/contestTesto';
 import { ClusterOptionsDialog } from './ClusterOptionsDialog';
@@ -270,13 +271,13 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
   const [editing, setEditing] = useState<LogQso | null>(null);
   const readOnlyLog = log.data?.source === 'log4om';
   const editQso = (q: Log4omQso) => {
-    if (readOnlyLog) {
-      toast(t('log.readonly4om'), 'info');
-      return;
-    }
-    if (q.id === undefined) return;
-    getLogQso(q.id)
-      .then(setEditing)
+    // riga con numero (log interno): si apre subito; riga di Log4OM2 (sola lettura) o appena salvata: si cerca lo stesso QSO nel log interno
+    const open = q.id !== undefined && !readOnlyLog ? getLogQso(q.id) : findInternalQso(q).then((f) => { if (f !== null && readOnlyLog) toast(t('log.editCopy'), 'info'); return f; });
+    open
+      .then((f) => {
+        if (f === null) toast(t(readOnlyLog ? 'log.readonly4om' : 'exp.edit.gone'), readOnlyLog ? 'info' : 'error');
+        else setEditing(f);
+      })
       .catch(() => toast(t('exp.edit.gone'), 'error'));
   };
   const justLogged = useStation((st) => st.justLogged);

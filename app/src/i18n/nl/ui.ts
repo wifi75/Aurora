@@ -3170,6 +3170,7 @@ export const NL_UI: Record<string, string> = {
   "log.importAdif": "ADIF-bestand importeren",
   "log.loggedBadge": "GELOGD",
   "log.noQsoYet": "Nog geen QSO’s in dit log",
+  "log.editCopy": "Je bewerkt de kopie in het log van Aurora: het Log4OM2-log verandert niet.",
   "log.readonly4om": "Logboek van Log4OM2, alleen-lezen: QSO’s worden in Log4OM2 gecorrigeerd en verwijderd.",
   "log.tab.internal": "Intern logboek",
   "log.tab.log": "Logboek",

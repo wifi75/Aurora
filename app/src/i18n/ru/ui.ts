@@ -3170,6 +3170,7 @@ export const RU_UI: Record<string, string> = {
   "log.importAdif": "Импортировать файл ADIF",
   "log.loggedBadge": "ЗАПИСАНО",
   "log.noQsoYet": "В этом журнале пока нет QSO",
+  "log.editCopy": "Вы правите копию в журнале Aurora: журнал Log4OM2 не меняется.",
   "log.readonly4om": "Журнал Log4OM2, только чтение: QSO исправляются и удаляются в Log4OM2.",
   "log.tab.internal": "Внутренний журнал",
   "log.tab.log": "Журнал",

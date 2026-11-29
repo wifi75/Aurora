@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Scheda Log (pagine PSK · RTTY · CW e FT8): il doppio clic modifica il QSO anche quando la riga viene dal log di Log4OM2 (sola lettura) o e' appena stata salvata e non ha ancora un numero: Aurora cerca lo stesso QSO (nominativo, banda, modo, giorno, ora entro 15 minuti) nel suo log interno e apre la scheda di quella copia, con l'avviso che Log4OM2 non cambia. Niente piu' esportare e reimportare per correggere data e ora. Prova in `lib/internalQso.test.ts`.
+
 - Alla chiusura di Aurora la radio resta dove e' (era la scelta «Alla chiusura riporta la radio com'era prima di aprire Aurora», accesa di fabbrica: cambiava frequenza e modo senza che si capisse perche'). Ora e' spenta di fabbrica e la chiave e' nuova (`restore_on_exit_v2`), cosi' anche chi l'aveva salvata accesa riparte da spenta; chi la vuole la riaccende in Impostazioni › Radio (CAT e PTT). All'avvio Aurora continua a ricordare l'ultima frequenza e il modo (`restore_on_start`, acceso). Prova in `cat_config.rs`, testi in sei lingue piu' olandese e russo, Guida.
 
 ## 0.11.369 - 2026-11-29

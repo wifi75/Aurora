@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, memo } from 'react';
 import { getLog4om, getLogQso, type LogQso } from '../api/client';
 import { LogEditDialog } from './LogEditDialog';
 import { toast } from '../lib/toast';
+import { findInternalQso } from '../lib/internalQso';
 import { useT } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
@@ -135,13 +136,13 @@ function Log4omPanelInner() {
   const [adding, setAdding] = useState(false);
   const readOnly = log.data?.source === 'log4om';
   const edit = (q: Log4omQso) => {
-    if (readOnly) {
-      toast(t('log.readonly4om'), 'info');
-      return;
-    }
-    if (q.id === undefined) return;
-    getLogQso(q.id)
-      .then(setEditing)
+    // riga con numero (log interno): si apre subito; riga di Log4OM2 (sola lettura) o appena salvata: si cerca lo stesso QSO nel log interno
+    const open = q.id !== undefined && !readOnly ? getLogQso(q.id) : findInternalQso(q).then((f) => { if (f !== null && readOnly) toast(t('log.editCopy'), 'info'); return f; });
+    open
+      .then((f) => {
+        if (f === null) toast(t(readOnly ? 'log.readonly4om' : 'exp.edit.gone'), readOnly ? 'info' : 'error');
+        else setEditing(f);
+      })
       .catch(() => toast(t('exp.edit.gone'), 'error'));
   };
 
