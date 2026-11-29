@@ -872,7 +872,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
           <Check label={t('cat.auto')} hint={t('tip.cat.auto')} checked={config.auto_connect} onChange={(v) => { set({ auto_connect: v }); saveNow.mutate({ auto_connect: v }); }} />
           <Check label={t('cat.extras')} hint={t('tip.cat.extras')} checked={config.read_extras === true} onChange={(v) => { set({ read_extras: v }); saveNow.mutate({ read_extras: v }); }} />
           <Check label={t('cat.restoreStart')} hint={t('tip.cat.restoreStart')} checked={config.restore_on_start !== false} onChange={(v) => { set({ restore_on_start: v }); saveNow.mutate({ restore_on_start: v }); }} />
-          <Check label={t('cat.restoreExit')} hint={t('tip.cat.restoreExit')} checked={config.restore_on_exit !== false} onChange={(v) => { set({ restore_on_exit: v }); saveNow.mutate({ restore_on_exit: v }); }} />
+          <Check label={t('cat.restoreExit')} hint={t('tip.cat.restoreExit')} checked={config.restore_on_exit_v2 === true} onChange={(v) => { set({ restore_on_exit_v2: v }); saveNow.mutate({ restore_on_exit_v2: v }); }} />
           <Check label={t('cat.txPower')} hint={t('tip.cat.txPower')} checked={config.read_tx_power !== false} onChange={(v) => { set({ read_tx_power: v }); saveNow.mutate({ read_tx_power: v }); }} />
           <Check label={t('cat.txSwr')} hint={t('tip.cat.txSwr')} checked={config.read_tx_swr !== false} onChange={(v) => { set({ read_tx_swr: v }); saveNow.mutate({ read_tx_swr: v }); }} />
           <Check label={t('cat.txAlc')} hint={t('tip.cat.txAlc')} checked={config.read_tx_alc === true} onChange={(v) => { set({ read_tx_alc: v }); saveNow.mutate({ read_tx_alc: v }); }} />
