@@ -3920,6 +3920,8 @@ export const NL_UI: Record<string, string> = {
   "rep.queue": "Wacht op verzending: {n}. Vandaag verzonden: {sent} van {max}.",
   "rep.sendBundle": "Stuur het pakket naar wie Aurora ontwikkelt",
   "rep.sending": "Verzenden…",
+  "rep.copyCode": "Code kopiëren",
+  "rep.codeCopied": "Code gekopieerd",
   "rep.sent": "Verzonden: code {code}. Geef die door aan wie je helpt.",
   "rep.show": "Bekijk wat ik stuur",
   "rep.showAuto": "Bekijk een automatisch rapport",

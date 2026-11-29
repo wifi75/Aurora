@@ -19,6 +19,29 @@ const KEY = ['reports'];
 /** Cosa mostra «Vedi cosa mando»: i file del pacchetto o un rapporto automatico, esattamente come partono. */
 type Shown = { kind: 'bundle'; preview: ReportsPreview } | { kind: 'json'; value: unknown };
 
+/** Il codice del pacchetto inviato, con il pulsante che lo copia negli appunti. */
+function SentCode({ code }: { code: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(code).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2500);
+      },
+      () => undefined,
+    );
+  };
+  return (
+    <p className="about-support-ready">
+      {t('rep.sent', { code })}{' '}
+      <button type="button" className="glass" onClick={copy}>
+        {copied ? t('rep.codeCopied') : t('rep.copyCode')}
+      </button>
+    </p>
+  );
+}
+
 /** La finestra con il contenuto esatto di quello che parte. */
 function PreviewDialog({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   const t = useT();
@@ -140,7 +163,7 @@ export function ReportsBox() {
           ) : (
             <p className="about-support-note">{t('rep.notConfigured')}</p>
           )}
-          {sent ? <p className="about-support-ready">{t('rep.sent', { code: sent })}</p> : null}
+          {sent ? <SentCode code={sent} /> : null}
         </>
       )}
       {failure ? (
@@ -187,7 +210,7 @@ export function CrashPrompt() {
         <h3>{t('rep.crashTitle')}</h3>
         <p>{t('rep.crashText')}</p>
         {configured ? null : <p className="about-support-note">{t('rep.notConfigured')}</p>}
-        {sent ? <p className="about-support-ready">{t('rep.sent', { code: sent })}</p> : null}
+        {sent ? <SentCode code={sent} /> : null}
         {failure ? (
           <p className="about-support-alert" role="alert">
             {failure}

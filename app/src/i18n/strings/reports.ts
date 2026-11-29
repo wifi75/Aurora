@@ -89,6 +89,8 @@ export const reportStrings = {
     'Enviado: código {code}. Díselo a quien te ayuda.',
     'Enviado: código {code}. Comunica-o a quem te ajuda.',
   ],
+  'rep.copyCode': ['Copia codice', 'Copy code', 'Code kopieren', 'Copier le code', 'Copiar código', 'Copiar código'],
+  'rep.codeCopied': ['Codice copiato', 'Code copied', 'Code kopiert', 'Code copié', 'Código copiado', 'Código copiado'],
   'rep.failed': ['Invio non riuscito ({message}).', 'Sending failed ({message}).', 'Senden fehlgeschlagen ({message}).', 'Échec de l’envoi ({message}).', 'Envío fallido ({message}).', 'Envio falhado ({message}).'],
   'rep.crashTitle': ['Aurora si è chiusa per un errore', 'Aurora closed because of an error', 'Aurora wurde wegen eines Fehlers beendet', 'Aurora s’est fermée à cause d’une erreur', 'Aurora se cerró por un error', 'A Aurora fechou-se por causa de um erro'],
   'rep.crashText': [

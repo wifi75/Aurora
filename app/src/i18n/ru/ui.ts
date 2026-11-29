@@ -3920,6 +3920,8 @@ export const RU_UI: Record<string, string> = {
   "rep.queue": "Ждут отправки: {n}. Отправлено сегодня: {sent} из {max}.",
   "rep.sendBundle": "Отправить пакет тому, кто разрабатывает Aurora",
   "rep.sending": "Отправка…",
+  "rep.copyCode": "Копировать код",
+  "rep.codeCopied": "Код скопирован",
   "rep.sent": "Отправлено: код {code}. Сообщите его тому, кто вам помогает.",
   "rep.show": "Посмотреть, что отправляется",
   "rep.showAuto": "Посмотреть автоматический отчёт",
