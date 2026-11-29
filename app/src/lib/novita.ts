@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.368',
-    released: '2026-11-29T09:23:55Z',
+    released: '2026-11-29T09:29:25Z',
     kind: 'changed',
     title: [
       'Un tono per ogni modo: CW, RTTY e PSK non lo condividono più',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.368',
-    released: '2026-11-29T09:23:55Z',
+    released: '2026-11-29T09:29:25Z',
     kind: 'new',
     title: [
       'Avviso del tono di trasmissione fuori dal filtro della radio',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.368',
-    released: '2026-11-29T09:23:55Z',
+    released: '2026-11-29T09:29:25Z',
     kind: 'new',
     title: [
       'CW: il clic sul segnale porta la radio sul tono (opzione)',
