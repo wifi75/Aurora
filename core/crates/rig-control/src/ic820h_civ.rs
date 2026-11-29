@@ -203,9 +203,11 @@ fn close(a: u64, b: u64) -> bool {
 }
 
 /// La radio arrotonda ai chilohertz (passo di sintonia in FM): rilegge un multiplo di 1 kHz entro un chilohertz da quello scritto
-/// (pacchetto di Vladimir, 2026-11-29: scritto 145.963895, riletto 145.963000). Un chilohertz esatto di scarto resta una scrittura sbagliata.
+/// (pacchetto di Vladimir, 2026-11-29: scritto 145.963895, riletto 145.963000). Con la manopola girata la radio passa a un passo piu' largo
+/// (stesso pacchetto, 14:42: scritto 145.957868, riletto 145.956000; 145.974595 -> 145.972000): fino a 5 kHz di scarto, purche' sia un multiplo di 1 kHz.
+/// Oltre i 5 kHz resta una scrittura sbagliata; la scrittura seguente, a passo tornato fine, corregge.
 fn rounded_by_radio(read: u64, wrote: u64) -> bool {
-    read % 1000 == 0 && read.abs_diff(wrote) < 1000
+    read % 1000 == 0 && read.abs_diff(wrote) < 5000
 }
 
 fn sel_name(code: u8) -> &'static str {
@@ -459,7 +461,10 @@ mod tests {
     fn la_radio_che_arrotonda_ai_chilohertz_non_e_una_scrittura_sbagliata() {
         // pacchetto di Vladimir: scritto 145.963895, riletto 145.963000
         assert!(rounded_by_radio(145_963_000, 145_963_895));
-        // un chilohertz esatto di scarto o una lettura non arrotondata restano errori
+        // passo largo con la manopola girata: scritto 145.957868, riletto 145.956000
+        assert!(rounded_by_radio(145_956_000, 145_957_868));
+        // oltre i 5 kHz o una lettura non arrotondata restano errori
+        assert!(!rounded_by_radio(145_950_000, 145_957_868));
         assert!(!rounded_by_radio(145_964_895, 145_963_895));
         assert!(!rounded_by_radio(145_963_500, 145_963_895));
         let probe = Probe { to_tx: SEL_SUB, to_rx: 0xD0, rx_hz: 435_615_000, tx_band_hz: 145_992_000 };
