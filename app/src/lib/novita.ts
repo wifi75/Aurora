@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.370',
-    released: '2026-11-29T10:53:02Z',
+    released: '2026-11-29T10:59:01Z',
     kind: 'changed',
     title: [
       'Log: doppio clic per correggere un QSO anche di Log4OM2',
