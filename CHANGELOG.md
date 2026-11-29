@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.367 - 2026-11-29
+
 - Corretto: in CW (tono dalla scheda audio) la trasmissione si fermava ogni volta dopo 0,3 s con «ROS 5.00 oltre la soglia»: la radio dava un ROS senza senso quando non usciva potenza (tasto alzato, trasmissione aperta senza testo) e il controllo del ROS fermava la Tx. Ora il ROS si controlla solo se la radio dice che sta mandando almeno 0,5 W (se la radio non da' la potenza, come prima). Prova in `engine-native/src/rig.rs` (pacchetto A704B8A0).
 
 - Impostazioni › Accesso e assistenza › Assistenza: dopo l'invio del pacchetto accanto al codice c'e' il pulsante «Copia codice» (copia negli appunti e mostra «Codice copiato»); lo stesso nella finestra dopo un crash. Sei lingue piu' olandese e russo.
