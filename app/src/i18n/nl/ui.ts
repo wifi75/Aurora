@@ -3369,7 +3369,7 @@ export const NL_UI: Record<string, string> = {
   "nav.sstv": "SSTV",
   "nav.station": "Station",
   "nav.stats": "Statistieken",
-  "nav.textModes": "PSK · RTTY · SSTV",
+  "nav.textModes": "PSK · RTTY · CW · SSTV",
   "nav.wefax": "WEFAX",
   "nav.wiki": "Handleiding",
   "net.address": "Adres in de QR-code: {ip} ({name}). Virtuele adapters (WSL, Hyper-V, VirtualBox, VPN) worden weggelaten.",

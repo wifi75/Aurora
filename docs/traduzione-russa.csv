@@ -2,7 +2,7 @@
 confirm.ok,OK,OK
 confirm.cancel,Cancel,Отмена
 nav.modeSoon,Coming soon,Скоро
-nav.textModes,PSK · RTTY · SSTV,PSK · RTTY · SSTV
+nav.textModes,PSK · RTTY · CW · SSTV,PSK · RTTY · CW · SSTV
 nav.sat,Satellites,Спутники
 nav.more,"Settings, Guide and News","Настройки, справка и новости"
 nav.pages,Pages,Страницы

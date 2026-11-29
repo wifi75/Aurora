@@ -3369,7 +3369,7 @@ export const RU_UI: Record<string, string> = {
   "nav.sstv": "SSTV",
   "nav.station": "Станция",
   "nav.stats": "Статистика",
-  "nav.textModes": "PSK · RTTY · SSTV",
+  "nav.textModes": "PSK · RTTY · CW · SSTV",
   "nav.wefax": "WEFAX",
   "nav.wiki": "Справка",
   "net.address": "Адрес в QR-коде: {ip} ({name}). Виртуальные адаптеры (WSL, Hyper-V, VirtualBox, VPN) не учитываются.",
