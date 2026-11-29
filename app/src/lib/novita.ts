@@ -22,6 +22,27 @@ export const NOVITA_MAX = 40;
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '0.11.370',
+    released: '2026-11-29T10:53:02Z',
+    kind: 'changed',
+    title: [
+      'Log: doppio clic per correggere un QSO anche di Log4OM2',
+      'Log: double-click to correct a QSO, even from Log4OM2',
+      'Log: Doppelklick zum Korrigieren eines QSO, auch aus Log4OM2',
+      'Log : double-clic pour corriger un QSO, même de Log4OM2',
+      'Log: doble clic para corregir un QSO, también de Log4OM2',
+      'Log: duplo clique para corrigir um QSO, também do Log4OM2',
+    ],
+    text: [
+      'Nella scheda Log (pagine PSK · RTTY · CW e FT8) il doppio clic apre la scheda di modifica anche quando la riga viene dal log di Log4OM2, che Aurora può solo leggere, o è appena stata salvata: Aurora cerca lo stesso QSO (nominativo, banda, modo, giorno, ora entro 15 minuti) nel suo log interno e apre quella copia, con l’avviso che il log di Log4OM2 non cambia. Così si corregge data, ora e il resto senza esportare e reimportare.',
+      'In the Log tab (PSK · RTTY · CW and FT8 pages) double-clicking opens the edit card even when the row comes from the Log4OM2 log, which Aurora can only read, or has just been saved: Aurora looks for the same QSO (callsign, band, mode, day, time within 15 minutes) in its own log and opens that copy, with a notice that the Log4OM2 log does not change. So you fix the date, time and the rest without exporting and re-importing.',
+      'Im Reiter Log (Seiten PSK · RTTY · CW und FT8) öffnet ein Doppelklick die Bearbeitungskarte auch dann, wenn die Zeile aus dem Log4OM2-Log stammt, das Aurora nur lesen kann, oder gerade erst gespeichert wurde: Aurora sucht dasselbe QSO (Rufzeichen, Band, Modus, Tag, Zeit innerhalb von 15 Minuten) im eigenen Log und öffnet diese Kopie, mit dem Hinweis, dass sich das Log4OM2-Log nicht ändert. So korrigierst du Datum, Zeit und den Rest ohne Export und Re-Import.',
+      'Dans l’onglet Log (pages PSK · RTTY · CW et FT8) le double-clic ouvre la fiche de modification même quand la ligne vient du log de Log4OM2, qu’Aurora ne peut que lire, ou vient d’être enregistrée : Aurora cherche le même QSO (indicatif, bande, mode, jour, heure à 15 minutes près) dans son propre log et ouvre cette copie, avec l’avis que le log de Log4OM2 ne change pas. Ainsi on corrige date, heure et le reste sans exporter ni réimporter.',
+      'En la pestaña Log (páginas PSK · RTTY · CW y FT8) el doble clic abre la ficha de edición también cuando la fila viene del log de Log4OM2, que Aurora solo puede leer, o acaba de guardarse: Aurora busca el mismo QSO (indicativo, banda, modo, día, hora a menos de 15 minutos) en su propio log y abre esa copia, con el aviso de que el log de Log4OM2 no cambia. Así se corrige fecha, hora y el resto sin exportar ni reimportar.',
+      'No separador Log (páginas PSK · RTTY · CW e FT8) o duplo clique abre a ficha de edição também quando a linha vem do log do Log4OM2, que o Aurora só pode ler, ou acabou de ser guardada: o Aurora procura o mesmo QSO (indicativo, banda, modo, dia, hora a menos de 15 minutos) no seu próprio log e abre essa cópia, com o aviso de que o log do Log4OM2 não muda. Assim corrige-se data, hora e o resto sem exportar nem reimportar.',
+    ],
+  },
+  {
     version: '0.11.369',
     released: '2026-11-29T10:16:07Z',
     kind: 'fixed',
@@ -838,27 +859,6 @@ export const NOVITA: readonly Novita[] = [
       'Nouveau choix « Diddle en attente » (RTTY, activé par défaut) : le bouton RX/TX en bas (ou Pause) met en émission même avec la case vide et y reste jusqu’à un nouvel appui ; en attendant le texte, Aurora envoie le diddle comme MMTTY et fldigi, désactivé elle n’envoie que la tonalité de repos. Cela se règle dans les réglages du mode, dans la fenêtre « Réglages RTTY » et dans le menu du mode. Nouvelle sortie CW « TCI (CWX de la radio) » : le texte des macros va au CWX de la radio par la commande TCI « cw_macros » (Flex, ExpertSDR), qui gère seule CW, PTT et manip ; non testé avec une vraie radio. « Soutenir Aurora » a maintenant, en petit, la mention que le don est libre et volontaire, sans contrepartie. Nouveaux paquets Linux aussi pour ARM 64 bits (Raspberry Pi 4 et 5, le Pi 5 avec 4 Go ou plus est recommandé ; pas encore testés sur une vraie Raspberry) : guide dans le dépôt (docs/raspberry.md).',
       'Nueva opción «Diddle en espera» (RTTY, activada por defecto): el botón RX/TX de abajo (o Pausa) pone en transmisión aunque la casilla esté vacía y se queda hasta que se vuelve a pulsar; mientras espera texto, Aurora manda el diddle como MMTTY y fldigi, desactivada manda solo el tono de reposo. Se cambia en los ajustes del modo, en la ventana «Ajustes RTTY» y en el menú del modo. Nueva salida CW «TCI (CWX de la radio)»: el texto de las macros va al CWX de la radio con el comando TCI «cw_macros» (Flex, ExpertSDR), que hace sola CW, PTT y manipulador; no probada con una radio real. «Apoya Aurora» tiene ahora, en pequeño, la nota de que la donación es libre y voluntaria, sin contrapartida. Nuevos paquetes Linux también para ARM de 64 bits (Raspberry Pi 4 y 5, se recomienda la Pi 5 con 4 GB o más; aún no probados en una Raspberry real): guía en el repositorio (docs/raspberry.md).',
       'Nova opção «Diddle em espera» (RTTY, ligada por omissão): o botão RX/TX em baixo (ou Pausa) põe em transmissão mesmo com a caixa vazia e fica até voltar a ser carregado; enquanto espera texto, o Aurora envia o diddle como o MMTTY e o fldigi, desligada envia só o tom de repouso. Muda-se nas definições do modo, na janela «Definições RTTY» e no menu do modo. Nova saída CW «TCI (CWX do rádio)»: o texto das macros vai para o CWX do rádio com o comando TCI «cw_macros» (Flex, ExpertSDR), que faz sozinho CW, PTT e manipulador; não testada com um rádio real. «Apoie o Aurora» tem agora, em pequeno, a nota de que o donativo é livre e voluntário, sem contrapartida. Novos pacotes Linux também para ARM de 64 bits (Raspberry Pi 4 e 5, recomenda-se a Pi 5 com 4 GB ou mais; ainda não testados numa Raspberry real): guia no repositório (docs/raspberry.md).',
-    ],
-  },
-  {
-    version: '0.11.348',
-    released: '2026-11-24T22:23:45Z',
-    kind: 'new',
-    title: [
-      'Apri la pagina del modo dal cluster, pacchetto Linux e SSTV più ordinata',
-      'Open the mode page from the cluster, Linux package and a tidier SSTV page',
-      'Modusseite aus dem Cluster öffnen, Linux-Paket und aufgeräumtere SSTV-Seite',
-      'Ouvrir la page du mode depuis le cluster, paquet Linux et page SSTV plus nette',
-      'Abrir la página del modo desde el clúster, paquete Linux y página SSTV más ordenada',
-      'Abrir a página do modo a partir do cluster, pacote Linux e página SSTV mais arrumada',
-    ],
-    text: [
-      'Nel DX Cluster c’è il nuovo pulsante «Apri la pagina del modo» (spento di base): acceso, un clic su uno spot porta alla pagina del suo modo, CW, RTTY e PSK nella pagina dei modi testuali, FT8 e FT4 nella principale (#105). Il pacchetto .deb per Linux si chiama ora «aurora-multimode» e toglie da solo un vecchio pacchetto «aurora», per non essere scambiato con un altro programma con lo stesso nome (#99). Nella pagina SSTV in ricezione il Log QSO sta accanto all’immagine e le miniature partono dal bordo sinistro. La Guida spiega anche il filtro «Senza skimmer» e l’avviso con il motivo dello stop della trasmissione.',
-      'The DX Cluster has a new “Open the mode page” button (off by default): when on, a click on a spot takes you to the page of its mode, CW, RTTY and PSK in the text-modes page, FT8 and FT4 in the main page (#105). The Linux .deb package is now called “aurora-multimode” and removes an old “aurora” package by itself, so it is not confused with another program of the same name (#99). In the SSTV receive page the QSO log sits next to the picture and the thumbnails start at the left edge. The Guide also explains the “No skimmers” filter and the notice with the reason for a transmit stop.',
-      'Im DX-Cluster gibt es den neuen Knopf „Modusseite öffnen“ (standardmäßig aus): eingeschaltet führt ein Klick auf einen Spot zur Seite seines Modus, CW, RTTY und PSK auf die Textmodus-Seite, FT8 und FT4 auf die Hauptseite (#105). Das Linux-Paket .deb heißt jetzt „aurora-multimode“ und entfernt ein altes Paket „aurora“ selbst, damit es nicht mit einem anderen Programm gleichen Namens verwechselt wird (#99). In der SSTV-Empfangsseite steht das QSO-Log neben dem Bild und die Miniaturen beginnen am linken Rand. Die Anleitung erklärt auch den Filter „Ohne Skimmer“ und den Hinweis mit dem Grund für einen Sendestopp.',
-      'Le DX Cluster a un nouveau bouton « Ouvrir la page du mode » (désactivé par défaut) : activé, un clic sur un spot mène à la page de son mode, CW, RTTY et PSK dans la page des modes texte, FT8 et FT4 dans la page principale (#105). Le paquet .deb pour Linux s’appelle maintenant « aurora-multimode » et retire seul un ancien paquet « aurora », pour ne pas être confondu avec un autre programme du même nom (#99). Dans la page SSTV en réception, le journal QSO est à côté de l’image et les miniatures partent du bord gauche. Le Guide explique aussi le filtre « Sans skimmers » et l’avis donnant le motif d’un arrêt de l’émission.',
-      'El DX Cluster tiene un botón nuevo «Abrir la página del modo» (desactivado por defecto): activado, un clic en un spot lleva a la página de su modo, CW, RTTY y PSK en la página de modos de texto, FT8 y FT4 en la principal (#105). El paquete .deb para Linux se llama ahora «aurora-multimode» y quita solo un paquete «aurora» antiguo, para no confundirse con otro programa del mismo nombre (#99). En la página SSTV en recepción el registro QSO está junto a la imagen y las miniaturas empiezan en el borde izquierdo. La Guía explica también el filtro «Sin skimmers» y el aviso con el motivo de una parada de la transmisión.',
-      'O DX Cluster tem um novo botão «Abrir a página do modo» (desligado por omissão): ligado, um clique num spot leva à página do seu modo, CW, RTTY e PSK na página dos modos de texto, FT8 e FT4 na principal (#105). O pacote .deb para Linux chama-se agora «aurora-multimode» e retira sozinho um pacote «aurora» antigo, para não ser confundido com outro programa com o mesmo nome (#99). Na página SSTV em receção o registo QSO fica junto à imagem e as miniaturas começam no bordo esquerdo. O Guia explica também o filtro «Sem skimmers» e o aviso com o motivo de uma paragem da transmissão.',
     ],
   },
 ];

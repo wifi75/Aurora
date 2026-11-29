@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.370 - 2026-11-29
+
 - Scheda Log (pagine PSK · RTTY · CW e FT8): il doppio clic modifica il QSO anche quando la riga viene dal log di Log4OM2 (sola lettura) o e' appena stata salvata e non ha ancora un numero: Aurora cerca lo stesso QSO (nominativo, banda, modo, giorno, ora entro 15 minuti) nel suo log interno e apre la scheda di quella copia, con l'avviso che Log4OM2 non cambia. Niente piu' esportare e reimportare per correggere data e ora. Prova in `lib/internalQso.test.ts`.
 
 
