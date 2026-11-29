@@ -107,8 +107,8 @@ describe('macroTxStep: una macro con solo <RX> mentre si trasmette', () => {
     const p = planM(runM(script, c).steps, busy);
     return { p, s: step(p.text, busy, p.tx !== 'stop' && !p.rxAfter, p.tx === 'stop') };
   };
-  it.each(['<RX>', '<RXANDCLEAR>', '<RXC>', '<RXE>'])('%s da solo in trasmissione ferma e torna in ricezione', (m) => {
-    expect(decide(m, true).s).toEqual({ kind: 'stop' });
+  it.each(['<RX>', '<RXANDCLEAR>', '<RXC>', '<RXE>'])('%s da solo in trasmissione torna in ricezione a fine testo (come il riferimento)', (m) => {
+    expect(decide(m, true).s).toEqual({ kind: 'close' });
   });
   it('<RXC> da solo pulisce poi la finestra', () => {
     expect(decide('<RXC>', true).p.clearAfter).toBe(true);

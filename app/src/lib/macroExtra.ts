@@ -23,7 +23,6 @@ export interface MacroRun {
   act: (a: MacroAction) => void;
   /** Espande un altro pezzo di script un livello piu' in basso (macro dentro una macro). */
   expand: (script: string) => void;
-  setHidden: (hidden: boolean) => void;
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0');
@@ -335,13 +334,14 @@ function action6(tag: string, arg: string | undefined): MacroAction | null {
     case 'BROADCASTMODE':
     case 'TOGGLECHANNEL':
     case 'ESCAPE':
-    case 'PTT':
     case 'SPZOOM':
     case 'SPSHIFT':
     case 'AMPLITUDE':
     case 'ZFQ':
     case 'FQB': return cmd(tag, arg);
     // le forme attaccate <PTTON> e <PTTOFF>, uguali a <PTT:ON> e <PTT:OFF>
+    // <PTT> inverte il PTT, come <PTT:ON> (nel programma di riferimento il resto dopo PTT e' confrontato esattamente con ON e OFF: solo <PTTON> e <PTTOFF> accendono e spengono)
+    case 'PTT': return cmd('PTT', 'TOGGLE');
     case 'PTTON': return cmd('PTT', 'ON');
     case 'PTTOFF': return cmd('PTT', 'OFF');
     default: return null;
@@ -414,12 +414,10 @@ function action9(tag: string, arg: string | undefined): MacroAction | null {
   return r === null ? cmd('ROTORBAD', arg) : { type: 'rotor', az: r };
 }
 
-function special10(tag: string, r: MacroRun): boolean {
-  // il testo fra HIDETEXT e SHOWTEXT erano comandi per un TNC esterno: non si trasmette
-  if (tag === 'HIDETEXT' || tag === 'SHOWTEXT') {
-    r.setHidden(tag === 'HIDETEXT');
-    return true;
-  }
+function special10(tag: string): boolean {
+  // HIDETEXT e SHOWTEXT contano solo sul canale di un TNC o Telnet (se il testo inviato si copia nella finestra di trasmissione); sul
+  // canale audio, che e' tutto Aurora, come nel programma di riferimento non cambiano niente: il testo in mezzo si trasmette
+  if (tag === 'HIDETEXT' || tag === 'SHOWTEXT') return true;
   // i tasti Ctrl (Ctrl-C, Ctrl-T...) andavano al TNC: in Aurora non scrivono niente
   return /^CTRL-[A-Z]$/.test(tag);
 }
@@ -557,7 +555,7 @@ export function special(tag: string, arg: string | undefined, r: MacroRun): bool
     special2(tag, r, arg) ||
     special3(tag, arg, r) ||
     special5(tag, r) ||
-    special10(tag, r) ||
+    special10(tag) ||
     special12(tag, arg, r) ||
     false
   );

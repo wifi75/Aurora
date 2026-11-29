@@ -35,17 +35,15 @@ export function createLatestSequencer() {
 /**
  * Cosa chiede al motore una macro che trasmette o premuta mentre si trasmette (dopo `planMacro`):
  * - `restart`: riparte da capo con `text` (`open`: finito il testo si resta in trasmissione);
- * - `stop`: nessun testo e la macro torna in ricezione (`<RX>`, `<RXC>`, `<RXE>`): come ogni macro
- *   premuta durante la trasmissione il testo non ancora partito si butta, poi si chiude e si torna in ricezione. Prima si chiudeva soltanto
- *   e la trasmissione andava avanti fino alla fine del testo in coda: un `<RX>` da solo sembrava non fare niente;
- * - `close`: `<TXTOGGLE>` mentre si trasmette, che per sua descrizione torna in ricezione a fine testo: si chiude soltanto;
+ * - `close`: nessun testo e la macro torna in ricezione (`<RX>`, `<RXC>`, `<RXE>`) oppure `<TXTOGGLE>` mentre si trasmette: come nel
+ *   programma di riferimento il ritorno in ricezione e' un segno in coda, quindi avviene quando il testo gia' in coda e' finito (non
+ *   subito, e non si butta niente); per l'arresto immediato c'e' `<ESCAPE>`;
  * - `none`: niente da chiedere (nessun testo e si resta in trasmissione, o non si trasmette).
  */
-export type MacroTxStep = { kind: 'restart'; text: string; open: boolean } | { kind: 'stop' } | { kind: 'close' } | { kind: 'none' };
+export type MacroTxStep = { kind: 'restart'; text: string; open: boolean } | { kind: 'close' } | { kind: 'none' };
 
 export function macroTxStep(what: string, busy: boolean, open: boolean, toggle = false): MacroTxStep {
   if (what.trim() !== '') return { kind: 'restart', text: what, open };
-  if (busy && toggle) return { kind: 'close' };
-  if (busy && !open) return { kind: 'stop' };
+  if (busy && (toggle || !open)) return { kind: 'close' };
   return { kind: 'none' };
 }

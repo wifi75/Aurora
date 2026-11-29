@@ -282,7 +282,7 @@ function actionOf(tag: string, arg: string | undefined): MacroAction | null {
     case 'AUTOCQRESUME': return { type: 'autoCq', how: 'resume' };
     case 'ACQDELAY': {
       const n = number(arg);
-      return n === null || n < 0 || n > 600 ? null : { type: 'acqDelay', seconds: n };
+      return n === null || n < 1 || n > 999 ? null : { type: 'acqDelay', seconds: n };
     }
     case 'JUMPTOTXFQ': return { type: 'jumpToTx' };
     case 'ALIGN': {
@@ -381,7 +381,6 @@ export const ASKABLE = ['CALL', 'RSTS', 'RSTR', 'NRS', 'NRR'] as const;
 export function runMacro(script: string, ctx: MacroContext): MacroResult {
   const actions: MacroAction[] = [];
   const steps: MacroStep[] = [];
-  let hidden = false;
   let stopped = false;
   const c: MacroContext = { ...ctx };
   const act = (a: MacroAction) => {
@@ -389,7 +388,7 @@ export function runMacro(script: string, ctx: MacroContext): MacroResult {
     steps.push({ action: a });
   };
   const text = (t: string) => {
-    if (!hidden && t !== '') steps.push({ text: t });
+    if (t !== '') steps.push({ text: t });
   };
   const expand = (part: string, depth: number) => {
     if (depth > MAX_NESTING) {
@@ -397,7 +396,7 @@ export function runMacro(script: string, ctx: MacroContext): MacroResult {
       stopped = true;
       return;
     }
-    const run: MacroRun = { ctx: c, text, act, expand: (s) => expand(s, depth + 1), setHidden: (h) => { hidden = h; } };
+    const run: MacroRun = { ctx: c, text, act, expand: (s) => expand(s, depth + 1) };
     let last = 0;
     for (const m of part.matchAll(TAG)) {
       if (stopped) return;

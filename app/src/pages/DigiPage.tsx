@@ -4,7 +4,7 @@ import { bearingDeg } from '../lib/geo';
 import { gridToLatLon } from '../lib/maidenhead';
 import { FldigiImportDialog } from '../components/FldigiImportDialog';
 import { applyImport, buildImport, parseFldigiFile, type ImportReport } from '../lib/fldigiMacros';
-import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, digiTxUnsend, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
+import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
 import { ControlBar } from '../components/digi/ControlBar';
 import { FreqPicker } from '../components/FreqPicker';
 import { bandPlanRows } from '../lib/bandplan';
@@ -388,13 +388,13 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const [autoCqDelay, setAutoCqDelayState] = useState(() => {
     try {
       const v = Number(browserStorage()?.getItem(ACQ_DELAY_KEY));
-      return Number.isFinite(v) && v >= 1 && v <= 600 ? v : AUTOCQ_DELAY_S;
+      return Number.isFinite(v) && v >= 1 && v <= 999 ? v : AUTOCQ_DELAY_S;
     } catch {
       return AUTOCQ_DELAY_S;
     }
   });
   const setAutoCqDelay = (sec: number) => {
-    const v = Math.max(1, Math.min(600, Math.round(sec)));
+    const v = Math.max(1, Math.min(999, Math.round(sec)));
     setAutoCqDelayState(v);
     try {
       browserStorage()?.setItem(ACQ_DELAY_KEY, String(v));
@@ -1557,7 +1557,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             void digiAbort().catch(() => undefined);
             break;
           }
-          const tuneS = a.seconds !== null && a.seconds > 0 ? a.seconds : 10;
+          // <TUNE> da solo accorda finche' un secondo <TUNE> o <ESCAPE> lo ferma (al massimo 60 s, il limite del core); <TUNE:n> per n secondi
+          const tuneS = a.seconds !== null && a.seconds > 0 ? a.seconds : 60;
           macroState.tuningUntil = Date.now() + tuneS * 1000;
           void digiMacroPlay({ tune_s: tuneS }).catch((e: unknown) => toast(t('digi.run.cmdFail', { tag: 'TUNE', why: e instanceof ApiError ? (e.message ?? e.code) : String(e) }), 'error'));
           break;
@@ -1637,20 +1638,6 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           if (step.kind === 'close') {
             const r = macroSeq.current.run(() => digiTxClose());
             void r.done.then(onChanged, onChanged);
-          } else if (step.kind === 'stop') {
-            // il testo non ancora partito si butta (come ogni macro premuta in trasmissione), poi si chiude e si torna in ricezione
-            const r = macroSeq.current.run(async () => {
-              const removed = await digiTxUnsend(1_000_000).catch(() => 0);
-              await digiTxClose();
-              return removed;
-            });
-            void r.done.then((removed) => {
-              const { txLive: tl } = txLiveRef.current;
-              const kept = Math.max(0, tl.progress.queued - removed);
-              setTx((v) => restartBox(v, kept, ''));
-              tl.restart(kept, 0);
-              onChanged();
-            }, onChanged);
           }
           keepAfter();
           return;
@@ -2834,7 +2821,7 @@ function AutoCqDelayDialog({ seconds, onSave, onClose }: { seconds: number; onSa
   const t = useT();
   const [v, setV] = useState(String(seconds));
   const n = Number(v);
-  const ok = Number.isFinite(n) && n >= 1 && n <= 600;
+  const ok = Number.isFinite(n) && n >= 1 && n <= 999;
   return (
     <div className="digi-modal" role="dialog" aria-modal="true" aria-label={t('digi.mi.autoCqDelayTitle')} onKeyDown={(e) => (e.key === 'Escape' ? onClose() : undefined)} onClick={(e) => (e.target === e.currentTarget ? onClose() : undefined)}>
       <form className="digi-dialog acq-delay" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(n); }}>
@@ -2844,7 +2831,7 @@ function AutoCqDelayDialog({ seconds, onSave, onClose }: { seconds: number; onSa
         </header>
         <label className="acq-delay-row">
           {t('digi.mi.autoCqDelaySec')}
-          <input type="number" min={1} max={600} value={v} autoFocus onChange={(e) => setV(e.target.value)} />
+          <input type="number" min={1} max={999} value={v} autoFocus onChange={(e) => setV(e.target.value)} />
         </label>
         <div className="acq-delay-actions">
           <button type="button" className="digi-tool" onClick={onClose}>{t('digi.mi.cancel')}</button>

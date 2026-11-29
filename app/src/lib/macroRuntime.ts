@@ -71,6 +71,7 @@ export const macroState = {
   modeLocked: false,
   // <TUNE> accende e spegne l'accordo; <PTT> da solo inverte il PTT
   tuningUntil: 0,
+  lastEscape: 0,
   pttOn: false,
   rxLocked: false,
   wordMode: false,
@@ -250,9 +251,17 @@ export function runCommand(tag: string, arg: string, d: MacroDeps): void {
     }
     case 'BROADCASTMODE': macroState.broadcast = on(arg); return;
     case 'TOGGLECHANNEL': d.extras.swapFirst(); return;
-    case 'ESCAPE': macroState.tuningUntil = 0; void digiAbort(); return;
+    case 'ESCAPE': {
+      // un secondo ESC entro 500 ms svuota anche la finestra di trasmissione
+      const now = Date.now();
+      if (now - macroState.lastEscape < 500) d.clearTx();
+      macroState.lastEscape = now;
+      macroState.tuningUntil = 0;
+      void digiAbort();
+      return;
+    }
     case 'PTT': {
-      const open = arg.trim() === '' ? !macroState.pttOn : on(arg);
+      const open = arg.trim() === 'ON' ? true : arg.trim() === 'OFF' ? false : !macroState.pttOn;
       macroState.pttOn = open;
       if (open) void digiTxOpen(' ').catch(fail(d, tag));
       else void digiTxClose().catch(fail(d, tag));

@@ -304,7 +304,9 @@ describe('trasmissione, modo e demodulatore', () => {
     expect(runMacro('S/N <GET SN> OFS <GET OFFSET> RATE <GET RATE>', { ...ctx, snr: 12.4, rxHz: 1500, rate: '31.25' }).text).toBe('S/N 12 OFS 1500 RATE 31.25');
     expect(runMacro('CQ <TEST>', { ...ctx, inContest: true }).text).toBe('CQ TEST');
     expect(runMacro('73<CWID>', ctx).text).toBe('73 DE IU3ABC');
-    expect(cmdOf('<MODEADD:rtty><LOCKMODE><INVON><PTT:OFF>')).toEqual([{ type: 'mode', mode: 'RTTY' }, { type: 'cmd', tag: 'LOCKMODE', arg: '' }, { type: 'cmd', tag: 'INVON', arg: '' }, { type: 'cmd', tag: 'PTT', arg: 'OFF' }]);
+    expect(cmdOf('<MODEADD:rtty><LOCKMODE><INVON><PTTOFF>')).toEqual([{ type: 'mode', mode: 'RTTY' }, { type: 'cmd', tag: 'LOCKMODE', arg: '' }, { type: 'cmd', tag: 'INVON', arg: '' }, { type: 'cmd', tag: 'PTT', arg: 'OFF' }]);
+    // come nel riferimento: solo <PTTON> e <PTTOFF> accendono e spengono, <PTT> e <PTT:ON> invertono
+    expect(cmdOf('<PTT><PTT:ON><PTT:OFF><PTTON>')).toEqual([{ type: 'cmd', tag: 'PTT', arg: 'TOGGLE' }, { type: 'cmd', tag: 'PTT', arg: 'TOGGLE' }, { type: 'cmd', tag: 'PTT', arg: 'TOGGLE' }, { type: 'cmd', tag: 'PTT', arg: 'ON' }]);
   });
 });
 
@@ -335,9 +337,9 @@ describe('rotore', () => {
 });
 
 describe('finestre e testo', () => {
-  it('HIDETEXT toglie il testo per il TNC, CTRL-x non scrive niente', () => {
+  it('HIDETEXT e SHOWTEXT sul canale audio non cambiano niente (il testo si trasmette), CTRL-x non scrive niente', () => {
     const r = runMacro('<HIDETEXT><AUDIOFQ:2200><CTRL-C>X<CR><LF>PACTOR<SHOWTEXT>CQ', ctx);
-    expect(r.text).toBe('CQ');
+    expect(r.text).toMatch(/^X\s*PACTORCQ$/);
     expect(r.actions).toEqual([{ type: 'audioFq', hz: 2200, relative: false }]);
   });
   it('barre, finestre e stile', () => {
