@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.376 - 2026-11-29
+
 - Satelliti, IC-820H con trasmissione CI-V: con la manopola girata la radio passa a un passo di sintonia piu' largo e rilegge la trasmissione a un multiplo di 1 kHz fino a 5 kHz dal valore scritto (145,957868 -> 145,956000); prima Aurora lo prendeva per un errore e spegneva la trasmissione CI-V per 16 secondi, ora lo accetta e la scrittura seguente corregge (#83)
 
 ## 0.11.375 - 2026-11-29
