@@ -76,8 +76,8 @@ La combinazione banda **e** modo insieme (la terza casella di JTDX) non e' una d
 - **FT8** e **FT4** sono modi distinti (due righe della scheda, due modi per «NEW MODE»).
 - **DIG** raccoglie tutti gli altri modi digitali: JT65, JT9, JT4, T10, FST4, Q65, MSK144, WSPR, JS8, RTTY, PSK, MFSK (tranne FT4)... Un QSO in RTTY rende
   «DIG» gia' fatto per quel paese: un decode JT65 dello stesso paese non e' un modo nuovo.
-- **CW** e **fonia** (SSB, USB, LSB, AM, FM, voce digitale) dei log esterni contano per il paese e per la banda (NEW ONE, NEW BAND), non per il modo dei decode
-  e non hanno una riga nella scheda.
+- **CW** e **fonia** (SSB, USB, LSB, AM, FM, voce digitale) dei log esterni contano per il paese e per la banda (NEW ONE, NEW BAND), non per il modo dei decode.
+  La fonia non ha riga nella scheda; il CW ha una riga facoltativa (vedi «Opzioni delle righe»).
 - `MFSK` con sottomodo `FT4` e' FT4. Un QSO senza modo nel log conta per paese e banda ma non per un modo preciso.
 - Un decode senza modo (radio non letta) lascia spente NEW MODE e GRID MODE, salvo NEW ONE/NEW GRID.
 
@@ -161,8 +161,9 @@ cioe' il token del tema (`--dxcc-worked`, `--dxcc-unconfirmed`, `--dxcc-none`, `
 | Opzione | Effetto | Di base |
 |---|---|---|
 | Bande da mostrare | una casella per 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6, 4 e U; ne serve almeno una | tutte |
-| Righe (modi) | FT8, FT4 e DIG; almeno una | FT8 e FT4 si, DIG no |
-| Colori delle caselle | per ogni modo (FT8, FT4, DIG) tre colori: lavorato/confermato, lavorato non confermato, mai lavorato; il testo del conteggio si adegua da solo (nero o bianco) | token del tema |
+| Righe (modi) | FT8, FT4, DIG e CW; almeno una | FT8 e FT4 si, DIG e CW no |
+| DIG conta anche FT8 e FT4 non mostrate | con la riga FT8 (FT4) nascosta, i suoi QSO entrano nella riga DIG | no |
+| Colori delle caselle | per ogni modo (FT8, FT4, DIG, CW) tre colori: lavorato/confermato, lavorato non confermato, mai lavorato; il testo del conteggio si adegua da solo (nero o bianco) | token del tema |
 | Colori delle etichette | per ciascuna delle sei (NEW ONE, NEW BAND, NEW MODE, NEW GRID, GRID BAND, GRID MODE): sfondo e testo da accesa, sfondo e testo da spenta | ambra (paese), ciano (locatore), grigio da spenta |
 | Didascalie | le tre righe in piccolo sotto le etichette | si |
 | Totale dei paesi lavorati | numero nell'angolo della matrice e riga in fondo (pagina Statistiche) | si |
@@ -172,6 +173,21 @@ cioe' il token del tema (`--dxcc-worked`, `--dxcc-unconfirmed`, `--dxcc-none`, `
 La scheda ha anche un'**anteprima viva** con dati d'esempio (FT8 e FT4 con caselle diverse, alcune etichette accese), un tasto «Ripristina i colori di fabbrica»
 (toglie solo i colori; bande, righe e aspetto restano) e un tasto ↺ accanto a ogni colore. Colori per modo: dato che FT8 e FT4 sono modi distinti, ciascuno
 puo' avere i suoi verde/arancio/grigio e si vede a colpo d'occhio dove manca la conferma in un modo e non nell'altro.
+
+### Opzioni delle righe (richiesta #132)
+
+Due opzioni, spente di fabbrica (chi non le accende vede la scheda di sempre), nel gruppo «Righe (modi) da mostrare»:
+
+- **Riga CW**: i QSO in CW (`ModeClass::Cw`) hanno una riga `CW` dopo DIG, con gli stessi colori (verde lavorato/confermato, arancio non confermato) e il
+  suo gruppo di colori. La riga `ALL` (tabella dei paesi) non cambia.
+- **DIG conta anche FT8 e FT4 non mostrate** (`digAll`): se la riga FT8 non e' mostrata i QSO FT8 entrano nelle caselle DIG; lo stesso per FT4. Una riga
+  mostrata resta separata e non entra in DIG. Mostrando solo DIG, la riga diventa «tutti i modi digitali».
+
+Nel core (`MatrixOptions`, `WorkedLog::matrix_with` e `subject_with`) le caselle sono **per paese**: un paese fatto in FT8 e in RTTY sulla stessa banda
+ha una sola casella DIG (QSO e conferme sommati, colore con le stesse regole), quindi il numero di paesi di una casella fusa e `row_worked` sono l'**unione**
+dei paesi, non la somma. `matrix(db)` senza opzioni e' identica a prima. L'interfaccia chiede `dig_ft8` (`dig_ft4`) solo con l'opzione accesa, la riga
+DIG mostrata e la riga FT8 (FT4) nascosta, e `cw` solo con la riga CW mostrata (`matrixOptions` in `app/src/lib/dxccPrefs.ts`); la chiave della cache
+di react-query contiene le opzioni.
 
 ### Aspetto del pannello
 
@@ -189,10 +205,11 @@ colori scelti arrivino alle etichette (accese e spente) e alle caselle di ogni m
 ## API
 
 `GET /api/v1/dxcc-matrix` (vedi `docs/api.md`): paesi lavorati per banda e modo, contatori e, con `call` (e facoltativi `grid`, `band`, `mode`), `subject` con le
-sei etichette e le caselle del suo paese; con `compact=1` senza l'elenco dei paesi.
+sei etichette e le caselle del suo paese; con `compact=1` senza l'elenco dei paesi. Opzioni delle righe, facoltative e spente se assenti: `dig_ft8=1`,
+`dig_ft4=1` (riga DIG con anche FT8, FT4), `cw=1` (riga `CW` in `rows`, `row_worked`, `totals` e nelle caselle; anche in `subject.cells`).
 
 ## Cosa resta
 
 - Un colore «per modo» sulle righe delle decodifiche (oggi solo nella scheda).
 - Provare le conferme con un log vero di Log4OM2 (nomi delle colonne) e con un ADIF con `LOTW_QSL_RCVD`.
-- Le righe PH e CW non ci sono per scelta (la scheda e' per i modi digitali); CW e fonia dei log esterni contano comunque per NEW ONE e NEW BAND.
+- La riga PH non c'e' per scelta (la scheda e' per i modi digitali); la fonia dei log esterni conta comunque per NEW ONE e NEW BAND.
