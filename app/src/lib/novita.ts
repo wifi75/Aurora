@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.377',
-    released: '2026-11-29T17:58:58Z',
+    released: '2026-11-29T18:05:50Z',
     kind: 'changed',
     title: [
       'Macro come in MixW',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.377',
-    released: '2026-11-29T17:58:58Z',
+    released: '2026-11-29T18:05:50Z',
     kind: 'new',
     title: [
       'Cancellare i QSO anche in Log4OM2',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.377',
-    released: '2026-11-29T17:58:58Z',
+    released: '2026-11-29T18:05:50Z',
     kind: 'fixed',
     title: [
       'Satelliti: manopola fino al faro',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.377',
-    released: '2026-11-29T17:58:58Z',
+    released: '2026-11-29T18:05:50Z',
     kind: 'fixed',
     title: [
       'Il pulsante dei modi testuali dice anche CW',
@@ -107,7 +107,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.377',
-    released: '2026-11-29T17:58:58Z',
+    released: '2026-11-29T18:05:50Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
