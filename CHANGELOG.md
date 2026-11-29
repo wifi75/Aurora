@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Macro: vanno in sequenza, come sono scritte. Un `<RX>`, `<RXANDCLEAR>` o `<RXC>` prima del `<TX>` non ha niente da chiudere (non si sta trasmettendo): pulisce soltanto e il testo dopo il `<TX>` parte. Prima il testo dopo quel comando restava fermo nella finestra e la macro (per esempio `<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>`) non trasmetteva. Prova in `macroPlan.test.ts` (segnalazione del proprietario).
+
 ## 0.11.371 - 2026-11-29
 
 - Cliccando «PSK · RTTY · SSTV» da un'altra pagina la radio torna a spostarsi sul piano di banda del modo (CW sui 20 m: da 14,074 a 14,025 MHz) e non compare piu' l'avviso rosso «… su una frequenza di PSK». Il modo si leggeva dalla cache condivisa della pagina dei modi testuali, che la pagina appena aperta rinfresca a ogni evento di ricezione: due rinfreschi durante la lettura la annullavano (`CancelledError`) prima ancora del comando di frequenza. Ora il modo si legge con una richiesta propria (`retuneEnteringText`). Prova in `modeRetuneEnter.test.ts`.

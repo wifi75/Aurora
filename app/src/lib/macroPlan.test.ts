@@ -45,6 +45,15 @@ describe('planMacro: <TX> e <RX> nel testo', () => {
     expect(plan('<TX>TU<RXC>')).toMatchObject({ rxAfter: true, clearAfter: true });
   });
 
+  it('un <RX>/<RXANDCLEAR> PRIMA del <TX> non chiude niente: la macro va in sequenza e il testo parte', () => {
+    // la macro F4 del proprietario: pulisce, poi <RXANDCLEAR>, poi trasmette; prima il testo dopo il <TX> restava fermo nella finestra
+    const p = plan('<CLEARTXWINDOW> <RXANDCLEAR> <TX> <FIXSTARTTIME><CALL> DE <MYCALL> K<RX>');
+    expect(p).toMatchObject({ tx: 'start', text: 'DL1XYZ DE IU3ABC K', after: '', rxAfter: true });
+    expect(p.actions.some((x) => x.type === 'fixStartTime')).toBe(true);
+    expect(plan('<RX><TX>CQ DE <MYCALL> K<RX>')).toMatchObject({ tx: 'start', text: 'CQ DE IU3ABC K', after: '' });
+    expect(plan('<RXC><TX>CQ DE <MYCALL> K<RX>')).toMatchObject({ tx: 'start', text: 'CQ DE IU3ABC K', after: '', clearBox: true });
+  });
+
   it('<RXE>: ricezione a fine testo, il testo dopo parte lo stesso', () => {
     expect(plan('<TX><RXE>QRZ? DE <MYCALL>')).toMatchObject({ text: 'QRZ? DE IU3ABC', after: '', rxAfter: true });
   });

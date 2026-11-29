@@ -62,7 +62,9 @@ export function planMacro(steps: readonly MacroStep[], sending: boolean): MacroP
       case 'txe': tx = 'start'; waitCarrier = true; break;
       case 'txToggle': tx = sending ? 'stop' : 'start'; break;
       case 'rx':
-        if (!transmits) {
+        // la macro va in sequenza, come sta scritta: un `<RX>`/`<RXC>` prima del `<TX>` non ha niente da chiudere (non si sta trasmettendo),
+        // quindi pulisce soltanto e il testo dopo il `<TX>` parte; prima il testo che seguiva restava fermo nella finestra
+        if (!transmits || (!sending && tx === 'none')) {
           // niente da chiudere: <RXC> pulisce comunque la finestra
           if (a.clear) clearHere();
           break;
@@ -71,7 +73,7 @@ export function planMacro(steps: readonly MacroStep[], sending: boolean): MacroP
         if (a.clear) clearAfter = true;
         afterRx = true;
         break;
-      case 'rxe': if (transmits) rxAfter = true; break;
+      case 'rxe': if (transmits && (sending || tx !== 'none')) rxAfter = true; break;
       case 'clearTx': clearHere(); break;
       case 'clearWindow': clearHere(); actions.push({ type: 'clearRx' }); break;
       default: actions.push(a);
