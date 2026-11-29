@@ -173,11 +173,8 @@ pub struct RigConfig {
     /// «All'avvio riporta la radio all'ultima frequenza e al modo dell'ultima volta»: acceso di base (come ha voluto il proprietario il 2026-11-14);
     /// spento, Aurora non sposta la radio all'avvio e legge soltanto dov'e'.
     pub restore_on_start: bool,
-    /// «Alla chiusura riporta la radio com'era prima di aprire Aurora»: SPENTO di base dal 2026-11-29 (il proprietario non capiva perche' la radio
-    /// cambiasse frequenza chiudendo Aurora); acceso, alla chiusura la radio torna sulla frequenza e nel modo
+    /// «Alla chiusura riporta la radio com'era prima di aprire Aurora»: acceso di base; alla chiusura la radio torna sulla frequenza e nel modo
     /// che aveva quando Aurora l'ha trovata (solo con Hamlib).
-    // chiave nuova: le copie con la scelta vecchia (acceso di fabbrica) ripartono dal nuovo valore di base, spento
-    #[serde(rename = "restore_on_exit_v2")]
     pub restore_on_exit: bool,
     /// «In trasmissione leggi la potenza»: acceso di base. Su alcune radio (Kenwood TS-850 e simili) ogni lettura di un misuratore diverso fa cambiare
     /// alla radio il selettore del suo strumento, con il «clic» del relais (segnalazione #77): spegnendone una si legge una cosa sola.
@@ -249,7 +246,7 @@ impl Default for RigConfig {
             power_on: false,
             power_off: false,
             restore_on_start: true,
-            restore_on_exit: false,
+            restore_on_exit: true,
             read_tx_power: true,
             read_tx_swr: true,
             read_tx_alc: false,
@@ -749,20 +746,6 @@ fn write_atomic(path: &Path, file: &RadioFile) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-
-    #[test]
-    fn alla_chiusura_la_radio_resta_dove_e_e_la_vecchia_scelta_non_vale_piu() {
-        // di fabbrica la radio non si sposta chiudendo Aurora
-        assert!(!RigConfig::default().restore_on_exit);
-        // la vecchia chiave (acceso di fabbrica) viene ignorata: ripartono tutti dal nuovo valore di base
-        let old: RigConfig = serde_json::from_str(r#"{"restore_on_exit": true}"#).expect("config vecchia");
-        assert!(!old.restore_on_exit);
-        // la scelta nuova si salva e si rilegge
-        let on: RigConfig = serde_json::from_str(r#"{"restore_on_exit_v2": true}"#).expect("config nuova");
-        assert!(on.restore_on_exit);
-        // il ritorno alla frequenza dell'ultima volta all'avvio resta acceso
-        assert!(RigConfig::default().restore_on_start);
-    }
 
     #[test]
     fn a_connection_closed_by_rigctld_says_the_radio_does_not_answer() {
