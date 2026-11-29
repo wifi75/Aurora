@@ -1,8 +1,7 @@
 /**
- * Una macro premuta mentre si trasmette ricomincia da capo (scelta del proprietario): il testo non ancora partito della trasmissione
- * si butta e parte la macro nuova dall'inizio, senza togliere il PTT. Vale per la stessa macro e per un'altra: vince l'ultima
- * pressione, e solo i suoi `<RX>`/`<RXANDCLEAR>` contano. Qui le parti pure: la finestra di trasmissione dopo la ripartenza e l'ordine
- * delle richieste al motore.
+ * Una macro premuta mentre si trasmette si accoda al testo che c'e' gia' in coda, come nel programma di riferimento (prima, per scelta
+ * del proprietario, ricominciava da capo e buttava il testo non ancora partito). Qui le parti pure: la finestra di trasmissione dopo la
+ * ripartenza e l'ordine delle richieste al motore.
  */
 
 /** La finestra di trasmissione dopo la ripartenza: restano i primi `kept` caratteri (gia' passati al modulatore), poi la macro nuova. */
@@ -34,16 +33,18 @@ export function createLatestSequencer() {
 
 /**
  * Cosa chiede al motore una macro che trasmette o premuta mentre si trasmette (dopo `planMacro`):
- * - `restart`: riparte da capo con `text` (`open`: finito il testo si resta in trasmissione);
+ * - `restart`: senza trasmissione in corso parte una trasmissione nuova con `text` (`open`: finito il testo si resta in trasmissione);
+ * - `append`: con una trasmissione in corso il testo della macro si accoda a quello che c'e' gia', come nel programma di riferimento
+ *   (`open`: finito il testo si resta in trasmissione, altrimenti si chiude a fine coda);
  * - `close`: nessun testo e la macro torna in ricezione (`<RX>`, `<RXC>`, `<RXE>`) oppure `<TXTOGGLE>` mentre si trasmette: come nel
  *   programma di riferimento il ritorno in ricezione e' un segno in coda, quindi avviene quando il testo gia' in coda e' finito (non
  *   subito, e non si butta niente); per l'arresto immediato c'e' `<ESCAPE>`;
  * - `none`: niente da chiedere (nessun testo e si resta in trasmissione, o non si trasmette).
  */
-export type MacroTxStep = { kind: 'restart'; text: string; open: boolean } | { kind: 'close' } | { kind: 'none' };
+export type MacroTxStep = { kind: 'restart'; text: string; open: boolean } | { kind: 'append'; text: string; open: boolean } | { kind: 'close' } | { kind: 'none' };
 
 export function macroTxStep(what: string, busy: boolean, open: boolean, toggle = false): MacroTxStep {
-  if (what.trim() !== '') return { kind: 'restart', text: what, open };
+  if (what.trim() !== '') return busy ? { kind: 'append', text: what, open } : { kind: 'restart', text: what, open };
   if (busy && (toggle || !open)) return { kind: 'close' };
   return { kind: 'none' };
 }

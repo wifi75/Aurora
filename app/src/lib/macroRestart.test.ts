@@ -122,4 +122,8 @@ describe('macroTxStep: una macro con solo <RX> mentre si trasmette', () => {
   it('<RX> prima di <TX>: il testo parte', () => {
     expect(decide('<RX><TX>CQ<RX>', false).s).toEqual({ kind: 'restart', text: 'CQ', open: false });
   });
+  it('una macro con testo premuta mentre si trasmette si accoda, non ricomincia', () => {
+    expect(decide('<TX>TU 73<RX>', true).s).toEqual({ kind: 'append', text: 'TU 73', open: false });
+    expect(decide('<TX>CQ CQ', true).s).toEqual({ kind: 'append', text: 'CQ CQ', open: true });
+  });
 });

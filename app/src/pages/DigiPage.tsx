@@ -1626,7 +1626,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     const transmitting = !plan.escaped && (toTx || busy || plan.tx === 'stop');
     if (transmitting) {
       // un comando <TX> da solo trasmette quello che c'e' nella casella (se non e' stata appena pulita); mai una trasmissione vuota
-      const what = body !== '' ? body : toTx && !plan.clearBox ? l.tx : '';
+      // (con una trasmissione in corso <TX> da solo non fa niente: il testo e' gia' in coda)
+      const what = body !== '' ? body : toTx && !plan.clearBox && !busy ? l.tx : '';
       // senza <RX> finito il testo si resta in trasmissione (si continua a scrivere); <TXTOGGLE> mentre si trasmette chiude
       // <BROADCASTMODE:ON>: anche con <RX> si resta in trasmissione finche' non si preme RX
       const open = plan.tx !== 'stop' && (!plan.rxAfter || macroState.broadcast);
@@ -1634,6 +1635,34 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       clearAfterWhat.current = { tx: plan.clearAfter, rx: plan.clearRxAfter };
       const fire = () => {
         const step = macroTxStep(what, busy, open, plan.tx === 'stop');
+        if (step.kind === 'append') {
+          // una macro premuta mentre si trasmette si accoda al testo in coda (come nel programma di riferimento): si manda alla trasmissione
+          // aperta, e se la macro finisce con <RX> la trasmissione si chiude a fine coda
+          const typed = (caps.current ? step.text.toUpperCase() : step.text).trim();
+          const cur = live.current.tx;
+          const text = cur === '' || /\s$/.test(cur) ? typed : ` ${typed}`;
+          setProblem('');
+          macroInflight.current++;
+          const r = macroSeq.current.run(async () => {
+            await digiTxOpen(text);
+            if (!step.open) await digiTxClose();
+          });
+          void r.done.then(
+            () => {
+              macroInflight.current--;
+              setTx((v) => (v === '' || /\s$/.test(v) ? v + typed : `${v} ${typed}`));
+              txLiveRef.current.txLive.queue(text.length);
+              onChanged();
+              keepAfter();
+            },
+            (e: unknown) => {
+              macroInflight.current--;
+              const code = e instanceof ApiError ? e.code : '';
+              setProblem(txProblem(code, live.current.snap.settings, t));
+            },
+          );
+          return;
+        }
         if (step.kind !== 'restart') {
           if (step.kind === 'close') {
             const r = macroSeq.current.run(() => digiTxClose());
