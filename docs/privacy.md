@@ -91,6 +91,10 @@ lunghi con segnaposto come `<nominativo>`. «Vedi cosa mando» mostra esattament
 
 **Dove vanno**: a un servizio di chi sviluppa Aurora su Cloudflare (Workers, R2 e D1). Il servizio non registra e non salva
 l'indirizzo IP del mittente: lo usa solo per limitare le richieste.
+Dalla versione 0.11.373 il segnale «attivo» e il «battito» (le statistiche) provano prima un secondo ricevitore, sul sito di Aurora
+(`aurora.iu3wjq.com`, raggiungibile anche dove il servizio su Cloudflare e' bloccato), e solo se non risponde il servizio su Cloudflare: mai
+tutti e due per lo stesso invio. Contengono gli stessi dati di sempre; il ricevitore ricava la sigla del paese dall'indirizzo IP con un
+elenco locale e non salva l'indirizzo.
 
 **Quanto restano**: 90 giorni, poi una pulizia automatica notturna li cancella.
 

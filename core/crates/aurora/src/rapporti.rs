@@ -28,10 +28,18 @@ use serde_json::{json, Value};
 /// L'indirizzo del servizio che raccoglie i rapporti (il Worker in `servizi/rapporti`). Finche' contiene il segnaposto non parte nulla:
 /// dopo `npx wrangler deploy` si mette qui l'indirizzo vero (`https://aurora-rapporti.<sottodominio>.workers.dev`).
 pub const INDIRIZZO: &str = "https://aurora-rapporti.tizianocassone.workers.dev";
+/// Il ricevitore del portale di Aurora, per «attivo» e «battito» (stesse rotte, stesso corpo, stessa chiave): raggiungibile anche dove `workers.dev`
+/// e' bloccato (Cina, dal 2022). Si prova per primo; il Worker resta la riserva.
+pub const INDIRIZZO_PORTALE: &str = "https://aurora.iu3wjq.com/rapporti";
 const SEGNAPOSTO: &str = "SOTTODOMINIO";
 /// La chiave di ingresso: pubblica, non e' un segreto. Serve solo al servizio per scartare il rumore; deve essere uguale a
 /// `CHIAVE_INGRESSO` in `servizi/rapporti/wrangler.toml`.
 pub const CHIAVE_INGRESSO: &str = "aurora-rapporti-v1";
+
+/// Gli indirizzi dove si prova a mandare «attivo» e «battito», nell'ordine: il ricevitore del portale, poi il Worker.
+pub fn destinazioni(percorso: &str) -> [String; 2] {
+    [format!("{INDIRIZZO_PORTALE}{percorso}"), format!("{INDIRIZZO}{percorso}")]
+}
 
 /// Al massimo tanti rapporti automatici al giorno.
 const MAX_GIORNO: u32 = 20;
@@ -629,6 +637,20 @@ pub struct Rapporti {
 }
 
 /// L'indirizzo del servizio e' stato scritto (non e' piu' il segnaposto).
+/// Manda il corpo a una rotta di ingresso («/v1/attivo», «/v1/battito»): vale la prima destinazione che risponde bene, mai due invii dello stesso
+/// corpo (altrimenti i conteggi si duplicherebbero).
+fn manda_ingresso(percorso: &str, corpo: &str) -> bool {
+    destinazioni(percorso).iter().any(|url| {
+        agente(TIMEOUT)
+            .post(url)
+            .header("X-Aurora-Key", CHIAVE_INGRESSO)
+            .header("Content-Type", "application/json")
+            .header("User-Agent", "Aurora-rapporti")
+            .send(corpo)
+            .is_ok_and(|r| r.status().is_success())
+    })
+}
+
 pub fn configurato() -> bool {
     !INDIRIZZO.contains(SEGNAPOSTO)
 }
@@ -719,13 +741,7 @@ impl Rapporti {
         let Some(fonte) = self.contesto.lock().ok().and_then(|c| c.clone()) else { return };
         let nominativo = fonte().nominativo;
         let Some(corpo) = corpo_attivo(acceso, &id, &nominativo) else { return };
-        let inviato = agente(TIMEOUT)
-            .post(&format!("{INDIRIZZO}/v1/attivo"))
-            .header("X-Aurora-Key", CHIAVE_INGRESSO)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", "Aurora-rapporti")
-            .send(corpo.as_str())
-            .is_ok_and(|r| r.status().is_success());
+        let inviato = manda_ingresso("/v1/attivo", &corpo);
         if inviato {
             let _ = std::fs::write(&file, &oggi);
         }
@@ -746,13 +762,7 @@ impl Rapporti {
         }
         let uso = USO.swap(0, Ordering::Relaxed);
         let corpo = corpo_battito(&id, uso);
-        let inviato = agente(TIMEOUT)
-            .post(&format!("{INDIRIZZO}/v1/battito"))
-            .header("X-Aurora-Key", CHIAVE_INGRESSO)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", "Aurora-rapporti")
-            .send(corpo.as_str())
-            .is_ok_and(|r| r.status().is_success());
+        let inviato = manda_ingresso("/v1/battito", &corpo);
         let adesso = Instant::now();
         if inviato {
             *ultimo = Some(adesso);
@@ -1602,6 +1612,14 @@ impl Rapporti {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn attivo_e_battito_provano_prima_il_portale_poi_il_worker() {
+        let d = destinazioni("/v1/battito");
+        assert_eq!(d[0], "https://aurora.iu3wjq.com/rapporti/v1/battito");
+        assert!(d[1].starts_with(INDIRIZZO) && d[1].ends_with("/v1/battito"));
+        assert!(configurato());
+    }
 
     #[test]
     fn webview2_noise_in_stderr_is_not_a_crash() {
