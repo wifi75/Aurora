@@ -218,6 +218,10 @@ export function ModeSettingsFields({
         <span>{t('digi.cw.wpm', { wpm: Math.round(s.cw_wpm) })}</span>
         <input type="range" min={5} max={60} step={1} value={s.cw_wpm} onChange={(e) => onSave({ cw_wpm: Number(e.target.value) })} />
       </label>
+      <label className="sstv-check" title={t('digi.cw.clickTune.tip')}>
+        <input type="checkbox" checked={!!s.cw_click_tune} onChange={(e) => onSave({ cw_click_tune: e.target.checked })} />
+        {t('digi.cw.clickTune')}
+      </label>
       <WinKeyerFields settings={s} keyer={keyer} onSave={onSave} />
     </Fragment>
   );
@@ -281,6 +285,7 @@ export function ModeSettingsFields({
             <span>{t('digi.freq.tx')}</span>
             <input type="number" min={200} max={3500} step={1} value={tx} disabled={s.tx_follow_rx} onChange={(e) => setTx(Number(e.target.value))} onBlur={() => (tx >= 200 && tx <= 3500 && tx !== hz1(s.tx_freq_hz) ? onSave({ tx_freq_hz: tx }) : setTx(hz1(s.tx_freq_hz)))} />
           </label>
+          {!allModes && s.mode !== 'ssb' && (s.mode !== 'cw' || (s.cw_output ?? 'audio') === 'audio') && (s.tx_follow_rx ? s.rx_freq_hz : s.tx_freq_hz) > 2700 ? <p className="sstv-hint">{t('digi.tx.outOfFilter', { hz: Math.round(s.tx_follow_rx ? s.rx_freq_hz : s.tx_freq_hz) })}</p> : null}
           {!allModes && s.mode === 'cw' ? cw : null}
           {!allModes && s.mode === 'rtty' ? rtty : null}
           <label className="sstv-check">

@@ -2,6 +2,12 @@
 
 ## Non rilasciato
 
+- CW, RTTY e PSK non condividono piu' la frequenza audio: il servizio ricorda i toni (ricezione, trasmissione, Lock) per modo (`mode_tones`, famiglie CW, RTTY, tutti i PSK, gli altri uno per uno) e li rimette al cambio di modo; la prima volta in CW il tono e' 700 Hz, dentro il filtro della radio. Prova in `service.rs`.
+
+- Avviso quando il tono di trasmissione (audio dalla scheda) supera 2700 Hz, fuori dal filtro tipico della radio: un messaggio quando il clic sulla cascata lo porta fuori e una nota in Impostazioni › Modi › Ricezione e trasmissione.
+
+- Opzione CW «Il clic sul segnale porta la radio sul tono (700 Hz)» (spenta di fabbrica, serve il CAT, solo senza Lock): il clic sulla cascata sposta la frequenza della radio perche' il segnale cada su 700 Hz. Sei lingue piu' olandese e russo, Guida.
+
 ## 0.11.367 - 2026-11-29
 
 - Corretto: in CW (tono dalla scheda audio) la trasmissione si fermava ogni volta dopo 0,3 s con «ROS 5.00 oltre la soglia»: la radio dava un ROS senza senso quando non usciva potenza (tasto alzato, trasmissione aperta senza testo) e il controllo del ROS fermava la Tx. Ora il ROS si controlla solo se la radio dice che sta mandando almeno 0,5 W (se la radio non da' la potenza, come prima). Prova in `engine-native/src/rig.rs` (pacchetto A704B8A0).

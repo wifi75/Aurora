@@ -2016,6 +2016,8 @@ export interface DigiSettings {
   cw_wpm: number;
   /** CW: la velocita' di trasmissione segue quella misurata in ricezione (interruttore «TX = RX»). */
   cw_wpm_follow_rx?: boolean;
+  /** CW: il clic sul segnale porta anche la radio sul tono di 700 Hz (spento di base). */
+  cw_click_tune?: boolean;
   /** CW: banda del filtro di ricezione (50, 100, 150, 250 o 500 Hz). */
   cw_bandwidth_hz: number;
   /** CW: soglia dello squelch sul rapporto segnale/rumore (dB in 3 kHz, -30..+20). */

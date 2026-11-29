@@ -79,6 +79,10 @@ import { setContestSince } from '../lib/contestSince';
 import { clearSize, readSize, writeSize } from '../lib/modeSizes';
 
 /** Altezza minima del pannello BIGScan (px) con la maniglia del bordo inferiore. */
+/** Il tono CW su cui porta la radio il clic (opzione «il clic porta la radio sul tono»): dentro il filtro SSB della radio. */
+const CW_PITCH_HZ = 700;
+/** Fuori da questi Hz il filtro tipico di una radio in SSB taglia il tono trasmesso dalla scheda audio. */
+const toneOutOfFilter = (hz: number) => hz < 300 || hz > 2700;
 const RADAR_H_MIN = 160;
 import { toast, toastAction } from '../lib/toast';
 import { useAudioInputMenu } from '../components/digi/useAudioInputMenu';
@@ -961,10 +965,29 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     // in split (Lock) la ricezione resta ferma e il clic sposta la trasmissione; con Ctrl si sposta invece la ricezione
     if (viaClick && !l.snap.settings.tx_follow_rx && !ctrl) {
       save({ tx_freq_hz: f });
+      warnOutOfFilter(f, l.snap.settings, f);
+      return;
+    }
+    // CW con «il clic porta la radio sul tono»: la radio si sposta in modo che il segnale cada su 700 Hz (dentro il filtro), l'ascolto e la
+    // trasmissione stanno su 700 Hz; la frequenza trasmessa resta quella del segnale
+    const dialNow = useStation.getState().status?.dial_hz ?? 0;
+    if (viaClick && !ctrl && l.snap.settings.mode === 'cw' && l.snap.settings.cw_click_tune && l.snap.settings.tx_follow_rx && dialNow > 0 && Math.abs(f - CW_PITCH_HZ) >= 1) {
+      const dial = Math.round(dialNow + f - CW_PITCH_HZ);
+      useStation.getState().patchStatus({ dial_hz: dial });
+      void postFrequency(dial).catch(() => toast(t('mode.retuneFail', { mode: 'CW' }), 'error'));
+      save({ rx_freq_hz: CW_PITCH_HZ, tx_freq_hz: CW_PITCH_HZ });
       return;
     }
     // con Lock la trasmissione resta dov'e': si sposta solo l'ascolto
     save({ rx_freq_hz: f, ...(l.snap.settings.tx_follow_rx ? { tx_freq_hz: f } : {}) });
+    if (l.snap.settings.tx_follow_rx) warnOutOfFilter(f, l.snap.settings, f);
+  };
+
+  // il tono di trasmissione fuori dal filtro della radio (audio dalla scheda): un avviso quando il clic lo porta fuori, non a ogni clic
+  const warnOutOfFilter = (tone: number, st: DigiSettings, _picked: number) => {
+    const audio = st.mode !== 'ssb' && (st.mode !== 'cw' || (st.cw_output ?? 'audio') === 'audio');
+    const before = st.tx_follow_rx ? st.rx_freq_hz : st.tx_freq_hz;
+    if (audio && toneOutOfFilter(tone) && !toneOutOfFilter(before)) toast(t('digi.tx.outOfFilter', { hz: Math.round(tone) }), 'info');
   };
 
   // clic su uno spot del DX Cluster: la radio si porta in modo che il segnale cada sul tono di ricezione; con «UP N» nel commento (letto con
