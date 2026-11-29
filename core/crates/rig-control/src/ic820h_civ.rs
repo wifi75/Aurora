@@ -221,6 +221,13 @@ fn mhz(hz: u64) -> String {
 /// L'inizio dell'errore di una trama arrivata rovinata (collisione sul bus CI-V).
 const GARBLED: &str = "risposta non leggibile";
 
+/// Una risposta che prova il metodo di lettura (eco piu' risposta o sola risposta): una risposta capita e valida. Una trama tagliata o
+/// rovinata (`Other`) no: letta col metodo sbagliato (la sola risposta quando c'e' l'eco) viene sempre cosi' e, se si ricordasse quel
+/// metodo, ogni lettura successiva fallirebbe allo stesso modo (pacchetto 80BCBBE2, 2026-11-29: «risposta non leggibile» ogni 16 secondi).
+pub fn proves_transport(answer: &Answer) -> bool {
+    matches!(answer, Answer::Freq(_) | Answer::Ack | Answer::Nak)
+}
+
 /// Legge la frequenza della banda selezionata (`03`).
 fn read(port: &mut dyn CivPort, log: &mut Vec<String>, what: &str) -> Result<u64, String> {
     match port.exchange(&[0x03]) {
@@ -552,5 +559,17 @@ mod tests {
         let freq = parse_bytes(&["\\0xFE\\0xFE\\0x42\\0xE0\\0x03\\0xFD 6".into(), "\\0xFE\\0xFE\\0xE0\\0x42\\0x03\\0x00\\0x00\\0x95\\0x45\\0x01\\0xFD 11".into()]);
         assert_eq!(classify(&freq), Answer::Freq(145_950_000));
         assert_eq!(classify(&[]), Answer::Nothing);
+    }
+
+    #[test]
+    fn una_trama_tagliata_non_prova_il_metodo_di_lettura() {
+        // pacchetto 80BCBBE2: l'eco piu' soli 5 byte di risposta (FE FE E0 42 03), letta come «sola risposta»
+        let cut = [0xFE, 0xFE, 0x42, 0xE0, 0x03, 0xFD, 0xFE, 0xFE, 0xE0, 0x42, 0x03];
+        assert_eq!(classify(&cut), Answer::Other(vec![0x03]));
+        assert!(!proves_transport(&classify(&cut)));
+        assert!(!proves_transport(&Answer::Nothing));
+        assert!(proves_transport(&Answer::Freq(145_950_000)));
+        assert!(proves_transport(&Answer::Ack));
+        assert!(proves_transport(&Answer::Nak));
     }
 }

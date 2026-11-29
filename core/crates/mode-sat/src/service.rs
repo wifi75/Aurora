@@ -788,6 +788,15 @@ fn knob_shift(seen: &mut Option<(f64, u8)>, written: u64, read: u64) -> Option<f
 
 /// La nuova frequenza di discesa scelta con la manopola: lo scarto si misura sulla ricezione che il Doppler vuole adesso, non su quella
 /// scritta prima della pausa. Durante le conferme il Doppler si muove (circa −90 Hz, #83: 435,620 diventava 435,619).
+/// Quanto oltre il bordo del transponder puo' arrivare la manopola (Hz): il faro dei lineari (RS-44: 435,605 MHz, sotto la banda
+/// 435,610-435,670) e le stazioni sul bordo non si sintonizzavano, la frequenza tornava al bordo a ogni secondo (pacchetto 80BCBBE2, #83).
+const KNOB_BEYOND_BAND_HZ: f64 = 20_000.0;
+
+/// I limiti della frequenza di discesa scelta con la manopola: la banda del transponder piu' un margine per parte.
+fn knob_limits(low: f64, high: f64) -> (f64, f64) {
+    (low - KNOB_BEYOND_BAND_HZ, high + KNOB_BEYOND_BAND_HZ)
+}
+
 fn knob_down(look: &Look, tp: &Transponder, down: f64, read: u64, tx_offset_hz: f64) -> f64 {
     down + (read as f64 - doppler_plan(look, tp, down, tx_offset_hz).rx_hz)
 }
@@ -1106,7 +1115,8 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     let transponder = catalog.iter().find(|c| c.norad == norad).and_then(|c| c.transponders.get(settings.transponder).cloned());
     if let Some(tp) = &transponder {
         let (low, high) = (tp.down_low_hz.min(tp.down_high_hz), tp.down_low_hz.max(tp.down_high_hz).max(1.0));
-        let mut down = settings.down_hz.unwrap_or_else(|| tp.down_center_hz()).clamp(low, high);
+        let (knob_low, knob_high) = knob_limits(low, high);
+        let mut down = settings.down_hz.unwrap_or_else(|| tp.down_center_hz()).clamp(knob_low, knob_high);
         // la manopola della radio: se l'operatore sintonizza una stazione, la nuova ricezione diventa la frequenza scelta (e la trasmissione la segue)
         let held = st.hold_rx;
         st.hold_rx = false;
@@ -1114,7 +1124,7 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
             if knob_step(st, settings.uplink_civ_ic820h, held, written, read).is_some() {
                 let shift = read as f64 - doppler_plan(&look, tp, down, settings.tx_offset_hz).rx_hz;
-                down = knob_down(&look, tp, down, read, settings.tx_offset_hz).clamp(low, high);
+                down = knob_down(&look, tp, down, read, settings.tx_offset_hz).clamp(knob_low, knob_high);
                 let mut cur = lock(&inner.settings).clone();
                 cur.down_hz = Some(down);
                 match store_settings(inner, cur) {
@@ -1179,6 +1189,18 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
 
 #[cfg(test)]
 mod tests {
+    use super::knob_limits;
+
+    #[test]
+    fn la_manopola_arriva_al_faro_sotto_la_banda_del_transponder() {
+        // RS-44: banda 435,610-435,670 MHz, faro a 435,605 MHz
+        let (low, high) = knob_limits(435_610_000.0, 435_670_000.0);
+        assert!(low <= 435_605_000.0 && low > 435_580_000.0);
+        assert!(high >= 435_675_000.0);
+        // una frequenza dentro la banda non viene toccata dal limite
+        assert_eq!(435_640_000.0_f64.clamp(low, high), 435_640_000.0);
+    }
+
     use super::*;
 
     fn look_with_rate(rate: f64) -> Look {

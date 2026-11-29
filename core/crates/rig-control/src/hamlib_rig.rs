@@ -376,10 +376,12 @@ struct CivOverRigctld<'a> {
 
 impl crate::ic820h_civ::CivPort for CivOverRigctld<'_> {
     fn exchange(&mut self, body: &[u8]) -> Result<(crate::ic820h_civ::Answer, String), String> {
-        use crate::ic820h_civ::{classify, hex, parse_bytes, frame_bytes, frame_text, Answer, Transport};
+        use crate::ic820h_civ::{classify, hex, parse_bytes, frame_bytes, frame_text, proves_transport, Answer, Transport};
         let first = self.transport.unwrap_or(Transport::EchoAndReply);
         let mut notes = Vec::new();
         let mut last_err = None;
+        // una trama rovinata con un metodo non lo prova ne' lo smentisce: si prova l'altro e, se anche li' non e' capita, si dice «non leggibile»
+        let mut garbled: Option<Answer> = None;
         for method in [first, first.other()] {
             let count = method.count(body);
             match self.client.send_raw_rx_reply(&frame_text(body), count, CIV_WAIT) {
@@ -388,9 +390,12 @@ impl crate::ic820h_civ::CivPort for CivOverRigctld<'_> {
                     let answer = classify(&got);
                     let received = if got.is_empty() { "niente (timeout di Hamlib)".to_string() } else { hex(&got) };
                     notes.push(format!("{} ({count} byte): inviati {} | ricevuti {received} | RPRT {code}", method.name(), hex(&frame_bytes(body))));
-                    if answer != Answer::Nothing {
+                    if proves_transport(&answer) {
                         self.transport = Some(method);
                         return Ok((answer, notes.join(" ; ")));
+                    }
+                    if answer != Answer::Nothing {
+                        garbled = Some(answer);
                     }
                 }
                 Err(e) => {
@@ -398,6 +403,9 @@ impl crate::ic820h_civ::CivPort for CivOverRigctld<'_> {
                     last_err = Some(e.0);
                 }
             }
+        }
+        if let Some(answer) = garbled {
+            return Ok((answer, notes.join(" ; ")));
         }
         // nessun metodo ha avuto risposta: «nessuna risposta» (la prova fallisce, niente scritto); un errore della sessione resta errore
         match last_err {
