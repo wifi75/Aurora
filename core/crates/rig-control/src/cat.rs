@@ -824,6 +824,14 @@ impl CatService {
 
     /// «Alla chiusura riporta la radio com'era prima di aprire Aurora» (Hamlib): frequenza e modo di prima, se non sta trasmettendo.
     fn restore_original_if_chosen(&self) {
+        // la potenza RF che Aurora ha cambiato all'avvio (quella ricordata) si rimette SEMPRE, anche con la scelta della frequenza spenta: e' una
+        // cosa che ha fatto Aurora, non l'operatore, e la radio non deve restare a mezza potenza dopo aver usato Aurora (FT-2000: serviva spegnerla)
+        if let Some(rig) = self.current()
+            && !rig.transmitting()
+            && rig.status().state == LinkState::Connected
+        {
+            rig.restore_original_power();
+        }
         if !self.config().restore_on_exit {
             return;
         }
@@ -842,8 +850,6 @@ impl CatService {
                 Err(e) => tracing::warn!("chiusura: modo di prima non impostato: {e}"),
             }
         }
-        // la potenza RF che aveva la radio, se Aurora ne ha rimessa un'altra all'avvio
-        rig.restore_original_power();
     }
 
     /// Chiusura del programma: la radio torna com'era (se scelto), il PTT si spegne, con «Spegni» la radio si spegne, e la radio si libera.

@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Radio: la potenza RF che Aurora rimette all'avvio (quella scelta con + e −, ricordata in `potenza-rf.txt`) si riporta SEMPRE a quella che aveva la radio alla chiusura, anche con «Alla chiusura riporta la radio com'era» spenta (che dalla 0.11.371 e' spenta di fabbrica e prima la riportava insieme a frequenza e modo): senza questa correzione la radio poteva restare a mezza potenza dopo aver usato Aurora (segnalazione del proprietario, FT-2000). Prova esistente in `extras.rs`; la chiamata ora e' in `cat.rs`.
+
 - Macro: `<ANYQSOBEFORE>` (uguale a `<ANYQSOBEFOREDATE>`) scrive la data dell'ultimo QSO con quel nominativo; prima restava nel testo come comando sconosciuto. Prova in `macroLang.test.ts`.
 - Macro: nuovi comandi `<CALL:nominativo>`, `<RSTS:rapporto>` e `<NRS:numero>`, che mettono quel valore nel QSO (i comandi che seguono nella stessa macro lo usano gia'). Prima l'argomento si ignorava e il comando scriveva il valore vecchio. Prova in `macroLang.test.ts`.
 - Macro: `<CLEARWINDOW>` e `<CLEARRXWINDOW>` scritti dopo un `<RX>` puliscono la finestra di ricezione quando si e' tornati in ricezione, nell'ordine dello script (con `<CLEARWINDOW>` anche quella di trasmissione). Prima la ricezione si puliva subito, prima di trasmettere, e a fine macro la finestra conteneva di nuovo le righe trasmesse: sembrava non pulire niente. Prova in `macroPlan.test.ts`.
