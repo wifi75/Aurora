@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { browserStorage } from '../../lib/theme';
 import { ClusterPanel } from '../ClusterPanel';
 import { SpotDialog } from './SpotDialog';
-import { getLog4om, type ClusterSpot, type Log4omQso } from '../../api/client';
+import { getLog4om, getLogQso, type ClusterSpot, type Log4omQso, type LogQso } from '../../api/client';
+import { LogEditDialog } from '../LogEditDialog';
+import { toast } from '../../lib/toast';
 import type { TextContestScore } from '../../api/contestTesto';
 import { ClusterOptionsDialog } from './ClusterOptionsDialog';
 import { useClusterOptions } from '../../lib/clusterOptions';
@@ -263,6 +265,20 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
   // lo stesso log del pannello Log (Log4OM2 o il log di Aurora): il totale e gli ultimi QSO, il piu' recente in testa
   const log = useQuery({ queryKey: ['log4om', LOG_ROWS], queryFn: () => getLog4om(LOG_ROWS), retry: false, refetchInterval: 10_000 });
   // dal log, il piu' recente in testa (l'elenco arriva gia' cosi'): i primi 300
+  // doppio clic su un QSO del log interno di Aurora: si apre la scheda per correggerlo o cancellarlo (come nel pannello Log delle modalita' veloci);
+  // il log di Log4OM2 e' in sola lettura
+  const [editing, setEditing] = useState<LogQso | null>(null);
+  const readOnlyLog = log.data?.source === 'log4om';
+  const editQso = (q: Log4omQso) => {
+    if (readOnlyLog) {
+      toast(t('log.readonly4om'), 'info');
+      return;
+    }
+    if (q.id === undefined) return;
+    getLogQso(q.id)
+      .then(setEditing)
+      .catch(() => toast(t('exp.edit.gone'), 'error'));
+  };
   const justLogged = useStation((st) => st.justLogged);
   // il QSO appena salvato compare subito in cima, anche prima che il log (Log4OM) lo riscriva: in CW non si capiva se era stato messo a log.
   // Lo stesso QSO annunciato piu' volte si mostra una volta; sparisce quando il log vero lo ha, o dopo 2 minuti.
@@ -449,7 +465,7 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
                   </tr>
                 )}
                 {rows.map(({ q, nr, dupe, mult }) => (
-                  <tr key={nr} className={dupe ? 'digi-log-dupe' : undefined} style={{ '--b': bandColor(q.band) } as React.CSSProperties}>
+                  <tr key={nr} className={dupe ? 'digi-log-dupe' : undefined} style={{ '--b': bandColor(q.band) } as React.CSSProperties} onDoubleClick={() => editQso(q)}>
                     {grid.visible.map((c) => (
                       <td key={c}>{cell(q, nr, c, dupe ? <b className="digi-mark-dupe">DUPE</b> : mult !== '' ? <b className="digi-mark-mult">× {mult}</b> : null)}</td>
                     ))}
@@ -458,6 +474,7 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
               </tbody>
             </table>
             <ColumnsMenu cols={grid} />
+            {editing ? <LogEditDialog qso={editing} onClose={() => setEditing(null)} /> : null}
             {rows.length === 0 ? <p className="digi-log-empty">{t('digi.log.empty')}</p> : null}
           </div>
           {view || !saveError ? null : <SaveFailAlert msg={saveError} compact />}
