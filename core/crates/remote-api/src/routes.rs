@@ -3642,6 +3642,18 @@ async fn log_add(State(state): State<AppState>, _: Authed, Peer(peer): Peer, hea
     if headers.get("x-aurora-origine").is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"contest")) {
         segna_origine(&state, &headers);
     }
+    // lo stesso QSO (nominativo, banda, modo e minuto) gia' scritto un attimo fa non si ripete: due clic su «Salva» danno una riga sola
+    {
+        static LAST: std::sync::Mutex<Option<(String, String, String, u64)>> = std::sync::Mutex::new(None);
+        let key = (q.call.clone(), q.band.clone(), q.mode.clone(), q.time_on_unix_ms / 60_000);
+        if let Ok(mut last) = LAST.lock() {
+            if last.as_ref() == Some(&key) {
+                tracing::info!("QSO scritto a mano gia' a log, ignorato: {} {} {}", q.call, q.band, q.mode);
+                return Ok(Json(json!({ "ok": true, "duplicate": true })));
+            }
+            *last = Some(key);
+        }
+    }
     tracing::info!("QSO scritto a mano: {} {} {}", q.call, q.band, q.mode);
     let _ = state.bus.events().send(aurora_core::Event::QsoLogged(q));
     Ok(Json(json!({ "ok": true })))

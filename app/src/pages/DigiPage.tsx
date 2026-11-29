@@ -1244,6 +1244,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   useEffect(() => {
     if (dialKnown) setManualBand('');
   }, [dialKnown]);
+  // un salvataggio alla volta: due clic di fila sul dischetto (o Invio) non devono mettere a log lo stesso QSO due volte
+  const savingRef = useRef(false);
   const saveQso = () => saveQsoThen();
   /** Registra il QSO; `after` gira solo a QSO salvato (la vista del contest SSB azzera i campi). */
   const saveQsoThen = (after?: () => void, failed?: () => void) => {
@@ -1253,6 +1255,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       toast(t('digi.run.noCall'), 'error');
       return;
     }
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaveError(null);
     const dial = l.status?.dial_hz ?? 0;
     const at = l.startAt ?? new Date();
@@ -1282,6 +1286,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       exch_rcvd: rcvd,
     }, l.inContest).then(
       () => {
+        savingRef.current = false;
         // il QSO e' a log: il numero progressivo avanza (in gara lo da' il log del contest) e gli scambi si azzerano
         if (l.inContest) void client.invalidateQueries({ queryKey: ['contest'] });
         else setSerialState((n) => writeSerial(browserStorage(), n + 1));
@@ -1295,6 +1300,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         after?.();
       },
       (e: unknown) => {
+        savingRef.current = false;
         // il motivo resta in vista accanto al nominativo (barra del log o riga del contest), oltre al messaggio che passa
         const msg = saveErrorText(e, t);
         setSaveError({ msg, call });

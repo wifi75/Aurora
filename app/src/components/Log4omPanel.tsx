@@ -79,7 +79,15 @@ function Log4omPanelInner() {
         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
         return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: '' };
       });
-    return [...fresh, ...real].slice(0, Math.max(real.length, count));
+    // lo stesso QSO annunciato piu' volte (clic ripetuti) si mostra una volta sola
+    const seen = new Set<string>();
+    const freshOnce = fresh.filter((r) => {
+      const k = `${r.call}|${r.band}|${r.mode}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    return [...freshOnce, ...real].slice(0, Math.max(real.length, count));
   })();
   // un QSO nuovo in cima: tutta la riga lampeggia tre volte, piano
   const [flash, setFlash] = useState<string | null>(null);

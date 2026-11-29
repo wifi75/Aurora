@@ -10,6 +10,7 @@ import { ClusterOptionsDialog } from './ClusterOptionsDialog';
 import { useClusterOptions } from '../../lib/clusterOptions';
 import { bandColor } from '../../lib/mapColors';
 import { useT } from '../../i18n';
+import { useStation } from '../../state/station';
 import { formatSerial } from '../../lib/contestSerial';
 import { SaveFailAlert } from './SaveFailAlert';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from '../MovableColumns';
@@ -262,10 +263,33 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
   // lo stesso log del pannello Log (Log4OM2 o il log di Aurora): il totale e gli ultimi QSO, il piu' recente in testa
   const log = useQuery({ queryKey: ['log4om', LOG_ROWS], queryFn: () => getLog4om(LOG_ROWS), retry: false, refetchInterval: 10_000 });
   // dal log, il piu' recente in testa (l'elenco arriva gia' cosi'): i primi 300
-  const total = log.data?.total ?? 0;
+  const justLogged = useStation((st) => st.justLogged);
+  // il QSO appena salvato compare subito in cima, anche prima che il log (Log4OM) lo riscriva: in CW non si capiva se era stato messo a log.
+  // Lo stesso QSO annunciato piu' volte si mostra una volta; sparisce quando il log vero lo ha, o dopo 2 minuti.
+  const fresh = useMemo<Log4omQso[]>(() => {
+    const real = log.data?.qsos ?? [];
+    const day = new Date().toISOString().slice(0, 10);
+    const seen = new Set<string>();
+    return justLogged
+      .filter((j) => Date.now() - j.at < 120_000)
+      .filter((j) => !real.slice(0, 5).some((q) => q.call.toUpperCase() === j.call.toUpperCase() && q.band === j.band))
+      .filter((j) => {
+        const k = `${j.call}|${j.band}|${j.mode}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .map((j) => {
+        const sec = Math.floor((j.time_ms % 86_400_000) / 1000);
+        const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: '' } as Log4omQso;
+      });
+  }, [justLogged, log.data]);
+  const total = (log.data?.total ?? 0) + fresh.length;
   const rows = useMemo(() => {
     // il numero del QSO e' la sua posizione nel log (l'ultimo = il totale), anche cercando un nominativo
-    const qsos = log.data?.qsos ?? [];
+    const qsos = [...fresh, ...(log.data?.qsos ?? [])];
     // con un contest: i QSO del contest (finestra, categoria, attivazione) sono numerati 1, 2, 3... e solo fra loro si cercano doppi e moltiplicatori
     const mine = marks ? qsos.map((q) => marks.inSet(q)) : [];
     const subset = marks ? qsos.filter((_, i) => mine[i]) : [];
@@ -283,7 +307,7 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
     });
     const f = filter.trim().toUpperCase();
     return (f === '' ? all : all.filter((x) => x.q.call.includes(f))).slice(0, 300);
-  }, [log.data, filter, total, marks]);
+  }, [log.data, fresh, filter, total, marks]);
   const contestTotal = marks ? (log.data?.qsos ?? []).filter((q) => marks.inSet(q)).length : 0;
   const nextNum = total + 1;
   const now = new Date();

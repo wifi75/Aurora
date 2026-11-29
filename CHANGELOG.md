@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+- Corretto: premendo piu' volte «Salva» (dischetto o Invio sul nome) lo stesso QSO veniva annunciato e messo a log piu' volte (tre righe uguali nel pannello Log). Ora un salvataggio alla volta nella pagina, il pannello mostra una riga sola e il servizio ignora lo stesso QSO (nominativo, banda, modo, minuto) gia' scritto un attimo prima.
+
+- Pagina PSK · RTTY · CW, scheda Log: il QSO appena salvato compare subito in cima (anche prima che Log4OM lo riscriva), come negli altri pannelli, cosi' in CW si capisce che e' stato messo a log; sparisce quando il log vero lo ha o dopo 2 minuti.
+
 ## 0.11.368 - 2026-11-29
 
 - CW, RTTY e PSK non condividono piu' la frequenza audio: il servizio ricorda i toni (ricezione, trasmissione, Lock) per modo (`mode_tones`, famiglie CW, RTTY, tutti i PSK, gli altri uno per uno) e li rimette al cambio di modo; la prima volta in CW il tono e' 700 Hz, dentro il filtro della radio. Prova in `service.rs`.
