@@ -482,6 +482,9 @@ impl Default for NativeControls {
     }
 }
 
+/// Sotto questa potenza (W) la radio non sta trasmettendo davvero: il ROS letto non e' una misura e non ferma la trasmissione.
+const MIN_POWER_FOR_SWR_W: f32 = 0.5;
+
 impl NativeControls {
     /// Chi ha il CAT dice se lo split della radio e' attivo (vedi `split_probe`).
     pub fn set_split_probe(&self, probe: std::sync::Arc<dyn Fn() -> bool + Send + Sync>) {
@@ -1062,10 +1065,14 @@ impl NativeControls {
         // un quadro senza nessuna lettura equivale a nessuno strumento
         let converted = converted.filter(|m| *m != aurora_core::RadioMeters::default());
         let swr = converted.as_ref().and_then(|m| m.swr);
+        let converted_power = converted.as_ref().and_then(|m| m.power_w);
         if let Ok(mut slot) = self.meters.lock() {
             *slot = converted;
         }
-        if let Some(swr) = swr {
+        // senza potenza in uscita il ROS letto dalla radio non vale niente (in CW la portante c'e' solo a tasto premuto: ROS 5,00 a vuoto,
+        // pacchetto A704B8A0 del 2026-11-29, fermava ogni prova); si controlla solo se la radio dice che sta mandando potenza
+        let carrier = converted_power.is_none_or(|p| p >= MIN_POWER_FOR_SWR_W);
+        if let Some(swr) = swr.filter(|_| carrier) {
             self.check_swr(swr);
         }
     }
@@ -1917,6 +1924,25 @@ mod tests {
         assert_eq!(controls.swr_limit(), None);
         controls.clear_alert(aurora_core::TxAlertKind::HighSwr);
         assert!(controls.tx_alerts().is_empty());
+    }
+
+    #[test]
+    fn an_swr_read_without_output_power_does_not_halt_the_tx() {
+        let controls = NativeControls::default();
+        controls.set_swr_limit(2.5);
+        let halted = Arc::new(AtomicU32::new(0));
+        let h = Arc::clone(&halted);
+        controls.set_halt_now(Arc::new(move || {
+            h.fetch_add(1, Ordering::Relaxed);
+        }));
+        controls.transmitting.store(true, Ordering::Relaxed);
+        // CW a tasto alzato: potenza 0 e ROS 5,00 senza senso
+        controls.set_meters(Some(rig_control::meters::Meters { power_w: Some(0.0), swr: Some(5.0), ..Default::default() }));
+        assert_eq!(halted.load(Ordering::Relaxed), 0);
+        assert!(controls.tx_alerts().is_empty());
+        // con potenza vera il ROS alto ferma come prima
+        controls.set_meters(Some(rig_control::meters::Meters { power_w: Some(20.0), swr: Some(5.0), ..Default::default() }));
+        assert_eq!(halted.load(Ordering::Relaxed), 1);
     }
 
     #[test]

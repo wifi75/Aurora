@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Corretto: in CW (tono dalla scheda audio) la trasmissione si fermava ogni volta dopo 0,3 s con «ROS 5.00 oltre la soglia»: la radio dava un ROS senza senso quando non usciva potenza (tasto alzato, trasmissione aperta senza testo) e il controllo del ROS fermava la Tx. Ora il ROS si controlla solo se la radio dice che sta mandando almeno 0,5 W (se la radio non da' la potenza, come prima). Prova in `engine-native/src/rig.rs` (pacchetto A704B8A0).
+
 - Impostazioni › Accesso e assistenza › Assistenza: dopo l'invio del pacchetto accanto al codice c'e' il pulsante «Copia codice» (copia negli appunti e mostra «Codice copiato»); lo stesso nella finestra dopo un crash. Sei lingue piu' olandese e russo.
 
 - Servizio dei rapporti: `GET /v1/utilizzo` aggiunge `per_paese_totale` (paese, installazioni, prima) su tutte le installazioni, perche' `per_paese` conta solo chi ha aperto Aurora oggi e il portale non vedeva i paesi di chi non l'apre nei giorni della sincronizzazione (es. India). NON ancora messo in linea (serve `wrangler deploy` con il via libera del proprietario).
