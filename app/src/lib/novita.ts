@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.369',
-    released: '2026-11-29T10:10:42Z',
+    released: '2026-11-29T10:16:07Z',
     kind: 'fixed',
     title: [
       'Il QSO non si mette più a log due o tre volte',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.369',
-    released: '2026-11-29T10:10:42Z',
+    released: '2026-11-29T10:16:07Z',
     kind: 'changed',
     title: [
       'Modi testuali: il QSO salvato compare subito nel Log',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.369',
-    released: '2026-11-29T10:10:42Z',
+    released: '2026-11-29T10:16:07Z',
     kind: 'new',
     title: [
       'Modi testuali: doppio clic su un QSO per modificarlo o eliminarlo',
