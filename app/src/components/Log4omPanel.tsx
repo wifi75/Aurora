@@ -78,7 +78,7 @@ function Log4omPanelInner() {
         const sec = Math.floor((j.time_ms % 86_400_000) / 1000);
         const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: '' };
+        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: j.grid, freq_hz: j.freq_hz };
       });
     // lo stesso QSO annunciato piu' volte (clic ripetuti) si mostra una volta sola
     const seen = new Set<string>();

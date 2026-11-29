@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Log: la riga del QSO appena salvato (provvisoria, nelle schede Log delle pagine FT8 e PSK · RTTY · CW) ora ha subito la frequenza e il locatore del QSO invece di restare vuota fino all'arrivo della riga vera; nella pagina dei modi testuali il log si rilegge subito e dopo 1,5, 4 e 8 secondi dal salvataggio, come nel pannello FT8, cosi' nome e paese arrivano prima. Prova in `justLoggedRow.test.ts` (segnalazione del proprietario).
+
 ## 0.11.373 - 2026-11-29
 
 - Macro: `<ESCAPE>` ferma anche il resto della macro: i comandi dopo non si eseguono e il `<TX>` finale non parte (il testo scritto prima resta nella casella). Prove in `macroSemantica.test.ts`.

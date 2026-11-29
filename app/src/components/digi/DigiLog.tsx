@@ -1,5 +1,5 @@
 import { Icon } from '../Icon';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { browserStorage } from '../../lib/theme';
 import { ClusterPanel } from '../ClusterPanel';
@@ -280,6 +280,16 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
       })
       .catch(() => toast(t('exp.edit.gone'), 'error'));
   };
+  // appena un QSO va a log il log (Log4OM2: ricerca del nome, scrittura) si rilegge subito e poi dopo 1,5, 4 e 8 secondi, non solo ogni 10: la riga
+  // vera (con frequenza, nome e paese) sostituisce prima quella provvisoria
+  const queryClient = useQueryClient();
+  const logged = useStation((st) => st.qsosLogged);
+  useEffect(() => {
+    if (logged <= 0) return;
+    void queryClient.invalidateQueries({ queryKey: ['log4om'] });
+    const timers = [1500, 4000, 8000].map((ms) => window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['log4om'] }), ms));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [logged, queryClient]);
   const justLogged = useStation((st) => st.justLogged);
   // il QSO appena salvato compare subito in cima, anche prima che il log (Log4OM) lo riscriva: in CW non si capiva se era stato messo a log.
   // Lo stesso QSO annunciato piu' volte si mostra una volta; sparisce quando il log vero lo ha, o dopo 2 minuti.
@@ -300,7 +310,7 @@ export function DigiLog({ qso, rsts, rstr, modeName, dialHz, audioHz, onSpot, on
         const sec = Math.floor((j.time_ms % 86_400_000) / 1000);
         const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: '' } as Log4omQso;
+        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: j.grid, freq_hz: j.freq_hz } as Log4omQso;
       });
   }, [justLogged, log.data]);
   const total = (log.data?.total ?? 0) + fresh.length;
