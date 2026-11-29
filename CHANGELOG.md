@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Satelliti, IC-820H con trasmissione CI-V: se la manopola della radio viene girata durante il ciclo di scrittura (la ricezione riletta dopo il ritorno si sposta di qualche chilohertz sulla stessa banda) non e' piu' un errore: il ripiego non si spegne per 15 s. Restano errori il ritorno sulla banda sbagliata. Prova in `ic820h_civ.rs` (#83).
+
 ## 0.11.366 - 2026-11-28
 
 - CW, il BPF (passabanda) automatico segue il filtro scelto: con la larghezza del BPF non fissata a mano vale il filtro, mai sotto gli 80 Hz di base; cosi' cambiando il filtro 100/150/250/500/1000 Hz cambia davvero la banda ricevuta (prima, con il BPF acceso a 80 Hz, tutti i filtri sembravano uguali). Prova in `service.rs`.

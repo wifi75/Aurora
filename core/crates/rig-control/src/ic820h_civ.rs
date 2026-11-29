@@ -402,7 +402,10 @@ pub fn write_tx(port: &mut dyn CivPort, log: &mut Vec<String>, probe: &Probe, tx
         }
     }
     let rx_after = read(port, log, "ricezione, dopo il ritorno")?;
-    if !close(rx_after, rx) {
+    // la manopola girata durante il ciclo sposta la ricezione di qualche chilohertz (pacchetto di Vladimir, 2026-11-29: 435,615 -> 435,616):
+    // e' un ritorno riuscito sulla stessa banda, non un guasto; sbagliare banda resta un errore
+    let knob_moved = is_uhf(rx_after) == is_uhf(rx) && rx_after.abs_diff(rx) <= SAME_BAND_DRIFT_HZ;
+    if !close(rx_after, rx) && !knob_moved {
         return Err(format!("dopo il ritorno la ricezione legge {} invece di {}", mhz(rx_after), mhz(rx)));
     }
     Ok(Written { tx_hz: confirmed, rx_hz: rx_after })
@@ -420,6 +423,34 @@ mod tests {
     }
 
     use super::*;
+
+    /// Radio finta: risponde in ordine alle trame (letture `03` con le frequenze date, il resto con FB).
+    struct Scripted {
+        reads: Vec<u64>,
+    }
+
+    impl CivPort for Scripted {
+        fn exchange(&mut self, body: &[u8]) -> Result<(Answer, String), String> {
+            if body == [0x03] {
+                let hz = self.reads.remove(0);
+                Ok((Answer::Freq(hz), String::new()))
+            } else {
+                Ok((Answer::Ack, String::new()))
+            }
+        }
+    }
+
+    #[test]
+    fn la_manopola_girata_durante_il_ciclo_non_spegne_il_ripiego() {
+        let probe = Probe { to_tx: SEL_SUB, to_rx: 0xD0, rx_hz: 435_615_000, tx_band_hz: 145_992_000 };
+        // prima 435,615; controllo TX 145,992; conferma 145,993; dopo il ritorno la manopola ha portato la ricezione a 435,616
+        let mut port = Scripted { reads: vec![435_615_000, 145_992_000, 145_993_000, 435_616_000] };
+        let out = write_tx(&mut port, &mut Vec::new(), &probe, 145_993_000).expect("manopola girata: ritorno riuscito");
+        assert_eq!(out.rx_hz, 435_616_000);
+        // ritorno sulla banda sbagliata: resta un errore
+        let mut port = Scripted { reads: vec![435_615_000, 145_992_000, 145_993_000, 145_993_000] };
+        assert!(write_tx(&mut port, &mut Vec::new(), &probe, 145_993_000).is_err());
+    }
 
     #[test]
     fn the_frequency_goes_to_bcd_and_back() {
