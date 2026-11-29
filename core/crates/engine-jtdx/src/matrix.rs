@@ -50,6 +50,38 @@ impl ModeClass {
 
 /// Le righe della scheda, in ordine; `ALL` (tutti i modi, anche CW e fonia) serve alla tabella dei paesi.
 pub const MATRIX_ROWS: [&str; 3] = ["FT8", "FT4", "DIG"];
+
+/// Opzioni della scheda (tutte spente di fabbrica: senza opzioni la scheda e' quella di sempre).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct MatrixOptions {
+    /// I QSO FT8 contano anche nella riga DIG (si usa quando la riga FT8 non e' mostrata).
+    pub dig_with_ft8: bool,
+    /// I QSO FT4 contano anche nella riga DIG (si usa quando la riga FT4 non e' mostrata).
+    pub dig_with_ft4: bool,
+    /// Riga CW in piu', dopo DIG.
+    pub cw_row: bool,
+}
+
+impl MatrixOptions {
+    /// Le righe della scheda con queste opzioni, in ordine.
+    pub fn rows(&self) -> Vec<&'static str> {
+        let mut rows = MATRIX_ROWS.to_vec();
+        if self.cw_row {
+            rows.push("CW");
+        }
+        rows
+    }
+
+    /// Le righe in cui conta un QSO di questa classe (al massimo due: la sua e, per FT8/FT4 fusi, DIG).
+    fn rows_of(&self, class: ModeClass) -> [Option<&'static str>; 2] {
+        match class {
+            ModeClass::Ft8 => [Some("FT8"), self.dig_with_ft8.then_some("DIG")],
+            ModeClass::Ft4 => [Some("FT4"), self.dig_with_ft4.then_some("DIG")],
+            ModeClass::Cw => [self.cw_row.then_some("CW"), None],
+            other => [other.row(), None],
+        }
+    }
+}
 /// Le colonne della scheda: HF, 6 e 4 metri; `U` raccoglie tutto cio' che e' piu' corto di 4 metri (2 m e oltre: VHF, UHF, SHF).
 pub const MATRIX_BANDS: [&str; 13] = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "U"];
 
@@ -210,11 +242,13 @@ impl WorkedLog {
         out
     }
 
-    /// Le caselle fuse per riga (FT8, FT4, DIG, ALL) e colonna della scheda, una per paese.
-    fn merged_cells(&self) -> HashMap<(usize, &'static str, &'static str), Cell> {
+    /// Le caselle fuse per riga (FT8, FT4, DIG, CW, ALL) e colonna della scheda, una per paese: un paese fatto in FT8 e in RTTY sulla stessa
+    /// banda, con DIG fuso, ha una sola casella DIG (i paesi si contano una volta, come unione).
+    fn merged_cells(&self, opts: &MatrixOptions) -> HashMap<(usize, &'static str, &'static str), Cell> {
         let mut merged: HashMap<(usize, &'static str, &'static str), Cell> = HashMap::new();
         for ((entity, band, class), cell) in &self.cells {
-            if let (Some(col), Some(row)) = (matrix_column(band), class.row()) {
+            let Some(col) = matrix_column(band) else { continue };
+            for row in opts.rows_of(*class).into_iter().flatten() {
                 merged.entry((*entity, row, col)).or_default().merge(cell);
             }
         }
@@ -226,9 +260,15 @@ impl WorkedLog {
         merged
     }
 
-    /// La matrice paese x banda x modo con i contatori.
+    /// La matrice paese x banda x modo con i contatori, senza opzioni (righe FT8, FT4, DIG).
     pub fn matrix(&self, db: &DxccDb) -> DxccMatrix {
-        let merged = self.merged_cells();
+        self.matrix_with(db, &MatrixOptions::default())
+    }
+
+    /// La matrice con le opzioni della scheda (DIG fuso con FT8/FT4, riga CW).
+    pub fn matrix_with(&self, db: &DxccDb, opts: &MatrixOptions) -> DxccMatrix {
+        let rows = opts.rows();
+        let merged = self.merged_cells(opts);
         let mut per_country: HashMap<usize, BTreeMap<String, BTreeMap<String, CellState>>> = HashMap::new();
         let mut totals: BTreeMap<String, BTreeMap<String, TotalCell>> = BTreeMap::new();
         let mut row_entities: HashMap<&str, HashSet<usize>> = HashMap::new();
@@ -253,7 +293,7 @@ impl WorkedLog {
             })
             .collect();
         countries.sort_by(|a, b| a.name.cmp(&b.name));
-        let mut row_worked: BTreeMap<String, usize> = MATRIX_ROWS.iter().map(|r| ((*r).to_string(), 0)).collect();
+        let mut row_worked: BTreeMap<String, usize> = rows.iter().map(|r| ((*r).to_string(), 0)).collect();
         row_worked.insert("ALL".to_string(), self.entities.len());
         for (row, set) in row_entities {
             if row != "ALL" {
@@ -262,7 +302,7 @@ impl WorkedLog {
         }
         DxccMatrix {
             bands: MATRIX_BANDS.iter().map(|b| (*b).to_string()).collect(),
-            rows: MATRIX_ROWS.iter().map(|r| (*r).to_string()).collect(),
+            rows: rows.iter().map(|r| (*r).to_string()).collect(),
             worked: self.entities.len(),
             total: db.len(),
             qsos: self.len(),
@@ -274,6 +314,11 @@ impl WorkedLog {
 
     /// Cio' che il log dice di una stazione: etichette e caselle del suo paese. `None` se manca il nominativo.
     pub fn subject(&self, call: &str, grid: Option<&str>, band: Option<&str>, mode: Option<&str>, db: &DxccDb) -> Option<Subject> {
+        self.subject_with(call, grid, band, mode, db, &MatrixOptions::default())
+    }
+
+    /// Come `subject`, con le caselle secondo le opzioni della scheda (le etichette non cambiano).
+    pub fn subject_with(&self, call: &str, grid: Option<&str>, band: Option<&str>, mode: Option<&str>, db: &DxccDb, opts: &MatrixOptions) -> Option<Subject> {
         let call = call.trim().to_uppercase();
         if call.is_empty() {
             return None;
@@ -281,7 +326,7 @@ impl WorkedLog {
         let found = db.lookup(&call);
         let mut cells: BTreeMap<String, BTreeMap<String, CellState>> = BTreeMap::new();
         if let Some(found) = found {
-            for ((entity, row, col), cell) in self.merged_cells() {
+            for ((entity, row, col), cell) in self.merged_cells(opts) {
                 if entity == found.entity
                     && let Some(state) = cell.state()
                 {
@@ -490,5 +535,71 @@ Utopia:                   25:  45:  AS:   35.00:   -139.0:    -9.0:  UT:
         assert!(log.subject("  ", None, None, None, &db).is_none());
         let unknown = log.subject("QQ9QQ", None, None, None, &db).unwrap();
         assert!(unknown.country.is_none() && unknown.cells.is_empty());
+    }
+
+    #[test]
+    fn without_options_the_matrix_is_the_same_as_before() {
+        let db = db();
+        let log = sample(&db);
+        let m = log.matrix(&db);
+        assert_eq!(m, log.matrix_with(&db, &MatrixOptions::default()));
+        assert_eq!(m.rows, ["FT8", "FT4", "DIG"]);
+        assert!(!m.row_worked.contains_key("CW"));
+        assert!(!m.totals.contains_key("CW"));
+    }
+
+    #[test]
+    fn the_merged_dig_row_counts_the_union_of_countries() {
+        let db = db();
+        let mut log = WorkedLog::new();
+        for q in [
+            qso("AT3AB", "", "20m", "FT8", None),
+            qso("AT4CD", "", "20m", "RTTY", Some(false)),
+            qso("AT5EF", "", "20m", "FT8", None),
+            qso("LM1XY", "", "20m", "FT4", None),
+            qso("UT1AA", "", "40m", "FT8", Some(false)),
+        ] {
+            assert!(log.add_adif_qso(&q, &db));
+        }
+        // senza opzioni: in DIG solo Atlantis (RTTY), arancio
+        let m = log.matrix(&db);
+        assert_eq!(m.totals["DIG"]["20m"].countries, 1);
+        assert_eq!(m.row_worked["DIG"], 1);
+        // DIG con FT8: Atlantis una sola volta (FT8 due QSO + RTTY), verde perche' i QSO FT8 non dicono nulla delle conferme
+        let only_ft8 = MatrixOptions { dig_with_ft8: true, ..MatrixOptions::default() };
+        let m = log.matrix_with(&db, &only_ft8);
+        let t = &m.totals["DIG"]["20m"];
+        assert_eq!((t.countries, t.unconfirmed, t.state), (1, 0, CellState::Worked));
+        assert_eq!(m.countries[0].cells["DIG"]["20m"], CellState::Worked);
+        assert_eq!(m.totals["DIG"]["40m"].state, CellState::Unconfirmed, "Utopia solo FT8 non confermato");
+        assert_eq!(m.row_worked["DIG"], 2, "Atlantis e Utopia, Lemuria (FT4) no");
+        assert_eq!(m.totals["FT8"]["20m"].countries, 1, "la riga FT8 resta com'era");
+        // DIG con FT8 e FT4: tutti e tre i paesi
+        let both = MatrixOptions { dig_with_ft8: true, dig_with_ft4: true, ..MatrixOptions::default() };
+        let m = log.matrix_with(&db, &both);
+        assert_eq!(m.totals["DIG"]["20m"].countries, 2, "Atlantis e Lemuria, senza doppioni");
+        assert_eq!(m.row_worked["DIG"], 3);
+        assert_eq!(m.qsos, 5);
+        assert_eq!(m.rows, ["FT8", "FT4", "DIG"]);
+    }
+
+    #[test]
+    fn the_cw_row_appears_only_with_its_option() {
+        let db = db();
+        let log = sample(&db);
+        let m = log.matrix(&db);
+        assert!(!m.countries[1].cells.contains_key("CW"));
+        let opts = MatrixOptions { cw_row: true, ..MatrixOptions::default() };
+        let m = log.matrix_with(&db, &opts);
+        assert_eq!(m.rows, ["FT8", "FT4", "DIG", "CW"]);
+        assert_eq!(m.totals["CW"]["20m"].countries, 1);
+        assert_eq!(m.row_worked["CW"], 1);
+        assert_eq!(m.countries[1].cells["CW"]["20m"], CellState::Worked);
+        assert_eq!(m.totals["ALL"]["20m"].countries, 2, "la riga ALL non cambia");
+        let s = log.subject_with("LM5ZZ", None, None, None, &db, &opts).unwrap();
+        assert_eq!(s.cells["CW"]["20m"], CellState::Worked);
+        // la riga CW c'e' anche senza QSO in CW, con zero paesi
+        let empty = WorkedLog::new().matrix_with(&db, &opts);
+        assert_eq!(empty.row_worked["CW"], 0);
     }
 }

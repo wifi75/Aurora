@@ -2878,6 +2878,9 @@ struct MatrixParams {
     band: Option<String>,
     mode: Option<String>,
     compact: Option<String>,
+    dig_ft8: Option<String>,
+    dig_ft4: Option<String>,
+    cw: Option<String>,
 }
 
 /// La scheda DXCC: paesi lavorati per banda e modo con i contatori e, se si indica `call`, le etichette NEW ONE / NEW BAND / NEW MODE /
@@ -2887,7 +2890,18 @@ struct MatrixParams {
 async fn dxcc_matrix(State(state): State<AppState>, _: Authed, axum::extract::Query(p): axum::extract::Query<MatrixParams>) -> Result<Json<Value>, ApiError> {
     let compute = state.dxcc_matrix.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "dxcc_matrix_unavailable"))?;
     let clean = |v: Option<String>| v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-    let query = crate::MatrixQuery { call: clean(p.call), grid: clean(p.grid), band: clean(p.band), mode: clean(p.mode), compact: matches!(p.compact.as_deref(), Some("1" | "true")) };
+    let on = |v: &Option<String>| matches!(v.as_deref(), Some("1" | "true"));
+    // opzioni della scheda facoltative: assenti = spente (i client vecchi vedono la scheda di sempre)
+    let query = crate::MatrixQuery {
+        compact: on(&p.compact),
+        dig_ft8: on(&p.dig_ft8),
+        dig_ft4: on(&p.dig_ft4),
+        cw: on(&p.cw),
+        call: clean(p.call),
+        grid: clean(p.grid),
+        band: clean(p.band),
+        mode: clean(p.mode),
+    };
     // legge e analizza il log: fuori dal thread asincrono
     tokio::task::spawn_blocking(move || compute(query))
         .await

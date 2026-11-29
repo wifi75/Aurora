@@ -61,6 +61,12 @@ pub struct MatrixQuery {
     pub mode: Option<String>,
     /// Senza l'elenco dei paesi: per chi vuole solo i totali e le etichette di una stazione.
     pub compact: bool,
+    /// Riga DIG con anche i QSO FT8 (`dig_ft8=1`).
+    pub dig_ft8: bool,
+    /// Riga DIG con anche i QSO FT4 (`dig_ft4=1`).
+    pub dig_ft4: bool,
+    /// Riga CW in piu' (`cw=1`).
+    pub cw: bool,
 }
 /// La scheda DXCC (matrice paese x banda x modo, contatori e, per una stazione, le sei etichette) dal log interno e dai log esterni.
 pub type DxccMatrixProvider = Arc<dyn Fn(MatrixQuery) -> Result<serde_json::Value, String> + Send + Sync>;

@@ -37,8 +37,25 @@ async fn the_query_reaches_the_provider_trimmed_and_the_answer_comes_back() {
     assert_eq!(body_json(resp).await["worked"], 3);
     status_is(&call(&app, req(Method::GET, "/api/v1/dxcc-matrix?call=&band=%20").cookie(&cookie)).await, StatusCode::OK);
     let got = seen.lock().unwrap();
-    assert_eq!(got[0], MatrixQuery { call: Some("K1ABC".into()), grid: Some("FN42".into()), band: Some("20m".into()), mode: Some("FT8".into()), compact: true });
+    assert_eq!(got[0], MatrixQuery { call: Some("K1ABC".into()), grid: Some("FN42".into()), band: Some("20m".into()), mode: Some("FT8".into()), compact: true, ..MatrixQuery::default() });
     assert_eq!(got[1], MatrixQuery::default(), "i valori vuoti valgono come assenti");
+}
+
+#[tokio::test]
+async fn the_card_options_reach_the_provider_and_are_off_when_missing() {
+    let seen: Arc<Mutex<Vec<MatrixQuery>>> = Arc::default();
+    let log = Arc::clone(&seen);
+    let s = state().with_dxcc_matrix_if(Some(Arc::new(move |q| {
+        log.lock().unwrap().push(q);
+        Ok(json!({ "worked": 0 }))
+    })));
+    let cookie = cookie_for(&s);
+    let app = router(&s);
+    status_is(&call(&app, req(Method::GET, "/api/v1/dxcc-matrix?dig_ft8=1&dig_ft4=true&cw=1").cookie(&cookie)).await, StatusCode::OK);
+    status_is(&call(&app, req(Method::GET, "/api/v1/dxcc-matrix?dig_ft8=0").cookie(&cookie)).await, StatusCode::OK);
+    let got = seen.lock().unwrap();
+    assert!(got[0].dig_ft8 && got[0].dig_ft4 && got[0].cw);
+    assert_eq!(got[1], MatrixQuery::default());
 }
 
 #[tokio::test]

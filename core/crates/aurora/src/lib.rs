@@ -3032,9 +3032,10 @@ pub async fn run(
             Arc::new(move |q: remote_api::MatrixQuery| {
                 refresh_worked(&sources, &db, &worked);
                 let w = worked.read().map_err(|_| "QSO gia' fatti non disponibili".to_string())?;
-                let mut out = serde_json::json!(w.matrix(&db));
+                let opts = engine_jtdx::matrix::MatrixOptions { dig_with_ft8: q.dig_ft8, dig_with_ft4: q.dig_ft4, cw_row: q.cw };
+                let mut out = serde_json::json!(w.matrix_with(&db, &opts));
                 out["subject"] = match &q.call {
-                    Some(call) => serde_json::json!(w.subject(call, q.grid.as_deref(), q.band.as_deref(), q.mode.as_deref(), &db)),
+                    Some(call) => serde_json::json!(w.subject_with(call, q.grid.as_deref(), q.band.as_deref(), q.mode.as_deref(), &db, &opts)),
                     None => serde_json::Value::Null,
                 };
                 if q.compact
