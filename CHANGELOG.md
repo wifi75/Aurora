@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Satelliti, manopola dell'IC-820H (#83, pacchetto D294ECE7): un clic della manopola porta la ricezione sul chilohertz intero, a meno di 300 Hz da quella scritta dal Doppler (piu' scritta con gli Hz del Doppler), e il giro non si vedeva: la riscrittura lo annullava («non riesco a salire di 1 kHz, il programma mi butta indietro»). Ora, se la radio rimanda gli Hz esatti, bastano 100 Hz di scarto per riconoscere il giro (con le letture arrotondate ai chilohertz la soglia resta 300 Hz). Prove automatiche, non sulla radio.
 ## 0.11.380 - 2026-11-30
 
 - Modi testuali (PSK, RTTY, CW, Olivia...): il menu del modo in basso a destra ora e' in ordine alfabetico (prima seguiva l'ordine del motore, con SSTV e WEFAX in fondo); SSTV e WEFAX sono tra gli altri. Prova automatica sull'ordine.

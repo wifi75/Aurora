@@ -626,6 +626,9 @@ struct LoopState {
     hold_rx: bool,
     /// IC-820H: letture rovinate di fila (fuori dalle bande della radio) ignorate mentre si guarda la manopola, al massimo `KNOB_GLITCH_MAX`.
     knob_glitches: u8,
+    /// La lettura di ricezione di prima non era un multiplo di 1 kHz: la radio rimanda gli Hz esatti che le abbiamo scritto, e uno scarto piccolo e'
+    /// la manopola (e non un arrotondamento).
+    read_exact: bool,
     last_tx: Option<u64>,
     split_on: bool,
     /// La radio non accetta il comando di split (Hamlib: «funzione non disponibile»): non lo si riprova ogni secondo e il Doppler della ricezione va avanti lo stesso.
@@ -753,6 +756,10 @@ const CIV_RETRY_S: f64 = 16.0;
 
 /// Sotto questo scarto (Hz) la ricezione letta e quella scritta sono la stessa (arrotondamenti della radio e passo del Doppler).
 const KNOB_MIN_HZ: f64 = 300.0;
+/// Con la radio che rimanda gli Hz esatti (letture non arrotondate) uno scarto di cosi' pochi Hz e' gia' la manopola: un clic dell'IC-820H portava la
+/// ricezione sul chilohertz intero, a meno di `KNOB_MIN_HZ` da quella scritta, il giro non si vedeva e la riscrittura lo annullava (RS-44, #83: «non riesco
+/// a salire di 1 kHz, il programma mi butta indietro»).
+const KNOB_MIN_EXACT_HZ: f64 = 100.0;
 /// Oltre questo scarto (Hz) non e' una sintonia fine ma un salto (banda, VFO scambiato): non si segue.
 const KNOB_MAX_HZ: f64 = 80_000.0;
 /// Letture di fila entro tanti Hz: la manopola si e' fermata.
@@ -763,9 +770,10 @@ const KNOB_CONFIRMS: u8 = 4;
 
 /// La manopola della radio: `Some(scarto)` quando la ricezione letta e' diversa da quella scritta da piu' della soglia, per due letture uguali di
 /// fila (manopola ferma); `None` se non c'e' scarto o la manopola si muove ancora. Nel secondo caso, e' un movimento in corso: si veda `knob_moving`.
-fn knob_shift(seen: &mut Option<(f64, u8)>, written: u64, read: u64) -> Option<f64> {
+/// Come `knob_shift`, con la soglia minima dello scarto (Hz).
+fn knob_shift_min(seen: &mut Option<(f64, u8)>, written: u64, read: u64, min_hz: f64) -> Option<f64> {
     let dev = read as f64 - written as f64;
-    if dev.abs() < KNOB_MIN_HZ || dev.abs() > KNOB_MAX_HZ {
+    if dev.abs() < min_hz || dev.abs() > KNOB_MAX_HZ {
         *seen = None;
         return None;
     }
@@ -822,8 +830,11 @@ fn knob_step(st: &mut LoopState, ic820h: bool, held: bool, written: u64, read: u
     }
     st.knob_glitches = 0;
     let dev = read as f64 - written as f64;
-    let shift = knob_shift(&mut st.knob_seen, written, read);
-    if shift.is_none() && dev.abs() >= KNOB_MIN_HZ && dev.abs() <= KNOB_MAX_HZ {
+    // soglia fine se la radio rimanda gli Hz esatti, o se un giro e' gia' in corso; quella larga se arrotonda ai chilohertz
+    let min_hz = if st.read_exact || st.knob_seen.is_some() { KNOB_MIN_EXACT_HZ } else { KNOB_MIN_HZ };
+    st.read_exact = read % 1000 != 0;
+    let shift = knob_shift_min(&mut st.knob_seen, written, read, min_hz);
+    if shift.is_none() && dev.abs() >= min_hz && dev.abs() <= KNOB_MAX_HZ {
         // la manopola gira ancora: non si riscrive la ricezione
         st.hold_rx = true;
     }
@@ -1518,6 +1529,45 @@ mod tests {
         s.uplink_civ_ic820h = true;
         drive_radio(&radio, &mut st, &s, &plan_at(-2.0), &rs44(), 301.0);
         assert_eq!(radio.count("civ "), 3);
+    }
+
+    /// #83, D294ECE7: la radio rimanda gli Hz esatti scritti (435,611487), un clic della manopola la porta a 435,612000 (+513) o a 435,611700 (+213):
+    /// anche lo scarto piccolo e' un giro, e la ricezione non si riscrive mentre si conferma.
+    #[test]
+    fn un_clic_piccolo_della_manopola_si_vede_se_la_radio_rimanda_gli_hz_esatti() {
+        let mut st = LoopState::default();
+        let written = 435_611_487;
+        // la radio rimanda quello che le abbiamo scritto: nessun giro, e da ora le letture sono esatte
+        assert_eq!(knob_step(&mut st, true, false, written, 435_611_487), None);
+        assert!(st.read_exact);
+        assert!(!st.hold_rx);
+        // un clic: +213 Hz, sotto la soglia larga ma sopra quella fine
+        let read = 435_611_700;
+        for _ in 1..KNOB_CONFIRMS {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            assert_eq!(knob_step(&mut st, true, held, written, read), None);
+            assert!(st.hold_rx, "mentre si conferma la ricezione non si riscrive");
+        }
+        let held = st.hold_rx;
+        st.hold_rx = false;
+        assert_eq!(knob_step(&mut st, true, held, written, read), Some(213.0));
+    }
+
+    #[test]
+    fn se_la_radio_arrotonda_ai_chilohertz_lo_scarto_piccolo_resta_ignorato() {
+        let mut st = LoopState::default();
+        let written = 435_611_187;
+        // letture sempre a chilohertz interi: -187 Hz e' un arrotondamento, non un giro
+        for _ in 0..8 {
+            assert_eq!(knob_step(&mut st, true, false, written, 435_611_000), None);
+            assert!(!st.read_exact);
+            assert!(!st.hold_rx);
+        }
+    }
+
+    fn knob_shift(seen: &mut Option<(f64, u8)>, written: u64, read: u64) -> Option<f64> {
+        knob_shift_min(seen, written, read, KNOB_MIN_HZ)
     }
 
     #[test]
