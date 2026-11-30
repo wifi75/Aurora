@@ -13,16 +13,38 @@ import { useStation } from '../state/station';
 import { playAlert } from '../lib/voice';
 import { ringState, soundFor } from '../lib/soundAssign';
 import type { Log4omQso } from '../api/client';
+import { browserStorage } from '../lib/theme';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from './MovableColumns';
 import '../styles/log-grid.css';
 
 /** Colonne del log: si spostano e si allargano trascinando i titoli, come nel DX Cluster; ordine e larghezze restano su questo dispositivo. */
-export const LOG_COLUMNS = ['date', 'call', 'band', 'mode', 'rst', 'country'] as const;
+export const LOG_COLUMNS = ['date', 'call', 'band', 'mode', 'rst', 'country', 'grid', 'name', 'qth', 'comment'] as const;
+/** Le colonne facoltative: nascoste di fabbrica (richiesta di N6SPP: «una colonna Commento»); si accendono dal menu del tasto destro sui titoli. */
+export const LOG_OPTIONAL = ['grid', 'name', 'qth', 'comment'] as const;
+export const LOG_EXTRA_KEY = 'aurora.log.extra';
 type LogCol = (typeof LOG_COLUMNS)[number];
 /** Larghezze di partenza in em; il paese prende lo spazio che avanza. */
-const LOG_EM: Record<LogCol, number> = { date: 6.6, call: 7, band: 3.8, mode: 3.8, rst: 4.8, country: 4 };
+const LOG_EM: Record<LogCol, number> = { date: 6.6, call: 7, band: 3.8, mode: 3.8, rst: 4.8, country: 4, grid: 4.6, name: 7, qth: 8, comment: 14 };
 export const LOG_COLS_KEY = 'aurora.log.cols';
-const LOG_LABEL = { date: 'log.col.date', call: 'log.col.call', band: 'log.col.band', mode: 'log.col.mode', rst: 'log.col.rst', country: 'log.col.country' } as const;
+const LOG_LABEL = { date: 'log.col.date', call: 'log.col.call', band: 'log.col.band', mode: 'log.col.mode', rst: 'log.col.rst', country: 'log.col.country', grid: 'log.col.grid', name: 'log.col.name', qth: 'log.col.qth', comment: 'log.col.comment' } as const;
+
+/** Le colonne facoltative accese, lette dall'archivio del dispositivo (assente o rovinato: nessuna). */
+export function readExtraColumns(): readonly LogCol[] {
+  try {
+    const raw: unknown = JSON.parse(browserStorage()?.getItem(LOG_EXTRA_KEY) ?? '[]');
+    return Array.isArray(raw) ? LOG_OPTIONAL.filter((c) => raw.includes(c)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveExtraColumns(cols: readonly LogCol[]): void {
+  try {
+    browserStorage()?.setItem(LOG_EXTRA_KEY, JSON.stringify(cols));
+  } catch {
+    // senza archivio la scelta vale fino alla chiusura
+  }
+}
 
 /** Una cella del log: sa a quale colonna appartiene, cosi' segue la colonna quando cambia posto. */
 function logCell(q: Log4omQso, c: LogCol) {
@@ -44,6 +66,14 @@ function logCell(q: Log4omQso, c: LogCol) {
       return <td key={c} className="data log4om-rst lg-c--rst">{[q.rst_sent, q.rst_rcvd].filter(Boolean).join('/')}</td>;
     case 'country':
       return <td key={c} className="log4om-country lg-c--country" title={q.country}>{q.country}</td>;
+    case 'grid':
+      return <td key={c} className="data lg-c--grid">{q.grid}</td>;
+    case 'name':
+      return <td key={c} className="lg-c--name lg-c--text" title={q.name}>{q.name ?? ''}</td>;
+    case 'qth':
+      return <td key={c} className="lg-c--qth lg-c--text" title={q.qth}>{q.qth ?? ''}</td>;
+    case 'comment':
+      return <td key={c} className="lg-c--comment lg-c--text" title={q.comment}>{q.comment ?? ''}</td>;
   }
 }
 
@@ -55,7 +85,19 @@ function Log4omPanelInner() {
   const t = useT();
   const count = usePrefs((s) => s.prefs.log4omCount);
   const log = useQuery({ queryKey: ['log4om', count], queryFn: () => getLog4om(count), refetchInterval: 10_000, retry: false });
-  const cols = useMovableColumns({ storageKey: LOG_COLS_KEY, columns: LOG_COLUMNS, defaultEm: LOG_EM, elastic: 'country' });
+  // le colonne facoltative accese (di fabbrica nessuna): ricordate su questo dispositivo
+  const [extra, setExtra] = useState<readonly LogCol[]>(() => readExtraColumns());
+  const cols = useMovableColumns({ storageKey: LOG_COLS_KEY, columns: LOG_COLUMNS, defaultEm: LOG_EM, elastic: 'country', hidden: LOG_OPTIONAL.filter((c) => !extra.includes(c)) });
+  const toggles = LOG_OPTIONAL.map((c) => ({
+    key: c,
+    label: t(LOG_LABEL[c]),
+    on: extra.includes(c),
+    onChange: (on: boolean) => {
+      const next = LOG_OPTIONAL.filter((x) => (x === c ? on : extra.includes(x)));
+      setExtra(next);
+      saveExtraColumns(next);
+    },
+  }));
   const client = useQueryClient();
   // appena un QSO viene messo a log il pannello si rilegge subito, senza aspettare il giro dei 10 secondi
   const logged = useStation((st) => st.qsosLogged);
@@ -220,7 +262,7 @@ function Log4omPanelInner() {
           ))}
         </tbody>
       </table>
-      <ColumnsMenu cols={cols} />
+      <ColumnsMenu cols={cols} toggles={toggles} />
       {readOnly ? <p className="muted log4om-note log4om-readonly">{t('log.readonly4om')}</p> : null}
       {editing ? <LogEditDialog qso={editing} copyOf4om={readOnly} log4omId={editingL4} onClose={() => { setEditing(null); void client.invalidateQueries({ queryKey: ['log4om'] }); }} /> : null}
     </div>

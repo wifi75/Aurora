@@ -1,16 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../api/client', () => ({ getLog4om: vi.fn() }));
 import { getLog4om } from '../api/client';
 import { useStation } from '../state/station';
-import { LOG_COLS_KEY, Log4omPanel } from './Log4omPanel';
+import { LOG_COLS_KEY, LOG_EXTRA_KEY, Log4omPanel } from './Log4omPanel';
 
 const qso = (call: string, date: string) => ({ date, call, band: '20m', mode: 'FT4', rst_sent: '', rst_rcvd: '', country: 'Russia', grid: '' });
 
 beforeEach(() => {
   localStorage.removeItem(LOG_COLS_KEY);
+  localStorage.removeItem(LOG_EXTRA_KEY);
   useStation.getState().reset();
   vi.mocked(getLog4om).mockReset();
 });
@@ -54,5 +55,23 @@ describe('Log4omPanel', () => {
     expect(cells[5]).toHaveTextContent('-10/-12');
     // la larghezza scelta a mano viene dal <colgroup>; il paese, elastico, prende lo spazio che avanza
     expect(Array.from(container.querySelectorAll('col')).map((c) => c.style.width)).toEqual(['', '9em', '6.6em', '3.8em', '3.8em', '4.8em']);
+  });
+
+  it('le colonne Commento, Nome, QTH e Locatore sono nascoste di fabbrica e si accendono dal menu dei titoli (si ricordano)', async () => {
+    vi.mocked(getLog4om).mockResolvedValue({ total: 1, qsos: [{ ...qso('AA1AA', '2026-10-25 14:22:00Z'), grid: 'FN42', name: 'Anna', qth: 'Boston', comment: 'tnx for the QSO' }] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <Log4omPanel />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('AA1AA');
+    expect(screen.queryByText('tnx for the QSO')).toBeNull();
+    expect(screen.queryByText('Commento')).toBeNull();
+    fireEvent.contextMenu(container.querySelector('thead th') as HTMLElement);
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Commento/ }));
+    expect(await screen.findByText('tnx for the QSO')).toBeInTheDocument();
+    expect(screen.queryByText('Boston')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(LOG_EXTRA_KEY) ?? '[]')).toEqual(['comment']);
   });
 });

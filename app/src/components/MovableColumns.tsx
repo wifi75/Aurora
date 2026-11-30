@@ -296,15 +296,30 @@ export function MovableTh<C extends string>({ cols, col, index, className, title
   );
 }
 
+/** Una colonna facoltativa nel menu del tasto destro: acceso = la colonna si vede. */
+export interface ColumnToggle {
+  key: string;
+  label: string;
+  on: boolean;
+  onChange(on: boolean): void;
+}
+
 /** Il menu del tasto destro sui titoli: «Ripristina colonne». Si chiude con Esc, con un clic fuori o se la finestra cambia. */
-export function ColumnsMenu<C extends string>({ cols }: { cols: MovableColumns<C> }) {
+export function ColumnsMenu<C extends string>({ cols, toggles }: { cols: MovableColumns<C>; toggles?: readonly ColumnToggle[] }) {
   const t = useT();
   // dentro la finestra anche aperto vicino al bordo destro o in fondo, come il menu dei nominativi (una voce: 200 x 48)
   return (
-    <PopupMenu at={cols.menu} onClose={cols.closeMenu} className="cl-menu" width={200} height={48}>
+    <PopupMenu at={cols.menu} onClose={cols.closeMenu} className="cl-menu" width={200} height={48 + (toggles?.length ?? 0) * 30}>
       <button type="button" role="menuitem" autoFocus onClick={cols.reset}>
         {t('cluster.cols.reset')}
       </button>
+      {/* le colonne facoltative (nascoste di fabbrica): si accendono e si spengono da qui */}
+      {toggles?.map((x) => (
+        <button key={x.key} type="button" role="menuitemcheckbox" aria-checked={x.on} onClick={() => x.onChange(!x.on)}>
+          {x.on ? '✓ ' : ''}
+          {x.label}
+        </button>
+      ))}
     </PopupMenu>
   );
 }

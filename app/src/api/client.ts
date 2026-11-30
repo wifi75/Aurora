@@ -1239,6 +1239,8 @@ export interface Log4omQso {
   freq_hz?: number;
   name?: string;
   qth?: string;
+  /** Il commento del QSO (assente con un core vecchio o se il log non ha il commento). */
+  comment?: string;
   /** Il numero del QSO nel log interno di Aurora, per correggerlo; assente nel log di Log4OM2 (sola lettura). */
   id?: number;
   /** Il numero della riga nel database di Log4OM2 (`qsoid`), per cancellarla da Aurora se l'utente lo ha acceso. */

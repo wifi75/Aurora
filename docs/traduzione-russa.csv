@@ -274,6 +274,10 @@ log.col.band,Band,Диапазон
 log.col.mode,Mode,Режим
 log.col.rst,Reports,Рапорты
 log.col.country,Country,Страна
+log.col.grid,Grid,Локатор
+log.col.name,Name,Имя
+log.col.qth,QTH,QTH
+log.col.comment,Comment,Комментарий
 rxw.tip,Only messages near your RX frequency (±50 Hz) and those addressed to you. To see the whole band use Band activity.,"Только сообщения рядом с вашей частотой приёма (±50 Гц) и адресованные вам. Чтобы видеть весь диапазон, используйте «Активность диапазона»."
 rxw.title,RX window,Окно приёма
 rxw.empty,Nothing on your receive frequency,На вашей частоте приёма ничего нет
@@ -2474,6 +2478,7 @@ prop.a,A index,Индекс A
 prop.k,K index,Индекс K
 prop.xray,X-ray,Рентген
 prop.spots,Sunspots,Солнечные пятна
+prop.bz,Bz (magnetic field),Bz (магнитное поле)
 prop.wind,Solar wind,Солнечный ветер
 prop.geomag,Geomagnetic field,Геомагнитное поле
 prop.noise,Signal noise,Уровень шума
@@ -2691,6 +2696,8 @@ not2.call,Highlight new callsign,Выделять новый позывной
 not2.perBand,per band,по диапазону
 not2.perMode,per mode,по режиму
 not2.alsoSound,also a sound,также звуком
+not2.rowTint,Color the whole row (like WSJT-X),Красить всю строку (как в WSJT-X)
+tip.not2.rowTint,"With this option the whole decode row takes the color chosen below for its type (new DXCC, new zone, new grid, already worked...), in a softer shade; the label in the column and the border keep the full color, brighter than the row. The text stays readable in the light and the dark theme. It does not change the colors that take precedence (my callsign with a different background, colors requested by a connected program). Off by default: normally only the label is colored.","С этой опцией вся строка декодирования получает выбранный ниже цвет своего типа (новый DXCC, новая зона, новый квадрат, уже работали...) в более мягком оттенке; метка в колонке и рамка остаются полного, более яркого цвета. Текст остаётся читаемым в светлой и тёмной теме. Цвета с приоритетом (мой позывной с другим фоном, цвета от подключённой программы) не меняются. По умолчанию выключено: обычно окрашивается только метка."
 not2.worked,Highlight already worked (colour),Выделять уже работанные (цветом)
 not2.strike,strike it,зачёркивать
 not2.underline,underline it,подчёркивать
@@ -7333,6 +7340,8 @@ t.ri0qvz6m2r,"Status: “[[rot.state.connected]]”, “[[rot.state.moving]]”,
 t.1hqz5w2tmdi,"“[[rot.heading]]” gives the current direction, “[[rot.degrees]]” is the field where you write the degrees (Enter or “[[rot.go]]” go), “[[rot.stop]]” stops at once. The “≡” button (“[[rot.presetTip]]”) shows or hides the preset directions: 0, 45, 90… 315, then the direction towards the DX station and Park. The gear button (“[[rot.more]]”) opens the rest: the degrees field with the steps −10, −2, +2 and +10, the short and long directions towards the DX station, and Park (the rest position, with the command to move there and the one to set it to the current one).","«[[rot.heading]]» показывает текущее направление, «[[rot.degrees]]» — поле для ввода градусов (Enter или «[[rot.go]]» — перейти), «[[rot.stop]]» останавливает сразу. Кнопка «≡» («[[rot.presetTip]]») показывает или скрывает заданные направления: 0, 45, 90… 315, затем направление на DX-станцию и Park. Кнопка с шестерёнкой («[[rot.more]]») открывает остальное: поле градусов с шагами −10, −2, +2 и +10, короткое и длинное направления на DX-станцию и Park (положение покоя, с командой для перехода в него и командой для установки его в текущее положение)."
 t.2b0gnoalz6a,"On the [[nav.rotator]] page the “[[rot.onStation.on]]” / “[[rot.onStation.off]]” button removes or shows the card above the Station. The card has a title bar: the fold button closes or reopens it (“[[rot.close]]” / “[[rot.open]]”); the X hides it (“[[rot.hideStation]]”); if the card floats, it is moved from the bar (double-click: back to its place) and resized from the corner (“[[rot.resize]]”); with ⧉ it goes into a separate window. On the phone and the tablet the card on the Station is not there: you use this page.","На странице [[nav.rotator]] кнопка «[[rot.onStation.on]]» / «[[rot.onStation.off]]» убирает или показывает карточку над страницей Station. У карточки есть строка заголовка: кнопка свёртывания закрывает или снова открывает её («[[rot.close]]» / «[[rot.open]]»); крестик скрывает её («[[rot.hideStation]]»); если карточка плавающая, её перемещают за строку заголовка (двойной щелчок — вернуть на место), а размер меняют за угол («[[rot.resize]]»); кнопкой ⧉ она переносится в отдельное окно. На телефоне и планшете карточки на странице Station нет: Вы пользуетесь этой страницей."
 t.16sy8cbxnrk,"Without your locator or without a DX station the line of the station under the rose does not appear, and the buttons for the DX directions stay off.","Без Вашего локатора или без DX-станции линия станции под розой не появляется, а кнопки направлений на DX остаются выключенными."
+t.xyoputb0rf,"If the rotator shows an error now and then: a position reading that fails once in a while (a slow controller or one that answers badly) no longer disconnects it; it stays “[[rot.state.connected]]”, the last error appears under the controls and the readings slow down to up to 3 seconds. Only after five failed readings in a row, or if rotctld stops, does it switch to “[[rot.state.error]]” and reconnect by itself after a few seconds.",
+t.rragxuovhb,"What to do if the error keeps coming back: check the rotator model, serial port and speed in [[nav.settings]]; for an azimuth and elevation controller try the “DF9GR ERC” or “GS-232 Generic” model. If that is not enough, send the support package.",
 t.2bczmuc2ube,"Satellites: the page, panel by panel",Спутники: страница по панелям
 t.566chr7ra3,"The [[nav.sat]] page (title “[[sat.title]]”) has the map at the top and the boxes below. How to set it up is in “Satellites: passes, Doppler and rotator”. Without your locator the page says “[[sat.noObserver]]”.","На странице [[nav.sat]] (заголовок «[[sat.title]]») вверху расположена карта, а ниже — блоки. Как её настроить, описано в разделе «Спутники: пролёты, доплер и ротор». Без Вашего локатора страница сообщает «[[sat.noObserver]]»."
 t.1pplh4wuqhj,"In the top bar, next to [[nav.pages]]: the UTC time, the “[[sat.alert.title]]” button (the alerts, see below), the refresh button “[[sat.tle.refresh]]” (downloads the orbit data; in its tooltip you read how long ago you downloaded them; if there are none, “[[sat.tle.none]]”), “[[sat.dash.lock]]” / “[[sat.dash.unlock]]” and “[[sat.dash.reset]]” (see the step on movable cards) and the “[[sat.set.title]]” button, which opens the satellite settings ([[nav.settings]] › [[sw.fam.modes]] › [[nav.sat]]: orbit data server, automatic update, map, Doppler and rotator).","В верхней панели, рядом с [[nav.pages]]: время UTC, кнопка «[[sat.alert.title]]» (оповещения, см. ниже), кнопка обновления «[[sat.tle.refresh]]» (загружает данные орбит; в подсказке видно, как давно ты их загружал; если их нет — «[[sat.tle.none]]»), «[[sat.dash.lock]]» / «[[sat.dash.unlock]]» и «[[sat.dash.reset]]» (см. шаг о перемещаемых карточках) и кнопка «[[sat.set.title]]», которая открывает настройки спутников ([[nav.settings]] › [[sw.fam.modes]] › [[nav.sat]]: сервер данных орбит, автообновление, карта, Доплер и ротор)."

@@ -67,3 +67,10 @@ html[data-theme='light'] .log4om-table.log4om-grid td.lg-c--country {
 .log4om-empty td { padding: 14px 10px; text-align: center; }
 .log4om-empty td > * { margin: 0 6px; }
 .log4om-empty a.glass { text-decoration: none; display: inline-block; }
+
+/* colonne facoltative di testo (nome, QTH, commento): una riga sola, con i puntini se il testo e' piu' lungo; il testo intero nel suggerimento */
+.log4om-table.log4om-grid td.lg-c--text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
