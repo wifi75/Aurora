@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-2165%20Rust%20%C2%B7%201334%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3087%20Rust%20%C2%B7%202058%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -76,7 +76,7 @@ Versión 0.11.382: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G,
 - **Ajustes por tema**: un árbol con cinco familias (Estación, Modos, «Log, clúster y servicios», Aspecto y avisos, Acceso y asistencia) más la página Información, con páginas como Radio (CAT y PTT), Cascada, Secuencia, Log y servicios y Programas conectados; búsqueda en todos los ajustes, errores junto al campo.
 - **Ocho idiomas** (italiano, inglés, alemán, francés, español, portugués, neerlandés, ruso) y un tooltip en cada control.
 - **Ayuda y estadísticas**: ayuda breve integrada en siete idiomas; página Estadísticas con diplomas, QSO por banda y países que faltan; tus mensajes transmitidos aparecen como filas `Tx`.
-- **DX Cluster, reloj, registro**: ventana DX Cluster (servidores telnet públicos o propios, doble clic = la radio va a la frecuencia del spot; Split DX: con «UP 5», «5UP» o «QSX» en el comentario el doble clic pone la radio en split en el VFO B; columna Modo también para CW y SSB, del band plan IARU Región 1 cuando el comentario no lo dice), cliente NTP con indicador del reloj, ventana Log de Log4OM2 de solo lectura.
+- **DX Cluster, reloj, registro**: ventana DX Cluster (servidores telnet públicos o propios; si están todos caídos, spots de la web desde DX Summit o HamQTH; doble clic = la radio va a la frecuencia del spot; Split DX: con «UP 5», «5UP» o «QSX» en el comentario el doble clic pone la radio en split en el VFO B; columna Modo también para CW y SSB, del band plan IARU Región 1 cuando el comentario no lo dice), cliente NTP con indicador del reloj, ventana Log de Log4OM2 de solo lectura.
 - **Herramientas de la estación**: nivel del audio de entrada con control deslizante y AUTO sobre el volumen de grabación de Windows, historial de mensajes recibidos (30 días, con búsqueda), spots del cluster en la cascada, diagnóstico automático (reloj, audio, indicativo), página Propagación con PSK Reporter y hamqsl.com (**encendidos de fábrica, se pueden apagar**) y mapa de los QSO y de las estaciones recibidas.
 - **Mapa DX** (al estilo GridTracker): 15 fondos, mapa nocturno automático, línea gris con crepúsculos, Sol y Luna, estaciones en el aire que se desvanecen, líneas en arco animadas, cuadrículas trabajadas y confirmadas por banda y modo, clic con cuadrícula, distancia, país y zonas CQ/UIT; separable.
 - **Radio**: pantalla de la radio arriba con la pantalla ampliada (segundo VFO, instrumentos, PRE/ATT, AGC, NB/NR/notch, ganancias, RIT/XIT), cada elemento se activa en Ajustes › Estación › Radio (CAT y PTT); la cascada sigue el ancho del filtro de la radio leído por CAT; un rigctld huérfano se cierra solo; en Windows «Restaurar Hamlib» vuelve a descargar rigctld si el antivirus lo quita.
