@@ -3711,6 +3711,7 @@ export const NL_UI: Record<string, string> = {
   "prop.updated": "Bijgewerkt: {when}",
   "prop.waiting": "Wachten op de eerste gegevens…",
   "prop.wind": "Zonnewind",
+  "prop.bz": "Bz (magnetisch veld)",
   "prop.xray": "Röntgen",
   "qmap.also30": "+30 s",
   "qmap.average": "Gemiddelde",

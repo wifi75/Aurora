@@ -221,6 +221,8 @@ function PropagationPageBody({ solo }: { solo: boolean }) {
                       <Stat label={t('prop.xray')} value={data.xray || '–'} />
                       <Stat label={t('prop.spots')} value={data.sunspots === null ? '–' : String(data.sunspots)} />
                       <Stat label={t('prop.wind')} value={data.solar_wind === null ? '–' : `${data.solar_wind.toFixed(0)} km/s`} />
+                      {/* Bz, la componente nord-sud del campo magnetico interplanetario (nT): negativa e forte = piu' rischio di tempesta geomagnetica (richiesta di N6SPP) */}
+                      <Stat label={t('prop.bz')} value={data.magnetic_field === null ? '–' : `${data.magnetic_field.toFixed(1)} nT`} />
                       <Stat label={t('prop.geomag')} value={data.geomag || '–'} />
                       <Stat label={t('prop.noise')} value={data.signal_noise || '–'} />
                       {data.aurora !== null ? <Stat label={t('prop.aurora')} value={String(data.aurora)} /> : null}

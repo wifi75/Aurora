@@ -56,6 +56,9 @@ describe('PropagationPage', () => {
     expect(screen.getByText('Buona')).toBeInTheDocument();
     expect(screen.getByText('Scarsa')).toBeInTheDocument();
     expect(screen.getByText(/Dati di N0NBH/)).toBeInTheDocument();
+    // il valore Bz (campo magnetico) accanto al vento solare
+    expect(screen.getByText('Bz (campo magnetico)')).toBeInTheDocument();
+    expect(screen.getByText('-1.1 nT')).toBeInTheDocument();
   });
 
   it('lists who received me, with the distance from my grid', async () => {

@@ -3711,6 +3711,7 @@ export const RU_UI: Record<string, string> = {
   "prop.updated": "Обновлено: {when}",
   "prop.waiting": "Ожидание первых данных…",
   "prop.wind": "Солнечный ветер",
+  "prop.bz": "Bz (магнитное поле)",
   "prop.xray": "Рентген",
   "qmap.also30": "+30 с",
   "qmap.average": "Среднее",

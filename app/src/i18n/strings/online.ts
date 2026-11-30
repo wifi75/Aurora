@@ -54,6 +54,7 @@ export const onlineStrings = {
   'prop.k': ['Indice K', 'K index', 'K-Index', 'Indice K', 'Índice K', 'Índice K'],
   'prop.xray': ['Raggi X', 'X-ray', 'Röntgen', 'Rayons X', 'Rayos X', 'Raios X'],
   'prop.spots': ['Macchie solari', 'Sunspots', 'Sonnenflecken', 'Taches solaires', 'Manchas solares', 'Manchas solares'],
+  'prop.bz': ['Bz (campo magnetico)', 'Bz (magnetic field)', 'Bz (Magnetfeld)', 'Bz (champ magnétique)', 'Bz (campo magnético)', 'Bz (campo magnético)'],
   'prop.wind': ['Vento solare', 'Solar wind', 'Sonnenwind', 'Vent solaire', 'Viento solar', 'Vento solar'],
   'prop.geomag': ['Campo geomagnetico', 'Geomagnetic field', 'Erdmagnetfeld', 'Champ géomagnétique', 'Campo geomagnético', 'Campo geomagnético'],
   'prop.noise': ['Rumore di fondo', 'Signal noise', 'Grundrauschen', 'Bruit de fond', 'Ruido de fondo', 'Ruído de fundo'],
