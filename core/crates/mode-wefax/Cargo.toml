@@ -13,4 +13,4 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
 png = "0.18.1"
-base64 = "0.22.1"
+base64 = "0.23.1"

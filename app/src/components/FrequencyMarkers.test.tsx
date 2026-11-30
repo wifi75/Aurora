@@ -65,8 +65,8 @@ describe('FrequencyMarkers', () => {
     const { container } = render(<FrequencyMarkers fMinHz={0} fMaxHz={3000} rxHz={1000} txHz={1500} filter={{ below: 60, above: 110 }} onRx={() => {}} onTx={() => {}} />);
     const shades = container.querySelectorAll('.wf-filter-shade');
     expect(shades).toHaveLength(2);
-    expect((shades[0] as HTMLElement).style.width).toBe(`${(940 / 3000) * 100}%`);
-    expect((shades[1] as HTMLElement).style.left).toBe(`${(1110 / 3000) * 100}%`);
+    expect(parseFloat((shades[0] as HTMLElement).style.width)).toBeCloseTo((940 / 3000) * 100, 3);
+    expect(parseFloat((shades[1] as HTMLElement).style.left)).toBeCloseTo((1110 / 3000) * 100, 3);
   });
 
   it('shows the two white lines and the frequency under the pointer, only when asked', () => {

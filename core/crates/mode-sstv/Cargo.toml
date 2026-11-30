@@ -14,4 +14,4 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 png = "0.18.1"
 jpeg-decoder = { version = "0.3.2", default-features = false }
-base64 = "0.22.1"
+base64 = "0.23.1"

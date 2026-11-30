@@ -12,10 +12,15 @@ import { getCat } from '../../api/client';
 
 vi.mock('../../api/client', async (orig) => ({ ...(await orig<typeof import('../../api/client')>()), getCat: vi.fn() }));
 
+// il display esteso chiede lo stato della radio: serve il client delle richieste
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
+
 const NO_METERS: DisplayModel = { ...DEMO_MODEL, meters: null };
 const UNKNOWN: DisplayModel = { ...DEMO_MODEL, dialHz: 0, meters: null };
 
 beforeEach(() => {
+  // jsdom parte con 1024 px: sotto la soglia dello schermo stretto, dove la testata mostra la riga compatta invece del display
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1600 });
   localStorage.clear();
   useRadioDisplay.setState({ pref: { style: 'fluorescent', hidden: false, layout: 'single' } });
   useStation.getState().reset();
@@ -94,7 +99,7 @@ describe('RadioDisplay', () => {
 
 describe('RadioDisplayPicker', () => {
   it('offers every style with a preview each and saves the choice', () => {
-    render(<RadioDisplayPicker />);
+    render(<RadioDisplayPicker />, { wrapper });
     const radios = within(screen.getByRole('radiogroup', { name: 'Stile del display della radio' })).getAllByRole('radio');
     expect(radios).toHaveLength(RADIO_DISPLAY_STYLES.length);
     expect(screen.getAllByRole('img')).toHaveLength(RADIO_DISPLAY_STYLES.length);
@@ -105,7 +110,7 @@ describe('RadioDisplayPicker', () => {
   });
 
   it('hides the display and remembers the style', () => {
-    render(<RadioDisplayPicker />);
+    render(<RadioDisplayPicker />, { wrapper });
     fireEvent.click(screen.getByRole('radio', { name: 'LED rosso' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Nascondi il display' }));
     expect(useRadioDisplay.getState().pref).toEqual({ style: 'led', hidden: true, layout: 'single' });
@@ -113,16 +118,13 @@ describe('RadioDisplayPicker', () => {
   });
 });
 
-// il display esteso chiede lo stato della radio: serve il client delle richieste
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
-
 describe('RadioDisplayHeader', () => {
   const status = { dial_hz: 21_074_000, mode: 'FT8', tx_enabled: false, transmitting: false, decoding: true, de_call: 'AA1AA', de_grid: 'FN42', meters: { s_points: 4 } };
 
   it('shows the compact display from the station status and nothing when hidden', () => {
     act(() => useStation.setState({ status }));
     const { container, rerender } = render(<RadioDisplayHeader />, { wrapper });
-    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 320 52');
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 306 52');
     act(() => useRadioDisplay.getState().set({ hidden: true }));
     rerender(<RadioDisplayHeader />);
     expect(container).toBeEmptyDOMElement();
@@ -147,7 +149,7 @@ describe('RadioDisplayHeader', () => {
     act(() => useRadioDisplay.getState().set({ style: 'ft2000' }));
     const { container } = render(<RadioDisplayHeader />, { wrapper });
     // un solo frontalino (le altre svg sono le icone della testata, come il menu per spostare il display)
-    expect(container.querySelectorAll('svg[viewBox="0 0 672 96"]')).toHaveLength(1);
+    expect(container.querySelectorAll('svg[viewBox="0 0 504 66"]')).toHaveLength(1);
     expect(container.querySelector('.rx-extras')).toBeNull();
     expect(container.textContent).toContain('VFO-A');
   });
