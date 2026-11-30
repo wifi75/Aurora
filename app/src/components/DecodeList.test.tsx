@@ -244,6 +244,25 @@ describe('DecodeList', () => {
     usePrefs.getState().reset();
   });
 
+  describe('color the whole row (like WSJT-X)', () => {
+    afterEach(() => useNotifyView.getState().reset());
+
+    it('is off by default: only the label is colored', () => {
+      render(<DecodeList decodes={[decode({ id: 21, text: 'CQ JA1XYZ PM95', tag: 'new_dxcc' })]} onReply={() => {}} />);
+      expect(screen.getByRole('button', { name: /JA1XYZ/ })).not.toHaveClass('decode-row--tint');
+    });
+
+    it('with the option on, the row of a highlighted type is tinted with the color of its type', () => {
+      useNotifyView.getState().set({ rowTint: true });
+      render(<DecodeList decodes={[decode({ id: 21, text: 'CQ JA1XYZ PM95', tag: 'new_dxcc' }), decode({ id: 22, text: 'CQ W1AW FN31' })]} onReply={() => {}} />);
+      const tinted = screen.getByRole('button', { name: /JA1XYZ/ });
+      expect(tinted).toHaveClass('decode-row--tint');
+      expect(tinted.style.getPropertyValue('--row-accent')).toContain('--tag-');
+      // una riga senza etichetta non si colora
+      expect(screen.getByRole('button', { name: /W1AW/ })).not.toHaveClass('decode-row--tint');
+    });
+  });
+
   describe('stations already worked (same band and mode, from the log)', () => {
     const worked = (over: Partial<DecodedMessage> = {}) => decode({ id: 11, text: 'CQ K1ABC FN42', tag: 'worked_call', ...over });
     afterEach(() => {

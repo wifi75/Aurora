@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { getControls, postControl, type ControlId } from '../api/client';
 import type { EngineSettings } from '../api/schemas';
 import { useT, type Key } from '../i18n';
+import { LiveColorInput } from '../components/LiveColorInput';
 import { applyColors, defaultColors, inkFor, kindKey, readColors, saveColors, MAP_COLOR_KEYS, type ColorKey, type TagColors } from '../lib/colors';
 import { useNotify } from '../lib/notify';
 import { useAlertPrefs } from '../lib/alerts';
@@ -723,13 +724,16 @@ export function NativeNotifications({ part = 'all' }: { part?: 'all' | 'colors' 
             return (
               <Cell key={key} label={name} hint={t(`tip.kind.${key}` as Key)}>
                 <SoundPicker event={key as SoundEvent} label={name} />
-                <span
-                  className={`jt-sample${key.startsWith('new_') ? ' jt-sample--bold' : ''}${worked && look.strike ? ' jt-sample--strike' : ''}${worked && look.underline ? ' jt-sample--underline' : ''}`}
-                  style={bg}
-                >
-                  {sample}
-                </span>
-                <input type="color" aria-label={name} value={colors[key]} onChange={(e) => commit({ ...colors, [key]: e.target.value })} />
+                <LiveColorInput colorKey={key} label={name} value={colors[key]} onCommit={(hex) => commit({ ...colors, [key]: hex })}>
+                  {(liveHex) => (
+                    <span
+                      className={`jt-sample${key.startsWith('new_') ? ' jt-sample--bold' : ''}${worked && look.strike ? ' jt-sample--strike' : ''}${worked && look.underline ? ' jt-sample--underline' : ''}`}
+                      style={worked && !look.color ? bg : sampleStyle(liveHex, view)}
+                    >
+                      {sample}
+                    </span>
+                  )}
+                </LiveColorInput>
               </Cell>
             );
           })}
@@ -756,7 +760,7 @@ export function NativeNotifications({ part = 'all' }: { part?: 'all' | 'colors' 
             const name = t(`kind.${key}` as Key);
             return (
               <Cell key={key} label={name} hint={t(`tip.kind.${key}` as Key)}>
-                <input type="color" aria-label={name} value={colors[key]} onChange={(e) => commit({ ...colors, [key]: e.target.value })} />
+                <LiveColorInput colorKey={key} label={name} value={colors[key]} onCommit={(hex) => commit({ ...colors, [key]: hex })} />
               </Cell>
             );
           })}
@@ -798,6 +802,7 @@ export function NativeNotifications({ part = 'all' }: { part?: 'all' | 'colors' 
       <>
       <Group title={t('not2.grpDisplay')}>
         <Cells min={14}>
+          <Check label={t('not2.rowTint')} hint={t('tip.not2.rowTint')} checked={view.rowTint} onChange={(v) => setView({ rowTint: v })} />
           <Check label={t('not2.diffBg')} hint={t('tip.not2.diffBg')} checked={view.differentBackground} onChange={(v) => setView({ differentBackground: v })} />
           <Cell>
             <label className="set-check">

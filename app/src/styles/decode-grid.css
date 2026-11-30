@@ -180,3 +180,13 @@ html[data-theme='light'] {
 .cl-sort { margin-left: .3em; font-size: .75em; opacity: .85; }
 /* anno dell'ultimo QSO accanto alla stazione gia' lavorata */
 .last-qso-year { margin-right: .4em; padding: 0 .35em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font-size: .78em; opacity: .75; }
+
+/* «Colora tutta la riga» (come WSJT-X): la riga con un'evidenziazione prende il colore del suo tipo in tinta morbida (30%, mai pieno), cosi' il testo resta leggibile
+   nel tema chiaro e scuro; l'etichetta nella colonna e il bordo restano al colore pieno, piu' acceso della riga. Non copre i colori che hanno la precedenza
+   (messaggio a me con sfondo diverso, colore chiesto da un programma collegato, riga scelta). */
+.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected) {
+  background: color-mix(in srgb, var(--row-accent) 30%, transparent);
+}
+.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected):hover {
+  background: color-mix(in srgb, var(--row-accent) 42%, transparent);
+}

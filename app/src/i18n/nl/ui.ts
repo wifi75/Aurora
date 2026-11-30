@@ -3450,6 +3450,8 @@ export const NL_UI: Record<string, string> = {
   "not2.cqz": "Nieuwe CQ-zone markeren",
   "not2.cyan": "cyaan",
   "not2.diffBg": "Een andere achtergrondkleur gebruiken voor «mijn roepnaam in bericht»",
+  "not2.rowTint": "Hele rij kleuren (zoals WSJT-X)",
+  "tip.not2.rowTint": "Met deze optie krijgt de hele rij van een decodering de hieronder gekozen kleur van haar type (nieuw DXCC, nieuwe zone, nieuw grid, al gewerkt...), in een zachtere tint; het label in de kolom en de rand behouden de volle, helderdere kleur. De tekst blijft leesbaar in het lichte en het donkere thema. Kleuren met voorrang (mijn roepletters met een andere achtergrond, kleuren gevraagd door een gekoppeld programma) veranderen niet. Standaard uit: normaal wordt alleen het label gekleurd.",
   "not2.dxcc": "Nieuw land markeren",
   "not2.grid": "Nieuwe locator markeren",
   "not2.grpAlerts": "Meldingen en geluiden",

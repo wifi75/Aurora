@@ -29,6 +29,8 @@ export interface NotifyView {
   hideHint: boolean;
   /** «Usa un colore di sfondo diverso per il mio nominativo nel messaggio» (`differentBackground`): i messaggi che contengono il mio nominativo hanno lo sfondo ciano o giallo. */
   differentBackground: boolean;
+  /** «Colora tutta la riga» (come WSJT-X e JTDX): la riga di una decodifica con un'evidenziazione prende, in tinta piu' morbida, il colore scelto per quel tipo; l'etichetta e il bordo restano al colore pieno. Spento di fabbrica. */
+  rowTint: boolean;
   /** Il colore di quello sfondo: `false` ciano (`cyanBackground`), `true` giallo (`yellowBackground`). */
   diffYellow: boolean;
   /** «Evidenzia i messaggi con il nominativo DX» (`highlightDXCall`): il nominativo della stazione che sto chiamando si evidenzia nei messaggi. Aurora l'ha sempre fatto: di base acceso. */
@@ -66,7 +68,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultNotifyView(): NotifyView {
-  return { workedColor: false, workedStriked: true, workedUnderlined: false, workedDontShow: false, invert: false, otherMarker: true, redMarker: true, blueMarker: false, hideHint: false, differentBackground: false, diffYellow: false, highlightDxCall: true, highlightDxGrid: false, beepFirst: false, alertMyCall: true, alertDxCall: false, alertCqz: false, alertItu: false, alertDxcc: false, alertGrid: false, alertPx: false, alertCqzOb: false, alertItuOb: false, alertDxccOb: false, alertGridOb: false, alertPxOb: false, popNew: true, popNewBand: true };
+  return { workedColor: false, workedStriked: true, workedUnderlined: false, workedDontShow: false, invert: false, otherMarker: true, redMarker: true, blueMarker: false, hideHint: false, differentBackground: false, rowTint: false, diffYellow: false, highlightDxCall: true, highlightDxGrid: false, beepFirst: false, alertMyCall: true, alertDxCall: false, alertCqz: false, alertItu: false, alertDxcc: false, alertGrid: false, alertPx: false, alertCqzOb: false, alertItuOb: false, alertDxccOb: false, alertGridOb: false, alertPxOb: false, popNew: true, popNewBand: true };
 }
 
 /** Le dipendenze del motore: barra e sottolinea si escludono (vince la barra), il blu vale solo con il rosso. */
