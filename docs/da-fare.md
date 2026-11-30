@@ -78,6 +78,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 #140 Pere (pacchetto B0E26D16, TS-850 via Hamlib): in un pile-up Aurora si ferma con «il DX ha risposto a un'altra stazione» anche con il pulsante SPLIT acceso, perche' in Impostazioni › Radio il campo Split e' «Nessuno» e dalla 0.11.354 (#113) lo split conta solo se la radio e' davvero in split. Non e' un difetto: risposto con le due strade (Split «Simulato»/«Radio» oppure togliere «Ferma la Tx se risponde un altro»). Idea da decidere: con il pulsante SPLIT acceso e Split «Nessuno» mostrare un avviso (o toglierlo) invece di lasciarlo fare niente. Screenshot di Pere non arrivato (risposta per email).
+
 - 🟢 Verificato il 2026-11-30: #129 (modo scritto nella radio, 0.11.366), #132 (DIG con FT8/FT4 e riga CW, 0.11.374) e #115 (CQ speciali, Attivatore e Doppioni POTA) sono GIA' FATTE e PUBBLICATE, issue chiuse con risposta: le righe piu' sotto che dicono «NON fatta» sono vecchie.
 
 - 🟡 #139 barnburner6503 (Yan, Linux): ha trovato da solo i campi call/nome/RST nel pannello Log. Dice che la cascata dei modi digitali e' troppo larga anche con la radio a 3 kHz e vorrebbe uno zoom come ×2 di fldigi. Idea: zoom ×1/×2/×4 nel menu della cascata della pagina Digimodi (finestra di frequenza piu' stretta centrata sul cursore RX, rotella per zoomare, ×1 di fabbrica, ricordato); oggi c'e' solo «Cascata larga (0-5 kHz)». Da decidere.
