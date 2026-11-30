@@ -82,22 +82,22 @@ mod tests {
 
     #[test]
     fn dxsummit_json_diventa_spot_con_banda_e_ora() {
-        let json = r#"[{"info":"TNX FR QSO FT8","dx_country":"Grenada","de_call":"VE3RNG-@","frequency":18140.0,"time":"2026-11-30T17:06:10","dx_call":"j38kp","id":1},
-                       {"info":"","de_call":"N7EKD-@","frequency":7147.0,"time":"2026-11-30T17:05:50","dx_call":"ZS1RJQ","id":2},
-                       {"de_call":"X","frequency":"non un numero","time":"2026-11-30T17:05:50","dx_call":"A1B"}]"#;
+        let json = r#"[{"info":"TNX FR QSO FT8","dx_country":"Grenada","de_call":"IU3ABC-@","frequency":18140.0,"time":"2026-11-30T17:06:10","dx_call":"k1abc","id":1},
+                       {"info":"","de_call":"W9XYZ-@","frequency":7147.0,"time":"2026-11-30T17:05:50","dx_call":"N5AAA","id":2},
+                       {"de_call":"X","frequency":"non un numero","time":"2026-11-30T17:05:50","dx_call":"K2DEF"}]"#;
         let v = parse_dxsummit(json);
         assert_eq!(v.len(), 2, "lo spot rovinato si scarta");
-        assert_eq!((v[0].dx_call.as_str(), v[0].time_utc.as_str(), v[0].band), ("J38KP", "1706", Some("17m")));
+        assert_eq!((v[0].dx_call.as_str(), v[0].time_utc.as_str(), v[0].band), ("K1ABC", "1706", Some("17m")));
         assert_eq!(v[0].mode.as_deref(), Some("FT8"));
-        assert_eq!((v[1].dx_call.as_str(), v[1].band), ("ZS1RJQ", Some("40m")));
+        assert_eq!((v[1].dx_call.as_str(), v[1].band), ("N5AAA", Some("40m")));
     }
 
     #[test]
     fn hamqth_csv_diventa_spot() {
-        let text = "EA2DBP^7143.0^EA9KB^CQ CQ EA9 KB FROM CEUTA^1709 2026-11-30^^^AF^40M^Ceuta & Melilla^32\nAA1BD^18140.0^J38KP^CCC J3*^1708 2026-11-30^^^NA^17M^Grenada^77\nrotta\n";
+        let text = "IU3ABC^7143.0^K1ABC^CQ CQ FROM CEUTA^1709 2026-11-30^^^AF^40M^Ceuta & Melilla^32\nW9XYZ^18140.0^N5AAA^TNX^1708 2026-11-30^^^NA^17M^Grenada^77\nrotta\n";
         let v = parse_hamqth(text);
         assert_eq!(v.len(), 2);
-        assert_eq!((v[0].spotter.as_str(), v[0].dx_call.as_str(), v[0].time_utc.as_str(), v[0].band), ("EA2DBP", "EA9KB", "1709", Some("40m")));
+        assert_eq!((v[0].spotter.as_str(), v[0].dx_call.as_str(), v[0].time_utc.as_str(), v[0].band), ("IU3ABC", "K1ABC", "1709", Some("40m")));
         assert_eq!(v[1].band, Some("17m"));
     }
 
