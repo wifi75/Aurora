@@ -895,3 +895,5 @@ Pannello Comandi (DX scritto a mano, rapporto, Hold Tx Freq, tipo di CQ, Tune e 
 - Analisi di WSJT-X 3: `D:\build\analisi-wsjtx` (sorgenti e binari), `docs/analisi-wsjtx-3.md`.
 - Chiave di firma degli aggiornamenti: nei segreti di GitHub (installatori compilati da GitHub); copia sul PC di casa in `%USERPROFILE%\.aurora-signing\aurora.key`, solo per prove in locale.
 - Le copie di lavoro `D:\build\wt-*` non elencate sopra sono gia' unite a `main` e si possono cancellare.
+
+- 2026-11-30 07:20, #83 Vladimir, pacchetto B83E603F (0.11.379, RS-44): la manopola ora arriva al faro, ma la radio rilegge la ricezione arrotondata al kHz (come gia' la trasmissione) e Aurora la scambia per un giro di manopola (scarti ±1-2 kHz); dalle 05:27 la prova CI-V fallisce ogni 16 s (risposta di 03 tagliata, con FC FC FC FC FC davanti); non spiegato il rimbalzo di ~33 kHz ogni 30 s. NON corretto: chiesto passo di sintonia (TS), CI-V transceive/baud e prova con la scrittura CI-V spenta. In attesa.
