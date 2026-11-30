@@ -6,7 +6,7 @@ export const appStrings = {
   'confirm.cancel': ['Annulla', 'Cancel', 'Abbrechen', 'Annuler', 'Cancelar', 'Cancelar'],
   'nav.modeSoon': ['In arrivo', 'Coming soon', 'Demnächst', 'Bientôt', 'Próximamente', 'Em breve'],
   'nav.textModes': ['Digimodi', 'Digimodes', 'Digimodes', 'Digimodes', 'Digimodos', 'Digimodos'],
-  'nav.groupWeak': ['Segnale debole', 'Weak signal', 'Schwache Signale', 'Signaux faibles', 'Señal débil', 'Sinal fraco'],
+  'nav.groupWeak': ['FT8 · FT4 · WSPR', 'FT8 · FT4 · WSPR', 'FT8 · FT4 · WSPR', 'FT8 · FT4 · WSPR', 'FT8 · FT4 · WSPR', 'FT8 · FT4 · WSPR'],
   'nav.groupVhf': ['VHF · EME · Meteor', 'VHF · EME · Meteor', 'VHF · EME · Meteor', 'VHF · EME · Météores', 'VHF · EME · Meteoros', 'VHF · EME · Meteoros'],
   'nav.sat': ['Satelliti', 'Satellites', 'Satelliten', 'Satellites', 'Satélites', 'Satélites'],
   'nav.more': ['Impostazioni, Guida e Novità', 'Settings, Guide and News', 'Einstellungen, Anleitung und Neuigkeiten', 'Réglages, Guide et Nouveautés', 'Ajustes, Guía y Novedades', 'Definições, Guia e Novidades'],

@@ -171,5 +171,5 @@
 }
 @container (max-width: 150px) { .rotor-bar-grp--end .dock-detach-host, .rotor-bar-btn--fold { display: none; } }
 
-.rotor-el { display: block; width: 100%; height: auto; margin-top: 0.25em; }
+
 .rotor-el--off { opacity: 0.55; }

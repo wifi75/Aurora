@@ -543,8 +543,6 @@ export function RotorCard({ call, grid, place, startAt }: Props) {
           <div className="rotor-main">
             <div className="rotor-dial-box">
               <Dial status={status} sp={sp} lp={lp} zone={wide ? [min, max - 360] : null} label={t('digi.tab.rotor')} brand={brand} title={help} disabled={!connected} onPick={(a) => go.mutate(a)} />
-              {/* l'elevazione (zenit) sotto la bussola: arco graduato con i gradi, come l'azimut */}
-              <ElevationArc el={status?.el} label={t('rot.elevation')} disabled={!connected} />
             </div>
             <div className="rotor-side">
               <div className="rotor-lcd">
