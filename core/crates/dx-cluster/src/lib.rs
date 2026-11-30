@@ -4,6 +4,7 @@
 pub mod rbn;
 pub mod spot;
 pub mod telnet;
+pub mod web;
 
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -107,6 +108,13 @@ pub struct Config {
     /// Il cluster (`host:porta`) da cui partono gli spot via telnet; vuoto = il primo collegato.
     #[serde(default)]
     pub spot_server: String,
+    /// Se tutti i cluster telnet sono giu' (da almeno un minuto e mezzo) gli spot si leggono dal web (DX Summit, poi HamQTH) finche' uno non torna.
+    #[serde(default = "web_fallback_default")]
+    pub web_fallback: bool,
+}
+
+fn web_fallback_default() -> bool {
+    true
 }
 
 impl Default for Config {
@@ -127,6 +135,7 @@ impl Default for Config {
             max_age_min: 60,
             spot_via: SpotVia::Telnet,
             spot_server: format!("{AURORA_CLUSTER_HOST}:{AURORA_CLUSTER_PORT}"),
+            web_fallback: true,
         }
     }
 }
@@ -453,6 +462,9 @@ impl ClusterService {
             let (svc, server, call, commands) = (Arc::clone(self), server.clone(), callsign.clone(), config.login_commands.clone());
             tasks.push(tokio::spawn(run_server(svc, server, call, commands)));
         }
+        if config.web_fallback {
+            tasks.push(tokio::spawn(run_web_fallback(Arc::clone(self))));
+        }
     }
 
     /// Gli spot piu' recenti di `since` (piu' nuovi per primi), al massimo `limit`.
@@ -632,6 +644,56 @@ impl ClusterService {
             && let Some(s) = lock(&self.status).get_mut(&key)
         {
             s.spots += 1;
+        }
+    }
+}
+
+/// Chiave e riga di stato della fonte di riserva dal web.
+const WEB_KEY: &str = "web:0";
+/// Ogni quanto si guarda se i cluster telnet sono collegati (secondi).
+const WEB_CHECK_SECS: u64 = 15;
+/// Da quanto tempo devono essere tutti giu' prima di passare al web (secondi): un cluster che si riconnette in fretta non fa partire il web.
+const WEB_AFTER_SECS: u64 = 90;
+/// Ogni quanto si legge il web quando e' in uso (secondi).
+const WEB_POLL_SECS: u64 = 60;
+
+/// Il web serve solo se c'e' almeno un cluster telnet acceso, nessuno e' collegato e la situazione dura da abbastanza.
+fn web_needed(enabled_servers: usize, telnet_connected: bool, down_for: Duration) -> bool {
+    enabled_servers > 0 && !telnet_connected && down_for >= Duration::from_secs(WEB_AFTER_SECS)
+}
+
+/// La fonte di riserva: con tutti i cluster telnet giu' legge gli spot dal web ogni minuto; appena uno telnet si collega smette e toglie la sua riga di stato.
+async fn run_web_fallback(svc: Arc<ClusterService>) {
+    let server = ServerCfg { name: "Web".into(), host: "web".into(), port: 0, enabled: true, ..ServerCfg::default() };
+    let mut down_since: Option<std::time::Instant> = None;
+    let mut last_poll: Option<std::time::Instant> = None;
+    loop {
+        tokio::time::sleep(Duration::from_secs(WEB_CHECK_SECS)).await;
+        let enabled = svc.config().servers.iter().filter(|s| s.enabled).count();
+        let telnet_up = lock(&svc.status).values().any(|s| s.key != WEB_KEY && s.state == "connected");
+        if telnet_up || enabled == 0 {
+            down_since = None;
+            last_poll = None;
+            lock(&svc.status).remove(WEB_KEY);
+            continue;
+        }
+        let since = *down_since.get_or_insert_with(std::time::Instant::now);
+        if !web_needed(enabled, telnet_up, since.elapsed()) || last_poll.is_some_and(|t| t.elapsed() < Duration::from_secs(WEB_POLL_SECS)) {
+            continue;
+        }
+        last_poll = Some(std::time::Instant::now());
+        match tokio::task::spawn_blocking(web::fetch).await {
+            Ok(Ok((name, list))) => {
+                let mut named = server.clone();
+                named.name = name.to_string();
+                svc.set_status(&named, "connected", Some("fonte di riserva: i cluster telnet non rispondono".into()));
+                // dal piu' vecchio al piu' nuovo, cosi' il piu' nuovo resta in cima
+                for p in list.into_iter().rev() {
+                    svc.push_parsed(name, Some(WEB_KEY.to_string()), p);
+                }
+            }
+            Ok(Err(e)) => svc.set_status(&server, "error", Some(e)),
+            Err(e) => svc.set_status(&server, "error", Some(e.to_string())),
         }
     }
 }
@@ -832,6 +894,22 @@ async fn log_in(writer: &mut tokio::net::tcp::OwnedWriteHalf, callsign: &str, co
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn il_web_serve_solo_con_tutti_i_telnet_giu_da_abbastanza() {
+        let long = Duration::from_secs(WEB_AFTER_SECS);
+        assert!(web_needed(4, false, long), "tutti giu' da 90 s: si passa al web");
+        assert!(!web_needed(4, false, Duration::from_secs(WEB_AFTER_SECS - 1)), "un cluster che si riconnette in fretta non fa partire il web");
+        assert!(!web_needed(4, true, long), "basta un cluster telnet collegato");
+        assert!(!web_needed(0, false, long), "senza cluster telnet accesi non si va sul web da soli");
+    }
+
+    #[test]
+    fn la_configurazione_vecchia_senza_il_web_lo_ha_acceso() {
+        let c: Config = serde_json::from_str(r#"{"enabled":true,"callsign":"IU3ABC","servers":[],"login_commands":[],"max_spots":500,"max_age_min":60}"#).expect("config");
+        assert!(c.web_fallback, "di fabbrica la riserva dal web e' accesa");
+        assert!(Config::default().web_fallback);
+    }
+
     #[test]
     fn il_cluster_che_dice_i_secondi_di_blocco_si_ascolta() {
         use super::blocked_seconds;

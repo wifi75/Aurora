@@ -20,6 +20,7 @@ interface Draft {
   maxAge: string;
   spotVia: 'dxsummit' | 'telnet';
   spotServer: string;
+  webFallback: boolean;
 }
 
 function toDraft(c: ClusterConfig): Draft {
@@ -32,6 +33,7 @@ function toDraft(c: ClusterConfig): Draft {
     maxAge: String(c.max_age_min),
     spotVia: c.spot_via ?? 'dxsummit',
     spotServer: c.spot_server ?? '',
+    webFallback: c.web_fallback !== false,
   };
 }
 
@@ -55,7 +57,7 @@ export function draftToConfig(d: Draft): ClusterConfig | null {
   if (!Number.isInteger(maxSpots) || maxSpots < 50 || maxSpots > 2000) return null;
   if (!Number.isInteger(maxAge) || maxAge < 5 || maxAge > 1440) return null;
   const servers = d.servers.map(({ has_password: _saved, ...s }) => ({ ...s, name: s.name.trim(), username: (s.username ?? '').trim().toUpperCase(), password: s.password ?? '' }));
-  return { enabled: d.enabled, callsign, servers, login_commands: login, max_spots: maxSpots, max_age_min: maxAge, spot_via: d.spotVia, spot_server: d.spotServer };
+  return { enabled: d.enabled, callsign, servers, login_commands: login, max_spots: maxSpots, max_age_min: maxAge, spot_via: d.spotVia, spot_server: d.spotServer, web_fallback: d.webFallback };
 }
 
 function errorText(error: unknown, t: T): string {
@@ -230,6 +232,7 @@ export function ClusterTab() {
       <Group title={t('lay.settings')}>
         <Cells min={13}>
           <Check label={t('cluster.enabled')} hint={t('tip.cluster.enabled')} checked={shown.enabled} onChange={(v) => set({ enabled: v })} />
+          <Check label={t('cluster.webFallback')} hint={t('tip.cluster.webFallback')} checked={shown.webFallback} onChange={(v) => set({ webFallback: v })} />
           <Check label={t('cluster.splitDx.set')} hint={t('tip.cluster.splitDx')} checked={splitDx} onChange={setSplitDxEnabled} />
           <Field label={t('cluster.callsign')} hint={t('tip.cluster.callsign')}>
             {/* il nominativo viene dai dati di stazione: qui si mostra soltanto */}

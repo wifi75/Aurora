@@ -3,7 +3,7 @@ import { CLUSTER_CLEAR_PASSWORD } from '../api/client';
 import { draftToConfig } from './ClusterTab';
 
 const server = { name: 'Prova', host: 'cluster.example.org', port: 7300, enabled: true };
-const base = { enabled: true, callsign: 'iu3abc', servers: [server], login: 'set/ft8\nsh/dx 5', maxSpots: '500', maxAge: '60', spotVia: 'dxsummit' as const, spotServer: '' };
+const base = { enabled: true, callsign: 'iu3abc', servers: [server], login: 'set/ft8\nsh/dx 5', maxSpots: '500', maxAge: '60', spotVia: 'dxsummit' as const, spotServer: '', webFallback: true };
 
 describe('draftToConfig', () => {
   it('turns the tab values into a valid configuration', () => {
@@ -16,6 +16,7 @@ describe('draftToConfig', () => {
       max_age_min: 60,
       spot_via: 'dxsummit',
       spot_server: '',
+      web_fallback: true,
     });
   });
 

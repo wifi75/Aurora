@@ -546,6 +546,8 @@ export interface ClusterConfig {
   spot_via?: 'dxsummit' | 'telnet';
   /** Il cluster (`host:porta`) da cui partono gli spot via telnet; vuoto = il primo collegato. */
   spot_server?: string;
+  /** Con tutti i cluster telnet giu' gli spot si leggono dal web (DX Summit, poi HamQTH); di fabbrica acceso. */
+  web_fallback?: boolean;
 }
 
 export interface ClusterSpot {
