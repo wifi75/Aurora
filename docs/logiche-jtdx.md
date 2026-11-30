@@ -44,6 +44,7 @@ Identificativi (`AutomationId`, la parte finale) dei controlli di JTDX e come li
 | QSO | `skipTx1` «Salta Tx1» | rispondendo a un CQ si parte da Tx2 invece di Tx1 | letto e comandato; la scheda barra la riga 1 |
 | QSO | `singleQSOButton` «1 QSO» | dopo un QSO finito spegne Abilita Tx | letto e comandato |
 | QSO | `AnsB4Button` «Risp B4» | risponde anche a chi si e' gia' lavorato | letto e comandato |
+| QSO | (solo Aurora) `answer_b4_year`, `ignore_b4_recent` | «Risp B4 solo se non lavorata quest'anno» e «non rispondere a chi e' stato lavorato oggi o ieri» (vedi sotto) | spente di fabbrica |
 | QSO | `bypassButton` «Bypassa» | salta i filtri del testo | letto e comandato |
 | QSO | `rrr1CheckBox` «RRR» | usa RRR al posto di RR73 nel Tx4 | letto e comandato |
 | QSO | `TxMinuteButton` «TX 00/30» / «TX 15/45» | **periodo di trasmissione**: pari o dispari; il testo cambia con lo stato e col modo (in FT4 «TX 00») | letto e comandato; Aurora mostra **il testo di JTDX** |
@@ -251,6 +252,13 @@ che resta com'e' per la storia. Tutto cio' che segue vale per JTDX 2.2.159; la s
 - **Scelta di chi chiamare** (sez. 3): priorita' 0-31 (nuovo CQZ 30-31, ITUZ 26-27, DXCC 22-23 e su banda 20-21, locatore 15-16 e 13-14, prefisso 11-12 e 9-10, nominativo 7-8 e 5-6, desiderati 2-4 e 17-19), tre blocchi (risposte al mio CQ
   nell'ultimo periodo; nei 5 minuti; CQ degli altri con AutoSeq 6/7) e le regole di sorpasso; senza evidenziazioni di «nuovo» JTDX risponde a chiunque, con evidenziazioni e «Risp B4» spento ignora chi ha priorita' 0. **I filtri di visualizzazione
   nascondono le righe a `QsoHistory`** (e a UDP con `filterUDP`).
+- **Lavorati oggi o ieri, non lavorati quest'anno** (opzioni di Aurora, spente di fabbrica; `Options::ignore_worked_recent` e `answer_worked_before_year`
+  in `qso-native`): l'ultimo QSO con la stazione sulla banda in uso viene dal log (`WorkedLog::last_qso`, per modo se «per modo» del nominativo e'
+  acceso) e dai QSO della sessione. `ignore_b4_recent` non risponde e non sceglie (chiamanti, ricerca tra i CQ, Auto Call) chi ha l'ultimo QSO oggi o
+  ieri UTC, anche con «Risp B4»: come `actionIgnoreToday` di WSJT-X (`mainwindow.cpp`, regex su `txLog` con oggi e, con «two days», ieri), che vale in
+  automatico/Pounce e **non** e' scavalcato da Bypass (Bypass scavalca solo `actionIgnoreB4`); lo scavalca solo il doppio clic. Differenza: WSJT-X
+  guarda ogni banda, qui la banda in uso. `answer_b4_year` tratta come non lavorata (priorita' 5, «nominativo nuovo su banda») chi ha l'ultimo QSO in un
+  anno precedente. Il decode porta la data in `last_qso` (`AAAA-MM-GG`).
 - **Periodo**: opposto a quello della riga cliccata; **AutoSeq non lo cambia mai**; con AutoSeq 6/7 si cercano CQ solo nel periodo che segue quello decodificato (sez. 3.1).
 - **Il doppio clic sceglie il messaggio dal testo della riga** (Tx2, Tx3, Tx4 o Tx5 se contiene il mio nominativo; Tx1/Tx2 se e' un CQ) (sez. 2.10). Con AutoSeq acceso i sei pallini `txrb` sono **disattivati** (`enableTab1TXRB(false)`).
 - **Decoder** (sez. 4 e 5): i filtri sui falsi sono una catena (sincronismo duro `nsync >= 7`, punteggi di sincronismo, BP 30 iterazioni e OSD con `nharderrors + dmin < 60`, plausibilita' del testo con `chkfalse8` + `chkflscall` +
