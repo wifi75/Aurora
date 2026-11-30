@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'fixed',
     title: [
       'Rotore: non cade più per un errore di lettura isolato',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'new',
     title: [
       'Decodifiche: colora tutta la riga, anche a tinta piena',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'fixed',
     title: [
       'Tavolozza dei colori senza lag',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'new',
     title: [
       'Propagazione: il valore Bz',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'new',
     title: [
       'Pannello Log: colonne Commento, Nome, QTH e Locatore',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'changed',
     title: [
       'Scheda Trasmissione più compatta',
@@ -171,7 +171,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.383',
-    released: '2026-11-30T21:34:05Z',
+    released: '2026-11-30T21:58:53Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
