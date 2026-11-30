@@ -2,6 +2,9 @@
 
 ## Non rilasciato
 
+- Barra alta: le famiglie dei modi hanno nomi veri («Segnale debole», «VHF · EME · Meteor», «Digimodi», «Satelliti»); i pulsanti di Fox, Contest, Statistiche, Log, Mappa DX e Propagazione stanno in un solo menu «Pagine»; nella seconda riga restano in vista Monitora e Ferma/Decodifica/Auto e gli altri interruttori (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) sono nel menu «Opzioni».
+- Satelliti: pannello «Antenna» a parte, con la bussola dell'azimut e un quarto di cerchio per l'elevazione (zenit 90°), con i gradi in cifre; azimut ed elevazione sono quelli LETTI dal rotore, non quelli comandati, e compaiono solo con il rotore collegato. Doppler e Rotore sono due schede separate e piatte. Orologio e pulsanti passano nella barra in alto. Cartina che riempie la scheda, menu dei paesi piu' trasparente e stretto, tabelle dei passaggi senza barre di scorrimento, ricerca e «Deseleziona tutti» sulla stessa riga. Nuova disposizione di partenza, scelta dal proprietario.
+- Disposizione delle schede su un client remoto (telefono, tablet, portatile in rete): al ricaricamento la pagina riprendeva la disposizione del PC al posto della propria e le schede spostate tornavano com'erano; ora le chiavi di disposizione (`aurora.…`) sono proprie del client. Prove automatiche.
 - Satelliti, manopola dell'IC-820H (#83, pacchetto D294ECE7): un clic della manopola porta la ricezione sul chilohertz intero, a meno di 300 Hz da quella scritta dal Doppler (piu' scritta con gli Hz del Doppler), e il giro non si vedeva: la riscrittura lo annullava («non riesco a salire di 1 kHz, il programma mi butta indietro»). Ora, se la radio rimanda gli Hz esatti, bastano 100 Hz di scarto per riconoscere il giro (con le letture arrotondate ai chilohertz la soglia resta 300 Hz). Prove automatiche, non sulla radio.
 ## 0.11.380 - 2026-11-30
 
