@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
-use aurora_core::adif::{self, AdifQso};
+use aurora_core::adif::{self, AdifQso, adif_day};
+pub use aurora_core::adif::{day_text, utc_day};
 use dxcc::DxccDb;
 use serde::Serialize;
 
@@ -88,31 +89,6 @@ pub struct WorkedLog {
 fn base_of(call: &str) -> String {
     let up = call.trim().to_uppercase();
     up.split('/').filter(|p| p.chars().any(|c| c.is_ascii_digit())).max_by_key(|p| p.len()).map_or_else(|| up.clone(), str::to_string)
-}
-
-/// `AAAAMMGG` di un campo `QSO_DATE` ADIF; `None` se non e' una data di 8 cifre.
-fn adif_day(date: &str) -> Option<u32> {
-    let d = date.trim();
-    (d.len() == 8 && d.chars().all(|c| c.is_ascii_digit())).then(|| d.parse().ok()).flatten()
-}
-
-/// Il giorno UTC (`AAAAMMGG`) di un istante in secondi dall'epoca UNIX (algoritmo dei giorni civili di H. Hinnant).
-pub fn utc_day(unix_s: u64) -> u32 {
-    let z = (unix_s / 86_400) as i64 + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    (y * 10_000 + m * 100 + d).clamp(0, i64::from(u32::MAX)) as u32
-}
-
-/// `AAAAMMGG` -> `AAAA-MM-GG`.
-pub fn day_text(day: u32) -> String {
-    format!("{:04}-{:02}-{:02}", day / 10_000, day / 100 % 100, day % 100)
 }
 
 /// I sei criteri con cui JTDX decide che cosa e' «nuovo» (`LogBook::matchCQZ`, `matchITUZ`, `matchDXCC`, `matchGrid`, `matchPX`, `matchCall`).

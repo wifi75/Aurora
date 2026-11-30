@@ -1405,7 +1405,7 @@ fn publish(live: &LiveConfig, mut driver: Option<&mut TxDriver<dyn TxPort>>, eve
             lotw_last_upload,
             hint: d.hint,
             unconfirmed,
-            last_qso: last_day.map(|d| format!("{:04}-{:02}-{:02}", d / 10_000, d / 100 % 100, d % 100)),
+            last_qso: last_day.map(aurora_core::adif::day_text),
         }));
     }
 }
