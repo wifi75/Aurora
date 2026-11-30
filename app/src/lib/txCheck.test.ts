@@ -30,6 +30,15 @@ describe('evaluateTxCheck', () => {
     expect(states(evaluateTxCheck({ cat: cat({ backend: 'none', mode: null, state: 'disconnected' }), audio: null, level: null }))).toBe('cat:unknown mode:unknown ptt:unknown audio:bad level:unknown');
   });
 
+  it('con OmniRig la radio non ha una lettura propria: vale lo stato del collegamento (il test non dice «non collegata» a collegamento riuscito)', () => {
+    const omni = { status: { backend: 'omnirig', state: 'connected', message: '', rig: null }, config: { backend: 'omnirig', ptt: 'cat' } } as unknown as CatSnapshot;
+    const items = evaluateTxCheck({ cat: omni, audio: audio(), level });
+    expect(items.find((i) => i.key === 'cat')?.state).toBe('ok');
+    expect(items.find((i) => i.key === 'ptt')?.state).toBe('ok');
+    const down = { ...omni, status: { ...omni.status, state: 'disconnected' } } as unknown as CatSnapshot;
+    expect(evaluateTxCheck({ cat: down, audio: audio(), level }).find((i) => i.key === 'cat')?.state).toBe('bad');
+  });
+
   it('un errore del dispositivo audio e un problema con il testo del sistema', () => {
     const [, , , a] = evaluateTxCheck({ cat: cat(), audio: audio({ output_error: 'device busy' }), level });
     expect(a?.state).toBe('bad');

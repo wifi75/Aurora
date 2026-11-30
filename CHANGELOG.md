@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- «Prova senza trasmettere» con OmniRig (#135): diceva «radio non collegata: controlla porta, velocita' e indirizzo CI-V» anche a collegamento riuscito, perche' guardava solo la lettura Hamlib della radio, che con OmniRig non esiste. Ora vale lo stato del collegamento, come nel resto della finestra. Prova automatica.
 ## 0.11.381 - 2026-11-30
 
 - Barra alta: le famiglie dei modi hanno nomi veri («FT8 · FT4 · WSPR», «VHF · EME · Meteor», «Digimodi», «Satelliti»); i pulsanti di Fox, Contest, Statistiche, Log, Mappa DX e Propagazione stanno in un solo menu «Pagine»; nella seconda riga restano in vista Monitora e Ferma/Decodifica/Auto e gli altri interruttori (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) sono nel menu «Opzioni».

@@ -28,7 +28,8 @@ export function evaluateTxCheck({ cat, audio, level }: CheckInput): CheckItem[] 
   const out: CheckItem[] = [];
   const rig = cat?.status.rig ?? null;
   const backend = cat?.config.backend ?? 'none';
-  const connected = rig?.state === 'connected';
+  // OmniRig (e altri collegamenti senza lettura della radio) non riempie `rig`: lo stato del collegamento sta in `status.state`, come in `radioDisplay`
+  const connected = rig?.state === 'connected' || cat?.status.state === 'connected';
   const method = cat?.config.ptt ?? 'vox';
 
   if (backend === 'none') out.push({ key: 'cat', state: 'unknown', text: 'txcheck.cat.none', value: '' });
