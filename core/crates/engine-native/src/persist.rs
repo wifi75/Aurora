@@ -1,9 +1,17 @@
 //! Lo stato dei pulsanti e dei livelli si ricorda tra un avvio e l'altro: tutto cio' che si imposta resta impostato al riavvio
-//! (`controls.json` nella cartella dei dati). Non si ricorda solo Monitora (parte sempre acceso); Abilita Tx si ricorda per scelta del proprietario.
+//! (`controls.json` nella cartella dei dati). Non si ricordano Monitora (parte sempre acceso) e Abilita Tx (parte sempre spento, scelta del proprietario del 2026-11-30).
 
 use std::{io::Write, path::Path};
 
 use crate::rig::SavedControls;
+
+/// Gli interruttori da rimandare alla sequenza all'avvio, come se si fossero appena premuti. «AutoTX» acceso resta fuori: premerlo vuol dire
+/// trasmettere (accende Abilita Tx e fa partire subito la sequenza, scelta del proprietario), e all'avvio non deve partire nessuna trasmissione
+/// che l'operatore non ha chiesto (#136: Aurora chiamava CQ da sola a ogni apertura anche con Abilita Tx spento). Il suo stato acceso e' gia'
+/// quello di fabbrica e il motore lo legge dagli interruttori; spento si rimanda, perche' non trasmette.
+pub fn replayable_switches(switches: &std::collections::BTreeMap<String, bool>) -> Vec<(String, bool)> {
+    switches.iter().filter(|(id, on)| !(id.as_str() == "auto_tx" && **on)).map(|(id, on)| (id.clone(), *on)).collect()
+}
 
 /// Legge lo stato salvato; un file assente o rovinato non e' un errore (si riparte dai valori di fabbrica).
 pub fn load(path: &Path) -> Option<SavedControls> {
@@ -68,6 +76,19 @@ pub fn save_fox_otp(path: &Path, otp: &FoxOtpFile) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn all_avvio_autotx_acceso_non_si_rimanda_ma_spento_si() {
+        let mut all = std::collections::BTreeMap::new();
+        all.insert("auto_tx".to_string(), true);
+        all.insert("autoseq".to_string(), true);
+        all.insert("swl".to_string(), false);
+        let v = replayable_switches(&all);
+        assert!(!v.iter().any(|(id, _)| id == "auto_tx"), "AutoTX acceso non si rimanda: farebbe trasmettere all'avvio");
+        assert!(v.contains(&("autoseq".to_string(), true)) && v.contains(&("swl".to_string(), false)));
+        all.insert("auto_tx".to_string(), false);
+        assert!(replayable_switches(&all).contains(&("auto_tx".to_string(), false)), "AutoTX spento si rimanda (non trasmette)");
+    }
+
     use super::*;
 
     fn temp(name: &str) -> std::path::PathBuf {

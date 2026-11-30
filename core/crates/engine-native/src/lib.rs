@@ -419,13 +419,13 @@ pub fn start_with_save(
         // gli interruttori ricordati arrivano anche alla sequenza (AutoSeq, Salta Tx1, Bypassa...), come se si fossero appena premuti
         if let (Some(saved), Some(l), Some(_)) = (restored.as_ref(), live.as_ref(), driver.as_ref()) {
             let rig = rig::NativeRig::new(Arc::clone(&l.controls), None);
-            for (id, on) in &saved.switches {
-                let _ = rig_control::Rig::set_control(&rig, id, Some(*on));
+            for (id, on) in persist::replayable_switches(&saved.switches) {
+                let _ = rig_control::Rig::set_control(&rig, &id, Some(on));
             }
-            // Abilita Tx come era al riavvio (scelta del proprietario): la sequenza riparte armata, ma non trasmette finche' non c'e' un messaggio da mandare
+            // Abilita Tx all'avvio e' SEMPRE spento (scelta del proprietario, 2026-11-30, dopo #136: Aurora chiamava CQ da sola a ogni apertura):
+            // il valore salvato in `controls.json` si ignora, si trasmette solo dopo che l'operatore lo accende
             if saved.enable_tx {
-                let _ = rig_control::Rig::set_control(&rig, "enable_tx", Some(true));
-                tracing::info!("Abilita Tx ripristinato acceso, come prima dello spegnimento");
+                tracing::info!("Abilita Tx era acceso allo spegnimento: all'avvio resta spento");
             }
         }
         loop {
