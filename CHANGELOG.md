@@ -3,6 +3,7 @@
 ## Non rilasciato
 
 - Attivita' di banda: con «piu' recente in fondo» acceso e un ordine per colonna scelto la lista non salta piu' in fondo a ogni periodo; l'ordine scelto parte dall'alto, dove restano la riga del QSO e la coda.
+- «Trasmissione ferma»: la notifica in alto si vede anche con le notifiche informative spente nelle preferenze (prima, spente quelle, non compariva piu' nessun avviso dell'arresto).
 
 ## 0.11.383 - 2026-11-30
 

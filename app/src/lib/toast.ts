@@ -26,17 +26,17 @@ let nextId = 1;
 
 interface ToastState {
   toasts: Toast[];
-  push(text: string, kind?: ToastKind, action?: Toast['action'], ms?: number): number;
+  push(text: string, kind?: ToastKind, action?: Toast['action'], ms?: number, always?: boolean): number;
   dismiss(id: number): void;
 }
 
 export const useToasts = create<ToastState>((set, get) => ({
   toasts: [],
-  push(text, kind = 'ok', action, forcedMs) {
+  push(text, kind = 'ok', action, forcedMs, always = false) {
     const id = nextId++;
     const prefs = useToastPrefs.getState().prefs;
-    // un tipo spento non compare (gli errori si vedono sempre)
-    if (!prefs.show[kind]) return id;
+    // un tipo spento non compare (gli errori si vedono sempre, e cosi' gli avvisi che chi chiama vuole sempre visibili)
+    if (!prefs.show[kind] && !always) return id;
     const ms = forcedMs ?? (Math.round(prefs.seconds[kind] * 1000) || TOAST_MS[kind]);
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text), { id, text, kind, ms, leaving: false, action }].slice(-MAX) }));
     setTimeout(() => get().dismiss(id), ms);
@@ -50,9 +50,10 @@ export const useToasts = create<ToastState>((set, get) => ({
 }));
 
 /** Mostra una notifica (da qualunque punto dell'interfaccia). */
-/** `ms`: durata decisa da chi chiama (di solito si usa quella delle preferenze). */
-export function toast(text: string, kind: ToastKind = 'ok', ms?: number): number {
-  return useToasts.getState().push(text, kind, undefined, ms);
+/** `ms`: durata decisa da chi chiama (di solito si usa quella delle preferenze). `always`: si mostra anche se quel tipo e' spento nelle
+ * preferenze (avvisi che non si possono perdere, come «Trasmissione ferma»). */
+export function toast(text: string, kind: ToastKind = 'ok', ms?: number, always = false): number {
+  return useToasts.getState().push(text, kind, undefined, ms, always);
 }
 
 /** Una notifica con un pulsante (es. «Annulla»): il clic esegue l'azione e la chiude. */

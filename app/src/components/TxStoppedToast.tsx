@@ -24,7 +24,8 @@ export function TxStoppedToast() {
     const key = stopped.detail ?? '';
     if (shown.current === key) return;
     shown.current = key;
-    toast(alertText(stopped, t), 'info', TX_STOPPED_TOAST_MS);
+    // sempre, anche con le notifiche «info» spente: prima era una barra rossa che si vedeva comunque
+    toast(alertText(stopped, t), 'info', TX_STOPPED_TOAST_MS, true);
   }, [stopped, t]);
   return null;
 }

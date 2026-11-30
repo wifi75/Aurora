@@ -25,6 +25,21 @@ describe('TxStoppedToast', () => {
     expect(useToasts.getState().toasts).toHaveLength(1);
   });
 
+  it('shows the stop even when info notifications are turned off (it used to be a red bar always visible)', async () => {
+    const { useToastPrefs, defaultToastPrefs } = await import('../lib/toastPrefs');
+    const before = useToastPrefs.getState().prefs;
+    const off = defaultToastPrefs();
+    off.show.info = false;
+    useToastPrefs.setState({ prefs: off });
+    try {
+      render(<TxStoppedToast />);
+      act(() => setAlerts([{ kind: 'tx_stopped', detail: 'finished|K1ABC' }]));
+      expect(useToasts.getState().toasts).toHaveLength(1);
+    } finally {
+      useToastPrefs.setState({ prefs: before });
+    }
+  });
+
   it('shows nothing for other alerts and a new one after the alert went away', () => {
     render(<TxStoppedToast />);
     act(() => setAlerts([{ kind: 'high_swr', value: 5, limit: 2.5 }]));
