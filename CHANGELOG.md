@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Modi testuali (PSK, RTTY, CW, Olivia...): il menu del modo in basso a destra ora e' in ordine alfabetico (prima seguiva l'ordine del motore, con SSTV e WEFAX in fondo); SSTV e WEFAX sono tra gli altri. Prova automatica sull'ordine.
 - Reti dove `workers.dev` e' bloccato (Cina): i messaggi del proprietario (lettura e «visto»), i rapporti degli errori e i pacchetti di assistenza si provano prima sul sito di Aurora (`aurora.iu3wjq.com/rapporti/v1/...`) e, se non risponde o non ha la rotta, sul Worker di prima, come gia' facevano «attivo» e «battito». Funziona davvero solo quando il sito ha le rotte che girano al Worker (richieste alla sessione del portale); fino ad allora il ripiego sul Worker lascia tutto com'era. Prove automatiche sul crate `aurora`, non da una rete cinese.
 
 ## 0.11.379 - 2026-11-29

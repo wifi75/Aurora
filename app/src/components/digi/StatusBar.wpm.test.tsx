@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CW_WPM_MAX, CW_WPM_MIN, followRxPatch, followRxTarget, stepCwWpm, wpmStepPatch } from './StatusBar';
+import { CW_WPM_MAX, CW_WPM_MIN, followRxPatch, followRxTarget, modeMenuEntries, stepCwWpm, wpmStepPatch } from './StatusBar';
 
 describe('stepCwWpm', () => {
   it('passo 1, con Maiuscolo 5', () => {
@@ -34,5 +34,14 @@ describe('interruttore TX = RX', () => {
   it('i tasti - e + salvano la velocita e lo spengono', () => {
     expect(wpmStepPatch(stepCwWpm(20, 1, false))).toEqual({ cw_wpm: 21, cw_wpm_follow_rx: false });
     expect(wpmStepPatch(stepCwWpm(20, -1, true))).toEqual({ cw_wpm: 15, cw_wpm_follow_rx: false });
+  });
+});
+
+describe('menu del modo', () => {
+  it('e in ordine alfabetico, con SSTV e WEFAX tra gli altri e i numeri in ordine numerico', () => {
+    const v = modeMenuEntries([{ id: 'rtty', name: 'RTTY' }, { id: 'psk63', name: 'PSK63' }, { id: 'cw', name: 'CW' }, { id: 'psk31', name: 'PSK31' }, { id: 'olivia', name: 'Olivia' }], 'SSTV', 'WEFAX');
+    expect(v.map((e) => e.name)).toEqual(['CW', 'Olivia', 'PSK31', 'PSK63', 'RTTY', 'SSTV', 'WEFAX']);
+    expect(v.find((e) => e.key === 'sstv')?.page).toBe('#/sstv');
+    expect(v.find((e) => e.key === 'cw')?.id).toBe('cw');
   });
 });

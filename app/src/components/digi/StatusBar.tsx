@@ -46,6 +46,19 @@ export const CW_WPM_MIN = 5;
 export const CW_WPM_MAX = 60;
 
 /** La nuova velocita' CW dopo un clic su − (dir -1) o + (dir +1): passo 1, con Maiuscolo 5, entro minimo e massimo. */
+/** Le voci del menu del modo in ordine alfabetico: i modi del motore piu' SSTV e WEFAX, che hanno la loro pagina (`page`) e la voce la apre. */
+export function modeMenuEntries(
+  modes: readonly { id: string; name: string }[],
+  sstv: string,
+  wefax: string,
+): { key: string; name: string; id: string | null; page: string | null }[] {
+  return [
+    ...modes.map((m) => ({ key: m.id, name: m.name, id: m.id as string | null, page: null as string | null })),
+    { key: 'sstv', name: sstv, id: null, page: '#/sstv' },
+    { key: 'wefax', name: wefax, id: null, page: '#/wefax' },
+  ].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
 export function stepCwWpm(current: number, dir: -1 | 1, shift: boolean): number {
   return Math.min(CW_WPM_MAX, Math.max(CW_WPM_MIN, Math.round(current) + dir * (shift ? 5 : 1)));
 }
@@ -345,47 +358,23 @@ export function DigiStatusBar(p: Props) {
             {p.modeName}
           </button>
           <PopupMenu at={modeMenu} onClose={closeModeMenu} className="call-menu digi-st-menu" width={230} height={400} label={t('digi.menu.mode')}>
-            {p.modes.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={m.id === p.modeId}
-                onClick={() => {
-                  setModeMenu(null);
-                  if (m.id !== p.modeId) p.onPickMode?.(m.id);
-                }}
-              >
-                <span className="digi-st-menu-check">{m.id === p.modeId ? '✓' : ''}</span>
-                {m.name}
-              </button>
-            ))}
-            {/* SSTV ha la sua pagina: la voce la apre */}
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={false}
-              onClick={() => {
-                setModeMenu(null);
-                window.location.hash = '#/sstv';
-              }}
-            >
-              <span className="digi-st-menu-check" />
-              {t('nav.sstv')}
-            </button>
-            {/* anche WEFAX (cartine meteo) ha la sua pagina */}
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={false}
-              onClick={() => {
-                setModeMenu(null);
-                window.location.hash = '#/wefax';
-              }}
-            >
-              <span className="digi-st-menu-check" />
-              {t('nav.wefax')}
-            </button>
+            {/* in ordine alfabetico, con SSTV e WEFAX che hanno la loro pagina e la voce la apre */}
+            {modeMenuEntries(p.modes, t('nav.sstv'), t('nav.wefax')).map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={m.id !== null && m.id === p.modeId}
+                  onClick={() => {
+                    setModeMenu(null);
+                    if (m.page) window.location.hash = m.page;
+                    else if (m.id !== p.modeId) p.onPickMode?.(m.id as string);
+                  }}
+                >
+                  <span className="digi-st-menu-check">{m.id !== null && m.id === p.modeId ? '✓' : ''}</span>
+                  {m.name}
+                </button>
+              ))}
             <hr className="digi-st-menu-sep" />
             <button
               type="button"
