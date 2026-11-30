@@ -7,7 +7,8 @@
 //!
 //! Comandi usati: `p` (posizione: due righe, azimut ed elevazione), `P az el` (vai a), `S` (ferma). Le risposte di errore sono `RPRT <codice>`.
 //! Tutto il lavoro con il rotore sta in un thread suo: le rotte e il motore non aspettano mai il rotore. La posizione si rilegge ogni secondo;
-//! se il collegamento cade si riprova da soli dopo qualche secondo.
+//! se il collegamento cade si riprova da soli dopo qualche secondo. Una lettura sbagliata ogni tanto (timeout o `RPRT`) non fa cadere il
+//! collegamento: si tollera fino a [`MAX_READ_ERRORS`] errori di fila, rallentando le letture; una connessione chiusa invece cade subito.
 
 use std::{
     io::{BufRead, BufReader, Write},
@@ -38,6 +39,40 @@ const POLL: Duration = Duration::from_secs(1);
 const RETRY: Duration = Duration::from_secs(5);
 /// Entro quanti gradi l'antenna e' arrivata sul bersaglio.
 const ARRIVED_DEG: f64 = 2.0;
+/// Quante letture di posizione sbagliate di fila si tollerano prima di dare il collegamento per perso. Un controller seriale lento
+/// (o uno che ogni tanto risponde `RPRT -x`) non deve far cadere e rilanciare `rotctld` a ogni intoppo: prima cadeva al primo errore e lo
+/// stato oscillava tra Collegato ed Errore senza che il comando di posizione arrivasse mai. Cinque errori di fila (5-15 s con il
+/// rallentamento qui sotto) bastano a distinguere un intoppo da un rotore davvero sparito.
+const MAX_READ_ERRORS: u32 = 5;
+/// Il passo di lettura piu' lungo con errori di fila: 1 s, poi 2 s, poi 3 s, per non soffocare un controller lento con domande che non
+/// riesce a smaltire. Alla prima lettura buona si torna a [`POLL`].
+const MAX_POLL: Duration = Duration::from_secs(3);
+/// Quanto si aspetta ogni risposta di `rotctld`.
+const IO_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// I tempi del thread del rotore: quelli veri in esercizio, piu' corti nelle prove automatiche.
+#[derive(Debug, Clone, Copy)]
+struct Timing {
+    poll: Duration,
+    max_poll: Duration,
+    io_timeout: Duration,
+    reconnect: Duration,
+}
+
+impl Timing {
+    const REAL: Timing = Timing { poll: POLL, max_poll: MAX_POLL, io_timeout: IO_TIMEOUT, reconnect: Duration::from_secs(3) };
+
+    /// Il passo di lettura dopo `errors` errori di fila: cresce di un passo per errore fino a `max_poll`.
+    fn poll_after(&self, errors: u32) -> Duration {
+        self.poll.saturating_mul(errors.saturating_add(1)).min(self.max_poll.max(self.poll))
+    }
+}
+
+/// Un errore di lettura che vuol dire demone perso (connessione chiusa, scrittura fallita): si cade subito, senza tolleranza.
+/// I timeout di lettura e i `RPRT` negativi invece sono intoppi del controller e si tollerano fino a [`MAX_READ_ERRORS`].
+fn link_lost(e: &RigError) -> bool {
+    e.0.starts_with("rotctld ha chiuso la connessione") || e.0.starts_with("rotctld: scrittura:")
+}
 
 /// Come si raggiunge `rotctld`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -215,6 +250,9 @@ pub fn angular_distance(a: f64, b: f64) -> f64 {
 pub struct RotctldClient {
     reader: BufReader<TcpStream>,
     writer: TcpStream,
+    /// Una lettura e' scaduta: la risposta in ritardo puo' arrivare dopo e va scartata prima del comando successivo, altrimenti le righe
+    /// vecchie di `p` verrebbero lette come risposta a `P` (e il comando di posizione fallirebbe senza motivo).
+    stale: bool,
 }
 
 impl RotctldClient {
@@ -228,7 +266,7 @@ impl RotctldClient {
                     stream.set_write_timeout(Some(io_timeout)).map_err(|e| RigError(e.to_string()))?;
                     let _ = stream.set_nodelay(true);
                     let writer = stream.try_clone().map_err(|e| RigError(e.to_string()))?;
-                    return Ok(RotctldClient { reader: BufReader::new(stream), writer });
+                    return Ok(RotctldClient { reader: BufReader::new(stream), writer, stale: false });
                 }
                 Err(e) if Instant::now() >= deadline => return Err(RigError(format!("rotctld non risponde su {addr}: {e}"))),
                 Err(_) => std::thread::sleep(Duration::from_millis(150)),
@@ -238,11 +276,18 @@ impl RotctldClient {
 
     /// Manda un comando e legge `lines` righe di risposta (0 per i comandi che rispondono solo `RPRT`).
     fn ask(&mut self, command: &str, lines: usize) -> Result<Vec<String>, RigError> {
+        if self.stale {
+            self.drain();
+        }
         self.writer.write_all(format!("{command}\n").as_bytes()).map_err(|e| RigError(format!("rotctld: scrittura: {e}")))?;
         let mut out = Vec::new();
         loop {
             let mut line = String::new();
-            let n = self.reader.read_line(&mut line).map_err(|e| RigError(format!("rotctld: lettura: {e}")))?;
+            let n = self.reader.read_line(&mut line).map_err(|e| {
+                // scaduta o interrotta: quello che arriva dopo appartiene a questo comando, non al prossimo
+                self.stale = true;
+                RigError(format!("rotctld: lettura: {e}"))
+            })?;
             if n == 0 {
                 return Err(RigError("rotctld ha chiuso la connessione".into()));
             }
@@ -253,13 +298,33 @@ impl RotctldClient {
                 _ => {}
             }
             if lines == 0 {
-                return Err(RigError(format!("rotctld: risposta inattesa a «{command}»: {line}")));
+                // `P` e `S` rispondono solo `RPRT`: una riga diversa e' la posizione di una `p` scaduta arrivata dopo lo scarto (controller
+                // lento). La si salta e si aspetta il `RPRT` vero, invece di dare per perso il collegamento.
+                continue;
             }
             out.push(line);
             if out.len() >= lines {
                 return Ok(out);
             }
         }
+    }
+
+    /// Butta via le righe arrivate in ritardo dopo una lettura scaduta, senza aspettare: socket per un attimo non bloccante, si legge
+    /// finche' non c'e' piu' niente. Se il demone ha chiuso la connessione lo dira' il comando successivo.
+    fn drain(&mut self) {
+        self.stale = false;
+        if self.reader.get_ref().set_nonblocking(true).is_err() {
+            return;
+        }
+        let mut junk = String::new();
+        loop {
+            junk.clear();
+            match self.reader.read_line(&mut junk) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+        }
+        let _ = self.reader.get_ref().set_nonblocking(false);
     }
 
     /// Azimut ed elevazione attuali (`p`).
@@ -375,7 +440,7 @@ impl RotctldProcess {
         let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, tcp_port));
         let deadline = Instant::now() + Duration::from_secs(6);
         loop {
-            match RotctldClient::connect(addr, Duration::from_millis(250), Duration::from_secs(3)) {
+            match RotctldClient::connect(addr, Duration::from_millis(250), IO_TIMEOUT) {
                 Ok(client) => return Ok((process, client)),
                 Err(e) => {
                     // il demone esce da solo se il rotore non si apre (modello o porta sbagliati, porta occupata)
@@ -517,15 +582,19 @@ pub struct RotatorService {
 impl RotatorService {
     /// Legge `path` (un file guasto si mette da parte come `.json.bad` e si riparte da zero) e avvia il thread del rotore.
     pub fn open(path: &Path) -> RotatorService {
-        let config = read_config(path);
-        Self::start(path.to_path_buf(), config)
+        Self::open_with(path, Timing::REAL)
     }
 
-    fn start(path: PathBuf, config: RotatorConfig) -> RotatorService {
+    fn open_with(path: &Path, timing: Timing) -> RotatorService {
+        let config = read_config(path);
+        Self::start(path.to_path_buf(), config, timing)
+    }
+
+    fn start(path: PathBuf, config: RotatorConfig, timing: Timing) -> RotatorService {
         let shared = Arc::new(Shared { config: Mutex::new(config), status: Mutex::new(RotatorStatus::default()) });
         let (tx, rx) = mpsc::channel();
         let worker = Arc::clone(&shared);
-        let spawned = std::thread::Builder::new().name("rotore".into()).spawn(move || run(&worker, &rx));
+        let spawned = std::thread::Builder::new().name("rotore".into()).spawn(move || run(&worker, &rx, timing));
         if let Err(e) = spawned {
             tracing::warn!("thread del rotore non avviato: {e}");
         }
@@ -654,7 +723,14 @@ impl LinkClient {
 /// Il collegamento vivo: il client e, se l'ha lanciato Aurora, il processo.
 struct Link {
     client: LinkClient,
-    _process: Option<RotctldProcess>,
+    process: Option<RotctldProcess>,
+}
+
+impl Link {
+    /// Il `rotctld` lanciato da Aurora e' uscito (porta seriale persa, demone caduto): non ha senso tollerare altri errori.
+    fn daemon_exited(&mut self) -> bool {
+        self.process.as_mut().is_some_and(|p| matches!(p.child.try_wait(), Ok(Some(_))))
+    }
 }
 
 impl Drop for Link {
@@ -663,7 +739,7 @@ impl Drop for Link {
     }
 }
 
-fn connect(config: &RotatorConfig) -> Result<Link, RigError> {
+fn connect(config: &RotatorConfig, timing: Timing) -> Result<Link, RigError> {
     match config.connection {
         RotConnection::Remote => {
             let addr = (config.host.trim(), config.tcp_port)
@@ -671,23 +747,26 @@ fn connect(config: &RotatorConfig) -> Result<Link, RigError> {
                 .map_err(|e| RigError(format!("indirizzo {}:{} non trovato: {e}", config.host, config.tcp_port)))?
                 .next()
                 .ok_or_else(|| RigError(format!("indirizzo {}:{} non trovato", config.host, config.tcp_port)))?;
-            let client = RotctldClient::connect(addr, Duration::from_secs(2), Duration::from_secs(3))?;
-            Ok(Link { client: LinkClient::Rotctld(client), _process: None })
+            let client = RotctldClient::connect(addr, Duration::from_secs(2), timing.io_timeout)?;
+            Ok(Link { client: LinkClient::Rotctld(client), process: None })
         }
-        RotConnection::Pst => Ok(Link { client: LinkClient::Pst(PstClient::connect(&config.host, config.pst_port)?), _process: None }),
+        RotConnection::Pst => Ok(Link { client: LinkClient::Pst(PstClient::connect(&config.host, config.pst_port)?), process: None }),
         RotConnection::Launch => {
             let exe = locate_rotctld().ok_or_else(|| RigError("rotctld non trovato accanto a rigctld (cartella di Hamlib)".into()))?;
             let (process, client) = RotctldProcess::start(&exe, config)?;
-            Ok(Link { client: LinkClient::Rotctld(client), _process: Some(process) })
+            Ok(Link { client: LinkClient::Rotctld(client), process: Some(process) })
         }
     }
 }
 
 /// Il thread del rotore: collega, rilegge la posizione ogni secondo, esegue i comandi, ricollega dopo un errore. Finisce quando il servizio cade.
-fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
+fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
     let mut link: Option<Link> = None;
     let mut next_try = Instant::now();
-    let mut last_poll = Instant::now() - POLL;
+    let mut last_poll = Instant::now() - timing.poll;
+    // letture di posizione sbagliate di fila (vedi MAX_READ_ERRORS) e il passo di lettura che ne deriva
+    let mut read_errors: u32 = 0;
+    let mut poll = timing.poll;
     loop {
         let config = shared.config();
         if !config.enabled {
@@ -703,7 +782,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
                 s.state = RotState::Connecting;
                 s.connected = false;
             });
-            match connect(&config) {
+            match connect(&config, timing) {
                 Ok(l) => {
                     tracing::info!("rotore collegato");
                     link = Some(l);
@@ -712,7 +791,9 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
                         s.connected = true;
                         s.error = None;
                     });
-                    last_poll = Instant::now() - POLL;
+                    read_errors = 0;
+                    poll = timing.poll;
+                    last_poll = Instant::now() - poll;
                 }
                 Err(e) => {
                     tracing::debug!("rotore non collegato: {e}");
@@ -726,7 +807,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
                 }
             }
         }
-        let wait = if link.is_some() { POLL.saturating_sub(last_poll.elapsed()).max(Duration::from_millis(50)) } else { next_try.saturating_duration_since(Instant::now()).clamp(Duration::from_millis(50), POLL) };
+        let wait = if link.is_some() { poll.saturating_sub(last_poll.elapsed()).max(Duration::from_millis(20)) } else { next_try.saturating_duration_since(Instant::now()).clamp(Duration::from_millis(20), timing.poll) };
         let outcome = match rx.recv_timeout(wait) {
             Ok(Cmd::Reconfigure) => {
                 link = None;
@@ -743,15 +824,22 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
             // un comando rifiutato (RPRT) non vuol dire collegamento perso: lo si dice e si va avanti
             shared.update(|s| s.error = Some(e.0.clone()));
             if crate::hamlib::error_code(&e).is_none() {
-                drop_link(shared, &mut link, &mut next_try, e);
+                drop_link(shared, &mut link, &mut next_try, e, timing);
                 continue;
             }
         }
         if let Some(l) = link.as_mut()
-            && last_poll.elapsed() >= POLL.saturating_sub(Duration::from_millis(100))
+            && last_poll.elapsed() >= poll.saturating_sub(timing.poll / 10)
         {
             last_poll = Instant::now();
-            match l.client.position() {
+            let read = l.client.position();
+            // l'errore mostrato veniva da letture sbagliate (e non da un comando rifiutato, che deve restare visibile)
+            let recovered = read.is_ok() && read_errors > 0;
+            if read.is_ok() {
+                read_errors = 0;
+                poll = timing.poll;
+            }
+            match read {
                 Ok(None) => {
                     // PSTRotator: la posizione non si legge, il rotore risulta collegato e fermo
                     shared.update(|s| {
@@ -774,18 +862,32 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>) {
                         s.el = Some(el);
                         s.state = RotState::Connected;
                         s.connected = true;
+                        // prima lettura buona dopo un intoppo: il suo errore non si mostra piu'
+                        if recovered {
+                            s.error = None;
+                        }
                     });
                 }
-                Err(e) => drop_link(shared, &mut link, &mut next_try, e),
+                Err(e) => {
+                    read_errors += 1;
+                    if link_lost(&e) || l.daemon_exited() || read_errors >= MAX_READ_ERRORS {
+                        drop_link(shared, &mut link, &mut next_try, e, timing);
+                    } else {
+                        // intoppo del controller (timeout o RPRT): si resta collegati, si mostra l'errore e si riprova piu' piano
+                        tracing::debug!("rotore: lettura non riuscita ({read_errors} di fila): {e}");
+                        poll = timing.poll_after(read_errors);
+                        shared.update(|s| s.error = Some(e.0));
+                    }
+                }
             }
         }
     }
 }
 
-fn drop_link(shared: &Shared, link: &mut Option<Link>, next_try: &mut Instant, e: RigError) {
+fn drop_link(shared: &Shared, link: &mut Option<Link>, next_try: &mut Instant, e: RigError, timing: Timing) {
     tracing::debug!("rotore scollegato: {e}");
     *link = None;
-    *next_try = Instant::now() + Duration::from_secs(3);
+    *next_try = Instant::now() + timing.reconnect;
     shared.update(|s| {
         s.state = RotState::Error;
         s.connected = false;
@@ -818,7 +920,21 @@ fn write_config(path: &Path, config: &RotatorConfig) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
+
+    /// Come risponde il finto `rotctld` a `p`.
+    const P_OK: u8 = 0;
+    /// `RPRT -8` a una `p` si' e una no.
+    const P_RPRT_SOMETIMES: u8 = 1;
+    /// Nessuna risposta (timeout) a una `p` si' e una no.
+    const P_SILENT_SOMETIMES: u8 = 2;
+    /// `RPRT -8` a ogni `p`.
+    const P_RPRT_ALWAYS: u8 = 3;
+    /// Chiude la connessione alla `p`.
+    const P_CLOSE: u8 = 4;
+
+    /// Tempi corti per le prove: passo 100 ms, risposta entro 200 ms, rallentamento fino a 300 ms.
+    const FAST: Timing = Timing { poll: Duration::from_millis(100), max_poll: Duration::from_millis(300), io_timeout: Duration::from_millis(200), reconnect: Duration::from_millis(300) };
 
     /// Un finto `rotctld`: risponde a `p`, `P` e `S` come quello vero e muove l'antenna di colpo sul bersaglio.
     struct FakeRotctld {
@@ -826,6 +942,10 @@ mod tests {
         pos: Arc<Mutex<(f64, f64)>>,
         log: Arc<Mutex<Vec<String>>>,
         refuse: Arc<AtomicBool>,
+        /// Uno dei `P_*`: come rispondere a `p`.
+        p_mode: Arc<AtomicU8>,
+        /// Quante connessioni ha ricevuto (una nuova = il servizio ha rifatto il collegamento).
+        connections: Arc<AtomicUsize>,
     }
 
     impl FakeRotctld {
@@ -835,26 +955,45 @@ mod tests {
             let pos = Arc::new(Mutex::new((az, 0.0)));
             let log = Arc::new(Mutex::new(Vec::new()));
             let refuse = Arc::new(AtomicBool::new(false));
-            let (p, l, r) = (Arc::clone(&pos), Arc::clone(&log), Arc::clone(&refuse));
+            let p_mode = Arc::new(AtomicU8::new(P_OK));
+            let connections = Arc::new(AtomicUsize::new(0));
+            let (p, l, r, m, c) = (Arc::clone(&pos), Arc::clone(&log), Arc::clone(&refuse), Arc::clone(&p_mode), Arc::clone(&connections));
             std::thread::spawn(move || {
                 for stream in listener.incoming() {
                     let Ok(stream) = stream else { continue };
-                    let (p, l, r) = (Arc::clone(&p), Arc::clone(&l), Arc::clone(&r));
-                    std::thread::spawn(move || serve(stream, &p, &l, &r));
+                    c.fetch_add(1, Ordering::SeqCst);
+                    let (p, l, r, m) = (Arc::clone(&p), Arc::clone(&l), Arc::clone(&r), Arc::clone(&m));
+                    std::thread::spawn(move || serve(stream, &p, &l, &r, &m));
                 }
             });
-            FakeRotctld { addr, pos, log, refuse }
+            FakeRotctld { addr, pos, log, refuse, p_mode, connections }
         }
     }
 
-    fn serve(stream: TcpStream, pos: &Mutex<(f64, f64)>, log: &Mutex<Vec<String>>, refuse: &AtomicBool) {
+    fn serve(stream: TcpStream, pos: &Mutex<(f64, f64)>, log: &Mutex<Vec<String>>, refuse: &AtomicBool, p_mode: &AtomicU8) {
         let mut writer = stream.try_clone().expect("copia");
+        let mut p_count = 0u32;
         for line in BufReader::new(stream).lines().map_while(Result::ok) {
             let line = line.trim().to_string();
             log.lock().expect("log").push(line.clone());
             let mut parts = line.split_whitespace();
             let reply = match parts.next() {
                 Some("p") => {
+                    p_count += 1;
+                    let odd = p_count % 2 == 1;
+                    match p_mode.load(Ordering::SeqCst) {
+                        P_RPRT_SOMETIMES if odd => {
+                            let _ = writer.write_all(b"RPRT -8\n");
+                            continue;
+                        }
+                        P_SILENT_SOMETIMES if odd => continue,
+                        P_RPRT_ALWAYS => {
+                            let _ = writer.write_all(b"RPRT -8\n");
+                            continue;
+                        }
+                        P_CLOSE => return,
+                        _ => {}
+                    }
                     let (az, el) = *pos.lock().expect("pos");
                     format!("{az:.6}\n{el:.6}\n")
                 }
@@ -884,6 +1023,112 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// Un servizio con i tempi corti, collegato al finto `rotctld`, gia' con la prima posizione letta.
+    fn fast_service(fake: &FakeRotctld, name: &str) -> RotatorService {
+        let service = RotatorService::open_with(&temp_file(name), FAST);
+        let config = RotatorConfig { enabled: true, connection: RotConnection::Remote, host: "127.0.0.1".into(), tcp_port: fake.addr.port(), ..RotatorConfig::default() };
+        service.apply_config(config).expect("salvata");
+        let s = wait_for(&service, |s| s.connected && s.az.is_some());
+        assert!(s.connected, "{s:?}");
+        service
+    }
+
+    /// Guarda lo stato per `span` e dice se e' mai uscito da Collegato.
+    fn stays_connected(service: &RotatorService, span: Duration) -> bool {
+        let deadline = Instant::now() + span;
+        while Instant::now() < deadline {
+            let s = service.status();
+            if !s.connected || s.state != RotState::Connected {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        true
+    }
+
+    #[test]
+    fn isolated_rprt_errors_do_not_drop_the_link() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "rprt-isolati");
+        fake.p_mode.store(P_RPRT_SOMETIMES, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.error.is_some());
+        assert!(s.error.as_deref().is_some_and(|e| e.contains("(-8)")), "l'errore si vede: {s:?}");
+        assert!(stays_connected(&service, Duration::from_millis(1500)), "mai in Errore");
+        // il comando di posizione arriva anche tra un errore e l'altro (azimut ed elevazione)
+        service.goto(200.0, Some(30.0)).expect("vai");
+        let s = wait_for(&service, |s| s.az == Some(200.0) && s.el == Some(30.0));
+        assert_eq!((s.az, s.el, s.connected), (Some(200.0), Some(30.0), true));
+        assert!(fake.log.lock().expect("log").contains(&"P 200.0 30.0".to_string()));
+        assert_eq!(fake.connections.load(Ordering::SeqCst), 1, "nessun nuovo collegamento");
+    }
+
+    #[test]
+    fn isolated_timeouts_do_not_drop_the_link_and_goto_still_works() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "timeout-isolati");
+        fake.p_mode.store(P_SILENT_SOMETIMES, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.error.is_some());
+        assert!(s.error.as_deref().is_some_and(|e| e.contains("lettura")), "{s:?}");
+        assert!(stays_connected(&service, Duration::from_millis(1500)), "mai in Errore");
+        service.goto(90.0, Some(10.0)).expect("vai");
+        let s = wait_for(&service, |s| s.az == Some(90.0) && !s.moving);
+        assert_eq!((s.az, s.el), (Some(90.0), Some(10.0)));
+        assert!(service.status().connected);
+        assert_eq!(fake.connections.load(Ordering::SeqCst), 1, "nessun nuovo collegamento");
+    }
+
+    #[test]
+    fn many_errors_in_a_row_drop_the_link() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "rprt-di-fila");
+        fake.p_mode.store(P_RPRT_ALWAYS, Ordering::SeqCst);
+        let started = Instant::now();
+        let s = wait_for(&service, |s| s.state == RotState::Error);
+        assert_eq!((s.state, s.connected), (RotState::Error, false));
+        // 5 letture con il passo che cresce (100, 200, 300, 300 ms): non prima di quasi un secondo
+        assert!(started.elapsed() >= Duration::from_millis(800), "caduto troppo presto: {:?}", started.elapsed());
+        let s = wait_for(&service, |_| fake.connections.load(Ordering::SeqCst) >= 2);
+        assert!(fake.connections.load(Ordering::SeqCst) >= 2, "si ricollega: {s:?}");
+    }
+
+    #[test]
+    fn a_closed_connection_drops_the_link_at_once() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "chiuso");
+        fake.p_mode.store(P_CLOSE, Ordering::SeqCst);
+        let started = Instant::now();
+        let s = wait_for(&service, |s| s.state == RotState::Error);
+        assert_eq!(s.state, RotState::Error);
+        assert!(started.elapsed() < Duration::from_millis(600), "subito, senza tolleranza: {:?}", started.elapsed());
+        assert!(s.error.as_deref().is_some_and(|e| e.contains("chiuso")), "{s:?}");
+    }
+
+    #[test]
+    fn from_errors_back_to_ok_without_flapping() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "ritorno");
+        fake.p_mode.store(P_RPRT_ALWAYS, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.error.is_some());
+        assert!(s.connected && s.error.is_some(), "{s:?}");
+        fake.p_mode.store(P_OK, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.error.is_none());
+        assert_eq!((s.state, s.error.as_deref()), (RotState::Connected, None));
+        assert!(stays_connected(&service, Duration::from_millis(500)));
+        assert_eq!(fake.connections.load(Ordering::SeqCst), 1, "nessun nuovo collegamento");
+    }
+
+    #[test]
+    fn the_poll_slows_down_with_errors() {
+        assert_eq!(Timing::REAL.poll_after(0), Duration::from_secs(1));
+        assert_eq!(Timing::REAL.poll_after(1), Duration::from_secs(2));
+        assert_eq!(Timing::REAL.poll_after(2), Duration::from_secs(3));
+        assert_eq!(Timing::REAL.poll_after(9), Duration::from_secs(3));
+        assert!(link_lost(&RigError("rotctld ha chiuso la connessione".into())));
+        assert!(link_lost(&RigError("rotctld: scrittura: pipe".into())));
+        assert!(!link_lost(&RigError("rotctld: lettura: timed out".into())));
+        assert!(!link_lost(&RigError("p: errore (-8)".into())));
     }
 
     fn temp_file(name: &str) -> PathBuf {
