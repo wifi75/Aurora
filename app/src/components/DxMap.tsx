@@ -17,6 +17,7 @@ import { bearingDeg, distanceKm, greatCircle, latLonToGrid } from '../lib/geo';
 import { COLORS_EVENT } from '../lib/colors';
 import { tagColorName } from '../lib/mapColors';
 import { mapStyle } from '../lib/mapStyles';
+import { PoliticalLayer } from '../lib/politicalLayer';
 import { gridToLatLon, squareCorner } from '../lib/maidenhead';
 import { HeatLayer } from '../lib/heatLayer';
 import { moonPhase, moonPosition, shadowPolygon } from '../lib/moon';
@@ -283,7 +284,10 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
   useLayoutEffect(() => {
     const m = map.current;
     if (!m) return;
-    const layer = L.tileLayer(style.url, { attribution: style.attribution, maxNativeZoom: style.maxNativeZoom, maxZoom: 10, updateWhenZooming: false, updateInterval: 120, keepBuffer: 4, ...(style.subdomains ? { subdomains: style.subdomains } : {}) });
+    // carta politica: disegnata dal programma (ripetuta ai lati come le tessere, perche' questa mappa si sposta oltre ±180°)
+    const layer = style.kind === 'political'
+      ? new PoliticalLayer({ dark: !!style.dark, wrap: true, attribution: style.attribution })
+      : L.tileLayer(style.url, { attribution: style.attribution, maxNativeZoom: style.maxNativeZoom, maxZoom: 10, updateWhenZooming: false, updateInterval: 120, keepBuffer: 4, ...(style.subdomains ? { subdomains: style.subdomains } : {}) });
     m.getContainer().classList.add('worldmap--tiles');
     m.getContainer().classList.toggle('worldmap--dark-tiles', !!style.dark);
     replace('tiles', layer);

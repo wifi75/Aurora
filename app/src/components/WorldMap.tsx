@@ -2,6 +2,7 @@ import * as L from 'leaflet';
 import { enableSmoothZoom } from '../lib/smoothZoom';
 import 'leaflet/dist/leaflet.css';
 import { mapStyle } from '../lib/mapStyles';
+import { PoliticalLayer } from '../lib/politicalLayer';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
@@ -183,12 +184,16 @@ export function WorldMap({ squares, stations, receivers = [], homeGrid, selected
     if (!m) return;
     m.getContainer().classList.toggle('worldmap--tiles', tiles);
     m.getContainer().classList.remove('worldmap--tiles-failed');
-    const layer = tiles ? L.tileLayer(url, { attribution, maxNativeZoom: mapStyleId ? style.maxNativeZoom : 10, maxZoom: 10, noWrap: true, bounds: WORLD, updateWhenZooming: false, updateInterval: 120, keepBuffer: 4, ...(style.subdomains && mapStyleId ? { subdomains: style.subdomains } : {}) }) : null;
+    // carta politica (solo se scelta come sfondo e senza tessere imposte): disegnata dal programma, il mondo una volta sola
+    const political = tiles && !tileUrl && !!mapStyleId && style.kind === 'political';
+    const layer = political
+      ? new PoliticalLayer({ dark: !!style.dark, attribution: style.attribution })
+      : tiles ? L.tileLayer(url, { attribution, maxNativeZoom: mapStyleId ? style.maxNativeZoom : 10, maxZoom: 10, noWrap: true, bounds: WORLD, updateWhenZooming: false, updateInterval: 120, keepBuffer: 4, ...(style.subdomains && mapStyleId ? { subdomains: style.subdomains } : {}) }) : null;
     m.getContainer().classList.toggle('worldmap--dark-tiles', tiles && !!mapStyleId && !!style.dark);
     // senza internet le tessere non arrivano: allora si mostra la terra disegnata dal programma (prima appariva sempre per un attimo)
     layer?.on('tileerror', () => m.getContainer().classList.add('worldmap--tiles-failed'));
     replace('tiles', layer);
-  }, [tiles, url, attribution]);
+  }, [tiles, url, attribution, style.id]);
 
   // la notte e le linee fisse: tropici e circoli polari
   useEffect(() => {
