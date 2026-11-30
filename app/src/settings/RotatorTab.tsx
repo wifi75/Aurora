@@ -200,7 +200,8 @@ export function RotatorTab() {
         </Cells>
         {launch ? <Message kind="muted">{models.isLoading ? t('rot.set.models.loading') : models.isError ? t('rot.set.models.failed') : t('rot.set.models.count', { n: modelList.length })}</Message> : null}
         {pst ? <Message kind="muted">{t('rot.set.pstNote')}</Message> : null}
-        {status.state === 'error' && status.error ? <Message kind="alert">{status.error}</Message> : null}
+        {/* anche da collegato: una lettura non riuscita ogni tanto lascia il rotore collegato ma il suo errore va visto */}
+        {status.error ? <Message kind="alert">{status.error}</Message> : null}
         {problem ? <Message kind="alert">{problem}</Message> : null}
         {note && !problem ? <Message>{note}</Message> : null}
         <Actions>

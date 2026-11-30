@@ -405,7 +405,8 @@ export function RotorCard({ call, grid, place, startAt }: Props) {
   });
   const base = status?.target ?? status?.az ?? 0;
   const problem = go.error ?? stop.error;
-  const problemText = problem instanceof ApiError && problem.code === 'not_connected' ? t('rot.err.notConnected') : problem instanceof ApiError && problem.detail ? problem.detail : problem ? t('rot.err.failed') : '';
+  // senza un errore di GO/STOP si mostra l'ultimo errore del rotore (anche da collegato: letture non riuscite ogni tanto)
+  const problemText = problem instanceof ApiError && problem.code === 'not_connected' ? t('rot.err.notConnected') : problem instanceof ApiError && problem.detail ? problem.detail : problem ? t('rot.err.failed') : (snap.data?.status.error ?? '');
   const az = status?.az ?? null;
   // tre cifre (quattro solo con il segno meno o oltre il 999): cosi' le cifre restano grandi
   const lcdText = az === null ? '---' : String(Math.round(az));
