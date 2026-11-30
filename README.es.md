@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3087%20Rust%20%C2%B7%202084%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3093%20Rust%20%C2%B7%202102%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,7 +55,7 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 0.11.382: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W y WSPR) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites. La transmisión con la radio real todavía debe probarla el propietario.
+Versión 0.11.383: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W y WSPR) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites. La transmisión con la radio real todavía debe probarla el propietario.
 
 - **Estación**: lista de mensajes como en JTDX (país con bandera, distancia, filas coloreadas por tipo, indicativo llamado y llamadas dirigidas a ti resaltados), cascada WebGPU/WebGL2 con barras Rx/Tx arrastrables, Tx1–Tx6 con la fase del QSO, barra de bandas y modo (FT8/FT4) con cambio desde la página.
 - **Cola de llamantes**: clic derecho sobre una estación que llama para ponerla en cola (etiqueta «IN CODA» con su puesto); con el QSO registrado, Aurora responde a la primera; el interruptor «Risp. a tutti» pone en cola automáticamente a quien te llama; «Canc DX» detiene al instante la transmisión. Solo con el motor propio.
@@ -178,6 +178,6 @@ Si usas el código o las tablas de Aurora en un proyecto tuyo, te pido por corte
 
 Quien redistribuya Aurora, incluso modificada, debe hacerlo con la misma licencia y poner a disposición los fuentes. Las bibliotecas de terceros que incluye la interfaz (`leaflet` para el mapa, licencia BSD-2-Clause, `world-atlas` y `topojson-client`, licencia ISC; las teselas del fondo del mapa son de Esri y National Geographic, con su atribución en el mapa, y las demás dependencias enumeradas en `app/package.json` y `core/Cargo.toml`) conservan sus propias licencias.
 
-Mapas de la Tierra: NASA Earth Observatory (Blue Marble Next Generation, Black Marble), imágenes de la NASA de uso libre citando la fuente. Véase [`docs/mappe.md`](docs/mappe.md) (en italiano).
+Mapas de la Tierra: NASA Earth Observatory (Blue Marble Next Generation, Black Marble), imágenes de la NASA de uso libre citando la fuente; mapa político dibujado por Aurora con datos de Natural Earth (dominio público). Véase [`docs/mappe.md`](docs/mappe.md) (en italiano).
 
 **Marcas.** Aurora es un proyecto de software libre independiente de Tiziano Cassone IU3WJQ. No está afiliado a FlexRadio Systems, ni aprobado por ella, ni vinculado con ella. FlexRadio™, SmartSDR™ y AURORA™ (el nombre de la serie de transceptores de FlexRadio) son marcas de sus respectivos propietarios y se citan solo para identificar sus productos.
