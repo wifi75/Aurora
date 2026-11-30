@@ -32,6 +32,13 @@ pub const MIN_AGE_MIN: u32 = 5;
 pub const MAX_AGE_MIN: u32 = 1_440;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const KEEPALIVE: Duration = Duration::from_secs(240);
+/// Un server che accetta il collegamento ma non chiede il nominativo ne' manda spot entro questo tempo e' da considerare giu':
+/// si passa subito al riprovare (gli altri cluster sono gia' in funzione in parallelo).
+const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
+/// Quanti spot recenti si chiedono al cluster appena entrati, cosi' la lista si riempie subito invece di aspettare i nuovi.
+const HISTORY_SPOTS: u32 = 30;
+/// Attesa dopo il nominativo (e la password, se c'e') prima di chiedere lo storico: il cluster deve aver finito l'accesso.
+const HISTORY_DELAY: Duration = Duration::from_millis(1500);
 const MAX_LINE: usize = 2_000;
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -781,7 +788,12 @@ async fn session(svc: &Arc<ClusterService>, server: &ServerCfg, callsign: &str, 
         .map_err(|_| "nessuna risposta dal server".to_string())?
         .map_err(|e| format!("collegamento non riuscito: {e}"))?;
     let (mut reader, mut writer) = stream.into_split();
-    svc.set_status(server, "connected", None);
+    svc.set_status(server, "connecting", Some("collegato, attendo l'accesso".into()));
+    let login_deadline = tokio::time::Instant::now() + LOGIN_TIMEOUT;
+    let mut announced = false;
+    let mut history_at: Option<tokio::time::Instant> = None;
+    let wants_history = !asks_history(commands);
+    let needs_password = !server.password.trim().is_empty();
 
     let mut decoder = telnet::Decoder::default();
     let mut line: Vec<u8> = Vec::new();
@@ -830,13 +842,21 @@ async fn session(svc: &Arc<ClusterService>, server: &ServerCfg, callsign: &str, 
                             }
                             if let Some(parsed) = parsed_spot {
                                 logged_in = true;
+                                if !announced {
+                                    announced = true;
+                                    svc.set_status(server, "connected", None);
+                                }
                                 svc.push_spot(server, parsed);
                             } else if !logged_in && telnet::is_login_prompt(&text) {
                                 logged_in = true;
                                 log_in(&mut writer, &login, commands).await?;
+                                history_at = wants_history.then(|| tokio::time::Instant::now() + HISTORY_DELAY);
+                                announced = true;
+                                svc.set_status(server, "connected", None);
                             } else if logged_in && !password_sent && telnet::is_password_prompt(&text) {
                                 password_sent = true;
                                 send_password(&mut writer, &server.password).await?;
+                                history_at = wants_history.then(|| tokio::time::Instant::now() + HISTORY_DELAY);
                             }
                         }
                         // \r, NUL e i BEL (due a fine riga negli spot di DXSpider) non fanno parte del testo
@@ -852,12 +872,23 @@ async fn session(svc: &Arc<ClusterService>, server: &ServerCfg, callsign: &str, 
                     logged_in = true;
                     line.clear();
                     log_in(&mut writer, &login, commands).await?;
+                    history_at = wants_history.then(|| tokio::time::Instant::now() + HISTORY_DELAY);
+                    announced = true;
+                    svc.set_status(server, "connected", None);
                 } else if logged_in && !password_sent && telnet::is_password_prompt(&String::from_utf8_lossy(&line)) {
                     // anche la richiesta della password di solito non finisce con un a capo
                     password_sent = true;
                     line.clear();
                     send_password(&mut writer, &server.password).await?;
+                    history_at = wants_history.then(|| tokio::time::Instant::now() + HISTORY_DELAY);
                 }
+            }
+            _ = tokio::time::sleep_until(login_deadline), if !logged_in => {
+                return Err("il server risponde ma non chiede il nominativo: lo considero fuori servizio".into());
+            }
+            _ = async { tokio::time::sleep_until(history_at.unwrap_or_else(tokio::time::Instant::now)).await }, if history_at.is_some() && (!needs_password || password_sent) => {
+                history_at = None;
+                writer.write_all(format!("sh/dx {HISTORY_SPOTS}\r\n").as_bytes()).await.map_err(|e| format!("scrittura: {e}"))?;
             }
             Some(command) = outgoing.recv() => {
                 writer.write_all(format!("{command}\r\n").as_bytes()).await.map_err(|e| format!("scrittura: {e}"))?;
@@ -883,6 +914,14 @@ async fn send_password(writer: &mut tokio::net::tcp::OwnedWriteHalf, password: &
     writer.write_all(format!("{password}\r\n").as_bytes()).await.map_err(|e| format!("scrittura: {e}"))
 }
 
+/// Vero se fra i comandi dell'utente c'e' gia' una richiesta di spot recenti (`sh/dx`, `show/dx`): allora non si aggiunge la nostra.
+fn asks_history(commands: &[String]) -> bool {
+    commands.iter().any(|c| {
+        let c = c.trim().to_ascii_lowercase();
+        c.starts_with("sh/dx") || c.starts_with("show/dx")
+    })
+}
+
 async fn log_in(writer: &mut tokio::net::tcp::OwnedWriteHalf, callsign: &str, commands: &[String]) -> Result<(), String> {
     writer.write_all(format!("{callsign}\r\n").as_bytes()).await.map_err(|e| format!("scrittura: {e}"))?;
     for command in commands {
@@ -894,6 +933,14 @@ async fn log_in(writer: &mut tokio::net::tcp::OwnedWriteHalf, callsign: &str, co
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn lo_storico_si_chiede_solo_se_l_utente_non_lo_ha_gia_fatto() {
+        assert!(!asks_history(&[]));
+        assert!(!asks_history(&["set/dx/filter".to_string()]));
+        assert!(asks_history(&["set/ft8".to_string(), " SH/DX 50".to_string()]));
+        assert!(asks_history(&["show/dx 10".to_string()]));
+    }
+
     #[test]
     fn il_web_serve_solo_con_tutti_i_telnet_giu_da_abbastanza() {
         let long = Duration::from_secs(WEB_AFTER_SECS);
@@ -1059,9 +1106,14 @@ mod tests {
             // come i veri DXSpider: senza commento e con due BEL in fondo alla riga
             write.write_all(b"DX de ON6VL:      7124.7  OT5A                                        1406Z\x07\x07\r\n").await.unwrap();
             write.write_all(b"DX de G4ABC:      7010.5  K1ABC        cw 22 wpm       0856Z IO91\r\n").await.unwrap();
+            let mut history = Vec::new();
+            reader.read_until(10, &mut history).await.unwrap();
             let mut command = Vec::new();
             reader.read_until(10, &mut command).await.unwrap();
-            (refusal_or_call, String::from_utf8_lossy(&command).into_owned())
+            // arrivano il comando dell'utente e lo storico che Aurora chiede da sola, in uno o nell'altro ordine
+            let mut both = [String::from_utf8_lossy(&history).trim().to_string(), String::from_utf8_lossy(&command).trim().to_string()];
+            both.sort();
+            (refusal_or_call, both.join("|"))
         });
 
         let svc = ClusterService::open(&temp("flow"));
@@ -1091,7 +1143,7 @@ mod tests {
         assert!(svc.send_command(&format!("127.0.0.1:{port}"), "a\nb").is_err());
         let (call, command) = server.await.unwrap();
         assert!(call.contains("IU3ABC"), "{call:?}");
-        assert_eq!(command.trim(), "sh/dx 5");
+        assert_eq!(command, "sh/dx 30|sh/dx 5", "il comando dell'utente e lo storico chiesto in automatico");
     }
 
     #[test]
@@ -1163,6 +1215,8 @@ y")],
             write.write_all(b"login: ").await.unwrap();
             let mut login = String::new();
             reader.read_line(&mut login).await.unwrap();
+            let mut history = String::new();
+            reader.read_line(&mut history).await.unwrap();
             let mut got = String::new();
             reader.read_line(&mut got).await.unwrap();
             got
@@ -1175,6 +1229,8 @@ y")],
             write.write_all(b"login: ").await.unwrap();
             let mut login = String::new();
             reader.read_line(&mut login).await.unwrap();
+            let mut history = String::new();
+            reader.read_line(&mut history).await.unwrap();
             let mut got = String::new();
             reader.read_line(&mut got).await.unwrap();
             write.write_all(b"DX de IU3ABC:   14083.2  IZ7XYZ       FT8                      1713Z
@@ -1193,7 +1249,7 @@ y")],
             tokio::time::sleep(Duration::from_millis(100)).await;
             waited += 1;
         }
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        tokio::time::sleep(Duration::from_millis(2000)).await;
         let done = svc.send_spot("iz7xyz", 14083.2, "FT8", Duration::from_millis(600)).await;
         assert_eq!(done.as_deref(), Ok("Secondo"), "passa al successivo");
         assert_eq!(first.await.unwrap().trim(), "DX 14083.2 IZ7XYZ FT8");
@@ -1215,6 +1271,8 @@ y")],
             let mut password = String::new();
             reader.read_line(&mut password).await.unwrap();
             write.write_all(b"Hello IU3ABC-2\r\n").await.unwrap();
+            let mut history = String::new();
+            reader.read_line(&mut history).await.unwrap();
             // il primo spot si ripete (accettato), il secondo no
             let mut first = String::new();
             reader.read_line(&mut first).await.unwrap();
@@ -1235,7 +1293,7 @@ y")],
             tokio::time::sleep(Duration::from_millis(100)).await;
             waited += 1;
         }
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        tokio::time::sleep(Duration::from_millis(2000)).await;
 
         let done = svc.send_spot("iz7xyz", 14083.2, "FT8 +5 dB \u{7}", Duration::from_secs(5)).await;
         assert_eq!(done.as_deref(), Ok("Prova"));
