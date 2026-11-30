@@ -234,8 +234,8 @@ export const controlStrings = {
     'Responde a todas las estaciones que te llaman: cada una entra en la cola y, registrado el QSO, se pasa a la siguiente. Apagado, solo se responde a las elegidas con clic derecho o doble clic.',
     'Responde a todas as estações que te chamam: cada uma entra na fila e, registado o QSO, passa-se à seguinte. Desligado, só se responde às escolhidas com clique direito ou duplo clique.',
   ],
-  'ctl.answer_b4_year': ['B4 solo se non quest’anno', 'B4 only if not this year', 'B4 nur wenn nicht dieses Jahr', 'B4 seulement si pas cette année', 'B4 solo si no este año', 'B4 só se não este ano'],
-  'ctl.ignore_b4_recent': ['Salta lavorati oggi/ieri', 'Skip worked today/yesterday', 'Heute/gestern Gearbeitete auslassen', 'Ignorer contactés aujourd’hui/hier', 'Omitir trabajados hoy/ayer', 'Ignorar contactados hoje/ontem'],
+  'ctl.answer_b4_year': ['B4 anni passati', 'B4 past years', 'B4 Vorjahre', 'B4 ans passés', 'B4 años previos', 'B4 anos passados'],
+  'ctl.ignore_b4_recent': ['Salta oggi/ieri', 'Skip today/yest.', 'Heute/gestern aus', 'Pas auj./hier', 'Omitir hoy/ayer', 'Omitir hoje/ont.'],
   'tip.ctl.answer_b4_year': [
     'Funziona insieme a «Risp B4». Con «Risp B4» acceso, Aurora risponde a una stazione già collegata solo se l’ultimo QSO con lei su questa banda NON è dell’anno in corso (data UTC): chi hai già lavorato quest’anno viene saltato, chi non senti da anni viene richiamato. Spento di fabbrica; con «Risp B4» spento non cambia nulla.',
     'Works together with “Answer B4”. With “Answer B4” on, Aurora answers a station already worked only if your last QSO with it on this band is NOT from the current year (UTC date): stations you worked this year are skipped, stations you have not worked for years are answered again. Off by default; with “Answer B4” off it changes nothing.',
