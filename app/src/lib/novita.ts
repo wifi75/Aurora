@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.381',
-    released: '2026-11-30T14:35:51Z',
+    released: '2026-11-30T14:43:42Z',
     kind: 'fixed',
     title: [
       'Satelliti: la manopola dell’IC-820H non ti riporta indietro',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.381',
-    released: '2026-11-30T14:35:51Z',
+    released: '2026-11-30T14:43:42Z',
     kind: 'changed',
     title: [
       'Barra in alto: nomi nuovi e menu Pagine e Opzioni',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.381',
-    released: '2026-11-30T14:35:51Z',
+    released: '2026-11-30T14:43:42Z',
     kind: 'changed',
     title: [
       'Satelliti: pannello Antenna e schede nuove',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.381',
-    released: '2026-11-30T14:35:51Z',
+    released: '2026-11-30T14:43:42Z',
     kind: 'fixed',
     title: [
       'Schede spostate: restano al loro posto dopo il ricaricamento',
@@ -107,7 +107,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.381',
-    released: '2026-11-30T14:35:51Z',
+    released: '2026-11-30T14:43:42Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
