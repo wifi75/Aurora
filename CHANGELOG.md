@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Mappa DX e altre mappe: nuovi sfondi «Carta politica» e «Carta politica (scura)» (richiesta di N6SPP), scelti dal menu degli sfondi di giorno e di notte; di fabbrica restano Blue Marble e City Lights. Disegnata dal programma con i dati di Natural Earth (dominio pubblico), senza servizi di tessere di terzi e anche senza internet: paesi con colori pastello diversi tra vicini, confini e coste nitidi, nomi dei paesi in inglese da zoom 3, dati a 1:50 milioni e, da zoom 5, a 1:10 milioni.
 - Impostazioni › Aspetto e avvisi › Evidenziazioni e colori: la tavolozza dei colori non ha piu' lag. Prima ogni minimo spostamento nel selettore salvava i colori, rifaceva l'intera pagina e avvisava tutta l'interfaccia; ora mentre si trascina cambiano solo il selettore, il suo campione e le due variabili CSS del colore (al massimo una volta per disegno dello schermo), e il salvataggio e' uno solo, alla chiusura del selettore.
 - Nuova opzione «Colora tutta la riga (come WSJT-X)» (Impostazioni › Aspetto e avvisi › Evidenziazioni e colori), spenta di fabbrica: la riga di una decodifica con un'evidenziazione prende, in tinta piu' morbida, il colore scelto per il suo tipo; l'etichetta e il bordo restano al colore pieno. Non copre i colori con la precedenza (il mio nominativo con sfondo diverso, i colori chiesti da un programma collegato, la riga scelta).
 - Propagazione: il valore Bz (campo magnetico interplanetario, in nT) accanto al vento solare nei riquadri dei dati solari (richiesta di N6SPP). Il dato c'era gia' nel feed, ora si vede.
