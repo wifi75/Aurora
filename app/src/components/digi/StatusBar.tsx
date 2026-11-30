@@ -88,6 +88,11 @@ interface Props {
   transmitting: boolean;
   /** «Flashing TX»: l'indicatore TX lampeggia durante la trasmissione. */
   flashTx?: boolean;
+  /** Il tasto «Auto» accanto a RX/TX (trasmissione che parte scrivendo e torna in ricezione a fine testo): acceso/spento; assente
+   * = tasto nascosto. `autoTxDisabled`: in fonia (SSB) il tasto c'e' ma non si usa, il suggerimento spiega perche'. */
+  autoTx?: boolean;
+  autoTxDisabled?: boolean;
+  onToggleAutoTx?(): void;
   squelchOn: boolean;
   /** Il segnale e' sopra la soglia: nella barra si legge «Sq *». */
   squelchOpen: boolean;
@@ -204,6 +209,18 @@ export function DigiStatusBar(p: Props) {
       <button type="button" className={`digi-st digi-st--${p.transmitting ? 'tx' : 'rx'}${p.transmitting && p.flashTx ? ' digi-st--flash' : ''}`} title={t('digi.st.txrx')} onClick={p.onToggleTx}>
         {p.transmitting ? 'TX' : 'RX'}
       </button>
+      {p.onToggleAutoTx ? (
+        <button
+          type="button"
+          className={`digi-st${p.autoTx && !p.autoTxDisabled ? ' on' : ''}`}
+          aria-pressed={p.autoTx === true && !p.autoTxDisabled}
+          disabled={p.autoTxDisabled}
+          title={t(p.autoTxDisabled ? 'digi.st.autoTxSsb' : 'digi.st.autoTx')}
+          onClick={p.onToggleAutoTx}
+        >
+          Auto
+        </button>
+      ) : null}
       <button type="button" className={`digi-st${p.squelchOn ? ' on' : ''}`} aria-pressed={p.squelchOn} title={t('digi.st.squelch')} onClick={p.onToggleSquelch}>
         Sq{p.squelchOn && p.squelchOpen ? ' *' : ''}
       </button>

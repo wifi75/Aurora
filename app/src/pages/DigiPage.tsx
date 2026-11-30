@@ -4,7 +4,7 @@ import { bearingDeg } from '../lib/geo';
 import { gridToLatLon } from '../lib/maidenhead';
 import { FldigiImportDialog } from '../components/FldigiImportDialog';
 import { applyImport, buildImport, parseFldigiFile, type ImportReport } from '../lib/fldigiMacros';
-import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
+import { addLogQso, rotatorGoto, ApiError, digiAbort, digiMacroPlay, digiTextFile, getLogQsos, digiRx, digiRxPage, postFrequency, digiTransmit, digiTransmitRestart, digiTxClose, digiTxOpen, digiTxReplace, getDigi, getExtraRx, putExtraRx, type ExtraRx, getDigiNotches, importMacros, putDigi, putDigiNotches, type ClusterSpot, type DigiNotch, type DigiMacro, type DigiSettings, type DigiSnapshot, type Log4omQso, type OliviaSettings, type ThrobVariant, type Mt63Variant } from '../api/client';
 import { ControlBar } from '../components/digi/ControlBar';
 import { FreqPicker } from '../components/FreqPicker';
 import { bandPlanRows } from '../lib/bandplan';
@@ -64,6 +64,7 @@ import { txeStep } from '../lib/txeWait';
 import { DigiTxBox } from '../components/DigiTxBox';
 import { RttySettingsDialog } from '../components/digi/RttySettingsDialog';
 import { useDigiTxLive } from '../lib/digiTxLive';
+import { AUTO_RX_DELAY_MS, armAutoClose, autoShouldOpen } from '../lib/digiTxAuto';
 import { createLatestSequencer, macroTxStep, restartBox } from '../lib/macroRestart';
 import { TxMenu } from '../components/digi/TxMenu';
 import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type SpectrumRow } from '../lib/digiSpectrum';
@@ -145,6 +146,8 @@ interface Views {
   rbn?: boolean;
   /** Aurora BIGScan: anche chi risponde (dopo DE o TU), non solo chi chiama CQ. */
   radarAnswering: boolean;
+  /** «Auto» accanto a TX: scrivere nella finestra di trasmissione apre la trasmissione e a fine testo si torna in ricezione (assente = spento). */
+  autoTx?: boolean;
 }
 
 const DEFAULT_VIEWS: Views = { controlBar: true, extended: true, log: true, waterfall: true, statusBar: true, underlineSent: true, capsOnly: false, slashedZero: true, flashTx: true, hairlines: false, defaultRst: true, wideWaterfall: true, signals: true, wfCalls: true, radarAnswering: false };
@@ -478,10 +481,31 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const [txMenu, setTxMenu] = useState<{ x: number; y: number } | null>(null);
   // il testo nuovo della finestra di trasmissione (tastiera e menu): mentre si trasmette parte subito, e il Backspace toglie solo quello
   // che non e' ancora partito
+  // Auto (vedi lib/digiTxAuto.ts): l'interruttore accanto a TX. Si ricorda fra un avvio e l'altro nelle viste, ma da solo non trasmette
+  // mai: la trasmissione la apre soltanto un tasto premuto qui sotto in `txEdit`. In fonia (SSB) non c'e' testo da mandare: spento.
+  const autoOn = views.autoTx === true && s.mode !== 'ssb';
+  // owned: la trasmissione in corso l'ha aperta Auto (solo quella Auto la richiude); opening: un'apertura in viaggio (i tasti restano
+  // nella finestra, niente secondo PTT); closing: Auto ha chiesto il ritorno in RX e il motore sta finendo; reopen: durante la chiusura
+  // l'operatore ha scritto ancora, a fine trasmissione si riapre con quel testo
+  const autoTx = useRef({ owned: false, opening: false, closing: false, reopen: false });
   const txEdit = (v: string) => {
     const next = views.capsOnly ? v.toUpperCase() : v;
+    const a = autoTx.current;
+    if (a.opening || a.closing) {
+      // apertura o chiusura in corso: il testo resta nella finestra (non si manda una modifica a un flusso che sta partendo o finendo,
+      // il motore la rifiuterebbe e il carattere sparirebbe). Chi scrive durante la chiusura di Auto riparte appena il motore ha finito.
+      // durante la chiusura il testo gia' in coda non si tocca (Backspace su caratteri in uscita): la casella resta com'era
+      if (a.closing && !next.startsWith(tx.slice(0, txLive.progress.queued))) return;
+      if (a.closing && autoOn && next.length > tx.length) a.reopen = true;
+      setTx(next);
+      return;
+    }
     if (sending || txLive.progress.queued > 0) txLive.edit(next);
-    else setTx(next);
+    else {
+      setTx(next);
+      // Auto: il tasto appena premuto apre la trasmissione come il pulsante TX (stesse verifiche del motore, stessi messaggi)
+      if (autoShouldOpen({ auto: autoOn, textMode: s.mode !== 'ssb', sending, opening: a.opening, closing: a.closing, macroBusy: macroInflight.current > 0 }, tx, next)) openTx(true, next);
+    }
   };
   // macro ripremute ancora in viaggio verso il motore: finche' ce n'e' una, la fine della trasmissione di prima non pulisce
   const macroInflight = useRef(0);
@@ -897,6 +921,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       const upper = caps.current ? body.toUpperCase() : body;
       const message = fromBox ? upper.slice(queued) : upper.trim();
       if (message.trim() === '') return Promise.resolve(false);
+      // una trasmissione mandata per intero (macro, Ctrl+Invio) non e' piu' di Auto: si chiude da sola alla fine, Auto non la tocca
+      autoTx.current.owned = false;
       setProblem('');
       return digiTransmit(message).then(
         () => {
@@ -920,6 +946,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const restartTx = useCallback(
     (body: string, open: boolean): Promise<{ ok: boolean; latest: boolean }> => {
       const message = (caps.current ? body.toUpperCase() : body).trim();
+      // la macro prende la trasmissione (anche quella aperta da Auto): parte e si ferma come dice la macro, Auto non chiude sopra di lei
+      autoTx.current.owned = false;
       setProblem('');
       macroInflight.current++;
       const r = macroSeq.current.run(() => digiTransmitRestart(message, open));
@@ -954,22 +982,94 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       void digiTxClose().then(onChanged, onChanged);
       return;
     }
-    const box = caps.current ? live.current.tx.toUpperCase() : live.current.tx;
+    openTx(false, live.current.tx);
+  };
+
+  // apre la trasmissione con il testo della finestra: dal pulsante TX (auto = false) o dal primo tasto premuto con Auto acceso. Le
+  // verifiche (radio collegata, Abilita Tx, modo che trasmette, tono...) le fa il motore in /digi/tx/open per tutte e due: Auto non ne
+  // salta nessuna, e un rifiuto mostra lo stesso messaggio del pulsante (txProblem).
+  const openTx = (auto: boolean, text: string) => {
+    const a = autoTx.current;
+    if (a.opening) return;
+    const box = caps.current ? text.toUpperCase() : text;
     setProblem('');
+    a.opening = true;
     digiTxOpen(box).then(
       () => {
-        setTx(box);
-        txLiveRef.current.txLive.queue(box.length);
+        a.opening = false;
+        a.owned = auto;
+        a.reopen = false;
+        // quello scritto mentre la richiesta viaggiava (con Auto capita a ogni apertura: il primo tasto apre, il secondo e il terzo
+        // arrivano prima della risposta) si accoda dalla fine del testo aperto; prima la casella tornava al testo dell'apertura e quei
+        // caratteri sparivano
+        const now = caps.current ? live.current.tx.toUpperCase() : live.current.tx;
+        const extra = now.startsWith(box) ? now.slice(box.length) : '';
+        const tl = txLiveRef.current.txLive;
+        setTx(box + extra);
+        tl.queue(box.length + extra.length);
+        if (extra !== '') {
+          void digiTxReplace(box.length, extra).then(
+            (ok) => (ok ? undefined : (setTx(box), tl.restart(box.length, 0))),
+            () => (setTx(box), tl.restart(box.length, 0)),
+          );
+        }
         onChanged();
         // dopo il clic sul pulsante RX/TX il fuoco resta sul pulsante: i tasti non arriverebbero alla casella
-        txBox.current?.focus();
+        if (!auto) txBox.current?.focus();
       },
       (e: unknown) => {
+        a.opening = false;
+        a.reopen = false;
         const code = e instanceof ApiError ? e.code : '';
         setProblem(txProblem(code, live.current.snap.settings, t));
       },
     );
   };
+
+  // Auto: quando tutto il testo scritto e' uscito, dopo AUTO_RX_DELAY_MS senza altri tasti si torna in ricezione con la stessa chiusura
+  // del pulsante RX (il motore finisce la coda e manda la coda del modo). Ogni tasto, ogni carattere uscito e ogni cambio di stato
+  // rifanno il conto da capo. Questo effetto puo' solo chiudere, mai aprire.
+  const [autoRetry, setAutoRetry] = useState(0);
+  useEffect(() => {
+    const a = autoTx.current;
+    const state = () => {
+      const { tx: box, txLive: tl } = txLiveRef.current;
+      return { owned: a.owned, sending: live.current.snap.tx.state === 'sending', opening: a.opening, closing: a.closing, macroBusy: macroInflight.current > 0, boxLength: box.length, queued: tl.progress.queued, sent: tl.progress.sent };
+    };
+    return armAutoClose(state, () => {
+      a.closing = true;
+      void digiTxClose().then(onChanged, () => {
+        // chiusura non riuscita (rete): si riprova al prossimo giro, la trasmissione non deve restare aperta
+        a.closing = false;
+        onChanged();
+        window.setTimeout(() => setAutoRetry((n) => n + 1), AUTO_RX_DELAY_MS);
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txLive.progress, tx, sending, autoRetry]);
+
+  // fine della trasmissione (finita, fermata con Esc/Ferma, errore): Auto lascia la trasmissione. Riapre solo se l'operatore ha scritto
+  // durante la chiusura di Auto e la trasmissione e' finita bene (dopo Esc no: chi ferma vuole fermarsi).
+  useEffect(
+    () =>
+      onDigi((ev) => {
+        if (ev.kind !== 'tx' || !ev.state || ev.state === 'sending') return;
+        const a = autoTx.current;
+        if (ev.state !== 'done') a.reopen = false;
+        a.owned = false;
+        a.closing = false;
+      }),
+    [],
+  );
+  useEffect(() => {
+    const a = autoTx.current;
+    // si aspetta anche che il testo partito sia uscito dalla finestra (progress azzerato da useDigiTxLive): non si rimanda mai
+    if (sending || !a.reopen || a.closing || txLive.progress.queued > 0 || txLive.progress.sent > 0) return;
+    a.reopen = false;
+    const box = live.current.tx;
+    if (autoOn && box.trim() !== '' && macroInflight.current === 0) openTx(true, box);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sending, txLive.progress]);
 
   // ---- sintonia: clic sulla cascata (con Snap), Seek, Scan ----
   const pickFreq = (hz: number, viaClick: boolean, ctrl = false, snapIt = viaClick) => {
@@ -1640,6 +1740,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       clearAfterTx.current = plan.clearAfter || plan.clearRxAfter;
       clearAfterWhat.current = { tx: plan.clearAfter, rx: plan.clearRxAfter };
       const fire = () => {
+        // una macro premuta durante una trasmissione aperta da Auto la prende lei (si accoda o riparte nello stesso flusso: un solo PTT)
+        // e la chiude come dice la macro (<RX>), non Auto
+        autoTx.current.owned = false;
         const step = macroTxStep(what, busy, open, plan.tx === 'stop');
         if (step.kind === 'append') {
           // una macro premuta mentre si trasmette si accoda al testo in coda (come nel programma di riferimento): si manda alla trasmissione
@@ -2057,6 +2160,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         'sep',
         { label: t('digi.mi.rx'), checked: !sending, onSelect: () => (sending ? toggleTx() : undefined) },
         { label: t('digi.mi.tx'), checked: sending, shortcut: 'Pausa', onSelect: () => (sending ? undefined : toggleTx()) },
+        // Auto anche dal menu, cosi' c'e' pure con la barra di stato nascosta; in fonia non ha senso e non compare
+        ...(s.mode !== 'ssb' ? [{ label: t('digi.mi.autoTx'), checked: views.autoTx === true, onSelect: () => setView({ autoTx: views.autoTx !== true }) }] : []),
         'sep',
         { label: t('digi.mi.seekLeft'), onSelect: () => seek('left') },
         { label: t('digi.mi.seekRight'), onSelect: () => seek('right') },
@@ -2374,7 +2479,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         placeholder={snap.tx.open ? t('digi.tx.openHint') : s.mode === 'ssb' ? t('digi.tx.ssb') : undefined}
         onText={txEdit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !sending) send(tx, true);
+          // Ctrl+Invio non parte mentre Auto sta aprendo: sarebbe una seconda trasmissione sopra la prima
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !sending && !autoTx.current.opening) send(tx, true);
           else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) runEventSoon('OnCR');
         }}
       />
@@ -2709,6 +2815,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);
             else toggleTx();
           }}
+          autoTx={views.autoTx === true}
+          autoTxDisabled={s.mode === 'ssb'}
+          onToggleAutoTx={() => setView({ autoTx: views.autoTx !== true })}
           onToggleSquelch={() => toggleSetting('squelch', 'toggle')}
           onToggleAfc={() => toggleSetting('afc', 'toggle')}
           onToggleLock={() => toggleSetting('lock', 'toggle')}
