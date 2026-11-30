@@ -15,6 +15,7 @@ import { RotorCard, useRotorCardVisible } from '../components/rotor/RotorCard';
 import { usePublishRotorDx } from '../lib/rotorDx';
 import { DigiLog, type LogMarks, type Qso } from '../components/digi/DigiLog';
 import { applyAvailability, MODI_IN_ARRIVO } from '../lib/menuModi';
+import { nextZoom, normalizeZoom, useZoomWindow } from '../lib/wfZoom';
 import { SsbContestView } from '../components/digi/SsbContestView';
 import { ContestWorkspace } from '../components/digi/ContestWorkspace';
 import { composeReceived, composeSent, readSection } from '../lib/contestSection';
@@ -130,6 +131,8 @@ interface Views {
   defaultRst: boolean;
   /** Cascata larga (0-5 kHz) o stretta (0-3,5 kHz). */
   wideWaterfall: boolean;
+  /** Zoom della cascata: ×1 (tutto il tratto, di base), ×2 o ×4 centrato sul cursore RX (assente nelle viste salvate prima: ×1). */
+  wfZoom?: number;
   /** L'orologio UTC nella barra di stato (menu del tasto destro della barra). */
   utc?: boolean;
   /** Il pannello «Segnali» di tutta la banda. */
@@ -497,6 +500,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   }, [sending]);
   const lock = !s.tx_follow_rx;
   const rxHz = snap.rx.freq_hz > 0 ? snap.rx.freq_hz : s.rx_freq_hz;
+  // il tratto di audio mostrato dalla cascata: tutto, oppure ×2/×4 attorno alla frequenza di ricezione (#139)
+  const wfZoom = normalizeZoom(views.wfZoom);
+  const [wfLoHz, wfHiHz] = useZoomWindow(WF_MIN, views.wideWaterfall ? WF_MAX_WIDE : WF_MAX_NARROW, wfZoom, rxHz);
 
   // i notch della ricezione: stanno nel motore (non si salvano: all'avvio e al cambio di frequenza della radio sono vuoti)
   const notchQuery = useQuery({ queryKey: ['digi-notches'], queryFn: getDigiNotches, retry: false });
@@ -2103,6 +2109,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         { label: t('digi.mi.flashTx'), checked: views.flashTx, onSelect: () => setView({ flashTx: !views.flashTx }) },
         { label: t('digi.mi.hairlines'), checked: views.hairlines, onSelect: () => setView({ hairlines: !views.hairlines }) },
         { label: t('digi.mi.wideWaterfall'), checked: views.wideWaterfall, onSelect: () => setView({ wideWaterfall: !views.wideWaterfall }) },
+        { label: t('digi.mi.wfZoom', { n: wfZoom }), title: t('tip.wfm.zoom'), onSelect: () => setView({ wfZoom: nextZoom(wfZoom) }) },
         { label: t('digi.mi.anticlick'), title: t('digi.mi.anticlickTip'), checked: s.wf_anticlick, onSelect: () => save({ wf_anticlick: !s.wf_anticlick }) },
         {
           label: t('digi.mi.macroRows'),
@@ -2381,7 +2388,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   );
   /** La cascata; con `cardHeight` (dentro una scheda) prende quell'altezza e niente maniglie di misura: la misura la da' la scheda. */
   const waterfallFor = (cardHeight?: number) => (
-    <DigiWaterfall height={cardHeight ?? wfHeight} onHeight={cardHeight === undefined ? changeWfHeight : undefined} widthPx={cardHeight === undefined ? wfWidth : null} onWidth={cardHeight === undefined ? changeWfWidth : undefined} minHz={WF_MIN} maxHz={views.wideWaterfall ? WF_MAX_WIDE : WF_MAX_NARROW} rxHz={rxHz} txHz={lock ? s.tx_freq_hz : null} dialHz={status?.dial_hz ?? 0} bandwidthHz={s.mode === 'rtty' ? s.rtty_shift_hz : s.mode === 'amtor' ? 170 : s.mode === 'mt63' ? mt63Bandwidth(s.mt63) : 0} passbandHz={s.passband_on === true ? passbandWidth(s) : 0} shadeHz={s.mode === 'cw' ? s.cw_bandwidth_hz : 0} split={lock} hairlines={views.hairlines} transmitting={sending} onRow={onRow} onPick={(hz, ctrl, commit = true) => pickFreq(hz, true, ctrl, commit)} labels={views.wfCalls ? wfLabels : []} showWords={views.wfWords !== false} notches={notches} onNotches={setNotches}
+    <DigiWaterfall height={cardHeight ?? wfHeight} onHeight={cardHeight === undefined ? changeWfHeight : undefined} widthPx={cardHeight === undefined ? wfWidth : null} onWidth={cardHeight === undefined ? changeWfWidth : undefined} minHz={wfLoHz} maxHz={wfHiHz} rxHz={rxHz} txHz={lock ? s.tx_freq_hz : null} dialHz={status?.dial_hz ?? 0} bandwidthHz={s.mode === 'rtty' ? s.rtty_shift_hz : s.mode === 'amtor' ? 170 : s.mode === 'mt63' ? mt63Bandwidth(s.mt63) : 0} passbandHz={s.passband_on === true ? passbandWidth(s) : 0} shadeHz={s.mode === 'cw' ? s.cw_bandwidth_hz : 0} split={lock} hairlines={views.hairlines} transmitting={sending} onRow={onRow} onPick={(hz, ctrl, commit = true) => pickFreq(hz, true, ctrl, commit)} labels={views.wfCalls ? wfLabels : []} showWords={views.wfWords !== false} notches={notches} onNotches={setNotches}
       extraRx={extras}
       onExtraMove={(id, hz, commit) => {
         const next = extras.map((x) => (x.id === id ? { ...x, freq_hz: hz } : x));
@@ -2756,6 +2763,10 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             <button type="button" role="menuitemcheckbox" aria-checked={views.wideWaterfall} onClick={() => { setView({ wideWaterfall: !views.wideWaterfall }); setWfMenu(null); }}>
               <span className="digi-st-menu-check" aria-hidden="true">{views.wideWaterfall ? '✓' : ''}</span>
               {t('wfm.wide')}
+            </button>
+            <button type="button" role="menuitem" title={t('tip.wfm.zoom')} onClick={() => { setView({ wfZoom: nextZoom(wfZoom) }); setWfMenu(null); }}>
+              <span className="digi-st-menu-check" aria-hidden="true" />
+              {t('digi.mi.wfZoom', { n: wfZoom })}
             </button>
             <hr />
             <button type="button" role="menuitem" onClick={() => { setNotches(addNotch(notches, wfMenu.hz)); setWfMenu(null); }}>

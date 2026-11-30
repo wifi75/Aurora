@@ -1772,6 +1772,8 @@ export const NL_UI: Record<string, string> = {
   "digi.mi.underlineSent": "Verzonden tekst onderstrepen",
   "digi.mi.waterfall": "Waterval",
   "digi.mi.wideWaterfall": "Brede waterval (0-5 kHz)",
+  "digi.mi.wfZoom": "Zoom van het waterval ×{n}",
+  "tip.wfm.zoom": "Vergroot het waterval: één klik gaat van ×1 (het hele audiobereik, standaard) naar ×2, dan ×4 en weer ×1. Met zoom zie je maar een deel van de audio, gecentreerd op de ontvangstcursor: het beeld blijft staan zolang de cursor in het middendeel is en verschuift vanzelf als hij eruit gaat. Klikken op het waterval werken zoals voorheen. De keuze wordt onthouden; standaard is ×1.",
   "digi.mode": "Modus",
   "digi.ms.amtorNote": "Amtor FEC: geen drempels in te stellen, er komt pas tekst als de ontvanger op de tekens is gesynchroniseerd.",
   "digi.ms.close": "Sluiten",

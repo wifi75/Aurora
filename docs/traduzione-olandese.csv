@@ -5303,6 +5303,8 @@ digi.st.wpmDown,Decrease the CW transmit speed by 1 WPM (with Shift by 5),De CW-
 digi.st.wpmUp,Increase the CW transmit speed by 1 WPM (with Shift by 5),De CW-zendsnelheid met 1 WPM verhogen (met Shift met 5)
 digi.st.txAtRx,TX = RX,TX = RX
 digi.st.txAtRxSwitchTip,On: your speed follows that of the station you receive. Off: you use the set speed.,Aan: je snelheid volgt die van het station dat je ontvangt. Uit: je gebruikt de ingestelde snelheid.
+digi.mi.wfZoom,Waterfall zoom ×{n},Zoom van het waterval ×{n}
+tip.wfm.zoom,"Zooms the waterfall in: one click goes from ×1 (the whole audio range, the default) to ×2, then ×4 and back to ×1. With zoom you see only part of the audio, centred on the receive cursor: the view stays still while the cursor is in the middle part and moves by itself when it leaves. Clicks on the waterfall work as before. It is remembered between sessions; the default is ×1.","Vergroot het waterval: één klik gaat van ×1 (het hele audiobereik, standaard) naar ×2, dan ×4 en weer ×1. Met zoom zie je maar een deel van de audio, gecentreerd op de ontvangstcursor: het beeld blijft staan zolang de cursor in het middendeel is en verschuift vanzelf als hij eruit gaat. Klikken op het waterval werken zoals voorheen. De keuze wordt onthouden; standaard is ×1."
 digi.mi.wideWaterfall,Wide waterfall (0-5 kHz),Brede waterval (0-5 kHz)
 digi.mi.listen,Listen,Luisteren
 digi.tab.cluster,DX Cluster,DX Cluster

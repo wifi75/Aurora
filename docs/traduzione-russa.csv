@@ -5303,6 +5303,8 @@ digi.st.wpmDown,Decrease the CW transmit speed by 1 WPM (with Shift by 5),Уме
 digi.st.wpmUp,Increase the CW transmit speed by 1 WPM (with Shift by 5),Увеличить скорость передачи CW на 1 WPM (с Shift на 5)
 digi.st.txAtRx,TX = RX,TX = RX
 digi.st.txAtRxSwitchTip,On: your speed follows that of the station you receive. Off: you use the set speed.,Вкл: ваша скорость следует за скоростью принимаемой станции. Выкл: используется заданная скорость.
+digi.mi.wfZoom,Waterfall zoom ×{n},Масштаб водопада ×{n}
+tip.wfm.zoom,"Zooms the waterfall in: one click goes from ×1 (the whole audio range, the default) to ×2, then ×4 and back to ×1. With zoom you see only part of the audio, centred on the receive cursor: the view stays still while the cursor is in the middle part and moves by itself when it leaves. Clicks on the waterfall work as before. It is remembered between sessions; the default is ×1.","Увеличивает водопад: один щелчок переключает ×1 (весь звуковой диапазон, по умолчанию) на ×2, затем ×4 и снова ×1. При увеличении видна только часть звука, с центром на курсоре приёма: вид стоит на месте, пока курсор в средней части, и сдвигается сам, когда курсор выходит. Щелчки по водопаду работают как раньше. Выбор запоминается; по умолчанию ×1."
 digi.mi.wideWaterfall,Wide waterfall (0-5 kHz),Широкий водопад (0–5 кГц)
 digi.mi.listen,Listen,Прослушивание
 digi.tab.cluster,DX Cluster,DX Cluster
