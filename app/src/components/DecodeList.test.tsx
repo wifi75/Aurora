@@ -650,3 +650,57 @@ describe('DecodeList a griglia (Finestra RX)', () => {
     usePrefs.getState().set({ insertBlank: true, gapStyle: 'bold' });
   });
 });
+
+describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di banda)', () => {
+  const KEY = 'test.sort.cols';
+  const rows = [decode({ id: 1, snr: -5, text: 'CQ K1ABC FN42' }), decode({ id: 2, snr: -20, text: 'CQ K2DEF FN42' }), decode({ id: 3, snr: 3, text: 'CQ K3GHI FN42' })];
+  const order = () => screen.getAllByRole('button', { name: /K\dABC|K\dDEF|K\dGHI/ }).map((b) => /K\d[A-Z]{3}/.exec(b.textContent ?? '')?.[0]);
+  const click = (col: string) => {
+    const th = document.querySelector(`.dl-head th[data-col="${col}"]`) as HTMLElement;
+    fireEvent.pointerDown(th, { clientX: 10, button: 0 });
+    fireEvent.pointerUp(window, { clientX: 10 });
+    fireEvent.click(th, { clientX: 10 });
+  };
+  afterEach(() => localStorage.removeItem(`${KEY}.sort`));
+
+  it('di fabbrica l ordine e quello di arrivo; il clic sul titolo ordina e poi torna com era', () => {
+    render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns />);
+    const arrival = order();
+    click('snr');
+    expect(order()).toEqual(['K2DEF', 'K1ABC', 'K3GHI']);
+    expect(document.querySelector('.dl-head th[data-col="snr"]')).toHaveAttribute('aria-sort', 'ascending');
+    click('snr');
+    expect(order()).toEqual(['K3GHI', 'K1ABC', 'K2DEF']);
+    click('snr');
+    expect(order()).toEqual(arrival);
+    expect(document.querySelector('.dl-head th[data-col="snr"]')).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('l ordine scelto si ricorda alla riapertura della finestra', () => {
+    const first = render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns />);
+    click('snr');
+    first.unmount();
+    render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns />);
+    expect(order()).toEqual(['K2DEF', 'K1ABC', 'K3GHI']);
+  });
+
+  it('senza allColumns (Finestra RX) i titoli non ordinano', () => {
+    render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} />);
+    expect(document.querySelector('.dl-head th[data-col="snr"]')).not.toHaveAttribute('aria-sort');
+  });
+
+  it('l anno dell ultimo QSO si vede solo con l opzione accesa, con la data intera nel suggerimento', async () => {
+    const { useFilters, defaultFilters } = await import('../lib/filters');
+    const list = [decode({ id: 1, text: 'CQ K1ABC FN42', last_qso: '2024-06-30' }), decode({ id: 2, text: 'CQ K2DEF FN42' })];
+    const { unmount } = render(<DecodeList decodes={list} onReply={() => {}} columnsKey={KEY} allColumns />);
+    expect(document.querySelector('.last-qso-year')).toBeNull();
+    unmount();
+    useFilters.setState({ filters: { ...defaultFilters(), showLastQsoYear: true } });
+    render(<DecodeList decodes={list} onReply={() => {}} columnsKey={KEY} allColumns />);
+    const marks = document.querySelectorAll('.last-qso-year');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent('2024');
+    expect((marks[0] as HTMLElement).getAttribute('title')).toContain('2024-06-30');
+    useFilters.setState({ filters: defaultFilters() });
+  });
+});

@@ -111,6 +111,8 @@ export const DecodedMessageSchema = z.object({
   lotw_last_upload: z.string().nullable().optional(),
   /** La novita' (paese o griglia) c'e' solo perche' sono lavorati ma non confermati: la riga e' piu' chiara e a righe (issue #40). */
   unconfirmed: z.boolean().optional(),
+  /** Data (AAAA-MM-GG) dell'ultimo QSO in log con chi trasmette, sulla banda in uso (e sul modo con «per modo»); assente se mai collegato. */
+  last_qso: z.string().nullable().optional(),
 });
 export type DecodedMessage = z.infer<typeof DecodedMessageSchema>;
 

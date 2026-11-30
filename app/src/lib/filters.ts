@@ -19,6 +19,10 @@ export interface Filters {
   hideWorked: boolean;
   /** Con `hideWorked`: nasconde anche gli scambi delle stazioni gia' collegate, non solo i loro CQ («Hide B4» di WSJT-X). */
   hideWorkedAll: boolean;
+  /** Nasconde le stazioni gia' collegate oggi o ieri (data UTC dell'ultimo QSO, `last_qso`): i CQ, o tutti i messaggi con `hideWorkedAll` («Hide stations worked today or yesterday» di WSJT-X). Spento di fabbrica. */
+  hideWorkedRecent: boolean;
+  /** Mostra in Attivita' di banda l'anno dell'ultimo QSO accanto alle stazioni gia' collegate. Spento di fabbrica. */
+  showLastQsoYear: boolean;
   /** Mostra soltanto i messaggi di questi nominativi o prefissi (JA*); vuoto = tutti (la «Whitelist» di WSJT-X). */
   showOnlyCalls: string[];
   /** Nominativi o prefissi sempre visibili, anche se un altro filtro li nasconderebbe («Always Pass» di WSJT-X). */
@@ -51,7 +55,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultFilters(): Filters {
-  return { hideContinents: [], hideCountries: [], hideCalls: [], only: 'all', hideNonStandard: false, hideOwnContinent: false, hideWorked: false, hideWorkedAll: false, showOnlyCalls: [], alwaysShowCalls: [], highlightCalls: [], highlightCountries: [], bypass: false, tags: [], minSnr: null, minKm: null, maxKm: null, bands: [], hideToMe: false, hasGrid: false };
+  return { hideContinents: [], hideCountries: [], hideCalls: [], only: 'all', hideNonStandard: false, hideOwnContinent: false, hideWorked: false, hideWorkedAll: false, hideWorkedRecent: false, showLastQsoYear: false, showOnlyCalls: [], alwaysShowCalls: [], highlightCalls: [], highlightCountries: [], bypass: false, tags: [], minSnr: null, minKm: null, maxKm: null, bands: [], hideToMe: false, hasGrid: false };
 }
 
 const isCallToken = (token: string) =>
@@ -111,8 +115,21 @@ export function isFilterHighlight(d: Pick<DecodedMessage, 'text' | 'country'>, f
   return false;
 }
 
+/** Data di oggi o di ieri in UTC (`AAAA-MM-GG`): un QSO di queste date e' «recente» per i filtri. */
+export function recentDates(now: Date = new Date()): [string, string] {
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  return [day(now.getTime()), day(now.getTime() - 86_400_000)];
+}
+
+/** Vero se l'ultimo QSO (`AAAA-MM-GG`) e' di oggi o di ieri. */
+export const isRecentQso = (lastQso: string | null | undefined, now: Date = new Date()): boolean => !!lastQso && recentDates(now).includes(lastQso.slice(0, 10));
+
+/** L'anno (`AAAA`) dell'ultimo QSO, se la data e' valida. */
+export const lastQsoYear = (lastQso: string | null | undefined): string | null => (lastQso && /^\d{4}-\d{2}-\d{2}/.test(lastQso) ? lastQso.slice(0, 4) : null);
+
 export function applyFilters(decodes: DecodedMessage[], filters: Filters, ownContinent: string | null | undefined): DecodedMessage[] {
   if (filters.bypass) return decodes;
+  const recent = filters.hideWorkedRecent ? recentDates() : null;
   const countries = filters.hideCountries.map((c) => c.trim().toLowerCase());
   return decodes.filter((d) => {
     if (filters.alwaysShowCalls.length > 0 && anyMatch(callOf(d.text), filters.alwaysShowCalls)) return true;
@@ -129,6 +146,7 @@ export function applyFilters(decodes: DecodedMessage[], filters: Filters, ownCon
     if (filters.only === 'cq_rr73' && !isCq(d.text) && !signoff(d.text, true)) return false;
     if (filters.hideNonStandard && !isStandard(d.text)) return false;
     if (filters.hideWorked && d.tag === 'worked_call' && (filters.hideWorkedAll || isCq(d.text))) return false;
+    if (recent && d.last_qso && recent.includes(d.last_qso.slice(0, 10)) && (filters.hideWorkedAll || isCq(d.text))) return false;
     return true;
   });
 }
@@ -208,6 +226,8 @@ export function readFilters(storage: ReadableStorage): Filters {
     filters.hideOwnContinent = parsed.hideOwnContinent === true;
     filters.hideWorked = parsed.hideWorked === true;
     filters.hideWorkedAll = parsed.hideWorkedAll === true;
+    filters.hideWorkedRecent = parsed.hideWorkedRecent === true;
+    filters.showLastQsoYear = parsed.showLastQsoYear === true;
     filters.showOnlyCalls = strings(parsed.showOnlyCalls);
     filters.alwaysShowCalls = strings(parsed.alwaysShowCalls);
     filters.highlightCalls = strings(parsed.highlightCalls);

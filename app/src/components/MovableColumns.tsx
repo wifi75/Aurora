@@ -252,8 +252,12 @@ export function MovableColGroup<C extends string>({ cols }: { cols: MovableColum
 }
 
 /** Il titolo di una colonna: si trascina per spostarla, il bordo destro per allargarla. */
-export function MovableTh<C extends string>({ cols, col, index, className, title, ariaLabel, children }: { cols: MovableColumns<C>; col: C; index: number; className?: string; title?: string; ariaLabel?: string; children?: ReactNode }) {
+/** Quanto si puo' muovere il puntatore fra pressione e rilascio perche' sia ancora un clic (e non un trascinamento della colonna). */
+const CLICK_SLOP_PX = 4;
+
+export function MovableTh<C extends string>({ cols, col, index, className, title, ariaLabel, sort, onSort, children }: { cols: MovableColumns<C>; col: C; index: number; className?: string; title?: string; ariaLabel?: string; sort?: 'asc' | 'desc' | null; onSort?: () => void; children?: ReactNode }) {
   const t = useT();
+  const downX = useRef<number | null>(null);
   const { drag, visible } = cols;
   const dropBefore = drag !== null && drag.before === col && drag.col !== col;
   const dropAfter = drag !== null && drag.before === null && index === visible.length - 1 && drag.col !== col;
@@ -265,10 +269,28 @@ export function MovableTh<C extends string>({ cols, col, index, className, title
       aria-label={ariaLabel}
       className={`cl-h cl-h--${col}${className ? ` ${className}` : ''}${drag?.col === col ? ' cl-h--dragging' : ''}${dropBefore ? ' cl-h--drop-before' : ''}${dropAfter ? ' cl-h--drop-after' : ''}`}
       title={title ? `${title}\n${t('tip.cluster.colHead')}` : t('tip.cluster.colHead')}
-      onPointerDown={(e) => cols.startMove(e, col)}
-      onKeyDown={(e) => cols.keyMove(e, col)}
+      aria-sort={onSort ? (sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : 'none') : undefined}
+      onPointerDown={(e) => {
+        downX.current = e.clientX;
+        cols.startMove(e, col);
+      }}
+      onClick={(e) => {
+        // un clic sul titolo ordina; la maniglia di larghezza e il trascinamento della colonna no
+        const moved = downX.current === null || Math.abs(e.clientX - downX.current) > CLICK_SLOP_PX;
+        downX.current = null;
+        if (onSort && !moved && !(e.target as HTMLElement).closest('.cl-grip')) onSort();
+      }}
+      onKeyDown={(e) => {
+        if (onSort && (e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.shiftKey) {
+          e.preventDefault();
+          onSort();
+          return;
+        }
+        cols.keyMove(e, col);
+      }}
     >
       {children}
+      {onSort && sort ? <span className="cl-sort" aria-hidden="true">{sort === 'asc' ? '▲' : '▼'}</span> : null}
       <span className="cl-grip" role="separator" aria-orientation="vertical" title={t('digi.log.colGrip')} onPointerDown={(e) => cols.startResize(e, col)} onDoubleClick={() => cols.autoFit(col)} />
     </th>
   );

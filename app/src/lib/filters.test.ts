@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DecodedMessage } from '../api/schemas';
-import { applyActivityFilters, applyFilters, callOf, isFilterHighlight, defaultFilters, readFilters, saveFilters, useFilters, type Filters } from './filters';
+import { applyActivityFilters, applyFilters, callOf, isFilterHighlight, isRecentQso, lastQsoYear, recentDates, defaultFilters, readFilters, saveFilters, useFilters, type Filters } from './filters';
 
 const d = (id: number, text: string, over: Partial<DecodedMessage> = {}): DecodedMessage => ({
   id, time_ms: id, snr: -10, delta_time: 0, freq_hz: 1500, text, tag: null, country: null, continent: null, ...over,
@@ -100,6 +100,41 @@ describe('applyFilters', () => {
     const list = [d(1, 'CQ K1ABC FN42', { tag: 'worked_call' }), d(2, 'K2XX K1ABC -05', { tag: 'worked_call' }), d(3, 'CQ K3NEW FN20')];
     expect(ids(applyFilters(list, f({ hideWorked: true }), null))).toEqual([2, 3]);
     expect(ids(applyFilters(list, f({ hideWorked: true, hideWorkedAll: true }), null))).toEqual([3]);
+  });
+
+  it('le nuove opzioni sono spente di fabbrica e si ricordano', () => {
+    const base = defaultFilters();
+    expect([base.hideWorkedRecent, base.showLastQsoYear]).toEqual([false, false]);
+    const mem = memory();
+    saveFilters(mem, f({ hideWorkedRecent: true, showLastQsoYear: true }));
+    const back = readFilters(mem);
+    expect([back.hideWorkedRecent, back.showLastQsoYear]).toEqual([true, true]);
+    expect(readFilters(memory({ 'aurora-filters': '{"hideWorkedRecent":"si"}' })).hideWorkedRecent).toBe(false);
+  });
+
+  it('oggi e ieri si contano in UTC e l anno si legge dalla data', () => {
+    const now = new Date('2026-01-01T00:30:00Z');
+    expect(recentDates(now)).toEqual(['2026-01-01', '2025-12-31']);
+    expect(isRecentQso('2025-12-31', now)).toBe(true);
+    expect(isRecentQso('2025-12-30', now)).toBe(false);
+    expect(isRecentQso(null, now)).toBe(false);
+    expect(lastQsoYear('2024-06-30')).toBe('2024');
+    expect(lastQsoYear('boh')).toBeNull();
+    expect(lastQsoYear(undefined)).toBeNull();
+  });
+
+  it('nasconde le stazioni collegate oggi o ieri: i CQ, o tutto con hideWorkedAll; gli altri restano', () => {
+    const [today, yesterday] = recentDates();
+    const list = [
+      d(1, 'CQ K1ABC FN42', { last_qso: today }),
+      d(2, 'K2XX K1ABC -05', { last_qso: yesterday }),
+      d(3, 'CQ K3OLD FN20', { last_qso: '2019-05-01' }),
+      d(4, 'CQ K4NEW FN20'),
+    ];
+    expect(ids(applyFilters(list, f({}), null))).toEqual([1, 2, 3, 4]);
+    expect(ids(applyFilters(list, f({ hideWorkedRecent: true }), null))).toEqual([2, 3, 4]);
+    expect(ids(applyFilters(list, f({ hideWorkedRecent: true, hideWorkedAll: true }), null))).toEqual([3, 4]);
+    expect(ids(applyFilters(list, f({ hideWorkedRecent: true, bypass: true }), null))).toEqual([1, 2, 3, 4]);
   });
 
   it('bypass suspends every filter', () => {

@@ -129,6 +129,8 @@ export function FiltersTab({ part = 'all' }: { part?: FiltersPart } = {}) {
           <Check label={t('fil.ownContinent')} hint={t('tip.fil.ownContinent')} checked={filters.hideOwnContinent} onChange={(v) => set({ hideOwnContinent: v })} />
           <Check label={t('fil.worked')} hint={t('tip.fil.worked')} checked={filters.hideWorked} onChange={(v) => set({ hideWorked: v })} />
           <Check label={t('fil.workedAll')} hint={t('tip.fil.workedAll')} checked={filters.hideWorkedAll} onChange={(v) => set({ hideWorkedAll: v })} />
+          <Check label={t('fil.workedRecent')} hint={t('tip.fil.workedRecent')} checked={filters.hideWorkedRecent} onChange={(v) => set({ hideWorkedRecent: v })} />
+          <Check label={t('fil.lastYear')} hint={t('tip.fil.lastYear')} checked={filters.showLastQsoYear} onChange={(v) => set({ showLastQsoYear: v })} />
           <Check label={t('fil.bypass')} hint={t('tip.fil.bypass')} checked={filters.bypass} onChange={(v) => set({ bypass: v })} />
         </Cells>
         <Actions>

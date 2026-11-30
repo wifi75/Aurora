@@ -174,3 +174,9 @@ html[data-theme='light'] {
   vertical-align: middle;
   cursor: help;
 }
+
+/* ordine per colonna in Attivita' di banda: freccia nel titolo, il titolo ordinabile e' cliccabile */
+.decode-list--cols > .dl-head th[aria-sort] { cursor: pointer; }
+.cl-sort { margin-left: .3em; font-size: .75em; opacity: .85; }
+/* anno dell'ultimo QSO accanto alla stazione gia' lavorata */
+.last-qso-year { margin-right: .4em; padding: 0 .35em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font-size: .78em; opacity: .75; }

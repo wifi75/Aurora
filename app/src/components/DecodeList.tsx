@@ -7,7 +7,9 @@ import { useT, type Key } from '../i18n';
 import { flagCode } from '../lib/flags';
 import { formatAge, formatClock } from '../lib/format';
 import { bearingDeg, distanceKm, gridCenter, gridOfMessage } from '../lib/geo';
-import { isCq, isFilterHighlight, useFilters } from '../lib/filters';
+import { isCq, isFilterHighlight, lastQsoYear, useFilters } from '../lib/filters';
+import { nextSort, readSort, saveSort, sortDecodes, type SortCol, type SortState } from '../lib/sortRows';
+import { browserStorage } from '../lib/theme';
 import { useNotifyView, workedLook } from '../lib/notifyView';
 import { lotwDateToShow, useLotwView } from '../lib/lotw';
 import { useNotify } from '../lib/notify';
@@ -268,6 +270,14 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   const backTimer = useRef<number | undefined>(undefined);
   const [listEl, setListEl] = useState<HTMLElement | null>(null);
   const showDt = usePrefs((s) => s.prefs.showDt);
+  // ordine per colonna (solo Attivita' di banda): di fabbrica l'ordine di arrivo; la scelta si ricorda per finestra
+  const sortable = columnsKey !== undefined && allColumns;
+  const [sort, setSort] = useState<SortState | null>(() => (sortable ? readSort(browserStorage(), columnsKey) : null));
+  const clickSort = (col: SortCol) => {
+    const next = nextSort(sort, col);
+    setSort(next);
+    if (columnsKey !== undefined) saveSort(browserStorage(), columnsKey, next);
+  };
   // le colonne a griglia: l'hook si chiama sempre (prima dei return anticipati), si usa solo con `columnsKey`
   const grid = columnsKey !== undefined;
   const cols = useMovableColumns<DecodeCol>({
@@ -482,7 +492,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // altrimenti quando l'ultimo messaggio e' il mio non si capisce piu' se e cosa ha risposto (richiesta del proprietario)
   // le mie trasmissioni del QSO restano invece tutte al loro posto, man mano che partono: prima comparivano solo a QSO finito, quando
   // il DX si liberava (segnalazione #42, 2026-11-13)
-  const rest = (pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
+  const restArrival = (pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
+  // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
+  const sorting = sortable && sort !== null;
+  const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
   const top = pin ? [pin, ...queued] : queued;
   // l'etichetta piu' recente di ogni stazione che ho chiamato (per la mia riga Tx)
   const lastTagOf = new Map<string, DecodedMessage['tag']>();
@@ -518,7 +531,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   const txRepeat = (d: DecodedMessage) => (d.id < 0 ? (txGroupOf.get(d)?.count ?? 1) : 1);
   const shown = (d: DecodedMessage) => d.id >= 0 || d === pin || txGroupOf.get(d)?.newest === d;
   // «Inverti colore» cambia solo i colori; l'ordine lo decide «piu' recente in fondo» (prima il colore invertito spostava anche lo scorrimento)
-  const allRows = (newestAtBottom ? [...[...rest].reverse(), ...[...top].reverse()] : [...top, ...rest]).filter(shown);
+  const allRows = (newestAtBottom && !sorting ? [...[...rest].reverse(), ...[...top].reverse()] : [...top, ...rest]).filter(shown);
   // all'apertura della pagina si disegnano subito le righe che si vedono e le altre un attimo dopo: con 200 righe la Stazione
   // impiegava quasi un secondo a comparire tornando dal Contest (2026-11-09)
   const rows = firstPaint ? (newestAtBottom ? allRows.slice(-FIRST_ROWS) : allRows.slice(0, FIRST_ROWS)) : allRows;
@@ -560,7 +573,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
               {cols.visible.map((c, i) => {
                 const h = head(c);
                 return (
-                  <MovableTh key={c} cols={cols} col={c} index={i} title={h.tip}>
+                  <MovableTh key={c} cols={cols} col={c} index={i} title={h.tip ? `${h.tip}${sortable ? `\n${t('tip.ui.sortHint')}` : ''}` : sortable ? t('tip.ui.sortHint') : undefined} sort={sortable && sort?.col === c ? sort.dir : null} onSort={sortable ? () => clickSort(c) : undefined}>
                     {h.label}
                   </MovableTh>
                 );
@@ -656,11 +669,19 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
           ) : null;
         // passando col mouse sul messaggio: il riquadro con le informazioni della stazione (paese, nome, citta', LoTW/eQSL/diretta)
         const lotw = own ? undefined : lotwMark(d);
+        // l'anno dell'ultimo QSO con la stazione (impostazione «Mostra l'anno dell'ultimo QSO», spenta di fabbrica): solo in Attivita' di banda
+        const lastYear = !own && allColumns && filters.showLastQsoYear ? lastQsoYear(d.last_qso) : null;
+        const yearMark = lastYear ? (
+          <small className="last-qso-year num" title={t('tip.row.lastQso', { date: d.last_qso ?? '' })}>
+            {lastYear}
+          </small>
+        ) : null;
         const msgCell = (
           <CallsignTip call={tapReply ? '' : own ? target : (talker?.call ?? foxCall ?? '')} lotwDate={lotw?.date ?? null} grid={own ? targetGrid : gridOfSender(d.text)}>
             <span className="decode-text">
               {queueMark}
               {specialMark}
+              {yearMark}
               <span className="data">{highlightCall(d.text, view.highlightDxCall ? (dxCall ?? '') : '', view.highlightDxGrid ? (dxGrid ?? '') : '', answered && talker ? { call: talker.call, title: t('tip.row.answeredCall') } : undefined, own ? '' : (talker?.call ?? ''), lotw)}</span>
             </span>
           </CallsignTip>
