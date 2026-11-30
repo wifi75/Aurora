@@ -103,6 +103,13 @@ export function inkFor(hex: string): string {
   return luminance > 0.35 ? '#000000' : '#ffffff';
 }
 
+/** Cambia subito un solo colore (le sue due variabili CSS: sfondo e testo a contrasto), senza avvisare nessuno: serve mentre si trascina nel selettore. */
+export function applyColorLive(root: HTMLElement, key: ColorKey | MapColorKey, hex: string): void {
+  const name = `--tag-${key.replaceAll('_', '-')}`;
+  root.style.setProperty(name, hex);
+  root.style.setProperty(`${name}-ink`, inkFor(hex));
+}
+
 export function applyColors(root: HTMLElement, colors: TagColors): void {
   for (const key of [...COLOR_KEYS, ...MAP_COLOR_KEYS]) {
     const name = `--tag-${key.replaceAll('_', '-')}`;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertSwitch } from '../components/AlertSwitch';
 import { useT, type Key } from '../i18n';
+import { LiveColorInput } from '../components/LiveColorInput';
 import { useAlertPrefs } from '../lib/alerts';
 import { armAudio } from '../lib/soundBank';
 import { useSoundAssign } from '../lib/soundAssign';
@@ -64,7 +65,7 @@ function JtdxNotificationsTab() {
           const name = t(`kind.${key}` as Key);
           return (
             <Cell key={key} label={name} hint={t(`tip.kind.${key}` as Key)}>
-              <input type="color" aria-label={name} value={colors[key]} onChange={(e) => commit({ ...colors, [key]: e.target.value })} />
+              <LiveColorInput colorKey={key} label={name} value={colors[key]} onCommit={(hex) => commit({ ...colors, [key]: hex })} />
             </Cell>
           );
         })}
@@ -90,7 +91,7 @@ function JtdxNotificationsTab() {
                     </th>
                     <td title={t('tip.not.color')}>
                       <span className="sx-cellbox">
-                        <input title={t('tip.ui.notifyColor')} type="color" aria-label={name} value={colors[key]} onChange={(e) => commit({ ...colors, [key]: e.target.value })} />
+                        <LiveColorInput colorKey={key} label={name} value={colors[key]} onCommit={(hex) => commit({ ...colors, [key]: hex })} />
                       </span>
                     </td>
                     <td title={t('tip.not.highlight')}>
