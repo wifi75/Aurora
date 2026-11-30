@@ -70,20 +70,7 @@ export function RxControls({ mode, trailing }: { mode: string; /** Non serve piu
           const anyOn = options.some((id) => state[id] === true);
           return (
             <>
-              {/* Monitora resta in vista: e' l'interruttore che si guarda di piu' */}
-              <div className="rx-seg" role="group" aria-label={t('ctl.sec.rx')}>
-                <button
-                  type="button"
-                  className={`rx-seg-item${monitorOn ? ' rx-seg-item--on' : ''}`}
-                  aria-pressed={monitorOn}
-                  disabled={!reachable}
-                  title={titleOf('monitor', monitorOn)}
-                  onClick={() => void run('monitor', !monitorOn)}
-                >
-                  {t('ctl.monitor' as Key)}
-                </button>
-              </div>
-              {/* gli altri (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) in un menu; il pulsante e' verde se ce n'e' uno acceso */}
+              {/* gli altri (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) in un menu, prima di Monitora; il pulsante e' verde se ce n'e' uno acceso */}
               <span className="rx-opt" ref={optBox}>
                 <button
                   type="button"
@@ -109,6 +96,19 @@ export function RxControls({ mode, trailing }: { mode: string; /** Non serve piu
                   </span>
                 ) : null}
               </span>
+              {/* Monitora resta in vista: e' l'interruttore che si guarda di piu' */}
+              <div className="rx-seg" role="group" aria-label={t('ctl.sec.rx')}>
+                <button
+                  type="button"
+                  className={`rx-seg-item${monitorOn ? ' rx-seg-item--on' : ''}`}
+                  aria-pressed={monitorOn}
+                  disabled={!reachable}
+                  title={titleOf('monitor', monitorOn)}
+                  onClick={() => void run('monitor', !monitorOn)}
+                >
+                  {t('ctl.monitor' as Key)}
+                </button>
+              </div>
             </>
           );
         })()}
