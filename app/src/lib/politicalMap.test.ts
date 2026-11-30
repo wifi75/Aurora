@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { neighbors } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import countries50 from 'world-atlas/countries-50m.json';
+import { MAP_STYLES, mapStyle } from './mapStyles';
+import { DARK_PALETTE, LIGHT_PALETTE, type LabelCandidate, colorGraph, contrastRatio, estimateTextWidth, lineWidths, luminance, mercX, mercY, prepareWorld, selectLabels } from './politicalMap';
+
+const noClash = (adj: readonly (readonly number[])[], colors: readonly number[]) => adj.every((ns, i) => ns.every((j) => colors[i] !== colors[j]));
+
+describe('colorazione dei paesi', () => {
+  it('su una topologia finta due vicini non hanno lo stesso colore', () => {
+    // una ruota: un centro collegato a 5 paesi in cerchio (serve un quarto colore)
+    const adj = [[1, 2, 3, 4, 5], [0, 2, 5], [0, 1, 3], [0, 2, 4], [0, 3, 5], [0, 4, 1]];
+    const c = colorGraph(adj, 8);
+    expect(noClash(adj, c)).toBe(true);
+    expect(c).toEqual(colorGraph(adj, 8));
+    expect(Math.max(...c)).toBeLessThan(8);
+  });
+
+  it('tiene i colori gia\' decisi quando non urtano un vicino', () => {
+    const adj = [[1], [0, 2], [1]];
+    expect(colorGraph(adj, 8, [5, undefined, 5])).toEqual([5, 0, 5]);
+    const fixed = colorGraph(adj, 8, [3, 3, undefined]);
+    expect(noClash(adj, fixed)).toBe(true);
+  });
+
+  it('sui dati veri a 1:50 milioni nessun vicino ha lo stesso colore', () => {
+    const topo = countries50 as unknown as Topology;
+    const obj = topo.objects.countries as GeometryCollection;
+    const adj = neighbors(obj.geometries as never) as number[][];
+    const c = colorGraph(adj, 8);
+    expect(noClash(adj, c)).toBe(true);
+    const world = prepareWorld(topo, 8);
+    expect(world.countries.length).toBeGreaterThan(200);
+    expect(world.coast.length).toBeGreaterThan(100);
+    expect(world.borders.length).toBeGreaterThan(100);
+    const italy = world.countries.find((x) => x.name === 'Italy');
+    expect(italy).toBeDefined();
+    // il nome dell'Italia cade in Italia (circa 12° E, 43° N)
+    expect(Math.abs(italy!.labelX - mercX(12.5))).toBeLessThan(0.01);
+    expect(Math.abs(italy!.labelY - mercY(42.8))).toBeLessThan(0.015);
+  });
+});
+
+describe('proiezione', () => {
+  it('come Leaflet: 180° W in alto a sinistra, equatore a meta\'', () => {
+    expect(mercX(-180)).toBe(0);
+    expect(mercX(180)).toBe(1);
+    expect(mercY(0)).toBeCloseTo(0.5, 10);
+    expect(mercY(90)).toBeCloseTo(0, 6);
+    expect(mercY(-90)).toBeCloseTo(1, 6);
+  });
+});
+
+describe('etichette', () => {
+  // una griglia di paesi finti a pixel per zoom 1, che raddoppiano a ogni livello
+  const grid = (zoom: number): LabelCandidate[] => {
+    const k = 2 ** zoom;
+    const out: LabelCandidate[] = [];
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 8; j++) {
+        const w = (1 + 0.3 * ((i * 7 + j * 3) % 20)) * k;
+        // i centri sono vicini (12 px a zoom 1): a zoom bassi i nomi si toccherebbero e la scelta deve scartarne
+        out.push({ name: `Country${i}-${j}`, x: i * 12 * k, y: j * 3 * k, w, h: w * 0.6 });
+      }
+    return out;
+  };
+
+  it('nessun nome sotto lo zoom 3', () => {
+    expect(selectLabels(grid(2), 2, estimateTextWidth)).toEqual([]);
+  });
+
+  it('nessuna sovrapposizione e piu\' nomi con lo zoom', () => {
+    let last = -1;
+    for (const z of [4, 5, 6]) {
+      const labels = selectLabels(grid(z), z, estimateTextWidth);
+      for (let a = 0; a < labels.length; a++)
+        for (let b = a + 1; b < labels.length; b++) {
+          const p = labels[a]!.box;
+          const q = labels[b]!.box;
+          expect(p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0).toBe(false);
+        }
+      expect(labels.length).toBeGreaterThan(last);
+      last = labels.length;
+    }
+  });
+
+  it('fra due paesi sovrapposti vince il piu\' grande', () => {
+    const c: LabelCandidate[] = [
+      { name: 'Small', x: 100, y: 100, w: 200, h: 80 },
+      { name: 'Big', x: 105, y: 100, w: 400, h: 200 },
+    ];
+    expect(selectLabels(c, 4, estimateTextWidth).map((l) => l.name)).toEqual(['Big']);
+  });
+});
+
+describe('tavolozze', () => {
+  it('testo leggibile su ogni colore (contrasto almeno 4,5:1) in entrambe le varianti', () => {
+    for (const pal of [LIGHT_PALETTE, DARK_PALETTE]) {
+      expect(pal.lands.length).toBe(8);
+      for (const bg of [...pal.lands, pal.ocean]) expect(contrastRatio(pal.text, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('contrasto calcolato come WCAG', () => {
+    expect(luminance('#ffffff')).toBeCloseTo(1, 6);
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 6);
+    expect(contrastRatio('#777777', '#777777')).toBe(1);
+  });
+
+  it('variante chiara chiara e scura scura; colori tutti diversi', () => {
+    for (const c of LIGHT_PALETTE.lands) expect(luminance(c)).toBeGreaterThan(0.5);
+    for (const c of DARK_PALETTE.lands) expect(luminance(c)).toBeLessThan(0.1);
+    expect(new Set(LIGHT_PALETTE.lands).size).toBe(8);
+    expect(new Set(DARK_PALETTE.lands).size).toBe(8);
+  });
+
+  it('linee piu\' spesse con lo zoom', () => {
+    expect(lineWidths(6).border).toBeGreaterThan(lineWidths(2).border);
+    expect(lineWidths(4).coast).toBeGreaterThan(lineWidths(4).border);
+  });
+});
+
+describe('stili della mappa', () => {
+  it('carta politica chiara e scura presenti, predefiniti invariati', () => {
+    expect(mapStyle('political').kind).toBe('political');
+    expect(mapStyle('political').dark).toBeFalsy();
+    expect(mapStyle('political-dark').kind).toBe('political');
+    expect(mapStyle('political-dark').dark).toBe(true);
+    expect(mapStyle('political').attribution).toContain('Natural Earth');
+    expect(mapStyle(undefined).id).toBe('bluemarble');
+    expect(MAP_STYLES.filter((s) => s.kind !== 'political').every((s) => s.url.startsWith('https://'))).toBe(true);
+  });
+});
