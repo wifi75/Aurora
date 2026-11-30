@@ -111,5 +111,15 @@ export function useDigiTxLive(box: string, setBox: (next: string | ((prev: strin
   /** Una macro ripremuta: restano i primi `kept` caratteri (gia' modulati) e in coda c'e' solo la macro nuova, lunga `count`. */
   const restart = (kept: number, count: number) => setProgress((p) => ({ queued: kept + count, sent: Math.min(p.sent, kept) }));
 
-  return { progress, queue, edit, restart, reset: () => setProgress(TX_NONE) };
+  /** Manda al motore il testo della finestra non ancora passato (con <WORDMODE:ON> l'ultima parola senza spazio, che `edit` trattiene):
+   * serve ad Auto per non restare in trasmissione con una parola ferma nella casella. Se il motore rifiuta, la coda torna com'era. */
+  const flush = () => {
+    const { box, progress: p } = live.current;
+    if (box.length <= p.queued) return;
+    setProgress((q) => ({ queued: box.length, sent: q.sent }));
+    const undo = () => setProgress((q) => ({ queued: p.queued, sent: q.sent }));
+    void digiTxReplace(p.queued, box.slice(p.queued)).then((ok) => (ok ? undefined : undo()), undo);
+  };
+
+  return { progress, queue, edit, restart, flush, reset: () => setProgress(TX_NONE) };
 }

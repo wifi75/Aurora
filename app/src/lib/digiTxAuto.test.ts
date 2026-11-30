@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_RX_DELAY_MS, armAutoClose, autoShouldClose, autoShouldOpen, type AutoCloseState, type AutoOpenState } from './digiTxAuto';
+import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_MS, armAutoClose, autoCloseStep, autoShouldClose, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen, type AutoCloseState, type AutoOpenState } from './digiTxAuto';
 
 const idle: AutoOpenState = { auto: true, textMode: true, sending: false, opening: false, closing: false, macroBusy: false };
 const done: AutoCloseState = { owned: true, sending: true, opening: false, closing: false, macroBusy: false, boxLength: 5, queued: 5, sent: 5 };
@@ -89,10 +89,79 @@ describe('armAutoClose', () => {
     vi.advanceTimersByTime(AUTO_RX_DELAY_MS);
     expect(close).not.toHaveBeenCalled();
   });
-  it('Auto spento o trasmissione non di Auto: non arma niente', () => {
+  it('trasmissione non di Auto (TX a mano, macro): non arma niente', () => {
     const close = vi.fn();
     armAutoClose(() => ({ ...done, owned: false }), close);
     vi.advanceTimersByTime(AUTO_RX_DELAY_MS * 3);
     expect(close).not.toHaveBeenCalled();
+  });
+  it('Auto spento a meta\': la trasmissione aperta da Auto si chiude lo stesso a fine testo (il PTT non resta acceso)', () => {
+    // la chiusura non dipende da Auto acceso: lo stato non lo contiene nemmeno, conta solo `owned`
+    const close = vi.fn();
+    armAutoClose(() => done, close);
+    vi.advanceTimersByTime(AUTO_RX_DELAY_MS);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it('WORDMODE: l\'ultima parola senza spazio parte dopo la pausa, poi si chiude', () => {
+    const close = vi.fn();
+    const flush = vi.fn();
+    let s: AutoCloseState = { ...done, boxLength: 12, queued: 9, sent: 9 };
+    armAutoClose(() => s, close, flush, () => true);
+    vi.advanceTimersByTime(AUTO_RX_DELAY_MS);
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+    // la parola e' passata al motore ed e' uscita: il giro dopo chiude
+    s = { ...done, boxLength: 12, queued: 12, sent: 12 };
+    armAutoClose(() => s, close, flush, () => true);
+    vi.advanceTimersByTime(AUTO_RX_DELAY_MS);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('autoCloseStep', () => {
+  it('senza WORDMODE una parte non passata al motore non chiude e non manda', () => {
+    expect(autoCloseStep({ ...done, boxLength: 7 })).toBeNull();
+  });
+  it('con WORDMODE la parte rimasta si manda solo quando il resto e\' uscito', () => {
+    expect(autoCloseStep({ ...done, boxLength: 7 }, true)).toBe('flush');
+    expect(autoCloseStep({ ...done, boxLength: 7, sent: 3 }, true)).toBeNull();
+  });
+});
+
+describe('corse dell\'apertura e della chiusura', () => {
+  it('Esc durante l\'apertura: alla risposta si ferma subito, senza prendere la trasmissione', () => {
+    expect(openOutcome(true)).toBe('abort');
+    expect(openOutcome(false)).toBe('take');
+  });
+  it('testo scritto mentre l\'apertura viaggiava: si accoda, non sparisce', () => {
+    expect(typedDuringOpen('C', 'CQ ')).toBe('Q ');
+    expect(typedDuringOpen('CQ', 'CQ')).toBe('');
+    // la casella non continua il testo aperto (cancellato durante il viaggio): niente da accodare
+    expect(typedDuringOpen('CQ', 'X')).toBe('');
+  });
+  it('chiusura bloccata: si lascia quando lo snapshot dice fermo, anche senza evento', () => {
+    expect(closingOver(true, false, 0, 1)).toBe(true);
+    expect(closingOver(true, true, 0, 1)).toBe(false);
+  });
+  it('chiusura bloccata: si lascia dopo il tempo massimo anche se lo snapshot dice ancora sending', () => {
+    expect(closingOver(true, true, 1000, 1000 + AUTO_CLOSING_MAX_MS - 1)).toBe(false);
+    expect(closingOver(true, true, 1000, 1000 + AUTO_CLOSING_MAX_MS)).toBe(true);
+    expect(closingOver(false, false, 0, 1e9)).toBe(false);
+  });
+  it('lasciando la pagina: si chiude solo la trasmissione di Auto ancora accesa', () => {
+    expect(closeOnLeave(true, true)).toBe(true);
+    expect(closeOnLeave(false, true)).toBe(false);
+    expect(closeOnLeave(true, false)).toBe(false);
+  });
+  it('riapertura dopo la chiusura: solo con tutto in ordine e Auto acceso', () => {
+    const ok = { reopen: true, closing: false, sending: false, progressEmpty: true, auto: true, box: 'TU', macroBusy: false };
+    expect(shouldReopen(ok)).toBe(true);
+    expect(shouldReopen({ ...ok, reopen: false })).toBe(false);
+    expect(shouldReopen({ ...ok, auto: false })).toBe(false);
+    expect(shouldReopen({ ...ok, progressEmpty: false })).toBe(false);
+    expect(shouldReopen({ ...ok, sending: true })).toBe(false);
+    expect(shouldReopen({ ...ok, closing: true })).toBe(false);
+    expect(shouldReopen({ ...ok, box: '  ' })).toBe(false);
+    expect(shouldReopen({ ...ok, macroBusy: true })).toBe(false);
   });
 });

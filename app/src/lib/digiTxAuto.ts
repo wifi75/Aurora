@@ -60,19 +60,69 @@ export interface AutoCloseState {
  * portante resterebbe accesa per sempre.
  */
 export function autoShouldClose(s: AutoCloseState): boolean {
-  if (!s.owned || !s.sending || s.opening || s.closing || s.macroBusy) return false;
-  return s.boxLength === s.queued && s.sent >= s.queued;
+  return autoCloseStep(s) === 'close';
 }
 
 /**
- * Arma il ritorno in ricezione: se `state()` dice che si puo' chiudere, dopo AUTO_RX_DELAY_MS lo richiede di nuovo (nel frattempo un
- * tasto, una macro o Esc possono aver cambiato tutto) e solo allora chiama `close`. Restituisce la funzione che disarma (ogni nuovo
- * tasto o carattere uscito disarma e riarma: il conto riparte da capo).
+ * Il passo di Auto a fine pausa. Non dipende da Auto acceso: una trasmissione aperta da Auto si chiude SEMPRE da sola a fine testo, anche
+ * se nel frattempo l'operatore ha spento Auto (decisione del proprietario: il PTT non deve mai restare acceso); per riaprire invece
+ * serve Auto acceso (`autoShouldOpen`).
+ * - `close`: tutto il testo e' uscito, si torna in ricezione;
+ * - `flush`: con `<WORDMODE:ON>` l'ultima parola senza spazio finale resta nella finestra (parte solo con lo spazio): dopo la pausa la
+ *   si manda cosi' com'e', e quando e' uscita il passo successivo chiude. Senza questo, in PSK la portante resterebbe accesa per sempre;
+ * - `null`: niente da fare (ancora testo in uscita, trasmissione non di Auto, gia' in chiusura...).
  */
-export function armAutoClose(state: () => AutoCloseState, close: () => void): () => void {
-  if (!autoShouldClose(state())) return () => undefined;
+export function autoCloseStep(s: AutoCloseState, wordMode = false): 'close' | 'flush' | null {
+  if (!s.owned || !s.sending || s.opening || s.closing || s.macroBusy) return null;
+  if (s.sent < s.queued) return null;
+  if (s.boxLength === s.queued) return 'close';
+  return wordMode && s.boxLength > s.queued ? 'flush' : null;
+}
+
+/**
+ * Arma il ritorno in ricezione: se `state()` dice che c'e' un passo da fare, dopo AUTO_RX_DELAY_MS lo richiede di nuovo (nel frattempo un
+ * tasto, una macro o Esc possono aver cambiato tutto) e solo allora chiama `close` o `flush`. Restituisce la funzione che disarma (ogni
+ * nuovo tasto o carattere uscito disarma e riarma: il conto riparte da capo).
+ */
+export function armAutoClose(state: () => AutoCloseState, close: () => void, flush: () => void = () => undefined, wordMode: () => boolean = () => false): () => void {
+  if (autoCloseStep(state(), wordMode()) === null) return () => undefined;
   const id = setTimeout(() => {
-    if (autoShouldClose(state())) close();
+    const step = autoCloseStep(state(), wordMode());
+    if (step === 'close') close();
+    else if (step === 'flush') flush();
   }, AUTO_RX_DELAY_MS);
   return () => clearTimeout(id);
+}
+
+/** Tempo massimo di una chiusura chiesta da Auto: se l'evento di fine trasmissione si perde (WebSocket che si riconnette) lo stato
+ * «in chiusura» non deve restare per sempre, altrimenti i tasti non arriverebbero piu' al motore (anche con TX manuale). 10 s bastano
+ * per finire la coda di qualunque modo dopo un testo gia' uscito. */
+export const AUTO_CLOSING_MAX_MS = 10_000;
+
+/** Se lo stato «in chiusura» va lasciato: il motore non trasmette piu' (lo dice lo snapshot, anche senza l'evento) o e' passato troppo. */
+export function closingOver(closing: boolean, sending: boolean, since: number, now: number): boolean {
+  return closing && (!sending || now - since >= AUTO_CLOSING_MAX_MS);
+}
+
+/** Cosa fare alla risposta dell'apertura: se nel frattempo e' arrivato Esc (o RX/TX, Ferma) la trasmissione appena aperta si ferma
+ * subito (`abort`), senza diventare di Auto e senza accodare niente; altrimenti la si prende (`take`). */
+export function openOutcome(cancelled: boolean): 'abort' | 'take' {
+  return cancelled ? 'abort' : 'take';
+}
+
+/** Il testo scritto mentre l'apertura viaggiava: quello oltre il testo aperto, se la casella lo continua (altrimenti niente). */
+export function typedDuringOpen(opened: string, now: string): string {
+  return now.startsWith(opened) ? now.slice(opened.length) : '';
+}
+
+/** Lasciando la pagina: una trasmissione aperta da Auto e ancora accesa si chiude (il timer della pausa sparisce con la pagina e nessuno
+ * la chiuderebbe piu'). Chiusura normale: il motore finisce il testo in coda. */
+export function closeOnLeave(owned: boolean, sending: boolean): boolean {
+  return owned && sending;
+}
+
+/** Se riaprire dopo una chiusura di Auto: l'operatore ha scritto mentre si chiudeva, la trasmissione e' finita bene (non Esc), il testo
+ * partito e' gia' uscito dalla finestra, Auto e' ancora acceso e nessuna macro e' in viaggio. */
+export function shouldReopen(s: { reopen: boolean; closing: boolean; sending: boolean; progressEmpty: boolean; auto: boolean; box: string; macroBusy: boolean }): boolean {
+  return s.reopen && !s.closing && !s.sending && s.progressEmpty && s.auto && s.box.trim() !== '' && !s.macroBusy;
 }

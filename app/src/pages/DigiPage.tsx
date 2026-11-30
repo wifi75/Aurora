@@ -63,8 +63,8 @@ import { nextHit } from '../lib/rxSearch';
 import { txeStep } from '../lib/txeWait';
 import { DigiTxBox } from '../components/DigiTxBox';
 import { RttySettingsDialog } from '../components/digi/RttySettingsDialog';
-import { useDigiTxLive } from '../lib/digiTxLive';
-import { AUTO_RX_DELAY_MS, armAutoClose, autoShouldOpen } from '../lib/digiTxAuto';
+import { txLiveOptions, useDigiTxLive } from '../lib/digiTxLive';
+import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_MS, armAutoClose, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen } from '../lib/digiTxAuto';
 import { createLatestSequencer, macroTxStep, restartBox } from '../lib/macroRestart';
 import { TxMenu } from '../components/digi/TxMenu';
 import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type SpectrumRow } from '../lib/digiSpectrum';
@@ -487,7 +487,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   // owned: la trasmissione in corso l'ha aperta Auto (solo quella Auto la richiude); opening: un'apertura in viaggio (i tasti restano
   // nella finestra, niente secondo PTT); closing: Auto ha chiesto il ritorno in RX e il motore sta finendo; reopen: durante la chiusura
   // l'operatore ha scritto ancora, a fine trasmissione si riapre con quel testo
-  const autoTx = useRef({ owned: false, opening: false, closing: false, reopen: false });
+  // cancel: Esc/RX/TX premuto mentre l'apertura viaggiava (alla risposta si ferma subito); closingSince: quando Auto ha chiesto la chiusura
+  const autoTx = useRef({ owned: false, opening: false, closing: false, reopen: false, cancel: false, closingSince: 0 });
   const txEdit = (v: string) => {
     const next = views.capsOnly ? v.toUpperCase() : v;
     const a = autoTx.current;
@@ -994,16 +995,24 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     const box = caps.current ? text.toUpperCase() : text;
     setProblem('');
     a.opening = true;
+    a.cancel = false;
     digiTxOpen(box).then(
       () => {
         a.opening = false;
-        a.owned = auto;
         a.reopen = false;
+        // Esc (o RX/TX della barra) premuto mentre l'apertura viaggiava: lo snapshot non diceva ancora «sending», quindi digiAbort non era
+        // partito. La trasmissione appena aperta si ferma subito, senza diventare di Auto e senza accodare niente: il testo resta nella casella.
+        if (openOutcome(a.cancel) === 'abort') {
+          a.cancel = false;
+          void digiAbort().then(onChanged, onChanged);
+          return;
+        }
+        a.owned = auto;
         // quello scritto mentre la richiesta viaggiava (con Auto capita a ogni apertura: il primo tasto apre, il secondo e il terzo
         // arrivano prima della risposta) si accoda dalla fine del testo aperto; prima la casella tornava al testo dell'apertura e quei
         // caratteri sparivano
         const now = caps.current ? live.current.tx.toUpperCase() : live.current.tx;
-        const extra = now.startsWith(box) ? now.slice(box.length) : '';
+        const extra = typedDuringOpen(box, now);
         const tl = txLiveRef.current.txLive;
         setTx(box + extra);
         tl.queue(box.length + extra.length);
@@ -1020,6 +1029,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       (e: unknown) => {
         a.opening = false;
         a.reopen = false;
+        a.cancel = false;
         const code = e instanceof ApiError ? e.code : '';
         setProblem(txProblem(code, live.current.snap.settings, t));
       },
@@ -1028,25 +1038,56 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
 
   // Auto: quando tutto il testo scritto e' uscito, dopo AUTO_RX_DELAY_MS senza altri tasti si torna in ricezione con la stessa chiusura
   // del pulsante RX (il motore finisce la coda e manda la coda del modo). Ogni tasto, ogni carattere uscito e ogni cambio di stato
-  // rifanno il conto da capo. Questo effetto puo' solo chiudere, mai aprire.
+  // rifanno il conto da capo. Questo effetto puo' solo chiudere (o, con <WORDMODE:ON>, mandare l'ultima parola rimasta), mai aprire.
+  // Non guarda se Auto e' ancora acceso: una trasmissione aperta da Auto si chiude sempre da sola a fine testo, anche se nel frattempo
+  // Auto e' stato spento (il PTT non resta mai acceso); per riaprire invece serve Auto acceso.
   const [autoRetry, setAutoRetry] = useState(0);
+  // i timer del nuovo tentativo e del tempo massimo di chiusura: si cancellano lasciando la pagina
+  const autoTimers = useRef<{ retry: number | null; closing: number | null }>({ retry: null, closing: null });
   useEffect(() => {
     const a = autoTx.current;
     const state = () => {
       const { tx: box, txLive: tl } = txLiveRef.current;
       return { owned: a.owned, sending: live.current.snap.tx.state === 'sending', opening: a.opening, closing: a.closing, macroBusy: macroInflight.current > 0, boxLength: box.length, queued: tl.progress.queued, sent: tl.progress.sent };
     };
-    return armAutoClose(state, () => {
+    const close = () => {
       a.closing = true;
+      a.closingSince = Date.now();
+      // tempo massimo: se l'evento di fine trasmissione si perde, lo stato «in chiusura» si lascia comunque (vedi AUTO_CLOSING_MAX_MS)
+      if (autoTimers.current.closing !== null) window.clearTimeout(autoTimers.current.closing);
+      autoTimers.current.closing = window.setTimeout(() => {
+        autoTimers.current.closing = null;
+        if (closingOver(a.closing, true, a.closingSince, Date.now())) {
+          a.closing = false;
+          setAutoRetry((n) => n + 1);
+        }
+      }, AUTO_CLOSING_MAX_MS);
       void digiTxClose().then(onChanged, () => {
         // chiusura non riuscita (rete): si riprova al prossimo giro, la trasmissione non deve restare aperta
         a.closing = false;
         onChanged();
-        window.setTimeout(() => setAutoRetry((n) => n + 1), AUTO_RX_DELAY_MS);
+        autoTimers.current.retry = window.setTimeout(() => {
+          autoTimers.current.retry = null;
+          setAutoRetry((n) => n + 1);
+        }, AUTO_RX_DELAY_MS);
       });
-    });
+    };
+    return armAutoClose(state, close, () => txLiveRef.current.txLive.flush(), () => txLiveOptions.wordMode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [txLive.progress, tx, sending, autoRetry]);
+
+  // lasciando la pagina: il timer della pausa sparisce con lei e al ritorno `autoTx` e' nuovo (owned falso), quindi una trasmissione
+  // aperta da Auto non la chiuderebbe piu' nessuno. Si chiude qui (chiusura normale: il motore finisce il testo in coda).
+  useEffect(
+    () => () => {
+      const timers = autoTimers.current;
+      if (timers.retry !== null) window.clearTimeout(timers.retry);
+      if (timers.closing !== null) window.clearTimeout(timers.closing);
+      if (closeOnLeave(autoTx.current.owned, live.current.snap.tx.state === 'sending')) void digiTxClose().catch(() => undefined);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // fine della trasmissione (finita, fermata con Esc/Ferma, errore): Auto lascia la trasmissione. Riapre solo se l'operatore ha scritto
   // durante la chiusura di Auto e la trasmissione e' finita bene (dopo Esc no: chi ferma vuole fermarsi).
@@ -1063,11 +1104,19 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   );
   useEffect(() => {
     const a = autoTx.current;
+    // lo snapshot dice che il motore non trasmette piu': la chiusura e' finita anche se l'evento `tx` si e' perso (riconnessione del
+    // WebSocket). Senza questo `closing` resterebbe vero e i tasti non arriverebbero piu' al motore, anche con TX manuale.
+    if (closingOver(a.closing, sending, a.closingSince, Date.now())) {
+      a.closing = false;
+      a.owned = false;
+    }
+    if (!a.reopen || sending || a.closing) return;
     // si aspetta anche che il testo partito sia uscito dalla finestra (progress azzerato da useDigiTxLive): non si rimanda mai
-    if (sending || !a.reopen || a.closing || txLive.progress.queued > 0 || txLive.progress.sent > 0) return;
+    const progressEmpty = txLive.progress.queued === 0 && txLive.progress.sent === 0;
+    if (!progressEmpty) return;
     a.reopen = false;
     const box = live.current.tx;
-    if (autoOn && box.trim() !== '' && macroInflight.current === 0) openTx(true, box);
+    if (shouldReopen({ reopen: true, closing: a.closing, sending, progressEmpty, auto: autoOn, box, macroBusy: macroInflight.current > 0 })) openTx(true, box);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sending, txLive.progress]);
 
@@ -1869,6 +1918,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         }
         if (stopTxe()) toast(t('digi.run.txeCancel'), 'info');
         macroSeq.current.cancel();
+        // apertura (TX o Auto) ancora in viaggio: alla risposta la trasmissione si ferma subito (vedi openTx)
+        if (autoTx.current.opening) autoTx.current.cancel = true;
         if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);
         return;
       }
@@ -2812,7 +2863,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           onToggleTx={() => {
             // il tasto RX/TX della barra in basso premuto mentre si trasmette ferma subito la trasmissione (come Esc); da fermi la apre
             macroSeq.current.cancel();
-            if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);
+            // durante un'apertura in viaggio il pulsante vale come Esc: alla risposta la trasmissione si ferma subito
+            if (autoTx.current.opening) autoTx.current.cancel = true;
+            else if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);
             else toggleTx();
           }}
           autoTx={views.autoTx === true}
