@@ -23,7 +23,11 @@ type Store = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
 /** Le preferenze proprie del telefono: la disposizione, diversa da quella del PC. Le altre sono quelle di Aurora. */
 const PHONE_OWN = ['aurora-layout', 'aurora-phone-', 'aurora-last-page', 'aurora-known-addresses', 'aurora-fox-', 'aurora-settings-tab', 'aurora-update-dismissed', 'aurora-ui-scale'];
 
+/** Le chiavi con il punto sono le disposizioni delle finestre (colonne, larghezze, altezze, posizione delle schede): ogni client remoto ha la sua, quella del PC non la copre. Fuori restano le scelte condivise. */
+const SHARED_DOT = ['aurora.sat.alerts', 'aurora.rotor.dx', 'aurora.modenav.', 'aurora.ssb.contest.since.', 'aurora.digi.qsonr'];
+
 export function isPhoneOwn(key: string): boolean {
+  if (key.startsWith('aurora.') && !SHARED_DOT.some((p) => key === p || (p.endsWith('.') && key.startsWith(p)))) return true;
   return PHONE_OWN.some((p) => key === p || (p.endsWith('-') && key.startsWith(p)));
 }
 

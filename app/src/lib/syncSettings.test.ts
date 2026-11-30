@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isRemoteHost } from './phone';
-import { collect, deviceKind, hydrate, keepSynced } from './syncSettings';
+import { collect, deviceKind, hydrate, isPhoneOwn, keepSynced } from './syncSettings';
 
 function memory(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -124,5 +124,23 @@ describe('syncSettings', () => {
       expect(puts).toEqual([['/api/v1/ui-settings/mobile', { 'aurora-layout': '[1]' }]]);
       expect(puts.some(([url]) => url.endsWith('/desktop'))).toBe(false);
     });
+  });
+});
+
+describe('layouts of the windows on a remote client', () => {
+  it('keeps the card layout of the page (dotted keys) on the remote client, so a reload does not take the PC one', () => {
+    expect(isPhoneOwn('aurora.sat.layout')).toBe(true);
+    expect(isPhoneOwn('aurora.sat.grid.passes')).toBe(true);
+    expect(isPhoneOwn('aurora.cluster.cols')).toBe(true);
+    expect(isPhoneOwn('aurora.sat.alerts')).toBe(false);
+    expect(isPhoneOwn('aurora.rotor.dx')).toBe(false);
+    expect(isPhoneOwn('aurora-layout')).toBe(true);
+  });
+  it('hydrate keeps the layout the remote client saved and takes the shared choices from the PC', async () => {
+    const storage = memory({ 'aurora.sat.layout': 'mia' });
+    const fetcher = vi.fn((url: string) => reply(url.endsWith('/mobile') ? { 'aurora.sat.layout': 'mia' } : { 'aurora.sat.layout': 'del-pc', 'aurora.sat.alerts': 'pc' })) as unknown as typeof fetch;
+    await hydrate(storage, 'mobile', fetcher);
+    expect(storage.data['aurora.sat.layout']).toBe('mia');
+    expect(storage.data['aurora.sat.alerts']).toBe('pc');
   });
 });
