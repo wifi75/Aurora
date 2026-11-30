@@ -2,7 +2,9 @@
 confirm.ok,OK,OK
 confirm.cancel,Cancel,Отмена
 nav.modeSoon,Coming soon,Скоро
-nav.textModes,PSK · RTTY · CW · SSTV,PSK · RTTY · CW · SSTV
+nav.textModes,Digimodes,Дигимоды
+nav.groupWeak,Weak signal,Слабые сигналы
+nav.groupVhf,VHF · EME · Meteor,УКВ · EME · Метеоры
 nav.sat,Satellites,Спутники
 nav.more,"Settings, Guide and News","Настройки, справка и новости"
 nav.pages,Pages,Страницы
@@ -1324,6 +1326,7 @@ tip.ctl.decode,Decodes the last recorded period right away.,Сразу деко�
 ctl.erase,Erase,Очистить
 tip.ctl.erase,Clears the Aurora message windows.,Очищает окна сообщений Aurora.
 ctl.sec.rx,Reception,Приём
+ctl.options,Options,Опции
 ctl.clock,"PC time, UTC","Время ПК, UTC"
 ctl.period,Second of the current period,Секунда текущего периода
 ctl.hound,Hound,Hound
@@ -4109,6 +4112,7 @@ rot.state.connecting,Connecting…,Подключение…
 rot.state.connected,Connected,Подключено
 rot.state.moving,Moving,Поворот
 rot.state.error,Error,Ошибка
+rot.elevation,Elevation (zenith 90°),Угол места (зенит 90°)
 rot.heading,Antenna,Антенна
 rot.dx,DX station,DX-станция
 rot.noMyGrid,Your locator is missing: enter it in Settings › Station › Personal data,Не указан ваш локатор: введите его в Настройки › Станция › Личные данные
@@ -4929,6 +4933,8 @@ sat.pass.next,Next pass,Следующий пролёт
 sat.pass.now,In progress,Идёт
 sat.pass.in,in {t},через {t}
 sat.pass.endsIn,ends in {t},закончится через {t}
+sat.dop.title,Doppler,Доплер
+sat.rot.title,Rotator,Ротатор
 sat.ctl.title,Doppler and rotator,Доплер и ротор
 sat.ctl.doppler,Correct Doppler on the radio,Корректировать доплер на радиостанции
 sat.ctl.rotor,The rotator follows the satellite,Ротор следует за спутником
@@ -4949,6 +4955,15 @@ sat.ctl.radioReady,Radio connected (Hamlib),Радио подключено (Ham
 sat.ctl.radioNot,Radio not connected: Doppler needs Hamlib (Settings › Station › Radio).,Радио не подключено: для доплера нужен Hamlib (Настройки › Станция › Радио).
 sat.ctl.rotorReady,Rotator connected,Ротор подключён
 sat.ctl.rotorNot,Rotator not connected (Settings › Station › Rotator).,Ротор не подключён (Настройки › Станция › Ротор).
+sat.ant.title,Antenna,Антенна
+sat.ant.az,Azimuth,Азимут
+sat.ant.el,Elevation,Угол места
+sat.ant.below,below the horizon,ниже горизонта
+sat.dir.n,N,С
+sat.dir.e,E,В
+sat.dir.s,S,Ю
+sat.dir.w,W,З
+sat.ant.sat,satellite {v},спутник {v}
 sat.ctl.rotorTo,Rotator to {az}° / {el}°,Ротор на {az}° / {el}°
 sat.ctl.active,Running,Работает
 sat.ctl.waiting,Waiting for it to rise above {el}°,"Ожидание, пока он поднимется выше {el}°"

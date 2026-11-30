@@ -2,7 +2,9 @@
 confirm.ok,OK,OK
 confirm.cancel,Cancel,Annuleren
 nav.modeSoon,Coming soon,Binnenkort beschikbaar
-nav.textModes,PSK · RTTY · CW · SSTV,PSK · RTTY · CW · SSTV
+nav.textModes,Digimodes,Digimodes
+nav.groupWeak,Weak signal,Zwakke signalen
+nav.groupVhf,VHF · EME · Meteor,VHF · EME · Meteor
 nav.sat,Satellites,Satellieten
 nav.more,"Settings, Guide and News","Instellingen, Handleiding en Nieuws"
 nav.pages,Pages,Pagina’s
@@ -1324,6 +1326,7 @@ tip.ctl.decode,Decodes the last recorded period right away.,Decodeert meteen de 
 ctl.erase,Erase,Wissen
 tip.ctl.erase,Clears the Aurora message windows.,Maakt de berichtvensters van Aurora leeg.
 ctl.sec.rx,Reception,Ontvangst
+ctl.options,Options,Opties
 ctl.clock,"PC time, UTC","Pc-tijd, UTC"
 ctl.period,Second of the current period,Seconde van de huidige periode
 ctl.hound,Hound,Hound
@@ -4109,6 +4112,7 @@ rot.state.connecting,Connecting…,Verbinden…
 rot.state.connected,Connected,Verbonden
 rot.state.moving,Moving,Draait
 rot.state.error,Error,Fout
+rot.elevation,Elevation (zenith 90°),Elevatie (zenit 90°)
 rot.heading,Antenna,Antenne
 rot.dx,DX station,DX-station
 rot.noMyGrid,Your locator is missing: enter it in Settings › Station › Personal data,Je locator ontbreekt: vul hem in bij Instellingen › Persoonlijke gegevens
@@ -4929,6 +4933,8 @@ sat.pass.next,Next pass,Volgende passage
 sat.pass.now,In progress,Bezig
 sat.pass.in,in {t},over {t}
 sat.pass.endsIn,ends in {t},eindigt over {t}
+sat.dop.title,Doppler,Doppler
+sat.rot.title,Rotator,Rotor
 sat.ctl.title,Doppler and rotator,Doppler en rotor
 sat.ctl.doppler,Correct Doppler on the radio,Doppler corrigeren op de radio
 sat.ctl.rotor,The rotator follows the satellite,De rotor volgt de satelliet
@@ -4949,6 +4955,15 @@ sat.ctl.radioReady,Radio connected (Hamlib),Radio verbonden (Hamlib)
 sat.ctl.radioNot,Radio not connected: Doppler needs Hamlib (Settings › Station › Radio).,Radio niet verbonden: Doppler heeft Hamlib nodig (Instellingen › Station › Radio).
 sat.ctl.rotorReady,Rotator connected,Rotor verbonden
 sat.ctl.rotorNot,Rotator not connected (Settings › Station › Rotator).,Rotor niet verbonden (Instellingen › Station › Rotor).
+sat.ant.title,Antenna,Antenne
+sat.ant.az,Azimuth,Azimut
+sat.ant.el,Elevation,Elevatie
+sat.ant.below,below the horizon,onder de horizon
+sat.dir.n,N,N
+sat.dir.e,E,O
+sat.dir.s,S,Z
+sat.dir.w,W,W
+sat.ant.sat,satellite {v},satelliet {v}
 sat.ctl.rotorTo,Rotator to {az}° / {el}°,Rotor naar {az}° / {el}°
 sat.ctl.active,Running,Actief
 sat.ctl.waiting,Waiting for it to rise above {el}°,Wachten tot hij boven {el}° opkomt
