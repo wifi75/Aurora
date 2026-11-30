@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Reti dove `workers.dev` e' bloccato (Cina): i messaggi del proprietario (lettura e «visto»), i rapporti degli errori e i pacchetti di assistenza si provano prima sul sito di Aurora (`aurora.iu3wjq.com/rapporti/v1/...`) e, se non risponde o non ha la rotta, sul Worker di prima, come gia' facevano «attivo» e «battito». Funziona davvero solo quando il sito ha le rotte che girano al Worker (richieste alla sessione del portale); fino ad allora il ripiego sul Worker lascia tutto com'era. Prove automatiche sul crate `aurora`, non da una rete cinese.
+
 ## 0.11.379 - 2026-11-29
 
 - DX Cluster: il primo cluster dell'elenco si riprovava ogni 10 secondi quando cadeva, e DXSpider (come gli altri) chiude un accesso dello stesso nominativo a meno di 30 secondi dal precedente e allunga il blocco a ogni tentativo: la stazione restava fuori per sempre (segnalazione del gestore di un cluster: 1048 chiusure in 2 ore per una sola stazione). Ora fra due accessi dello stesso nominativo allo stesso cluster passano sempre almeno 30 secondi (anche dopo una riapertura dei collegamenti dalle impostazioni), le attese crescono 30, 60, 120 secondi (300 per gli altri cluster) e tornano a 30 dopo una connessione stabile, e se il cluster dice per quanti secondi l'accesso e' bloccato («bloccato per N secondi», «login delayed for N secs») Aurora aspetta quel tempo piu' 5 secondi

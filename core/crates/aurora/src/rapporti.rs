@@ -41,6 +41,14 @@ pub fn destinazioni(percorso: &str) -> [String; 2] {
     [format!("{INDIRIZZO_PORTALE}{percorso}"), format!("{INDIRIZZO}{percorso}")]
 }
 
+/// Prova l'invio sul ricevitore del portale e, se non va (rete che blocca `workers.dev` o ricevitore senza quella rotta), sul Worker: il risultato
+/// e' quello della prima destinazione che accetta, altrimenti l'errore del Worker. Cosi' i rapporti arrivano anche dalle reti dove `workers.dev`
+/// e' bloccato (Cina).
+fn su_destinazioni<T>(percorso: &str, manda: impl Fn(&str) -> Result<T, Invio>) -> Result<T, Invio> {
+    let [portale, worker] = destinazioni(percorso);
+    manda(&portale).or_else(|_| manda(&worker))
+}
+
 /// Al massimo tanti rapporti automatici al giorno.
 const MAX_GIORNO: u32 = 20;
 /// Lo stesso errore parte al massimo una volta ogni tanti secondi (nel frattempo si contano le ripetizioni).
@@ -1261,14 +1269,16 @@ fn esito(status: u16) -> Result<(), Invio> {
 
 fn manda_json(rapporto: &Value) -> Result<(), Invio> {
     let corpo = serde_json::to_string(rapporto).map_err(|_| Invio::Rifiutato)?;
-    let risposta = agente(TIMEOUT)
-        .post(&format!("{INDIRIZZO}/v1/report"))
-        .header("X-Aurora-Key", CHIAVE_INGRESSO)
-        .header("Content-Type", "application/json")
-        .header("User-Agent", "Aurora-rapporti")
-        .send(corpo.as_str())
-        .map_err(|e| Invio::Riprova(e.to_string()))?;
-    esito(risposta.status().as_u16())
+    su_destinazioni("/v1/report", |url| {
+        let risposta = agente(TIMEOUT)
+            .post(url)
+            .header("X-Aurora-Key", CHIAVE_INGRESSO)
+            .header("Content-Type", "application/json")
+            .header("User-Agent", "Aurora-rapporti")
+            .send(corpo.as_str())
+            .map_err(|e| Invio::Riprova(e.to_string()))?;
+        esito(risposta.status().as_u16())
+    })
 }
 
 /// Il riassunto del crash piu' recente (gia' ripulito come il resto del pacchetto): l'inizio del suo file di testo (`panic-`, `crash-`,
@@ -1304,19 +1314,22 @@ fn per_intestazione(testo: &str) -> String {
 }
 
 fn manda_zip(zip: &[u8], id: &str, codice: &str, motivo: &str, riassunto: &str) -> Result<(), Invio> {
-    let risposta = agente(TIMEOUT_PACCHETTO)
-        .post(&format!("{INDIRIZZO}/v1/bundle"))
-        .header("X-Aurora-Key", CHIAVE_INGRESSO)
-        .header("X-Aurora-Installazione", id)
-        .header("X-Aurora-Codice", codice)
-        .header("X-Aurora-Motivo", motivo)
-        .header("X-Aurora-Versione", aurora_core::version::APP_VERSION)
-        .header("X-Aurora-Riassunto", &per_intestazione(riassunto))
-        .header("Content-Type", "application/zip")
-        .header("User-Agent", "Aurora-rapporti")
-        .send(zip)
-        .map_err(|e| Invio::Riprova(e.to_string()))?;
-    esito(risposta.status().as_u16())
+    let riassunto = per_intestazione(riassunto);
+    su_destinazioni("/v1/bundle", |url| {
+        let risposta = agente(TIMEOUT_PACCHETTO)
+            .post(url)
+            .header("X-Aurora-Key", CHIAVE_INGRESSO)
+            .header("X-Aurora-Installazione", id)
+            .header("X-Aurora-Codice", codice)
+            .header("X-Aurora-Motivo", motivo)
+            .header("X-Aurora-Versione", aurora_core::version::APP_VERSION)
+            .header("X-Aurora-Riassunto", &riassunto)
+            .header("Content-Type", "application/zip")
+            .header("User-Agent", "Aurora-rapporti")
+            .send(zip)
+            .map_err(|e| Invio::Riprova(e.to_string()))?;
+        esito(risposta.status().as_u16())
+    })
 }
 
 fn comprimi(file: &[(String, Vec<u8>)]) -> Result<Vec<u8>, String> {

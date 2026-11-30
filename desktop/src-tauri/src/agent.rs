@@ -12,6 +12,8 @@ use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, WebviewUrl, WebviewW
 
 const REPO_API: &str = "https://api.github.com/repos/wifi75/Aurora/releases/latest";
 const MESSAGES: &str = "https://aurora-rapporti.tizianocassone.workers.dev/v1/messaggi";
+/// Gli stessi messaggi dal sito di Aurora (si prova per primo): raggiungibile anche dove `workers.dev` e' bloccato (Cina).
+const MESSAGES_PORTAL: &str = "https://aurora.iu3wjq.com/rapporti/v1/messaggi";
 const EVERY: Duration = Duration::from_secs(60 * 60);
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -837,7 +839,7 @@ fn check(app: &AppHandle, asked: bool) {
         show_card(app, Card { kind: tr("k_updates"), title: tr("fail").into(), text: tr("fail_t").into(), main: "OK", main_action: "close", update: false, theme: String::new() });
         shown = true;
     }
-    if !shown && !open && let Some(list) = get_json(&format!("{MESSAGES}?v={VERSION}")) {
+    if !shown && !open && let Some(list) = get_json(&format!("{MESSAGES_PORTAL}?v={VERSION}")).or_else(|| get_json(&format!("{MESSAGES}?v={VERSION}"))) {
         let next = list.get("messaggi").and_then(|m| m.as_array()).and_then(|a| {
             a.iter().find(|m| m.get("id").and_then(|i| i.as_str()).is_some_and(|id| !seen.messages.iter().any(|s| s == id)))
         });
@@ -974,14 +976,23 @@ fn report_seen(id: &str) {
     if !acceso || inst.len() != 36 || id.is_empty() {
         return;
     }
-    let url = format!("{MESSAGES}/{id}/visto");
+    let urls = [format!("{MESSAGES_PORTAL}/{id}/visto"), format!("{MESSAGES}/{id}/visto")];
     std::thread::spawn(move || {
-        let r = agent()
-            .post(&url)
-            .header("X-Aurora-Key", "aurora-rapporti-v1")
-            .header("User-Agent", "Aurora-agente")
-            .send_json(serde_json::json!({ "installazione": inst }));
-        agent_log(&format!("visto inviato: {}", r.map(|x| x.status().as_u16()).unwrap_or(0)));
+        // il sito di Aurora per primo, poi il Worker: vale il primo che risponde bene
+        let mut stato = 0;
+        for url in &urls {
+            stato = agent()
+                .post(url)
+                .header("X-Aurora-Key", "aurora-rapporti-v1")
+                .header("User-Agent", "Aurora-agente")
+                .send_json(serde_json::json!({ "installazione": inst }))
+                .map(|x| x.status().as_u16())
+                .unwrap_or(0);
+            if (200..300).contains(&stato) {
+                break;
+            }
+        }
+        agent_log(&format!("visto inviato: {stato}"));
     });
 }
 

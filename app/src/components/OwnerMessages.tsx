@@ -6,6 +6,18 @@ import { getReports } from '../api/client';
 
 /** Il servizio dei messaggi del proprietario (lo stesso dei rapporti degli errori). */
 const URL_MESSAGGI = 'https://aurora-rapporti.tizianocassone.workers.dev/v1/messaggi';
+/** Gli stessi messaggi dal sito di Aurora, provato per primo: raggiungibile anche dove workers.dev e' bloccato (Cina). */
+const URL_MESSAGGI_SITO = 'https://aurora.iu3wjq.com/rapporti/v1/messaggi';
+/** Il sito di Aurora e poi il Worker: vale la prima risposta buona. */
+async function conRiserva(percorso: string, init?: RequestInit): Promise<Response> {
+  try {
+    const r = await fetch(`${URL_MESSAGGI_SITO}${percorso}`, init);
+    if (r.ok) return r;
+  } catch {
+    // il sito non risponde: si passa al Worker
+  }
+  return fetch(`${URL_MESSAGGI}${percorso}`, init);
+}
 const SEEN_KEY = 'aurora-messaggi-visti';
 
 /**
@@ -16,7 +28,7 @@ function reportSeen(id: string): void {
   void getReports()
     .then((r) => {
       if (r.count_active === false || !r.configured || !/^[0-9a-f-]{36}$/.test(r.install_id)) return;
-      return fetch(`${URL_MESSAGGI}/${id}/visto`, {
+      return conRiserva(`/${id}/visto`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Aurora-Key': 'aurora-rapporti-v1' },
         body: JSON.stringify({ installazione: r.install_id }),
@@ -77,7 +89,7 @@ export function OwnerMessages() {
     const version = typeof __AURORA_UI_VERSION__ === 'string' ? __AURORA_UI_VERSION__ : '';
     const check = async () => {
       try {
-        const r = await fetch(`${URL_MESSAGGI}?v=${encodeURIComponent(version)}`, { cache: 'no-store' });
+        const r = await conRiserva(`?v=${encodeURIComponent(version)}`, { cache: 'no-store' });
         if (!r.ok) return;
         const { messaggi } = (await r.json()) as { messaggi?: Messaggio[] };
         const done = new Set(seen());
