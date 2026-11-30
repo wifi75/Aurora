@@ -78,6 +78,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 #83 un7en51-dev (Vladimir, 2026-11-30): la prova su RS-44 (16:57-17:17 UTC) e' andata benissimo. Chiede FT4 nella pagina «VHF, EME, Meteore» (oggi il gruppo ha solo MSK144, Q65, JT65, JT4; FT4 sta nel gruppo HF con FT8 e JT9): su RS-44 si lavora in FT4. Idea: FT4 raggiungibile anche dal gruppo VHF/satelliti (o nel menu «Pagine»); da decidere con te come mostrarlo. Risposta data in russo, nulla cambiato.
+
 - 🟡 #140 ea3cuu-tech (Pere, 2026-11-30): ZD7VJ risultava «GIA' LAVORATA» in 10 m FT8 pur avendolo in log solo in 10 m CW (log di Logger32 importato, pacchetto A18958F3). Non e' un difetto: «Evidenzia nuovo nominativo» conta di fabbrica solo la banda; «Per modo» (Impostazioni › Modi › FT8 · FT4 › Segnalazioni) lo distingue. Risposto in spagnolo con il percorso. Da DECIDERE: «Per modo» acceso di fabbrica? (cambierebbe l'aspetto per chi ha gia' il log.) Non fatto.
 
 - 🟢 #136 mimo345 (F1DSZ, 0.11.380-381): Aurora partiva da sola in trasmissione con un CQ all'apertura. CAUSA TROVATA (pacchetti 886088D1 e A8990539, 66 «trasmissione fallita: PTT: radio non collegata» su 68 avvii, 12 ms dopo il ripristino dei pulsanti): il pulsante AutoTX salvato acceso veniva rimandato all'avvio come premuto (`TxCommand::AutoTx(true)`: accende Abilita Tx e `start_now`). FATTO in locale (non pubblicato): `persist::replayable_switches` non rimanda AutoTX acceso e «Abilita Tx» parte sempre spento (decisione del proprietario, 2026-11-30). Da dire a F1DSZ quando uscira' la versione.
