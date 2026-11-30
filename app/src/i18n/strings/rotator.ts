@@ -43,6 +43,7 @@ export const rotatorStrings = {
   'rot.state.connected': ['Collegato', 'Connected', 'Verbunden', 'Connecté', 'Conectado', 'Ligado'],
   'rot.state.moving': ['In movimento', 'Moving', 'Dreht', 'En mouvement', 'En movimiento', 'Em movimento'],
   'rot.state.error': ['Errore', 'Error', 'Fehler', 'Erreur', 'Error', 'Erro'],
+  'rot.elevation': ['Elevazione (zenit 90°)', 'Elevation (zenith 90°)', 'Elevation (Zenit 90°)', 'Élévation (zénith 90°)', 'Elevación (cenit 90°)', 'Elevação (zénite 90°)'],
   'rot.heading': ['Antenna', 'Antenna', 'Antenne', 'Antenne', 'Antena', 'Antena'],
   'rot.dx': ['Stazione DX', 'DX station', 'DX-Station', 'Station DX', 'Estación DX', 'Estação DX'],
   'rot.noMyGrid': [

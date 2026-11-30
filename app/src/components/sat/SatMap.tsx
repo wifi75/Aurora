@@ -373,6 +373,8 @@ export function SatMap({ mapUrl, terra = false, terraVariant = 'bathy', borders 
   const layer = useRef<SVGSVGElement>(null);
   const perfEl = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(900);
+  // l'altezza della scheda: la cartina la riempie tutta (scala appena diversa in orizzontale e in verticale), senza bande vuote
+  const [height, setHeight] = useState(450);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [countries, setCountries] = useState<FeatureCollection | null>(null);
   const [photos, setPhotos] = useState<{ day: Photo; night: Photo } | null>(null);
@@ -415,7 +417,7 @@ export function SatMap({ mapUrl, terra = false, terraVariant = 'bathy', borders 
   const perf = useRef<PerfState | null>(null);
   const footCache = useRef(new WeakMap<SatPosition, Poly>());
 
-  sizeRef.current = { w: width, h: Math.round(width / 2) };
+  sizeRef.current = { w: width, h: height };
 
   /** Tutto il controllo del movimento: vive per tutta la vita del componente e tocca solo i riferimenti, mai lo stato di React per fotogramma. */
   const ctl = useMemo(() => {
@@ -578,9 +580,13 @@ export function SatMap({ mapUrl, terra = false, terraVariant = 'bathy', borders 
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.max(320, Math.floor(el.clientWidth))));
+    const measure = () => {
+      setWidth(Math.max(320, Math.floor(el.clientWidth)));
+      setHeight(Math.max(160, Math.floor(el.clientHeight) || Math.round(el.clientWidth / 2)));
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(Math.max(320, Math.floor(el.clientWidth)));
+    measure();
     return () => ro.disconnect();
   }, []);
 
@@ -743,7 +749,7 @@ export function SatMap({ mapUrl, terra = false, terraVariant = 'bathy', borders 
     const view = viewRef.current;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = width;
-    const h = Math.round(width / 2);
+    const h = height;
     // la dimensione del canvas si tocca solo se cambia (assegnarla cancella e rialloca il disegno)
     const pxW = Math.round(w * dpr);
     const pxH = Math.round(h * dpr);
@@ -1088,7 +1094,7 @@ export function SatMap({ mapUrl, terra = false, terraVariant = 'bathy', borders 
   });
   // gli anelli degli avvisi, appena rinnovati da React, si posizionano subito sulla vista corrente
   useLayoutEffect(() => {
-    placeAlerts(layer.current, width, Math.round(width / 2), viewRef.current);
+    placeAlerts(layer.current, width, height, viewRef.current);
   });
 
   // cambiano i dati (non la vista): si ridisegna subito (con il canvas ridimensionato il disegno sarebbe cancellato)

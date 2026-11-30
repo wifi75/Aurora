@@ -2,9 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/Icon';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from '../components/MovableColumns';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getSat, getSatPasses, getSatPassesAll, getSatPositions, getSatTrack, putSat, satMapUrl, satRefreshTle, type SatInfo, type SatSettings, type SatSnapshot } from '../api/client';
+import { createPortal } from 'react-dom';
+import { getRotator, getSat, getSatPasses, getSatPassesAll, getSatPositions, getSatTrack, putSat, satMapUrl, satRefreshTle, type SatInfo, type SatSettings, type SatSnapshot } from '../api/client';
 import { SatMap } from '../components/sat/SatMap';
 import { SatRadar } from '../components/sat/SatRadar';
+import { AzimuthMini, ElevationArc } from '../components/rotor/RotorCard';
 import { SatAlertsPanel } from '../components/sat/SatAlertsPanel';
 import { DashGrid, type DashWidget } from '../components/DashGrid';
 import { useNarrow } from '../lib/useNarrow';
@@ -232,12 +234,22 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
   const allCols = useMovableColumns({ storageKey: 'aurora.sat.grid.all', columns: ALL_COLUMNS, defaultEm: PASS_EM, elastic: 'az' });
   const defaultWidths = useMemo(() => Object.fromEntries(defaultLayout().map((i) => [i.id, i.w])), []);
 
+  // la posizione VERA dell'antenna, letta dal rotore (non quella che Aurora ha comandato): un giro al secondo, piu' fitto mentre si muove
+  const rotRead = useQuery({
+    queryKey: ['rotator'],
+    queryFn: getRotator,
+    retry: false,
+    refetchInterval: (q) => (q.state.data?.status.moving ? 400 : 1000),
+  }).data?.status;
+  const rotLive = rotRead?.connected === true;
+  const rotAz = rotLive && typeof rotRead?.az === 'number' ? rotRead.az : null;
+  const rotEl = rotLive && typeof rotRead?.el === 'number' ? rotRead.el : null;
+
   const widgets: DashWidget[] = [
     {
       id: 'map',
       title: t('sat.map.pick'),
       bare: true,
-      ratio: 2,
       ...SAT_MINS.map,
       maxRows: SAT_MAX_ROWS.map,
       maxW: SAT_MAX_COLS.map,
@@ -264,15 +276,18 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     {
       id: 'list',
       title: t('sat.list.title'),
+      className: 'sat-card--compact',
       ...SAT_MINS.list,
       maxRows: SAT_MAX_ROWS.list,
       maxW: SAT_MAX_COLS.list,
       children: (
         <>
+  <div className="sat-listtools">
   <input className="sat-search" placeholder={t('sat.list.search')} aria-label={t('sat.list.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
   <button type="button" className="sat-clear" disabled={s.tracked.length === 0 && sel === null} onClick={() => save({ ...clearSatellites(), transponder: 0, down_hz: null })}>
     {t('sat.list.clear')}
   </button>
+  </div>
   <ul className="sat-list">
     {groups.anyTicked && groups.ticked.length > 0 ? <li className="sat-list-head">{t('sat.list.ticked')}</li> : null}
     {groups.ticked.map((x) => row(x))}
@@ -285,6 +300,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     {
       id: 'data',
       title: sel === null ? t('sat.data.title') : now.name || t('sat.data.title'),
+      className: 'sat-card--compact',
       ...SAT_MINS.data,
       maxRows: SAT_MAX_ROWS.data,
       maxW: SAT_MAX_COLS.data,
@@ -344,6 +360,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     </label>
         </>
       ),
+      className: 'sat-card--compact',
       ...SAT_MINS.pass,
       maxRows: SAT_MAX_ROWS.pass,
       maxW: SAT_MAX_COLS.pass,
@@ -402,6 +419,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     <span className="sat-muted">{t('sat.pass.minEl')}: {passMinEl}°</span>
         </>
       ),
+      className: 'sat-card--compact',
       ...SAT_MINS.all,
       maxRows: SAT_MAX_ROWS.all,
       maxW: SAT_MAX_COLS.all,
@@ -437,6 +455,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     {
       id: 'info',
       title: info ? `${t('sat.info.title')} · ${info.name}` : t('sat.info.title'),
+      className: 'sat-card--compact',
       ...SAT_MINS.info,
       maxRows: SAT_MAX_ROWS.info,
       maxW: SAT_MAX_COLS.info,
@@ -472,17 +491,52 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
       ),
     },
     {
-      id: 'ctl',
-      title: t('sat.ctl.title'),
-      ...SAT_MINS.ctl,
-      maxRows: SAT_MAX_ROWS.ctl,
-      maxW: SAT_MAX_COLS.ctl,
+      id: 'ant',
+      title: t('sat.ant.title'),
+      className: 'sat-card--compact',
+      ...SAT_MINS.ant,
+      maxRows: SAT_MAX_ROWS.ant,
+      maxW: SAT_MAX_COLS.ant,
       children: (
         <>
           <div className="sat-radarpanel">
-            <SatRadar size={160} path={now.next_path} now={look ? { az: look.az_deg, el: look.el_deg } : null} rotor={s.rotor_on && now.rotor.ready ? { az: now.rotor.az_deg, el: now.rotor.el_deg } : null} />
+            <SatRadar size={120} path={now.next_path} now={look ? { az: look.az_deg, el: look.el_deg } : null} rotor={rotAz !== null ? { az: rotAz, el: rotEl ?? 0 } : s.rotor_on && now.rotor.ready ? { az: now.rotor.az_deg, el: now.rotor.el_deg } : null} />
           </div>
-          <div className="sat-ctl-blocks">
+          {/* la situazione dell'antenna: azimut e elevazione (zenit) con i gradi, e il satellite come bersaglio */}
+          {(() => {
+            const live = rotLive;
+            const below = look !== null && look !== undefined && look.el_deg < 0;
+            // compaiono solo quando il rotore e' acceso e collegato (antenne in azione)
+            if (!live) return null;
+            return (
+              <div className="sat-antenna" aria-label={t('sat.ant.title')}>
+                <div className="sat-antenna-col">
+                  <span className="sat-antenna-cap">{t('sat.ant.az')}</span>
+                  <AzimuthMini az={rotAz} target={look ? look.az_deg : null} label={t('sat.ant.az')} disabled={!live} letters={[t('sat.dir.n'), t('sat.dir.e'), t('sat.dir.s'), t('sat.dir.w')]} />
+                  <b className="sat-antenna-val">{rotAz !== null ? `${Math.round(rotAz)}°` : '—'}</b>
+                  <span className="sat-muted">{look ? t('sat.ant.sat', { v: `${Math.round(look.az_deg)}°` }) : ''}</span>
+                </div>
+                <div className="sat-antenna-col">
+                  <span className="sat-antenna-cap">{t('sat.ant.el')}</span>
+                  <ElevationArc el={rotEl} target={look ? look.el_deg : null} label={t('rot.elevation')} disabled={!live} />
+                  <b className="sat-antenna-val">{rotEl !== null ? `${Math.round(rotEl)}°` : '—'}</b>
+                  <span className="sat-muted">{look ? (below ? t('sat.ant.below') : t('sat.ant.sat', { v: `${Math.round(look.el_deg)}°` })) : ''}</span>
+                </div>
+              </div>
+            );
+          })()}
+        </>
+      ),
+    },
+    {
+      id: 'dop',
+      title: t('sat.dop.title'),
+      className: 'sat-card--compact',
+      ...SAT_MINS.dop,
+      maxRows: SAT_MAX_ROWS.dop,
+      maxW: SAT_MAX_COLS.dop,
+      children: (
+        <div className="sat-ctl-blocks">
             <section className="sat-block">
               <label className="sat-switch">
                 <input type="checkbox" checked={s.doppler_on} onChange={(e) => save({ doppler_on: e.target.checked })} />
@@ -569,6 +623,18 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
               ) : null}
               <p className={`sat-status ${now.radio.ready ? 'ok' : 'warn'}`}>{now.radio.ready ? t('sat.ctl.radioReady') : t('sat.ctl.radioNot')}</p>
             </section>
+        </div>
+      ),
+    },
+    {
+      id: 'rot',
+      title: t('sat.rot.title'),
+      className: 'sat-card--compact',
+      ...SAT_MINS.rot,
+      maxRows: SAT_MAX_ROWS.rot,
+      maxW: SAT_MAX_COLS.rot,
+      children: (
+        <div className="sat-ctl-blocks">
             <section className="sat-block">
               <label className="sat-switch">
                 <input type="checkbox" checked={s.rotor_on} onChange={(e) => save({ rotor_on: e.target.checked })} />
@@ -598,17 +664,16 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
                 {t('sw.pg.tracking')}
               </button>
             </section>
-          </div>
-        </>
+        </div>
       ),
     },
   ];
 
-  return (
-    <>
-      {!snap.observer ? <p className="notice">{t('sat.noObserver')}</p> : null}
-
-      <header className="sat-head" aria-label={t('sat.title')}>
+  // l'orologio e i pulsanti stanno nella barra in alto, accanto a «Pagine» (non coprono le schede)
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('nav-slot')), []);
+  const headBar = slot ? createPortal(
+      <header className="sat-head sat-head--nav" aria-label={t('sat.title')}>
         <h1 className="visually-hidden">{t('sat.title')}</h1>
         <div className="sat-clock" aria-label="UTC" title={`${clock.date} UTC`}>
           <b>{clock.time}</b>
@@ -633,7 +698,14 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
             <Icon name="gear" />
           </button>
         </div>
-      </header>
+      </header>,
+    slot) : null;
+
+  return (
+    <>
+      {!snap.observer ? <p className="notice">{t('sat.noObserver')}</p> : null}
+
+      {headBar}
 
       <DashGrid widgets={widgets} layout={stored.items} onLayout={(items) => setLayout({ ...stored, items })} locked={stored.locked} narrow={narrow} defaultWidths={defaultWidths} moveLabel={t('sat.dash.move')} resizeLabel={t('sat.dash.resize')} widthLabel={t('sat.dash.width')} />
     </>

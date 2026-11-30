@@ -207,8 +207,8 @@
 .sat-list li.sat-list-head { display: block; padding: 0.15rem 0.35rem 0.05rem; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 
 /* Doppler e rotore: radar centrato e due blocchi separati, con etichette e campi su due colonne */
-.sat-ctl-blocks { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 12px; align-items: stretch; }
-.sat-block { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--panel-raised) 55%, transparent); }
+.sat-ctl-blocks { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.sat-block { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 .sat-block .sat-switch { margin: 0 0 0.15rem; font-size: 0.85rem; }
 .sat-block .sat-field { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; gap: 0.2rem 0.6rem; margin: 0; font-size: 0.78rem; color: var(--text); }
 .sat-block .sat-field--wide { grid-template-columns: minmax(0, 1fr); }
@@ -294,3 +294,55 @@
 .sat-trk-ex { font-style: italic; }
 .sat-trk-summary { padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: rgba(44, 245, 164, 0.07); display: flex; flex-direction: column; gap: 0.3rem; }
 .sat-trk-summary p { margin: 0; }
+
+.sat-antenna { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; padding: 6px 10px 12px; }
+.sat-antenna-col { display: grid; grid-template-rows: 1.2em auto 1.8rem 1.3em; justify-items: center; align-items: center; row-gap: 4px; min-width: 0; text-align: center; }
+.sat-antenna-cap { font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; line-height: 1.2em; white-space: nowrap; }
+.sat-antenna-val { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.8rem; white-space: nowrap; }
+.sat-antenna .sat-muted { white-space: nowrap; line-height: 1.3em; margin: 0; }
+.sat-antenna .rotor-azmini, .sat-antenna .rotor-el { margin: 0; display: block; width: 100%; max-width: 160px; aspect-ratio: 1 / 1; height: auto; }
+.rotor-azmini--off { opacity: 0.55; }
+.dash [data-widget='ant'] .sat-radarpanel { padding-bottom: 4px; }
+
+/* le schede occupano tutta la larghezza (bordi a 2 px) e la prima riga parte a 10 px dalla barra dei modi: orologio e pulsanti stanno sopra, in alto a destra, senza prendere altezza */
+.sat-page { position: relative; gap: 0; padding: 4px 0 2rem; }
+.sat-page > .sat-head { position: absolute; top: 4px; right: 4px; z-index: 12; min-height: 0; height: 2rem; }
+.sat-page > .notice { margin: 0 4px 6px; }
+.sat-page > .sat-head { height: 1.9rem; align-items: center; }
+.sat-page > .sat-head .sat-clock { padding: 0 0.6rem; border-radius: 9px; }
+.sat-page > .sat-head .sat-clock b { font-size: 1.15rem; }
+.dash .sat-map { aspect-ratio: auto; height: 100%; border-radius: 15px; }
+.dash .sat-map canvas { height: 100%; }
+.sat-map .sat-country { top: 1.9rem; left: 1rem; max-width: min(9rem, 40%); background: rgba(8, 14, 30, 0.35); border-color: rgba(255, 255, 255, 0.18); }
+.sat-map .sat-country:hover, .sat-map .sat-country:focus-visible { background: rgba(8, 14, 30, 0.8); }
+.nav-slot { display: inline-flex; align-items: center; margin-left: auto; }
+.nav-slot + .nav-pages { margin-left: 8px; }
+.nav-slot .sat-head--nav { position: static; display: flex; align-items: center; gap: 0.4rem; min-height: 0; height: auto; padding: 0; }
+.nav-slot .sat-head--nav .sat-clock { margin-left: 0; padding: 0 0.6rem; border-radius: 9px; }
+.nav-slot .sat-head--nav .sat-clock b { font-size: 1.1rem; }
+
+/* le tabelle dei passaggi stanno sempre nella scheda: niente barra orizzontale, le intestazioni vanno a capo e le colonne si dividono lo spazio */
+.sat-table--pass { overflow-x: hidden; }
+.sat-table--pass table { table-layout: auto; width: 100%; }
+.sat-table--pass col { width: auto !important; }
+.sat-table--pass th { white-space: normal; line-height: 1.15; padding: 0.3rem 0.35rem; }
+.sat-table--pass td { padding: 0.3rem 0.35rem; }
+
+/* Informazioni e frequenze: piu' compatta (testi piu' piccoli, spazi stretti) e senza barra di scorrimento laterale */
+.sat-card--compact, .sat-card--compact * { scrollbar-width: none; }
+.sat-card--compact *::-webkit-scrollbar { display: none; }
+.sat-card--compact .sat-muted { margin: 0 0 0.3rem; font-size: 0.74rem; line-height: 1.3; }
+.sat-card--compact .sat-small { margin: 0.3rem 0 0; }
+.sat-table--info { overflow-x: hidden; }
+.sat-table--info table { font-size: 0.76rem; }
+.sat-table--info th { padding: 0.2rem 0.4rem; white-space: normal; line-height: 1.15; }
+.sat-table--info td { padding: 0.2rem 0.4rem; white-space: normal; }
+
+/* ricerca e «Deseleziona tutti» sulla stessa riga */
+.sat-listtools { flex: none; display: flex; align-items: center; gap: 6px; margin-bottom: 0.3rem; }
+.sat-listtools .sat-search { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.sat-listtools .sat-clear { flex: none; align-self: center; margin: 0; white-space: nowrap; }
+.dash .sat-listtools .sat-search { font-size: 0.72rem; padding: 0 0.4rem; height: 1.4rem; line-height: 1.4rem; }
+.sat-listtools .sat-clear { font-size: 0.68rem; height: 1.4rem; padding: 0 0.5rem; }
+html:root:root[data-bozza] .sat-page .sat-listtools button.sat-clear { min-height: 22px !important; height: 22px; font-size: 11px !important; padding: 0 8px; border-radius: 7px !important; }
+.dash .sat-listtools .sat-search { height: 22px; line-height: 22px; }

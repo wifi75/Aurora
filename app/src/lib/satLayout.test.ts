@@ -28,12 +28,12 @@ describe('parseLayout', () => {
     expect(p?.items).toEqual(defaultLayout());
   });
   it('writes the height only when the user chose it', () => {
-    const items = defaultLayout().map((i) => (i.id === 'ctl' ? { ...i, h: 12, userH: true } : i));
+    const items = defaultLayout().map((i) => (i.id === 'dop' ? { ...i, h: 12, userH: true } : i));
     const raw = JSON.parse(serializeLayout({ items, locked: false })) as { items: Record<string, unknown>[] };
-    expect(raw.items.find((i) => i.id === 'ctl')?.h).toBe(12);
-    expect(raw.items.find((i) => i.id === 'list')?.h).toBeUndefined();
-    expect(parseLayout(JSON.stringify(raw))?.items.find((i) => i.id === 'ctl')).toMatchObject({ h: 12, userH: true });
-    expect(parseLayout(JSON.stringify(raw))?.items.find((i) => i.id === 'list')?.userH).toBeUndefined();
+    expect(raw.items.find((i) => i.id === 'dop')?.h).toBe(12);
+    expect(raw.items.find((i) => i.id === 'info')?.h).toBeUndefined();
+    expect(parseLayout(JSON.stringify(raw))?.items.find((i) => i.id === 'dop')).toMatchObject({ h: 12, userH: true });
+    expect(parseLayout(JSON.stringify(raw))?.items.find((i) => i.id === 'info')?.userH).toBeUndefined();
   });
   it('rejects missing, broken and foreign data', () => {
     expect(parseLayout(null)).toBeNull();

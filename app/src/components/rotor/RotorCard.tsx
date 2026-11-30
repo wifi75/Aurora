@@ -132,6 +132,89 @@ function ZoneArc({ from, to }: { from: number; to: number }) {
   return <path d={`M ${a.x} ${a.y} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${b.x} ${b.y}`} fill="none" stroke="#ffb41f" strokeWidth={4} opacity={0.85} />;
 }
 
+/**
+ * L'elevazione dell'antenna vista di lato: il perno in basso a sinistra, l'orizzonte (0 gradi) a destra e lo zenit (90 gradi) in alto. Quarto di cerchio
+ * graduato (etichette ogni 30 gradi fuori dall'arco), lancetta, bersaglio (il satellite) e i gradi in cifre. Stessa misura e stesso stile della bussola
+ * dell'azimut (`AzimuthMini`), cosi' i testi sotto i due stanno allineati. Senza lettura (rotore solo azimut) resta tenue.
+ */
+export function ElevationArc({ el, target, label, disabled }: { el: number | null | undefined; target?: number | null; label: string; disabled: boolean }) {
+  const R2 = 168;
+  const OX = -92;
+  const OY = 92;
+  const clamp = (e: number) => Math.max(0, Math.min(90, e));
+  const at = (e: number, r: number) => ({ x: OX + r * Math.cos((clamp(e) * Math.PI) / 180), y: OY - r * Math.sin((clamp(e) * Math.PI) / 180) });
+  const known = typeof el === 'number';
+  const now = known ? clamp(el) : 0;
+  const needle = at(now, R2 - 10);
+  const tg = typeof target === 'number' && target >= 0 ? at(target, R2 - 22) : null;
+  const end0 = at(0, R2);
+  const end90 = at(90, R2);
+  const minor = [0, 15, 30, 45, 60, 75, 90];
+  return (
+    <svg className={`rotor-el${disabled || !known ? ' rotor-el--off' : ''}`} viewBox="-120 -120 240 240" role="img" aria-label={label}>
+      <defs>
+        <radialGradient id="rotor-el-bg" gradientUnits="userSpaceOnUse" cx={OX} cy={OY} r={R2}>
+          <stop offset="0" stopColor="rgba(40,70,120,0.55)" />
+          <stop offset="1" stopColor="rgba(10,20,40,0.9)" />
+        </radialGradient>
+      </defs>
+      <path d={`M ${OX} ${OY} L ${end0.x} ${end0.y} A ${R2} ${R2} 0 0 0 ${end90.x} ${end90.y} Z`} fill="url(#rotor-el-bg)" stroke="rgba(255,255,255,0.55)" strokeWidth={3} strokeLinejoin="round" />
+      {minor.map((e) => {
+        const a = at(e, R2 - 2);
+        const b = at(e, R2 - (e % 30 === 0 ? 16 : 9));
+        return <line key={e} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e % 30 === 0 ? '#f2f2f2' : 'rgba(255,255,255,0.45)'} strokeWidth={e % 30 === 0 ? 2.4 : 1.2} />;
+      })}
+      {[0, 30, 60, 90].map((e) => {
+        const l = at(e, R2 + 14);
+        return (
+          <text key={e} x={l.x} y={l.y} textAnchor="middle" dominantBaseline="central" fill="#dfe6f2" fontSize={15} fontFamily="var(--font-ui)">{e}°</text>
+        );
+      })}
+      {tg ? <circle cx={tg.x} cy={tg.y} r={8} fill="none" stroke="#ffb41f" strokeWidth={3.2} /> : null}
+      {known ? <line x1={OX} y1={OY} x2={needle.x} y2={needle.y} stroke="#e8d400" strokeWidth={5} strokeLinecap="round" /> : null}
+      <circle cx={OX} cy={OY} r={9} fill="#9aa6bb" stroke="rgba(0,0,0,0.5)" strokeWidth={1.5} />
+    </svg>
+  );
+}
+
+/** L'azimut dell'antenna visto dall'alto: bussola con N, E, S, O, la lancetta dell'antenna e il bersaglio (il satellite); stessa misura di `ElevationArc`. */
+export function AzimuthMini({ az, target, label, disabled, letters = ['N', 'E', 'S', 'O'] }: { az: number | null | undefined; target?: number | null; label: string; disabled: boolean; letters?: [string, string, string, string] }) {
+  const R2 = 100;
+  const p = (a: number, r: number) => ({ x: r * Math.sin((a * Math.PI) / 180), y: -r * Math.cos((a * Math.PI) / 180) });
+  const known = typeof az === 'number';
+  const tg = typeof target === 'number' ? p(target, R2 - 18) : null;
+  return (
+    <svg className={`rotor-azmini${disabled || !known ? ' rotor-azmini--off' : ''}`} viewBox="-120 -120 240 240" role="img" aria-label={label}>
+      <defs>
+        <radialGradient id="rotor-az-bg" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="rgba(40,70,120,0.55)" />
+          <stop offset="1" stopColor="rgba(10,20,40,0.9)" />
+        </radialGradient>
+      </defs>
+      <circle r={R2} fill="url(#rotor-az-bg)" stroke="rgba(255,255,255,0.55)" strokeWidth={3} />
+      {Array.from({ length: 24 }, (_, k) => k * 15).map((a) => {
+        const big = a % 90 === 0;
+        const x1 = p(a, R2 - 2);
+        const x2 = p(a, R2 - (big ? 16 : a % 45 === 0 ? 12 : 8));
+        return <line key={a} x1={x1.x} y1={x1.y} x2={x2.x} y2={x2.y} stroke={big ? '#f2f2f2' : 'rgba(255,255,255,0.45)'} strokeWidth={big ? 2.4 : 1.2} />;
+      })}
+      {[0, 90, 180, 270].map((a, k) => {
+        const q = p(a, R2 - 32);
+        return (
+          <text key={a} x={q.x} y={q.y} textAnchor="middle" dominantBaseline="central" fill="#dfe6f2" fontSize={20} fontFamily="var(--font-ui)">{letters[k]}</text>
+        );
+      })}
+      {tg ? <circle cx={tg.x} cy={tg.y} r={8} fill="none" stroke="#ffb41f" strokeWidth={3.2} /> : null}
+      {known ? (
+        <g style={{ transform: `rotate(${az}deg)` }}>
+          <path d="M0 -90 L5.5 0 L3 20 L-3 20 L-5.5 0 Z" fill="#e8d400" stroke="rgba(0,0,0,0.45)" strokeWidth={0.8} strokeLinejoin="round" />
+        </g>
+      ) : null}
+      <circle r={9} fill="#9aa6bb" stroke="rgba(0,0,0,0.5)" strokeWidth={1.5} />
+    </svg>
+  );
+}
+
 interface DialProps {
   status: RotatorStatus | undefined;
   sp: number | null;
@@ -460,6 +543,8 @@ export function RotorCard({ call, grid, place, startAt }: Props) {
           <div className="rotor-main">
             <div className="rotor-dial-box">
               <Dial status={status} sp={sp} lp={lp} zone={wide ? [min, max - 360] : null} label={t('digi.tab.rotor')} brand={brand} title={help} disabled={!connected} onPick={(a) => go.mutate(a)} />
+              {/* l'elevazione (zenit) sotto la bussola: arco graduato con i gradi, come l'azimut */}
+              <ElevationArc el={status?.el} label={t('rot.elevation')} disabled={!connected} />
             </div>
             <div className="rotor-side">
               <div className="rotor-lcd">

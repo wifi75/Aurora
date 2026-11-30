@@ -1140,6 +1140,16 @@ html:not([data-theme='light']) .dock-grip h2, html:not([data-theme='light']) .do
 .rx-seg-item:hover:not(:disabled) { background: rgba(142, 123, 255, .14); }
 .rx-seg-item--on { background: rgba(44, 245, 164, .16); color: #7ff0c0; }
 .rx-seg-item--on:hover:not(:disabled) { background: rgba(44, 245, 164, .24); }
+.rx-opt { position: relative; display: inline-flex; }
+.rx-opt-btn { border: 1px solid rgba(142, 123, 255, .35); border-radius: 8px; min-height: 100%; }
+.rx-opt-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1100; display: flex; flex-direction: column; min-width: 11rem; padding: 4px; border: 1px solid #3a3f7a; border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
+.rx-opt-menu button { appearance: none; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 7px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.rx-opt-menu button:hover { background: rgba(142, 123, 255, .22); }
+.rx-opt-tg { width: 30px; height: 16px; border-radius: 9px; background: rgba(128, 140, 165, .45); position: relative; flex: none; }
+.rx-opt-tg::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+.rx-opt-tg--on { background: #2cc98f; }
+.rx-opt-tg--on::after { left: 16px; }
+html[data-theme='light'] .rx-opt-menu { background: #ffffff; border-color: #aab6cc; }
 .rx-seg-item--warn { background: rgba(255, 197, 138, .22); color: #ffc58a; }
 .rx-seg-item:disabled { opacity: .5; cursor: default; }
 .rx-seg-item:focus-visible { outline: 2px solid #8e7bff; outline-offset: -2px; }
