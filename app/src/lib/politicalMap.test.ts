@@ -129,6 +129,8 @@ describe('stili della mappa', () => {
     expect(mapStyle('political-dark').dark).toBe(true);
     expect(mapStyle('political').attribution).toContain('Natural Earth');
     expect(mapStyle(undefined).id).toBe('bluemarble');
+    // niente rete: gli stili politici non hanno indirizzi
+    for (const s of MAP_STYLES.filter((x) => x.kind === 'political')) expect(JSON.stringify(s)).not.toMatch(/https?:/);
     expect(MAP_STYLES.filter((s) => s.kind !== 'political').every((s) => s.url.startsWith('https://'))).toBe(true);
   });
 });

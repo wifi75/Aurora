@@ -4,7 +4,7 @@
  * `import()` dinamici (pezzi separati del programma, nessuna chiamata di rete): prima quelli a 1:50 milioni, poi, da zoom 5, quelli a
  * 1:10 milioni; lo scambio avviene quando sono pronti, con gli stessi colori (vedi `prepareWorld`), quindi senza scatti.
  *
- * Prestazioni: il canvas e' piu' grande della vista (mezza vista in piu' per lato, come i renderer di Leaflet); mentre si trascina
+ * Prestazioni: il canvas e' piu' grande della vista (15% in piu' per lato, come i renderer di Leaflet); mentre si trascina
  * la mappa si sposta con il pannello e non si ridisegna niente. Si ridisegna solo a fine movimento, al cambio di zoom (al massimo
  * una volta per fotogramma) e al ridimensionamento. A ogni disegno si scartano i paesi e le linee fuori vista (riquadri) e i punti
  * piu' vicini di mezzo pixel al precedente, cosi' anche i dati a 1:10 milioni restano leggeri.
@@ -14,8 +14,8 @@ import type { Topology } from 'topojson-specification';
 import { HIRES_ZOOM, LABEL_MIN_ZOOM, type LabelCandidate, type PreparedLine, type PreparedWorld, estimateTextWidth, lineWidths, politicalPalette, prepareWorld, selectLabels } from './politicalMap';
 
 const COLORS = 8;
-/** Canvas piu' grande della vista: mezza vista in piu' per lato. */
-const PAD = 0.5;
+/** Canvas un po' piu' grande della vista (15% per lato, come i renderer di Leaflet): trascinando non si vede subito il bordo. */
+const PAD = 0.15;
 const FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
 
 let low: Promise<PreparedWorld> | null = null;
@@ -51,8 +51,10 @@ export class PoliticalLayer extends L.Layer {
   private raf = 0;
 
   constructor(options: PoliticalLayerOptions = {}) {
-    super(options);
-    L.setOptions(this, options);
+    // nel pannello delle tessere (L.Layer andrebbe in `overlayPane`, sopra la notte e i quadrati, e la luminosita' non varrebbe)
+    const opts = { ...options, pane: 'tilePane' };
+    super(opts);
+    L.setOptions(this, opts);
   }
 
   override getEvents(): Record<string, L.LeafletEventHandlerFn> {
@@ -107,7 +109,8 @@ export class PoliticalLayer extends L.Layer {
     const zoom = map.getZoom();
     this.maybeHigh(zoom);
     const size = map.getSize();
-    const ratio = window.devicePixelRatio || 1;
+    // schermi ad alta densita': fino a 2 pixel veri per pixel, oltre il canvas diventerebbe troppo grande da riempire a ogni fotogramma
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(size.x * (1 + 2 * PAD));
     const h = Math.round(size.y * (1 + 2 * PAD));
     // angolo del canvas in coordinate del livello, come L.Renderer
