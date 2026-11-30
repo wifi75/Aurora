@@ -78,6 +78,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 #133/#134 (2026-11-30), CORREZIONE dopo aver letto i sorgenti di WSJT-X 3.3.0-beta6: «nascondi i gia' collegati» ESISTE gia' in Aurora (Impostazioni › Modi › FT8 · FT4 › Filtri della lista: «Nascondi i CQ di stazioni gia' collegate su questa banda» + «nascondi anche i loro scambi»; per modo: Aspetto e avvisi › Evidenziazioni e colori › «per modo»). Risposto a hanksky (Henry) con il percorso. WSJT-X ha in piu' solo «lavorata oggi o ieri» (nascondi e ignora) e la lista da ignorare: da allineare dopo (decisione del proprietario: solo cio' che fa WSJT-X, il resto — ordinamento per colonna, anno dell'ultimo QSO, le tre scelte di Les — a dopo). Les (#134) resta in attesa delle due risposte (banda/modo, anno).
+
 - 🟡 #83 un7en51-dev (Vladimir, 2026-11-30): la prova su RS-44 (16:57-17:17 UTC) e' andata benissimo. Chiede FT4 nella pagina «VHF, EME, Meteore» (oggi il gruppo ha solo MSK144, Q65, JT65, JT4; FT4 sta nel gruppo HF con FT8 e JT9): su RS-44 si lavora in FT4. Idea: FT4 raggiungibile anche dal gruppo VHF/satelliti (o nel menu «Pagine»); da decidere con te come mostrarlo. Risposta data in russo, nulla cambiato.
 
 - 🟡 #140 ea3cuu-tech (Pere, 2026-11-30): ZD7VJ risultava «GIA' LAVORATA» in 10 m FT8 pur avendolo in log solo in 10 m CW (log di Logger32 importato, pacchetto A18958F3). Non e' un difetto: «Evidenzia nuovo nominativo» conta di fabbrica solo la banda; «Per modo» (Impostazioni › Modi › FT8 · FT4 › Segnalazioni) lo distingue. Risposto in spagnolo con il percorso. Da DECIDERE: «Per modo» acceso di fabbrica? (cambierebbe l'aspetto per chi ha gia' il log.) Non fatto.
