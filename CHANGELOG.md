@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Rotore: una lettura della posizione non riuscita ogni tanto (timeout o `RPRT` di un controller lento, per esempio un ERC di azimut ed elevazione) non fa piu' cadere e rilanciare `rotctld`. Si tollerano fino a cinque errori di fila con le letture che rallentano fino a 3 s; connessione chiusa o `rotctld` fermo cadono subito. Le risposte arrivate in ritardo si scartano, cosi' il comando di posizione arriva anche durante gli intoppi; l'ultimo errore si vede nella scheda del rotore e nelle Impostazioni anche da collegato. Guida nelle sei lingue piu' olandese e russo; prove automatiche.
+
 ## 0.11.382 - 2026-11-30
 
 - Attivita' di banda, stazioni gia' lavorate (tutto spento di fabbrica): filtro «Nascondi le stazioni collegate oggi o ieri», anno dell'ultimo QSO accanto al nominativo e ordinamento per colonna con un clic sull'intestazione. Guida «Stazioni gia' lavorate» nelle sei lingue.
