@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- DX Cluster, riserva dal web: se tutti i cluster telnet sono giu' da almeno un minuto e mezzo, Aurora legge gli ultimi spot dal sito DX Summit (e, se non risponde, da HamQTH) ogni minuto, finche' un cluster telnet si ricollega: allora smette da sola. Solo lettura, niente nominativo ne' dati personali; gli spot hanno la sorgente «Web DX Summit» o «Web HamQTH» e nell'elenco dei server compare una riga di stato. Acceso di fabbrica, si spegne in Impostazioni › Log, cluster e servizi › DX Cluster. I cluster telnet gia' si collegano tutti insieme (se uno cade gli altri continuano e ognuno si riprova da solo). Prove automatiche sugli analizzatori delle due fonti e sulla regola di passaggio.
 - Trasmissione all'avvio (#136): Aurora chiamava CQ da sola a ogni apertura anche con «Abilita Tx» spento, perche' all'avvio il pulsante AutoTX salvato acceso veniva rimandato alla sequenza come se fosse stato premuto (accende Abilita Tx e fa partire subito la sequenza); nel registro dell'utente: 66 tentativi su 68 avvii. Ora AutoTX acceso non si rimanda all'avvio e «Abilita Tx» parte sempre spento (scelta del proprietario, 2026-11-30), anche se era acceso alla chiusura. Prove automatiche.
 - «Prova senza trasmettere» con OmniRig (#135): diceva «radio non collegata: controlla porta, velocita' e indirizzo CI-V» anche a collegamento riuscito, perche' guardava solo la lettura Hamlib della radio, che con OmniRig non esiste. Ora vale lo stato del collegamento, come nel resto della finestra. Prova automatica.
 ## 0.11.381 - 2026-11-30
