@@ -5,7 +5,8 @@ use dxcc::DxccDb;
 
 use crate::{
     text::parse_message,
-    worked::{HighlightFlags, Novelty, WorkedLog},
+    matrix::ModeClass,
+    worked::{HighlightFlags, Novelty, WorkedLog, utc_day},
 };
 
 /// Esito dell'arricchimento di un messaggio.
@@ -15,6 +16,9 @@ pub struct Annotation {
     pub tag: Option<DecodeTag>,
     /// La novita' di `tag` c'e' solo perche' paese o griglia sono lavorati ma non confermati (vedi `DecodedMessage::unconfirmed`).
     pub unconfirmed: bool,
+    /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO in log con chi trasmette, sulla banda in uso; con «per modo» acceso nell'evidenziazione del
+    /// nominativo (`newCallBandMode`) solo nel modo in uso. Vedi `WorkedLog::last_qso`.
+    pub last_qso: Option<u32>,
 }
 
 /// I QSO gia' fatti, condivisi: chi registra un QSO o importa un log li aggiorna e le etichette delle decodifiche, la scheda DXCC e le
@@ -78,25 +82,33 @@ impl Enrichment {
         let continent = parsed.sender.as_deref().and_then(|call| self.continent_of(call));
         let base = parsed.is_cq.then_some(DecodeTag::Cq);
         let (Some(sender), Some(band)) = (parsed.sender.as_deref(), band) else {
-            return Annotation { country, continent, tag: base, unconfirmed: false };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
         };
         let Ok(worked) = self.worked.read() else {
-            return Annotation { country, continent, tag: base, unconfirmed: false };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
         };
         if worked.is_empty() {
-            return Annotation { country, continent, tag: base, unconfirmed: false };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
         }
         let flags = self.flags.read().map(|f| *f).unwrap_or_default();
+        let class = if flags.call.band_mode { mode.and_then(|m| ModeClass::from_adif(m, "")) } else { None };
+        let last_qso = worked.last_qso(sender, band, class);
         let detail = worked.novelty_detail(sender, parsed.grid.as_deref(), band, mode, &flags, &self.db);
         let tag = detail.and_then(|(n, _)| tag_for(n, parsed.is_cq || flags.potential));
         let unconfirmed = tag.is_some() && detail.is_some_and(|(_, u)| u);
-        Annotation { country, continent, tag: tag.or(base), unconfirmed }
+        Annotation { country, continent, tag: tag.or(base), unconfirmed, last_qso }
     }
 
-    /// Un QSO appena chiuso: da subito la stazione non e' piu' una novita'.
+    /// Un QSO appena chiuso: da subito la stazione non e' piu' una novita' e il suo ultimo QSO e' oggi (UTC).
     pub fn record_qso(&self, call: &str, grid: &str, band: &str, mode: &str) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        self.record_qso_on(call, grid, band, mode, utc_day(now));
+    }
+
+    /// Come `record_qso`, con il giorno del QSO (`AAAAMMGG`, UTC).
+    pub fn record_qso_on(&self, call: &str, grid: &str, band: &str, mode: &str, day: u32) {
         if let Ok(mut worked) = self.worked.write() {
-            worked.add_qso_mode(call, grid, band, mode, &self.db);
+            worked.add_qso_on(call, grid, band, mode, day, &self.db);
         }
     }
 }

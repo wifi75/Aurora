@@ -3385,11 +3385,11 @@ pub async fn run(
                                 let today = logbook::adif::utc_date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()));
                                 pota_log.is_dupe_on_day(&call, band, mode, &today).unwrap_or(true)
                             });
-                            (a.country, a.continent, tag, a.unconfirmed)
+                            (a.country, a.continent, tag, a.unconfirmed, a.last_qso)
                         }
-                        Err(_) => (None, None, None, false),
+                        Err(_) => (None, None, None, false, None),
                     },
-                    None => (None, None, None, false),
+                    None => (None, None, None, false, None),
                 }),
             });
             // i comandi della pagina e dell'automazione (doppio clic, CQ, STOP, frequenza Tx) arrivano al motore proprio

@@ -133,6 +133,16 @@ pub struct Options {
     pub single_qso: bool,
     /// «Risp B4»: si risponde anche a chi si e' gia' lavorato.
     pub answer_worked_before: bool,
+    /// «Risp B4 solo se non lavorata quest'anno» (opzione di Aurora, spenta di fabbrica): una stazione gia' lavorata sulla banda si risponde (e si
+    /// sceglie in automatico) se il suo ultimo QSO non e' dell'anno UTC in corso; se e' di quest'anno vale la regola normale di «Risp B4». Senza la
+    /// data dell'ultimo QSO (`CallerInfo::last_qso`) non cambia niente.
+    pub answer_worked_before_year: bool,
+    /// «Non rispondere a chi e' stato lavorato oggi o ieri» (come «Ignore stations worked today or yesterday» di WSJT-X, `actionIgnoreToday`,
+    /// spenta di fabbrica): chi ha l'ultimo QSO sulla banda oggi o ieri (UTC) non si risponde e non si sceglie, ne' tra i chiamanti ne' nella ricerca
+    /// tra i CQ, anche con «Risp B4» o `answer_worked_before_year` accesi. In WSJT-X vale in automatico e Pounce e non la scavalca nemmeno Bypass
+    /// (scavalca solo `actionIgnoreB4`); qui come in WSJT-X la scavalca solo la scelta a mano (doppio clic). WSJT-X guarda ogni banda (`txLog`):
+    /// qui conta la banda in uso, come «Risp B4».
+    pub ignore_worked_recent: bool,
     /// «Chiama gia' lavorati» (`CallWorkedB4`): nella ricerca tra i CQ si chiamano anche i gia' lavorati.
     pub call_worked_before: bool,
     /// «Chiama prima i nuovi nominativi» (`CallHigherNewCall`): soglia 8 nella ricerca tra i CQ.
@@ -203,6 +213,8 @@ impl Default for Options {
             bypass_tx1: false,
             single_qso: false,
             answer_worked_before: false,
+            answer_worked_before_year: false,
+            ignore_worked_recent: false,
             call_worked_before: false,
             call_higher_new_call: false,
             report_priority: false,
@@ -290,6 +302,9 @@ pub struct CallerInfo {
     pub worked_band: bool,
     /// La stazione e' stata lavorata su un'altra banda o in altri giorni.
     pub worked_elsewhere: bool,
+    /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO in log con la stazione sulla banda in uso (solo nel modo in uso se «per modo» e' acceso nelle
+    /// evidenziazioni del nominativo); `None` se mai collegata o senza data. Serve a `answer_b4_year` e `ignore_b4_recent`.
+    pub last_qso: Option<u32>,
 }
 
 /// Come si sceglie tra piu' chiamanti (blocchi A e B di `QsoHistory::autoseq`).

@@ -50,6 +50,20 @@ fn rpt_text(n: i32) -> String {
 }
 
 /// I secondi del giorno di un istante UTC.
+/// Il giorno UTC (`AAAAMMGG`) di un istante in secondi dall'epoca UNIX (giorni civili di H. Hinnant).
+fn utc_day(utc_s: f64) -> u32 {
+    let z = (utc_s.max(0.0).floor() as i64).div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    (y * 10_000 + m * 100 + d).clamp(0, i64::from(u32::MAX)) as u32
+}
+
 fn day_secs(utc_s: f64) -> Sec {
     (utc_s.max(0.0).floor() as u64 % 86_400) as Sec
 }
@@ -140,6 +154,8 @@ pub struct Sequencer {
     pending_tx_end: Option<f64>,
 
     worked: HashSet<String>,
+    /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO di questa sessione per chiave di `worked_key` (si unisce a `CallerInfo::last_qso` del log).
+    worked_days: HashMap<String, u32>,
     /// In contest la banda su cui si opera: «gia' lavorato» vale solo su quella banda (su un'altra il QSO conta). Vuoto fuori dal contest.
     worked_scope: String,
     announced: HashSet<String>,
@@ -221,6 +237,7 @@ impl Sequencer {
             sec_tx_stopped: 0.0,
             pending_tx_end: None,
             worked: HashSet::new(),
+            worked_days: HashMap::new(),
             worked_scope: String::new(),
             announced: HashSet::new(),
             info_cache: HashMap::new(),
@@ -600,6 +617,19 @@ impl Sequencer {
     pub fn mark_worked(&mut self, call: &str) {
         let k = self.worked_key(call);
         self.worked.insert(k);
+    }
+
+    /// Come `mark_worked`, con il giorno del QSO (`AAAAMMGG`, UTC): serve a `ignore_worked_recent` e `answer_worked_before_year`.
+    pub fn mark_worked_on(&mut self, call: &str, day: u32) {
+        let k = self.worked_key(call);
+        self.worked.insert(k.clone());
+        let d = self.worked_days.entry(k).or_insert(day);
+        *d = (*d).max(day);
+    }
+
+    /// L'ultimo QSO noto con `call`: il piu' recente tra il log (`CallerInfo::last_qso`) e i QSO di questa sessione.
+    fn last_qso_day(&self, call: &str, info: &CallerInfo) -> Option<u32> {
+        info.last_qso.max(self.worked_days.get(&self.worked_key(call)).copied())
     }
 
     /// In contest «gia' lavorato» vale per banda (le regole dei contest multibanda contano lo stesso nominativo su ogni banda): `scope` e'
@@ -984,17 +1014,40 @@ impl Sequencer {
         if !relevant {
             return;
         }
+        let not_dx = !forced && !same_station(&class.check_call, &self.his_call);
+        let needs_day = not_dx && (self.opts.ignore_worked_recent || self.opts.answer_worked_before_year);
+        // la scheda della stazione si chiede prima solo se serve la data dell'ultimo QSO (opzioni spente: tutto come prima)
+        let early_info = needs_day.then(|| self.info_of(&class.check_call));
+        let last_day = early_info.as_ref().and_then(|i| self.last_qso_day(&class.check_call, i));
+        let (today, yesterday) = (utc_day(slot.start_s(self.mode)), utc_day(slot.start_s(self.mode) - 86_400.0));
+        // «Non rispondere a chi e' stato lavorato oggi o ieri» (`actionIgnoreToday` di WSJT-X): vale per chi chiama e per i CQ (ricerca tra i CQ,
+        // Auto Call), anche con «Risp B4»; la scavalca solo la scelta a mano. Il DX attuale non si tocca.
+        if self.opts.ignore_worked_recent && not_dx && matches!(class.status, Some(Status::Rcall | Status::Rcq)) && last_day.is_some_and(|d| d >= yesterday) {
+            if class.status == Some(Status::Rcall) {
+                self.events.push(Event::CallerIgnored { call: class.check_call.clone() });
+            }
+            return;
+        }
+        // «Risp B4 solo se non lavorata quest'anno»: l'ultimo QSO e' di un anno precedente, la stazione si tratta come non lavorata
+        let old_year = self.opts.answer_worked_before_year && last_day.is_some_and(|d| d / 10_000 < today / 10_000);
         // un chiamante gia' lavorato non entra tra i candidati se «Risp B4» e' spento (non il DX attuale)
         if class.status == Some(Status::Rcall)
-            && !forced
+            && not_dx
             && !self.opts.answer_worked_before
+            && !old_year
             && self.is_worked(&class.check_call)
-            && !same_station(&class.check_call, &self.his_call)
         {
             self.events.push(Event::CallerIgnored { call: class.check_call.clone() });
             return;
         }
-        let info = self.info_of(&class.check_call);
+        let mut info = match early_info {
+            Some(i) => i,
+            None => self.info_of(&class.check_call),
+        };
+        if old_year && info.priority == 0 {
+            // gia' lavorata (priorita' 0): conta come «nuovo nominativo su banda» (5), cosi' i blocchi A e B la scelgono anche senza «Risp B4»
+            info.priority = 5;
+        }
         if self.info_cache.len() >= 5000 {
             // la scheda si ricostruisce da sola alla prossima decodifica: si evita solo che l'elenco cresca senza fine
             self.info_cache.clear();
@@ -1622,8 +1675,9 @@ impl Sequencer {
             exch_sent,
             exch_rcvd,
         };
-        let k = self.worked_key(&self.his_call);
-        self.worked.insert(k);
+        let day = utc_day(now);
+        let his = self.his_call.clone();
+        self.mark_worked_on(&his, day);
         self.last_logged = Some((self.his_call.clone(), now));
         self.events.push(Event::QsoComplete(record));
         true

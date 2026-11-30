@@ -108,6 +108,10 @@ pub enum OptionChange {
     Bypass(bool),
     SingleQso(bool),
     AnswerWorkedBefore(bool),
+    /// «Risp B4 solo se non lavorata quest'anno» (`Options::answer_worked_before_year`).
+    AnswerWorkedBeforeYear(bool),
+    /// «Non rispondere a chi e' stato lavorato oggi o ieri» (`Options::ignore_worked_recent`).
+    IgnoreWorkedRecent(bool),
     UseRrr(bool),
     TxEven(bool),
     /// Modo Hound (DXpedition): niente CQ, niente Salta Tx1, la chiusura e' l'RR73 della spedizione (`Options::hound` del sequenziatore).
@@ -901,6 +905,8 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                     OptionChange::Bypass(v) => self.opts.bypass_tx1 = v,
                     OptionChange::SingleQso(v) => self.opts.single_qso = v,
                     OptionChange::AnswerWorkedBefore(v) => self.opts.answer_worked_before = v,
+                    OptionChange::AnswerWorkedBeforeYear(v) => self.opts.answer_worked_before_year = v,
+                    OptionChange::IgnoreWorkedRecent(v) => self.opts.ignore_worked_recent = v,
                     OptionChange::UseRrr(v) => {
                         self.rrr_user = v;
                         self.opts.use_rrr = v || matches!(self.mode, Mode::Jt65 | Mode::Jt9 | Mode::Jt4);

@@ -1477,6 +1477,8 @@ impl Rig for NativeRig {
                     "bypass" => Some(TxCommand::Option(OptionChange::Bypass(value))),
                     "single_qso" => Some(TxCommand::Option(OptionChange::SingleQso(value))),
                     "answer_b4" => Some(TxCommand::Option(OptionChange::AnswerWorkedBefore(value))),
+                    "answer_b4_year" => Some(TxCommand::Option(OptionChange::AnswerWorkedBeforeYear(value))),
+                    "ignore_b4_recent" => Some(TxCommand::Option(OptionChange::IgnoreWorkedRecent(value))),
                     "rrr" => Some(TxCommand::Option(OptionChange::UseRrr(value))),
                     "tx_period" => Some(TxCommand::Option(OptionChange::TxEven(value))),
                     "hound" => Some(TxCommand::Option(OptionChange::Hound(value))),

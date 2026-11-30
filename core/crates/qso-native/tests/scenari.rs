@@ -925,6 +925,84 @@ fn already_worked_caller_is_ignored_unless_answer_b4() {
     }
 }
 
+/// Le 12:00:00 UTC del 30/11/2026 in periodi FT8 (pari): serve una data vera per «oggi o ieri» e «quest'anno».
+const NOV_30_2026_FT8: u64 = 119_736_000;
+
+/// Un chiamante gia' lavorato sulla banda (priorita' 0, evidenziazioni accese) con l'ultimo QSO del log al giorno `last`: viene risposto?
+fn answers_worked_caller(last: u32, b4: bool, year: bool, recent: bool, bypass: bool) -> (bool, bool) {
+    let mut b = Bench::ft8(Options {
+        highlights: true,
+        answer_worked_before: b4,
+        answer_worked_before_year: year,
+        ignore_worked_recent: recent,
+        bypass_tx1: bypass,
+        ..opts()
+    });
+    b.base = NOV_30_2026_FT8;
+    b.seq.set_caller_info(Some(Box::new(move |_| CallerInfo { continent: "NA".into(), worked_band: true, last_qso: Some(last), ..CallerInfo::default() })));
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -10)]);
+    let ignored = b.has(&Event::CallerIgnored { call: "AA1AA".into() });
+    (b.seq.dx() == Some("AA1AA"), ignored)
+}
+
+/// «Risp B4 solo se non lavorata quest'anno» e «Non rispondere a chi e' stato lavorato oggi o ieri» (`actionIgnoreToday` di WSJT-X), con
+/// «Risp B4» spento e acceso e con Bypass (che, come in WSJT-X, non scavalca «oggi o ieri»).
+#[test]
+fn worked_today_or_yesterday_and_not_this_year_options() {
+    const YESTERDAY: u32 = 20261129;
+    const DAYS_AGO_3: u32 = 20261127;
+    const LAST_YEAR: u32 = 20251215;
+    // (ultimo QSO, Risp B4, quest'anno, oggi o ieri, bypass) -> (risposto, evento CallerIgnored)
+    let cases = [
+        // tutto spento: come prima, il gia' lavorato non si sceglie
+        (YESTERDAY, false, false, false, false, (false, false)),
+        (LAST_YEAR, false, false, false, false, (false, false)),
+        // Risp B4: si risponde a tutti
+        (YESTERDAY, true, false, false, false, (true, false)),
+        (DAYS_AGO_3, true, false, false, false, (true, false)),
+        // quest'anno: solo chi e' dell'anno scorso
+        (LAST_YEAR, false, true, false, false, (true, false)),
+        (DAYS_AGO_3, false, true, false, false, (false, false)),
+        (DAYS_AGO_3, true, true, false, false, (true, false)),
+        // oggi o ieri: ignorato anche con Risp B4, quest'anno e Bypass
+        (YESTERDAY, false, false, true, false, (false, true)),
+        (YESTERDAY, true, false, true, false, (false, true)),
+        (YESTERDAY, true, true, true, false, (false, true)),
+        (YESTERDAY, true, true, true, true, (false, true)),
+        (20261130, true, false, true, false, (false, true)),
+        // tre giorni fa non e' «oggi o ieri»: valgono le altre regole
+        (DAYS_AGO_3, true, false, true, false, (true, false)),
+        (DAYS_AGO_3, false, false, true, false, (false, false)),
+        (LAST_YEAR, false, true, true, false, (true, false)),
+    ];
+    for (last, b4, year, recent, bypass, expect) in cases {
+        assert_eq!(answers_worked_caller(last, b4, year, recent, bypass), expect, "ultimo {last}, B4 {b4}, anno {year}, oggi/ieri {recent}, bypass {bypass}");
+    }
+}
+
+/// «Oggi o ieri» vale anche per i QSO di questa sessione (senza log) e la scelta a mano (doppio clic) la scavalca.
+#[test]
+fn worked_recent_counts_session_qsos_and_yields_to_double_click() {
+    let mut b = Bench::ft8(Options { answer_worked_before: true, ignore_worked_recent: true, ..opts() });
+    b.base = NOV_30_2026_FT8;
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -10)]);
+    b.tx(2);
+    b.rx(3, &[("IU3ABC AA1AA R-10", -10)]);
+    b.tx(4);
+    b.rx(5, &[("IU3ABC AA1AA 73", -10)]);
+    assert!(b.seq.is_worked("AA1AA"));
+    b.rx(7, &[("IU3ABC AA1AA FN42", -10)]);
+    assert_eq!(b.seq.dx(), None, "lavorato oggi: con Risp B4 acceso non si risponde lo stesso");
+    assert!(b.has(&Event::CallerIgnored { call: "AA1AA".into() }));
+    let d = Decoded::new("IU3ABC AA1AA FN42", -10, 1200);
+    b.seq.reply_to(b.slot(9), &d).expect("doppio clic");
+    assert_eq!(b.seq.dx(), Some("AA1AA"), "il doppio clic sceglie comunque");
+}
+
 // ---------------------------------------------------------------------------------------
 // Watchdog, halt, 1 QSO
 // ---------------------------------------------------------------------------------------

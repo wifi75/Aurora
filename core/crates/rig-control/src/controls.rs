@@ -97,6 +97,10 @@ pub const CONTROLS: &[Control] = &[
     own_toggle("jt65_avg"),
     own_toggle("jt65_auto_clr"),
     toggle("answer_b4", "AnsB4Button"),
+    // «Risp B4 solo se non lavorata quest'anno» e «Non rispondere a chi e' stato lavorato oggi o ieri» (come «Ignore stations worked today or
+    // yesterday» di WSJT-X): opzioni della sequenza di Aurora, spente di fabbrica, ricordate come «Risp B4»; non accendono mai Abilita Tx
+    own_toggle("answer_b4_year"),
+    own_toggle("ignore_b4_recent"),
     toggle("bypass", "bypassButton"),
     toggle("skip_tx1", "skipTx1"),
     toggle("rrr", "rrr1CheckBox"),

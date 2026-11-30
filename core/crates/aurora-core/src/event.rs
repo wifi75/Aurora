@@ -203,6 +203,11 @@ pub struct DecodedMessage {
     /// confermati, con la scelta «non confermato = nuovo» accesa: l'interfaccia la colora piu' chiara, come GridTracker (issue #40).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unconfirmed: bool,
+    /// Data (`AAAA-MM-GG`, UTC) dell'ultimo QSO in log con chi trasmette sulla banda in uso; con «per modo» acceso nelle evidenziazioni del
+    /// nominativo conta solo il modo in uso. `None` se mai collegato su questa banda o se i QSO del log non hanno data (come «worked today or
+    /// yesterday» di WSJT-X, che pero' guarda ogni banda).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_qso: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

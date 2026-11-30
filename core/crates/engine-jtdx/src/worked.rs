@@ -78,6 +78,41 @@ pub struct WorkedLog {
     /// Indice dei criteri di «nuovo» di JTDX (zona CQ, ITU, paese, locatore, prefisso, nominativo), ognuno a quattro livelli: in qualunque banda e
     /// modo, solo banda, solo modo, banda e modo (vedi `Criterion` e `novelty_flags`). Si tengono gli hash a 64 bit delle chiavi.
     criteria: HashSet<u64>,
+    /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO per (banda, nominativo base): per «gia' lavorato oggi o ieri» e «non lavorato quest'anno».
+    last_band: HashMap<(String, String), u32>,
+    /// Lo stesso per (banda, classe di modo, nominativo base); `None` = QSO senza modo, che vale per ogni modo (come `seen_at`).
+    last_band_mode: HashMap<(String, Option<ModeClass>, String), u32>,
+}
+
+/// Il nominativo senza prefissi o suffissi di portatile (`IU3ABC/P`, `F/IU3ABC` -> `IU3ABC`): la parte piu' lunga che contiene una cifra.
+fn base_of(call: &str) -> String {
+    let up = call.trim().to_uppercase();
+    up.split('/').filter(|p| p.chars().any(|c| c.is_ascii_digit())).max_by_key(|p| p.len()).map_or_else(|| up.clone(), str::to_string)
+}
+
+/// `AAAAMMGG` di un campo `QSO_DATE` ADIF; `None` se non e' una data di 8 cifre.
+fn adif_day(date: &str) -> Option<u32> {
+    let d = date.trim();
+    (d.len() == 8 && d.chars().all(|c| c.is_ascii_digit())).then(|| d.parse().ok()).flatten()
+}
+
+/// Il giorno UTC (`AAAAMMGG`) di un istante in secondi dall'epoca UNIX (algoritmo dei giorni civili di H. Hinnant).
+pub fn utc_day(unix_s: u64) -> u32 {
+    let z = (unix_s / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    (y * 10_000 + m * 100 + d).clamp(0, i64::from(u32::MAX)) as u32
+}
+
+/// `AAAAMMGG` -> `AAAA-MM-GG`.
+pub fn day_text(day: u32) -> String {
+    format!("{:04}-{:02}-{:02}", day / 10_000, day / 100 % 100, day % 100)
 }
 
 /// I sei criteri con cui JTDX decide che cosa e' «nuovo» (`LogBook::matchCQZ`, `matchITUZ`, `matchDXCC`, `matchGrid`, `matchPX`, `matchCall`).
@@ -367,11 +402,47 @@ impl WorkedLog {
             self.prefixes.insert(px);
         }
         self.index(Crit::Call, &call, &band, class);
+        if let Some(day) = adif_day(&q.date) {
+            self.note_day(&call, &band, class, day);
+        }
         self.any_call.insert(call.clone());
         *self.band_qsos.entry(band.clone()).or_insert(0) += 1;
         self.calls.insert((band, call));
         self.qsos += 1;
         true
+    }
+
+    /// Come `add_qso_mode`, con il giorno UTC del QSO (`AAAAMMGG`): serve a «lavorato oggi o ieri». Il giorno non entra nella chiave dei doppioni
+    /// (senza ora due QSO dello stesso giorno sembrerebbero lo stesso).
+    pub fn add_qso_on(&mut self, call: &str, grid: &str, band: &str, mode: &str, day: u32, db: &DxccDb) {
+        self.add_qso_mode(call, grid, band, mode, db);
+        let (c, b) = (call.trim().to_uppercase(), band.trim().to_lowercase());
+        if !c.is_empty() && !b.is_empty() {
+            self.note_day(&c, &b, ModeClass::from_adif(mode, ""), day);
+        }
+    }
+
+    /// Ricorda il giorno se e' piu' recente di quello gia' noto.
+    fn note_day(&mut self, call: &str, band: &str, class: Option<ModeClass>, day: u32) {
+        let base = base_of(call);
+        let a = self.last_band.entry((band.to_string(), base.clone())).or_insert(day);
+        *a = (*a).max(day);
+        let b = self.last_band_mode.entry((band.to_string(), class, base)).or_insert(day);
+        *b = (*b).max(day);
+    }
+
+    /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO con `call` (nominativo base) su `band`. Con `mode_class` conta solo quel modo (e i QSO senza modo,
+    /// che non si possono escludere); senza, tutti i modi della banda. `None` se mai collegato o se nessun QSO aveva la data.
+    pub fn last_qso(&self, call: &str, band: &str, mode_class: Option<ModeClass>) -> Option<u32> {
+        let (base, band) = (base_of(call), band.trim().to_lowercase());
+        match mode_class {
+            None => self.last_band.get(&(band, base)).copied(),
+            Some(c) => {
+                let exact = self.last_band_mode.get(&(band.clone(), Some(c), base.clone())).copied();
+                let unknown = self.last_band_mode.get(&(band, None, base)).copied();
+                exact.max(unknown)
+            }
+        }
     }
 
     /// Registra un QSO nei livelli di un criterio: qualunque, solo banda, solo modo, banda e modo (come `ADIF::add`). Un QSO senza modo si
@@ -978,6 +1049,31 @@ Lemuria:                  05:  08:  NA:   10.00:    60.00:     5.0:  LM:
         let bare = qso("AT3AB", "20m", "FT8");
         assert!(LogFilter { call: Some("IU3ABC".into()), grid: Some("IO91".into()), ..off.clone() }.accepts(&bare));
         assert!(!from("2024").accepts(&bare), "senza data non si puo' dire che sia recente");
+    }
+
+    /// Ultimo QSO per banda e per modo: un QSO ADIF di ieri in FT8 su 20m e uno di un anno fa in FT4 su 20m e 40m.
+    #[test]
+    fn last_qso_by_band_and_mode() {
+        let db = db();
+        let log = WorkedLog::from_adif(
+            "<CALL:6>IU3ABC<BAND:3>20m<MODE:3>FT8<QSO_DATE:8>20261129<TIME_ON:4>1200<EOR>\n\
+<CALL:8>IU3ABC/P<BAND:3>20m<MODE:3>FT4<QSO_DATE:8>20251130<TIME_ON:4>1300<EOR>\n\
+<CALL:6>IU3ABC<BAND:3>40m<MODE:3>FT4<QSO_DATE:8>20251130<TIME_ON:4>1400<EOR>\n\
+<CALL:5>AT3AB<BAND:3>20m<MODE:3>FT8<EOR>\n",
+            &db,
+        );
+        assert_eq!(log.last_qso("IU3ABC", "20m", None), Some(20261129), "tutti i modi: vince il piu' recente");
+        assert_eq!(log.last_qso("iu3abc", "20M", Some(ModeClass::Ft4)), Some(20251130), "solo FT4 (anche come /P)");
+        assert_eq!(log.last_qso("IU3ABC", "20m", Some(ModeClass::Ft8)), Some(20261129));
+        assert_eq!(log.last_qso("IU3ABC", "40m", None), Some(20251130));
+        assert_eq!(log.last_qso("IU3ABC", "15m", None), None, "mai su 15m");
+        assert_eq!(log.last_qso("AT3AB", "20m", None), None, "QSO senza data");
+        let mut log = WorkedLog::new();
+        log.add_qso_on("IU3ABC", "", "20m", "", 20261130, &db);
+        assert_eq!(log.last_qso("IU3ABC", "20m", Some(ModeClass::Ft8)), Some(20261130), "un QSO senza modo vale per ogni modo");
+        assert_eq!(utc_day(0), 19700101);
+        assert_eq!(utc_day(1_796_000_000), 20261130);
+        assert_eq!(day_text(20261129), "2026-11-29");
     }
 }
 
