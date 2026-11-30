@@ -113,6 +113,9 @@ export function ModeNav({ route, showQmap, remote }: Props) {
   const group = useModeGroup(mode);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
+  // il menu «Pagine»: Fox, Contest, Statistiche, Log, Mappa DX, Propagazione in un solo pulsante
+  const [pagesOpen, setPagesOpen] = useState(false);
+  const pagesBox = useRef<HTMLSpanElement>(null);
   const client = useQueryClient();
   // si ricorda l'ultima frequenza di ogni gruppo (solo se e' una frequenza del modo in uso)
   const dialHz = useStation((s) => s.status?.dial_hz ?? 0);
@@ -151,6 +154,22 @@ export function ModeNav({ route, showQmap, remote }: Props) {
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!pagesOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!pagesBox.current?.contains(e.target as Node)) setPagesOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPagesOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [pagesOpen]);
 
   // il pulsante del gruppo accende subito il modo; se il comando fallisce torna com'era
   const onModePage = MODE_ROUTES.includes(route.name);
@@ -209,17 +228,6 @@ export function ModeNav({ route, showQmap, remote }: Props) {
       {label}
     </a>
   );
-  const page = (name: Route['name'], href: string, label: string, tip?: string) => (
-    <a key={name} {...current(route.name === name)} data-pagina="modo" href={href} title={tip}>
-      {label}
-    </a>
-  );
-  const common = (name: Route['name'], href: string, label: string, tip?: string) => (
-    <a key={name} {...current(route.name === name)} data-pagina="comune" href={href} title={tip}>
-      {label}
-    </a>
-  );
-
   // la voce «Impostazioni» del menu apre sempre la pagina Informazioni (richiesta del proprietario); i rami dei modi si aprono
   // dagli ingranaggi delle singole pagine
   const settingsHref = '#/impostazioni';
@@ -227,8 +235,8 @@ export function ModeNav({ route, showQmap, remote }: Props) {
   return (
     <>
       <span className="nav-modes">
-        {pill('ft8', 'FT8')}
-        {pill('vhf', 'VHF')}
+        {pill('ft8', t('nav.groupWeak'))}
+        {pill('vhf', t('nav.groupVhf'))}
         {/* PSK, RTTY, CW e SSTV stanno insieme: il modo si sceglie dal menu «Modo» della loro pagina */}
         <a {...current(route.name === 'digi' || (route.name === 'sstv' || route.name === 'wefax'))} data-mode="psk" href={route.name === 'wefax' ? '#/wefax' : route.name === 'sstv' ? '#/sstv' : route.name === 'digi' ? '#/testo' : lastTextPage(browserStorage())} title={t('tip.nav.digi')} onClick={enterText}>
           {t('nav.textModes')}
@@ -239,21 +247,51 @@ export function ModeNav({ route, showQmap, remote }: Props) {
       </span>
       {/* satellite seguito che sta per sorgere (opzione): solo sul PC, nello spazio libero in mezzo alla barra */}
       {remote ? null : <SatAlertLabel />}
+      {/* uno spazio per i comandi della pagina aperta (orologio e pulsanti dei Satelliti): la pagina li mette qui */}
+      <span className="nav-slot" id="nav-slot" />
       <span className="nav-pages">
-        {/* le pagine del modo scelto */}
-        {(route.name === 'sstv' || route.name === 'wefax') || route.name === 'digi' || route.name === 'sat' ? null : (
-          <>
-            {group === 'ft8' ? page('fox', '#/fox', t('nav.fox'), t('tip.nav.fox')) : null}
-            {page('contest', '#/contest', t('nav.contest'), t('tip.nav.contest'))}
-            {group === 'vhf' && (showQmap || route.name === 'qmap') ? page('qmap', '#/qmap', t('nav.qmap'), t('tip.nav.qmap')) : null}
-            {page('stats', '#/statistiche', t('nav.stats'))}
-          </>
-        )}
-        {/* le pagine di tutti i modi, divise da quelle del modo come nel prototipo */}
-        {(route.name === 'sstv' || route.name === 'wefax') || route.name === 'digi' || route.name === 'sat' ? null : <span className="nav-sep" aria-hidden="true" />}
-        {common('export', '#/esporta', t('nav.log'))}
-        {common('dxmap', '#/mappa-dx', t('nav.dxmap'))}
-        {common('propagation', '#/propagazione', t('nav.propagation'))}
+        {/* le pagine in un solo menu: quelle del modo scelto (Fox, Contest, Statistiche) e quelle di tutti i modi (Log, Mappa DX, Propagazione) */}
+        {(() => {
+          const modePages = (route.name === 'sstv' || route.name === 'wefax') || route.name === 'digi' || route.name === 'sat'
+            ? []
+            : [
+                ...(group === 'ft8' ? [{ name: 'fox', href: '#/fox', label: t('nav.fox'), tip: t('tip.nav.fox') }] : []),
+                { name: 'contest', href: '#/contest', label: t('nav.contest'), tip: t('tip.nav.contest') },
+                ...(group === 'vhf' && (showQmap || route.name === 'qmap') ? [{ name: 'qmap', href: '#/qmap', label: t('nav.qmap'), tip: t('tip.nav.qmap') }] : []),
+                { name: 'stats', href: '#/statistiche', label: t('nav.stats'), tip: undefined },
+              ];
+          const allPages = [
+            ...modePages,
+            { name: 'export', href: '#/esporta', label: t('nav.log'), tip: undefined },
+            { name: 'dxmap', href: '#/mappa-dx', label: t('nav.dxmap'), tip: undefined },
+            { name: 'propagation', href: '#/propagazione', label: t('nav.propagation'), tip: undefined },
+          ];
+          const here = allPages.some((p) => p.name === route.name);
+          return (
+            <span className="nav-more" ref={pagesBox}>
+              <button
+                type="button"
+                className={`glass nav-more-btn${here ? ' glass--on' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={pagesOpen}
+                title={t('nav.pages')}
+                onClick={() => setPagesOpen((o) => !o)}
+              >
+                {t('nav.pages')}
+                <Icon name="chevron-down" size="0.8em" />
+              </button>
+              {pagesOpen ? (
+                <span className="nav-more-menu" role="menu">
+                  {allPages.map((p) => (
+                    <a key={p.name} role="menuitem" href={p.href} title={p.tip} aria-current={route.name === p.name ? 'page' : undefined} onClick={() => setPagesOpen(false)}>
+                      {p.label}
+                    </a>
+                  ))}
+                </span>
+              ) : null}
+            </span>
+          );
+        })()}
         {/* spia di salute della stazione, subito prima dell'ingranaggio */}
         <HealthLight />
         {/* sul PC un solo ingranaggio, che apre direttamente le Impostazioni (Guida e Novita' stanno li', sotto Informazioni); dal telefono resta il menu */}

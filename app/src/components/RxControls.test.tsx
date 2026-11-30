@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../api/client', async (importOriginal) => ({
@@ -15,12 +15,18 @@ function show(transmitting: boolean) {
 }
 
 describe('RxControls', () => {
-  it('puts the switches in one segmented bar, Monitora first, without a period bar (the clock is in the bottom status bar)', () => {
+  it('keeps Monitora in view and puts the other switches in the Opzioni menu, without a period bar (the clock is in the bottom status bar)', () => {
     const { container } = show(false);
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
     const items = [...container.querySelectorAll('.rx-seg:not(.rx-seg--btns) .rx-seg-item')].map((b) => b.textContent);
-    expect(items[0]).toBe('Monitora');
-    expect(items).toContain('SWL');
+    expect(items).toEqual(['Monitora']);
+    // il menu e' chiuso; aperto, ha gli altri interruttori
+    expect(container.querySelector('.rx-opt-menu')).toBeNull();
+    fireEvent.click(container.querySelector('.rx-opt-btn') as HTMLElement);
+    const options = [...container.querySelectorAll('.rx-opt-menu button')].map((b) => b.textContent);
+    expect(options).toContain('SWL');
+    expect(options).toContain('Hound');
+    expect(options).not.toContain('Monitora');
   });
 
   it('keeps Ferma and Decodifica in their own bar, without the duplicate Cancella, and Auto (when shown) last', () => {

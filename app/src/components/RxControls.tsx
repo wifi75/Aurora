@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getControls, postControl, type ControlId } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { replyErrorMessage } from '../lib/replyError';
@@ -23,6 +23,24 @@ export function RxControls({ mode, trailing }: { mode: string; /** Non serve piu
   const client = useQueryClient();
   const controls = useQuery({ queryKey: ['controls'], queryFn: getControls, refetchInterval: 3000, retry: false });
   const [note, setNote] = useState('');
+  // gli interruttori meno usati stanno nel menu «Opzioni»
+  const [optOpen, setOptOpen] = useState(false);
+  const optBox = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!optOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!optBox.current?.contains(e.target as Node)) setOptOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOptOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [optOpen]);
   const state = controls.data ?? {};
   const reachable = !controls.isError;
 
@@ -43,26 +61,57 @@ export function RxControls({ mode, trailing }: { mode: string; /** Non serve piu
     <div className="rx-row" aria-label={t('ctl.sec.rx')}>
       <div className="cmd-chips">
         {/* gli interruttori in una sola barra a segmenti (acceso = verde); «JT65+JT9» ha senso solo nei modi JT: in FT8 e FT4 non si mostra; «a7/a8» e «Multithread» solo in FT8 */}
-        <div className="rx-seg" role="group" aria-label={t('ctl.sec.rx')}>
-        {RX_TOGGLES.filter((id) => (id !== 'jt_both' || /^JT(65|9)?(\+|$)/.test(mode.toUpperCase())) && (!FT8_ONLY.includes(id) || mode.toUpperCase() === 'FT8')).map((id) => {
-          const on = state[id] === true;
-          const button = (
-            <button
-              key={id}
-              type="button"
-              className={`rx-seg-item${on ? ' rx-seg-item--on' : ''}${id === 'filter' && on ? ' rx-seg-item--warn' : ''}`}
-              aria-pressed={on}
-              disabled={!reachable}
-              // col Filtro acceso la spiegazione «Decodifico solo ±60 Hz attorno a Rx» sta solo nel suggerimento, non scritta accanto
-              title={id === 'filter' && on ? `${t('ctl.filter.on', { hz: state.hound === true ? 290 : 60 })} · ${t('tip.ctl.filter' as Key)}` : t(`tip.ctl.${id}` as Key)}
-              onClick={() => void run(id, !on)}
-            >
-              {t(`ctl.${id}` as Key)}
-            </button>
+        {(() => {
+          const visible = RX_TOGGLES.filter((id) => (id !== 'jt_both' || /^JT(65|9)?(\+|$)/.test(mode.toUpperCase())) && (!FT8_ONLY.includes(id) || mode.toUpperCase() === 'FT8'));
+          const titleOf = (id: ControlId, on: boolean) =>
+            id === 'filter' && on ? `${t('ctl.filter.on', { hz: state.hound === true ? 290 : 60 })} · ${t('tip.ctl.filter' as Key)}` : t(`tip.ctl.${id}` as Key);
+          const monitorOn = state.monitor === true;
+          const options = visible.filter((id) => id !== 'monitor');
+          const anyOn = options.some((id) => state[id] === true);
+          return (
+            <>
+              {/* Monitora resta in vista: e' l'interruttore che si guarda di piu' */}
+              <div className="rx-seg" role="group" aria-label={t('ctl.sec.rx')}>
+                <button
+                  type="button"
+                  className={`rx-seg-item${monitorOn ? ' rx-seg-item--on' : ''}`}
+                  aria-pressed={monitorOn}
+                  disabled={!reachable}
+                  title={titleOf('monitor', monitorOn)}
+                  onClick={() => void run('monitor', !monitorOn)}
+                >
+                  {t('ctl.monitor' as Key)}
+                </button>
+              </div>
+              {/* gli altri (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) in un menu; il pulsante e' verde se ce n'e' uno acceso */}
+              <span className="rx-opt" ref={optBox}>
+                <button
+                  type="button"
+                  className={`rx-seg-item rx-opt-btn${anyOn ? ' rx-seg-item--on' : ''}`}
+                  aria-haspopup="menu"
+                  aria-expanded={optOpen}
+                  disabled={!reachable}
+                  onClick={() => setOptOpen((o) => !o)}
+                >
+                  {t('ctl.options')} ▾
+                </button>
+                {optOpen ? (
+                  <span className="rx-opt-menu" role="menu">
+                    {options.map((id) => {
+                      const on = state[id] === true;
+                      return (
+                        <button key={id} type="button" role="menuitemcheckbox" aria-checked={on} title={titleOf(id, on)} onClick={() => void run(id, !on)}>
+                          <span>{t(`ctl.${id}` as Key)}</span>
+                          <span className={`rx-opt-tg${on ? ' rx-opt-tg--on' : ''}`} aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </span>
+                ) : null}
+              </span>
+            </>
           );
-          return button;
-        })}
-        </div>
+        })()}
         {/* Ferma, Decodifica, Auto e CAT: una barra a parte, sempre insieme (se non c'e' spazio vanno a capo insieme) */}
         <div className="rx-seg rx-seg--btns" role="group">
           {RX_BUTTONS.map((id) => (
