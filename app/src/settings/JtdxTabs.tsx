@@ -172,6 +172,8 @@ export function NativeSequence({ extra, notes }: { extra?: ReactNode; notes?: Re
           <ControlBox id="answer_all" label={t('seq2.answerAll')} />
           <ControlBox id="skip_tx1" label={t('seq2.skipTx1')} />
           <ControlBox id="answer_b4" label={t('seq2.answerB4')} />
+          <ControlBox id="answer_b4_year" label={t('seq2.answerB4Year')} />
+          <ControlBox id="ignore_b4_recent" label={t('seq2.ignoreRecent')} />
           <EngineBox k="CallPriorityCQ" label={t('seq2.prioCq')} doc={doc} draft={draft} />
           <EngineBox k="MaxDistance" label={t('seq2.maxDist')} doc={doc} draft={draft} />
         </Cells>

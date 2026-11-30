@@ -31,6 +31,8 @@ export const jtdxTabStrings = {
   'seq2.single': ['Un solo QSO', 'Single QSO', 'Nur ein QSO', 'Un seul QSO', 'Un solo QSO', 'Um só QSO'],
   'seq2.skipTx1': ['Salta Tx1', 'Skip Tx1', 'Tx1 überspringen', 'Sauter Tx1', 'Saltar Tx1', 'Saltar Tx1'],
   'seq2.answerB4': ['Rispondi ai già lavorati (Risp B4)', 'Answer already worked (Answer B4)', 'Auf Gearbeitete antworten (Antw. B4)', 'Répondre aux déjà contactés (Rép. B4)', 'Responder a los ya contactados (Resp. B4)', 'Responder aos já contactados (Resp. B4)'],
+  'seq2.answerB4Year': ['Ai già lavorati rispondi solo se non quest’anno', 'Answer worked stations only if not worked this year', 'Auf Gearbeitete nur antworten, wenn nicht dieses Jahr', 'Répondre aux déjà contactés seulement si pas cette année', 'Responder a los trabajados solo si no este año', 'Responder aos contactados só se não este ano'],
+  'seq2.ignoreRecent': ['Non rispondere a chi ho lavorato oggi o ieri', 'Do not answer stations worked today or yesterday', 'Heute oder gestern Gearbeitete nicht beantworten', 'Ne pas répondre aux stations contactées aujourd’hui ou hier', 'No responder a los trabajados hoy o ayer', 'Não responder aos contactados hoje ou ontem'],
   'seq2.prioCq': ['Priorità ai CQ', 'Priority to CQs', 'Priorität für CQ', 'Priorité aux CQ', 'Prioridad a los CQ', 'Prioridade aos CQ'],
   'seq2.maxDist': ['Priorità alla distanza maggiore', 'Priority to the longest distance', 'Priorität für die größte Entfernung', 'Priorité à la plus grande distance', 'Prioridad a la mayor distancia', 'Prioridade à maior distância'],
   'seq2.switchHelp': [

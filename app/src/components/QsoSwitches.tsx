@@ -10,7 +10,7 @@ import { holdControl, releaseControl, useShownControls } from '../lib/pendingCon
 
 /** Interruttori del QSO e di trasmissione, nell'ordine in cui li usa chi lavora un DX. */
 // sinistra: come si svolge il QSO, due colonne; destra: tutto cio' che fa trasmettere, in colonna (proposta 2 scelta dal proprietario)
-const SEQUENCE: ControlId[] = ['autoseq', 'single_qso', 'answer_all', 'answer_b4', 'bypass', 'skip_tx1', 'rrr', 'tx_period'];
+const SEQUENCE: ControlId[] = ['autoseq', 'single_qso', 'answer_all', 'answer_b4', 'answer_b4_year', 'ignore_b4_recent', 'bypass', 'skip_tx1', 'rrr', 'tx_period'];
 const SENDING: ControlId[] = ['enable_tx', 'auto_tx', 'wait_call', 'pounce'];
 /** Accenderli puo' far trasmettere: serve la trasmissione aperta. */
 const ARMING: ControlId[] = ['auto_tx', 'enable_tx', 'wait_call', 'pounce'];
