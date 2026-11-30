@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Topology } from 'topojson-specification';
 import atlas from 'world-atlas/countries-10m.json';
 import landSmall from 'world-atlas/land-110m.json';
 import { draw, shapeAround } from './CountryShape';
+
+// i dati a 1:10 milioni sono pesanti: con la suite completa in parallelo i 5 s di partenza non bastano (instabilita' vista il 30 novembre)
+vi.setConfig({ testTimeout: 30_000 });
 
 const topo = atlas as unknown as Topology;
 
