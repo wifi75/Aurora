@@ -20,7 +20,7 @@ describe('notify view', () => {
     expect(view.invert).toBe(false);
     expect(view.redMarker).toBe(true);
     // il nominativo DX si evidenzia come Aurora ha sempre fatto; il resto parte spento
-    expect(view).toMatchObject({ highlightDxCall: true, highlightDxGrid: false, differentBackground: false, diffYellow: false, beepFirst: false, rowTint: false });
+    expect(view).toMatchObject({ highlightDxCall: true, highlightDxGrid: false, differentBackground: false, diffYellow: false, beepFirst: false, rowTint: false, rowTintFull: false });
   });
 
   it('strike and underline exclude each other and blue needs red', () => {
