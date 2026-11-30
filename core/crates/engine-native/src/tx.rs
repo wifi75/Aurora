@@ -1474,10 +1474,10 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                             StopReason::SingleQso => "single_qso",
                             _ => "finished",
                         };
-                        let call = self.seq.dx().unwrap_or_default().to_string();
+                        let call = stop_call(self.seq.dx(), reason, self.logged.last().map(|(c, _)| c.as_str()));
                         self.controls.raise_alert(
                             aurora_core::TxAlert { kind: aurora_core::TxAlertKind::TxStopped, detail: format!("{slug}|{call}"), value: None, limit: None },
-                            Some(std::time::Duration::from_secs(120)),
+                            Some(STOP_ALERT_TTL),
                         );
                         if self.let_started_tx_finish(reason) {
                             // l'ultimo messaggio del DX e' stato decodificato dopo l'inizio del periodo e la nostra trasmissione era gia' partita: si
@@ -2154,6 +2154,19 @@ pub fn view_of(controls: &NativeControls) -> TxView {
     controls.tx_view.lock().map(|v| v.clone()).unwrap_or_default()
 }
 
+/// Quanto resta nello stato l'avviso «trasmissione ferma» (l'interfaccia lo mostra per 30 secondi in alto: dopo, non serve piu').
+const STOP_ALERT_TTL: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Il nominativo scritto nell'avviso di fermata: il DX attuale; a QSO chiuso il sequenziatore l'ha gia' azzerato, allora e' l'ultimo QSO registrato
+/// (prima l'avviso diceva «QSO con — finito»). Per le altre cause (timer, nulla da fare) senza DX resta vuoto: il testo non nomina nessuno.
+fn stop_call(dx: Option<&str>, reason: StopReason, last_logged: Option<&str>) -> String {
+    match (dx, reason) {
+        (Some(call), _) => call.to_string(),
+        (None, StopReason::QsoFinished) => last_logged.unwrap_or_default().to_string(),
+        (None, _) => String::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2602,6 +2615,16 @@ mod tests {
         assert_eq!(shown().as_deref(), Some("reply_other|K1ABC"));
         d.handle(TxCommand::Enable(true), BASE + 31.0);
         assert_eq!(shown(), None, "Abilita Tx toglie l'avviso");
+    }
+
+    /// A QSO chiuso il DX attuale e' gia' azzerato: l'avviso nomina l'ultimo collegamento registrato, non un trattino.
+    #[test]
+    fn the_stop_alert_names_the_station_of_the_finished_qso() {
+        assert_eq!(stop_call(Some("K1ABC"), StopReason::ReplyOther, None), "K1ABC");
+        assert_eq!(stop_call(None, StopReason::QsoFinished, Some("IU3ABC")), "IU3ABC");
+        assert_eq!(stop_call(None, StopReason::QsoFinished, None), "");
+        assert_eq!(stop_call(None, StopReason::Watchdog, Some("IU3ABC")), "", "altre cause: nessun nominativo");
+        assert_eq!(STOP_ALERT_TTL.as_secs(), 30);
     }
 
     /// Wait and Pounce: armato con la trasmissione spenta, risponde al CQ del criterio (qui il segnale piu' forte), scarta chi e' gia' collegato e si disarma.
