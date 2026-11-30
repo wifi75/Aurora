@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.381 - 2026-11-30
+
 - Barra alta: le famiglie dei modi hanno nomi veri («FT8 · FT4 · WSPR», «VHF · EME · Meteor», «Digimodi», «Satelliti»); i pulsanti di Fox, Contest, Statistiche, Log, Mappa DX e Propagazione stanno in un solo menu «Pagine»; nella seconda riga restano in vista Monitora e Ferma/Decodifica/Auto e gli altri interruttori (Hound, SWL, AGCc, Filtro, a7/a8, Multithread) sono nel menu «Opzioni».
 - Satelliti: pannello «Antenna» a parte, con la bussola dell'azimut e un quarto di cerchio per l'elevazione (zenit 90°), con i gradi in cifre; azimut ed elevazione sono quelli LETTI dal rotore, non quelli comandati, e compaiono solo con il rotore collegato. Doppler e Rotore sono due schede separate e piatte. Orologio e pulsanti passano nella barra in alto. Cartina che riempie la scheda, menu dei paesi piu' trasparente e stretto, tabelle dei passaggi senza barre di scorrimento, ricerca e «Deseleziona tutti» sulla stessa riga. Nuova disposizione di partenza, scelta dal proprietario. L'elevazione si vede solo nei Satelliti: la scheda del rotore dei modi digitali ha soltanto la rotazione. La Guida e le Novita' descrivono tutto questo.
 - Disposizione delle schede su un client remoto (telefono, tablet, portatile in rete): al ricaricamento la pagina riprendeva la disposizione del PC al posto della propria e le schede spostate tornavano com'erano; ora le chiavi di disposizione (`aurora.…`) sono proprie del client. Prove automatiche.
