@@ -78,6 +78,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 Eric Thompson N6SPP (commenti su Facebook, 27 novembre): (1) personalizzare il log, per esempio una colonna «Commento» (oggi il pannello Log ha le colonne mobili data, nominativo, banda, modo, RST, paese; nessuna colonna per commento, nome, QTH o locatore: idea, colonne facoltative nascoste di fabbrica); (2) una mappa «politica» semplice tra gli sfondi della Mappa DX (oggi solo Blue Marble e City Lights della NASA: serve una fonte di tile con i confini, valutare licenza e traffico); (3) il valore «Bz» nei riquadri solare/propagazione: il dato c'e' gia' (`magnetic_field` dal feed solare, in nT, letto dal motore ma non mostrato nell'interfaccia): basta mostrarlo. Non fatte, da decidere.
+
 - 🟡 #140 Pere (pacchetto B0E26D16, TS-850 via Hamlib): in un pile-up Aurora si ferma con «il DX ha risposto a un'altra stazione» anche con il pulsante SPLIT acceso, perche' in Impostazioni › Radio il campo Split e' «Nessuno» e dalla 0.11.354 (#113) lo split conta solo se la radio e' davvero in split. Non e' un difetto: risposto con le due strade (Split «Simulato»/«Radio» oppure togliere «Ferma la Tx se risponde un altro»). Idea da decidere: con il pulsante SPLIT acceso e Split «Nessuno» mostrare un avviso (o toglierlo) invece di lasciarlo fare niente. Screenshot di Pere non arrivato (risposta per email).
 
 - 🟢 Verificato il 2026-11-30: #129 (modo scritto nella radio, 0.11.366), #132 (DIG con FT8/FT4 e riga CW, 0.11.374) e #115 (CQ speciali, Attivatore e Doppioni POTA) sono GIA' FATTE e PUBBLICATE, issue chiuse con risposta: le righe piu' sotto che dicono «NON fatta» sono vecchie.
