@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Attivita' di banda: con «piu' recente in fondo» acceso e un ordine per colonna scelto la lista non salta piu' in fondo a ogni periodo; l'ordine scelto parte dall'alto, dove restano la riga del QSO e la coda.
+
 ## 0.11.383 - 2026-11-30
 
 - Mappa DX e altre mappe: nuovi sfondi «Carta politica» e «Carta politica (scura)» (richiesta di N6SPP), scelti dal menu degli sfondi di giorno e di notte; di fabbrica restano Blue Marble e City Lights. Disegnata dal programma con i dati di Natural Earth (dominio pubblico), senza servizi di tessere di terzi e anche senza internet: paesi con colori pastello diversi tra vicini, confini e coste nitidi, nomi dei paesi in inglese da zoom 3, dati a 1:50 milioni e, da zoom 5, a 1:10 milioni.

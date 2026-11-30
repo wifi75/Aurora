@@ -278,6 +278,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     setSort(next);
     if (columnsKey !== undefined) saveSort(browserStorage(), columnsKey, next);
   };
+  // con un ordine scelto le righe seguono la colonna dall'alto: «piu' recente in fondo» non vale (ne' per l'ordine ne' per lo scorrimento,
+  // altrimenti a ogni periodo la lista saltava in fondo, lontano dalla riga del QSO e dalla coda che restano in cima)
+  const sorting = sortable && sort !== null;
+  const atBottom = newestAtBottom && !sorting;
   // le colonne a griglia: l'hook si chiama sempre (prima dei return anticipati), si usa solo con `columnsKey`
   const grid = columnsKey !== undefined;
   const cols = useMovableColumns<DecodeCol>({
@@ -368,7 +372,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
       window.cancelAnimationFrame(a);
       window.cancelAnimationFrame(b);
     };
-  }, [newestId, listEl, newestAtBottom]);
+  }, [newestId, listEl, atBottom]);
   const tapOnce = (id: number) => {
     const now = Date.now();
     if (lastTap.current && lastTap.current.id === id && now - lastTap.current.at < 2000) return;
@@ -494,7 +498,6 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // il DX si liberava (segnalazione #42, 2026-11-13)
   const restArrival = (pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
   // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
-  const sorting = sortable && sort !== null;
   const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
   const top = pin ? [pin, ...queued] : queued;
   // l'etichetta piu' recente di ogni stazione che ho chiamato (per la mia riga Tx)
@@ -531,10 +534,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   const txRepeat = (d: DecodedMessage) => (d.id < 0 ? (txGroupOf.get(d)?.count ?? 1) : 1);
   const shown = (d: DecodedMessage) => d.id >= 0 || d === pin || txGroupOf.get(d)?.newest === d;
   // «Inverti colore» cambia solo i colori; l'ordine lo decide «piu' recente in fondo» (prima il colore invertito spostava anche lo scorrimento)
-  const allRows = (newestAtBottom && !sorting ? [...[...rest].reverse(), ...[...top].reverse()] : [...top, ...rest]).filter(shown);
+  const allRows = (atBottom ? [...[...rest].reverse(), ...[...top].reverse()] : [...top, ...rest]).filter(shown);
   // all'apertura della pagina si disegnano subito le righe che si vedono e le altre un attimo dopo: con 200 righe la Stazione
   // impiegava quasi un secondo a comparire tornando dal Contest (2026-11-09)
-  const rows = firstPaint ? (newestAtBottom ? allRows.slice(-FIRST_ROWS) : allRows.slice(0, FIRST_ROWS)) : allRows;
+  const rows = firstPaint ? (atBottom ? allRows.slice(-FIRST_ROWS) : allRows.slice(0, FIRST_ROWS)) : allRows;
   const pinClass = ` decode-row--pin decode-row--pin-${stage}`;
   // a griglia: le stesse colonne nei titoli (una tabella fissa in alto) e in ogni riga (una griglia CSS); la colonna elastica prende lo
   // spazio che avanza, come nel titolo, cosi' le linee verticali dei titoli e delle righe coincidono
@@ -564,7 +567,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     }
   };
   return (
-    <section className={`decode-list${prefs.showDt ? '' : ' decode-list--no-dt'}${view.invert ? ' decode-list--invert' : ''}${newestAtBottom ? ' decode-list--bottom' : ''}${grid ? ' decode-list--cols' : ''}`} aria-label={t('decode.aria')} title={t('tip.panel.all')} ref={setListEl} style={gridStyle}>
+    <section className={`decode-list${prefs.showDt ? '' : ' decode-list--no-dt'}${view.invert ? ' decode-list--invert' : ''}${atBottom ? ' decode-list--bottom' : ''}${grid ? ' decode-list--cols' : ''}`} aria-label={t('decode.aria')} title={t('tip.panel.all')} ref={setListEl} style={gridStyle}>
       {grid ? (
         <table ref={cols.tableRef} className="dl-head mv-grid" style={{ ...cols.tableStyle, width: cols.tableStyle.width ?? '100%' }}>
           <MovableColGroup cols={cols} />

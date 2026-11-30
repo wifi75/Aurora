@@ -703,6 +703,14 @@ describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di ban
     expect(order()).toEqual(['K2DEF', 'K1ABC', 'K3GHI']);
   });
 
+  it('con «piu recente in fondo» un ordine scelto va dall alto e la lista non scorre piu in fondo', () => {
+    const { container } = render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns newestAtBottom />);
+    expect(container.querySelector('.decode-list--bottom')).not.toBeNull();
+    click('snr');
+    expect(order()).toEqual(['K2DEF', 'K1ABC', 'K3GHI']);
+    expect(container.querySelector('.decode-list--bottom')).toBeNull();
+  });
+
   it('senza allColumns (Finestra RX) i titoli non ordinano', () => {
     render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} />);
     expect(document.querySelector('.dl-head th[data-col="snr"]')).not.toHaveAttribute('aria-sort');
