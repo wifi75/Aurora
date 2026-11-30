@@ -26,18 +26,18 @@ let nextId = 1;
 
 interface ToastState {
   toasts: Toast[];
-  push(text: string, kind?: ToastKind, action?: Toast['action']): number;
+  push(text: string, kind?: ToastKind, action?: Toast['action'], ms?: number): number;
   dismiss(id: number): void;
 }
 
 export const useToasts = create<ToastState>((set, get) => ({
   toasts: [],
-  push(text, kind = 'ok', action) {
+  push(text, kind = 'ok', action, forcedMs) {
     const id = nextId++;
     const prefs = useToastPrefs.getState().prefs;
     // un tipo spento non compare (gli errori si vedono sempre)
     if (!prefs.show[kind]) return id;
-    const ms = Math.round(prefs.seconds[kind] * 1000) || TOAST_MS[kind];
+    const ms = forcedMs ?? (Math.round(prefs.seconds[kind] * 1000) || TOAST_MS[kind]);
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text), { id, text, kind, ms, leaving: false, action }].slice(-MAX) }));
     setTimeout(() => get().dismiss(id), ms);
     return id;
@@ -50,8 +50,9 @@ export const useToasts = create<ToastState>((set, get) => ({
 }));
 
 /** Mostra una notifica (da qualunque punto dell'interfaccia). */
-export function toast(text: string, kind: ToastKind = 'ok'): number {
-  return useToasts.getState().push(text, kind);
+/** `ms`: durata decisa da chi chiama (di solito si usa quella delle preferenze). */
+export function toast(text: string, kind: ToastKind = 'ok', ms?: number): number {
+  return useToasts.getState().push(text, kind, undefined, ms);
 }
 
 /** Una notifica con un pulsante (es. «Annulla»): il clic esegue l'azione e la chiude. */

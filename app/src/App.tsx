@@ -49,6 +49,7 @@ import { ExportPage } from './pages/ExportPage';
 import { News } from './pages/News';
 import { Wiki } from './pages/Wiki';
 import { Toaster } from './components/Toaster';
+import { TxStoppedToast } from './components/TxStoppedToast';
 import { PttAbandonedNotice, PttStuckBanner } from './components/PttStuckBanner';
 import { FilesMissingBanner } from './components/FilesMissingBanner';
 import { ReportsNotice } from './components/ReportsNotice';
@@ -296,6 +297,8 @@ export function App() {
     {settingsOpen ? <SettingsWindow embedded initialTab={route.name === 'settings' ? route.tab : undefined} onClose={() => { location.hash = beforeSettings.current; }} /> : null}
     {/* i messaggi brevi fuori da `.app-shell`: con le Impostazioni aperte (pagina sotto inert) si devono poter chiudere */}
     <Toaster />
+    {/* «Trasmissione ferma»: perche' Aurora ha smesso, in alto per 30 secondi */}
+    {session.data ? <TxStoppedToast /> : null}
     {/* il PTT che non si spegne (radio scollegata): avviso rosso fisso su ogni pagina, con le Impostazioni aperte compreso */}
     {session.data ? <PttStuckBanner /> : null}
     {session.data ? <PttAbandonedNotice /> : null}

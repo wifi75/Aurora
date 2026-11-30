@@ -22,13 +22,16 @@ const abandoned = { kind: 'ptt_abandoned' };
 beforeEach(() => useStation.getState().reset());
 
 describe('visibleTxAlerts', () => {
+  it('drops the stop alert too: it is shown as a 30-second notification at the top', () => {
+    expect(visibleTxAlerts([stopped] as never)).toEqual([]);
+  });
   it('drops the PTT alerts, which have their own banner', () => {
     expect(visibleTxAlerts([stuck, abandoned, hound] as never).map((a) => a.kind)).toEqual(['hound_off']);
     expect(visibleTxAlerts(undefined)).toEqual([]);
   });
   it('puts the red ones first and keeps the engine order inside each group', () => {
     const inhibited = { kind: 'inhibited', detail: 'x' };
-    expect(visibleTxAlerts([hound, swr, inhibited, stopped] as never).map((a) => a.kind)).toEqual(['high_swr', 'tx_stopped', 'hound_off', 'inhibited']);
+    expect(visibleTxAlerts([hound, swr, inhibited, stopped] as never).map((a) => a.kind)).toEqual(['high_swr', 'hound_off', 'inhibited']);
   });
   it('is red for high SWR and stop, amber for the others', () => {
     expect(txAlertTone(swr as never)).toBe('danger');

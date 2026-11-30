@@ -48,8 +48,10 @@ export function alertText(a: TxAlert, t: ReturnType<typeof useT>): string {
   if (a.kind === 'fox_detected') return t('tx.alert.foxDetected', { call: a.detail || '—', hz: Math.round(a.value ?? 0) });
   if (a.kind === 'tx_stopped') {
     const [why = '', call = ''] = (a.detail ?? '').split('|');
-    const key = (['reply_other', 'watchdog', 'nothing_to_do', 'single_qso'].includes(why) ? `tx.alert.stopped.${why}` : 'tx.alert.stopped.finished') as Parameters<typeof t>[0];
-    return t(key, { call: call || '—' });
+    // senza nominativo (il QSO e' gia' chiuso) il testo non nomina nessuno: niente piu' «QSO con — finito»
+    const base = ['reply_other', 'watchdog', 'nothing_to_do', 'single_qso'].includes(why) ? why : 'finished';
+    const key = (call || base === 'watchdog' || base === 'nothing_to_do' ? `tx.alert.stopped.${base}` : `tx.alert.stopped.${base}_nocall`) as Parameters<typeof t>[0];
+    return t(key, { call });
   }
   if (a.kind === 'hound_off') return t('tx.alert.houndOff', { call: a.detail || '—' });
   if (a.kind === 'hound_on') {
