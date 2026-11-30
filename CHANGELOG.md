@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+- Impostazioni › Aspetto e avvisi › Evidenziazioni e colori: la tavolozza dei colori non ha piu' lag. Prima ogni minimo spostamento nel selettore salvava i colori, rifaceva l'intera pagina e avvisava tutta l'interfaccia; ora mentre si trascina cambiano solo il selettore, il suo campione e le due variabili CSS del colore (al massimo una volta per disegno dello schermo), e il salvataggio e' uno solo, alla chiusura del selettore.
+- Nuova opzione «Colora tutta la riga (come WSJT-X)» (Impostazioni › Aspetto e avvisi › Evidenziazioni e colori), spenta di fabbrica: la riga di una decodifica con un'evidenziazione prende, in tinta piu' morbida, il colore scelto per il suo tipo; l'etichetta e il bordo restano al colore pieno. Non copre i colori con la precedenza (il mio nominativo con sfondo diverso, i colori chiesti da un programma collegato, la riga scelta).
+- Propagazione: il valore Bz (campo magnetico interplanetario, in nT) accanto al vento solare nei riquadri dei dati solari (richiesta di N6SPP). Il dato c'era gia' nel feed, ora si vede.
+- Pannello Log: colonne facoltative Commento, Nome, QTH e Locatore, nascoste di fabbrica; si accendono dal menu del tasto destro sui titoli e la scelta si ricorda su ogni dispositivo (richiesta di N6SPP).
 - Rotore: una lettura della posizione non riuscita ogni tanto (timeout o `RPRT` di un controller lento, per esempio un ERC di azimut ed elevazione) non fa piu' cadere e rilanciare `rotctld`. Si tollerano fino a cinque errori di fila con le letture che rallentano fino a 3 s; connessione chiusa o `rotctld` fermo cadono subito. Le risposte arrivate in ritardo si scartano, cosi' il comando di posizione arriva anche durante gli intoppi; l'ultimo errore si vede nella scheda del rotore e nelle Impostazioni anche da collegato. Guida nelle sei lingue piu' olandese e russo; prove automatiche.
 
 ## 0.11.382 - 2026-11-30
