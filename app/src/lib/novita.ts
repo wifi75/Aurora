@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'new',
     title: [
       'Modi testuali: tasto Auto, scrivi e trasmette',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'new',
     title: [
       'DX Cluster: spot dal web quando i cluster sono giù',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'fixed',
     title: [
       'DX Cluster: passaggio più veloce al server successivo',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'fixed',
     title: [
       'All’avvio Aurora non trasmette più da sola',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'fixed',
     title: [
       'OmniRig: la prova senza trasmettere riconosce la radio',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'new',
     title: [
       'FT4 anche nel gruppo VHF · EME · Meteor',
@@ -171,7 +171,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'new',
     title: [
       'Zoom della cascata ×1, ×2, ×4',
@@ -192,7 +192,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'changed',
     title: [
       'Trasmissione ferma: avviso in alto per 30 secondi',
@@ -213,7 +213,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.382',
-    released: '2026-11-30T20:00:00Z',
+    released: '2026-11-30T19:50:10Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
