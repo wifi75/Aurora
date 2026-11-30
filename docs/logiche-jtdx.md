@@ -254,11 +254,12 @@ che resta com'e' per la storia. Tutto cio' che segue vale per JTDX 2.2.159; la s
   nascondono le righe a `QsoHistory`** (e a UDP con `filterUDP`).
 - **Lavorati oggi o ieri, non lavorati quest'anno** (opzioni di Aurora, spente di fabbrica; `Options::ignore_worked_recent` e `answer_worked_before_year`
   in `qso-native`): l'ultimo QSO con la stazione sulla banda in uso viene dal log (`WorkedLog::last_qso`, per modo se «per modo» del nominativo e'
-  acceso) e dai QSO della sessione. `ignore_b4_recent` non risponde e non sceglie (chiamanti, ricerca tra i CQ, Auto Call) chi ha l'ultimo QSO oggi o
+  acceso) e dai QSO della sessione (anche questi per banda). `ignore_b4_recent` non risponde e non sceglie (chiamanti, ricerca tra i CQ, Auto Call,
+  Wait and Pounce, coda di «Rispondi a tutti») chi ha l'ultimo QSO oggi o
   ieri UTC, anche con «Risp B4»: come `actionIgnoreToday` di WSJT-X (`mainwindow.cpp`, regex su `txLog` con oggi e, con «two days», ieri), che vale in
   automatico/Pounce e **non** e' scavalcato da Bypass (Bypass scavalca solo `actionIgnoreB4`); lo scavalca solo il doppio clic. Differenza: WSJT-X
-  guarda ogni banda, qui la banda in uso. `answer_b4_year` tratta come non lavorata (priorita' 5, «nominativo nuovo su banda») chi ha l'ultimo QSO in un
-  anno precedente. Il decode porta la data in `last_qso` (`AAAA-MM-GG`).
+  guarda ogni banda, qui la banda in uso. `answer_b4_year` tratta come non lavorata (priorita' 5, «nominativo nuovo su banda») chi e' gia' lavorato sulla banda
+  (con le evidenziazioni accese) e ha l'ultimo QSO in un anno precedente; la scheda per «Best caller first» resta quella vera. Il decode porta la data in `last_qso` (`AAAA-MM-GG`).
 - **Periodo**: opposto a quello della riga cliccata; **AutoSeq non lo cambia mai**; con AutoSeq 6/7 si cercano CQ solo nel periodo che segue quello decodificato (sez. 3.1).
 - **Il doppio clic sceglie il messaggio dal testo della riga** (Tx2, Tx3, Tx4 o Tx5 se contiene il mio nominativo; Tx1/Tx2 se e' un CQ) (sez. 2.10). Con AutoSeq acceso i sei pallini `txrb` sono **disattivati** (`enableTab1TXRB(false)`).
 - **Decoder** (sez. 4 e 5): i filtri sui falsi sono una catena (sincronismo duro `nsync >= 7`, punteggi di sincronismo, BP 30 iterazioni e OSD con `nharderrors + dmin < 60`, plausibilita' del testo con `chkfalse8` + `chkflscall` +
