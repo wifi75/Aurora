@@ -1003,6 +1003,70 @@ fn worked_recent_counts_session_qsos_and_yields_to_double_click() {
     assert_eq!(b.seq.dx(), Some("AA1AA"), "il doppio clic sceglie comunque");
 }
 
+/// «Oggi o ieri» vale anche per i CQ: il CQ di chi e' stato lavorato ieri non entra nel registro delle stazioni (ricerca tra i CQ, Auto Call).
+#[test]
+fn worked_recent_keeps_cqs_out_of_the_cq_search() {
+    for recent in [false, true] {
+        let mut b = Bench::ft8(Options { ignore_worked_recent: recent, ..opts() });
+        b.base = NOV_30_2026_FT8;
+        b.seq.set_caller_info(Some(Box::new(|_| CallerInfo { continent: "NA".into(), worked_band: true, last_qso: Some(20261129), ..CallerInfo::default() })));
+        b.rx(1, &[("CQ AA1AA FN42", -10)]);
+        assert_eq!(b.seq.history().entry("AA1AA").is_some(), !recent, "oggi/ieri {recent}");
+    }
+}
+
+/// «Risp B4 solo se non lavorata quest'anno» con le evidenziazioni spente: priorita' 0 e' «niente di nuovo» per tutti, la lavorata nel 2025 non
+/// passa davanti a chi non e' mai stato lavorato (vince il segnale, come senza l'opzione).
+#[test]
+fn answer_b4_year_does_not_promote_without_worked_band() {
+    let mut b = Bench::ft8(Options { answer_worked_before_year: true, ..opts() });
+    b.base = NOV_30_2026_FT8;
+    b.seq.set_caller_info(Some(Box::new(|c| {
+        if c == "AA1AA" { CallerInfo { continent: "NA".into(), worked_band: true, last_qso: Some(20250601), ..CallerInfo::default() } } else { CallerInfo { continent: "NA".into(), ..CallerInfo::default() } }
+    })));
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -15), ("IU3ABC BB2BB FN42", -3)]);
+    assert_eq!(b.seq.dx(), Some("BB2BB"));
+}
+
+/// L'ultimo QSO della sessione conta per banda anche fuori dal contest: lavorata oggi su 40 m, su 20 m si risponde.
+#[test]
+fn worked_recent_session_qso_counts_per_band() {
+    let mut b = Bench::ft8(Options { answer_worked_before: true, ignore_worked_recent: true, ..opts() });
+    b.base = NOV_30_2026_FT8;
+    b.seq.set_band("40m");
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -10)]);
+    b.tx(2);
+    b.rx(3, &[("IU3ABC AA1AA R-10", -10)]);
+    b.tx(4);
+    b.rx(5, &[("IU3ABC AA1AA 73", -10)]);
+    b.seq.set_band("20m");
+    b.rx(7, &[("IU3ABC AA1AA FN42", -10)]);
+    assert_eq!(b.seq.dx(), Some("AA1AA"), "su 20 m non e' mai stata lavorata");
+}
+
+/// Un QSO segnato con una data passata (log esterno, UDP) non conta come «oggi»: con l'ultimo QSO di dieci giorni fa si risponde.
+#[test]
+fn worked_on_a_past_day_is_not_recent() {
+    let mut b = Bench::ft8(Options { answer_worked_before: true, ignore_worked_recent: true, ..opts() });
+    b.base = NOV_30_2026_FT8;
+    b.seq.mark_worked_on("AA1AA", 20261120);
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -10)]);
+    assert_eq!(b.seq.dx(), Some("AA1AA"));
+    let mut b = Bench::ft8(Options { answer_worked_before: true, ignore_worked_recent: true, ..opts() });
+    b.base = NOV_30_2026_FT8;
+    b.seq.mark_worked_on("AA1AA", 20261129);
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC AA1AA FN42", -10)]);
+    assert_eq!(b.seq.dx(), None, "ieri: ignorata");
+}
+
 // ---------------------------------------------------------------------------------------
 // Watchdog, halt, 1 QSO
 // ---------------------------------------------------------------------------------------

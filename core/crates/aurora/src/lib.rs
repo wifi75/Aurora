@@ -3316,7 +3316,12 @@ pub async fn run(
                         match events.recv().await {
                             Ok(Event::QsoLogged(q)) => {
                                 if let Ok(e) = enrich.lock() {
-                                    e.record_qso(&q.call, &q.grid, &q.band, &q.mode);
+                                    // la data del QSO se c'e' (un QSO da un log esterno o da UDP puo' essere di un altro giorno), altrimenti oggi
+                                    if q.time_on_unix_ms > 0 {
+                                        e.record_qso_on(&q.call, &q.grid, &q.band, &q.mode, aurora_core::adif::utc_day(q.time_on_unix_ms / 1000));
+                                    } else {
+                                        e.record_qso(&q.call, &q.grid, &q.band, &q.mode);
+                                    }
                                 }
                             }
                             Ok(_) => {}

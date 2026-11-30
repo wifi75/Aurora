@@ -1101,6 +1101,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         self.cur_band = band.to_ascii_lowercase();
         let scope = if self.contest_limits.is_some() { self.cur_band.clone() } else { String::new() };
         self.seq.set_worked_scope(&scope);
+        self.seq.set_band(&self.cur_band);
     }
 
     pub fn begin_slot(&mut self, rx_slot_start_ms: u64, now_s: f64, dial_hz: u64, band: &str) -> (Vec<QsoRecord>, Vec<String>) {
@@ -1702,7 +1703,10 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let policy = crate::features::PouncePolicy::from_code(self.controls.pounce_policy.load(Ordering::Relaxed));
         let grid = self.seq.station().grid.clone();
         let logged: Vec<String> = self.logged.iter().filter(|(_, b)| self.contest_limits.is_none() || *b == self.cur_band).map(|(c, _)| c.clone()).collect();
-        let skip = |c: &str| logged.iter().any(|l| l.eq_ignore_ascii_case(c));
+        // «Non rispondere a chi e' stato lavorato oggi o ieri»: vale anche per Pounce, con l'ultimo QSO del log e non solo della sessione (come
+        // `actionIgnoreToday` di WSJT-X, che guarda `txLog`)
+        let seq = &self.seq;
+        let skip = |c: &str| logged.iter().any(|l| l.eq_ignore_ascii_case(c)) || seq.ignores_recent(c, now_s);
         // con le Automazioni accese in modo reale i CQ delle stazioni escluse (continente, paese, novita'...) non si scelgono: prima il filtro valeva solo per
         // chi chiama me, e Wait and Pounce rispondeva anche a un continente escluso (segnalazione #81)
         let filter = self.controls.active_caller_filter();
@@ -1775,6 +1779,12 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             }
             let known = |c: &str| c.eq_ignore_ascii_case(&from);
             if self.seq.dx().is_some_and(known) || self.queue.iter().any(|q| known(&q.call)) || (!self.opts.answer_worked_before && self.logged.iter().any(|(c, b)| known(c) && (self.contest_limits.is_none() || *b == self.cur_band))) {
+                continue;
+            }
+            // «Non rispondere a chi e' stato lavorato oggi o ieri» vale anche con «Risp B4»: la coda risponde con la scelta forzata, il filtro dei
+            // candidati della sequenza non la ferma
+            if self.seq.ignores_recent(&from, slot_start_ms as f64 / 1000.0) {
+                log.push(format!("{from} ti chiama ma e' stato lavorato oggi o ieri: non in coda"));
                 continue;
             }
             if self.queue.len() >= QUEUE_MAX {
@@ -3006,6 +3016,37 @@ mod tests {
         b.d.after_slot(SLOT_MS * 2, &[("IU3ABC K1ABC FN42".to_string(), -10, 1200)], BASE + 29.3, 7_074_000, "40m");
         b.d.publish_view();
         assert_eq!(view_of(&b.controls).dx.as_deref(), Some("K1ABC"), "su 40 m il QSO conta");
+    }
+
+    /// «Non rispondere a chi e' stato lavorato oggi o ieri» vale anche per Wait and Pounce, con l'ultimo QSO del log (non solo della sessione).
+    #[test]
+    fn wait_and_pounce_skips_stations_worked_today_or_yesterday_in_the_log() {
+        let (mut d, _port, controls) = driver();
+        controls.wait_features.store(true, Ordering::Relaxed);
+        controls.set_switch("pounce", true);
+        controls.pounce_policy.store(crate::features::PouncePolicy::MaxSignal.code(), Ordering::Relaxed);
+        d.handle(TxCommand::Option(OptionChange::IgnoreWorkedRecent(true)), BASE);
+        let yesterday = aurora_core::adif::utc_day(SLOT_MS / 1000 - 86_400);
+        d.set_caller_info(Some(Box::new(move |c: &str| qso_native::CallerInfo { last_qso: (c == "K1ABC").then_some(yesterday), ..Default::default() })));
+        let decoded = vec![("CQ K1ABC FN42".to_string(), -3, 1200), ("CQ W9XYZ EN52".to_string(), -15, 1500)];
+        let (_, log) = d.after_slot(SLOT_MS, &decoded, BASE + 14.2, 14_074_000, "20m");
+        assert_eq!(d.seq.dx(), Some("W9XYZ"), "K1ABC lavorato ieri (nel log) si salta: {log:?}");
+    }
+
+    /// «Rispondi a tutti» con «Risp B4» acceso non accoda chi e' stato lavorato oggi o ieri, se l'opzione e' accesa.
+    #[test]
+    fn answer_all_does_not_queue_stations_worked_today_or_yesterday() {
+        let mut b = Bench::new();
+        b.controls.set_switch("answer_all", true);
+        b.press("answer_b4", Some(true), BASE);
+        b.press("ignore_b4_recent", Some(true), BASE);
+        let today = aurora_core::adif::utc_day(SLOT_MS / 1000);
+        b.d.set_caller_info(Some(Box::new(move |c: &str| qso_native::CallerInfo { last_qso: (c == "K1ABC").then_some(today), ..Default::default() })));
+        b.d.after_slot(SLOT_MS, &[("IU3ABC K1ABC FN42".to_string(), -10, 1200), ("IU3ABC N5AAA -08".to_string(), -14, 900)], BASE + 14.3, 14_074_000, "20m");
+        b.d.publish_view();
+        let view = view_of(&b.controls);
+        assert_eq!(view.dx.as_deref(), Some("N5AAA"), "{view:?}");
+        assert!(view.queue.is_empty(), "{view:?}");
     }
 
     /// Spento (di fabbrica), «Rispondi a tutti» non accoda nessuno.
