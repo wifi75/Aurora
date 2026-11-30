@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.380',
-    released: '2026-11-30T09:19:55Z',
+    released: '2026-11-30T09:25:58Z',
     kind: 'changed',
     title: [
       'Modi testuali: menu del modo in ordine alfabetico',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.380',
-    released: '2026-11-30T09:19:55Z',
+    released: '2026-11-30T09:25:58Z',
     kind: 'fixed',
     title: [
       'Messaggi e rapporti anche dove workers.dev è bloccato',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.380',
-    released: '2026-11-30T09:19:55Z',
+    released: '2026-11-30T09:25:58Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
