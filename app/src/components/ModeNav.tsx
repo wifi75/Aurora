@@ -23,10 +23,11 @@ export function groupOf(mode: string): ModeGroup {
   return 'ft8';
 }
 
-/** JT65 sta in tutti e due i gruppi (HF nel gruppo FT8, EME nel gruppo VHF): da solo il modo non dice in quale gruppo si e'. */
+/** JT65 sta in tutti e due i gruppi (HF nel gruppo FT8, EME nel gruppo VHF); FT4 e' del gruppo FT8 ma si sceglie anche dal gruppo VHF (si lavora
+ * in FT4 sui satelliti, per esempio RS-44, #83): da solo il modo non dice in quale gruppo si e'. */
 export function isSharedMode(mode: string): boolean {
   const up = mode.toUpperCase();
-  return up.startsWith('JT65') || up === 'JT';
+  return up.startsWith('JT65') || up === 'JT' || up === 'FT4';
 }
 
 const GROUP_KEY = 'aurora.modenav.gruppo';

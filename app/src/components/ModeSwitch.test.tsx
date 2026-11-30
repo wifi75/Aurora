@@ -15,10 +15,10 @@ describe('ModeSwitch', () => {
     expect(screen.getByRole('menuitemradio', { name: 'FT4' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('in the VHF group the menu shows only the VHF modes', () => {
+  it('in the VHF group the menu shows the VHF modes and FT4 (satellites, #83)', () => {
     render(<ModeSwitch mode="MSK144" onPick={() => {}} />);
     openMenu();
-    expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(['JT65', 'JT4', 'Q65', 'MSK144']);
+    expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(['FT4', 'JT65', 'JT4', 'Q65', 'MSK144']);
   });
 
   it('asks for the clicked mode and closes the menu', () => {

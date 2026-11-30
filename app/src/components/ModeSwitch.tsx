@@ -198,7 +198,7 @@ export function ModeSwitch({ mode, onPick, locked = false }: Props) {
         <div className="mode-switch-menu glass" role="menu" aria-label={t('mode.group')}>
           {/* solo i modi del gruppo scelto in alto (FT8 o VHF): prima la tendina li mostrava tutti e i due gruppi erano doppioni. JT65 sta in tutti e
               due (HF e EME): scelto dal gruppo FT8 la tendina resta quella del gruppo FT8 */}
-          {MODES.filter((m) => groupOf(m) === group || (m === 'JT65' && group === 'ft8')).map((m) => (
+          {MODES.filter((m) => groupOf(m) === group || (m === 'JT65' && group === 'ft8') || (m === 'FT4' && group === 'vhf')).map((m) => (
             <button
               key={m}
               type="button"
