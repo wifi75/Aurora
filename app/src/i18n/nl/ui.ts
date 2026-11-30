@@ -3356,7 +3356,7 @@ export const NL_UI: Record<string, string> = {
   "nav.dxmap": "DX-kaart",
   "nav.fox": "Fox",
   "nav.groupVhf": "VHF · EME · Meteor",
-  "nav.groupWeak": "Zwakke signalen",
+  "nav.groupWeak": "FT8 · FT4 · WSPR",
   "nav.history": "Geschiedenis",
   "nav.log": "Logboek",
   "nav.map": "Kaart",

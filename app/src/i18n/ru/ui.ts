@@ -3356,7 +3356,7 @@ export const RU_UI: Record<string, string> = {
   "nav.dxmap": "Карта DX",
   "nav.fox": "Fox",
   "nav.groupVhf": "УКВ · EME · Метеоры",
-  "nav.groupWeak": "Слабые сигналы",
+  "nav.groupWeak": "FT8 · FT4 · WSPR",
   "nav.history": "История",
   "nav.log": "Журнал",
   "nav.map": "Карта",
