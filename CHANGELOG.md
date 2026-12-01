@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+- Scheda Luna (Satelliti): piu' piccola e ordinata; il cambio «Satelliti | Luna» e' un controllo segmentato nella barra del titolo (non si schiaccia piu' nella scheda); dati di Luna e Sole a coppie etichetta/valore che vanno a capo con la larghezza; calendario dal pulsante piccolo accanto alla frequenza; «Pulisci» e «Metti a log» piccoli, affiancati, a destra; solo colori del tema.
+- Log EME: il menu del modo mostra solo i modi da EME (Q65, JT65, MSK144, JT4, CW, SSB), riparte dall'ultimo scelto (di fabbrica Q65); la propagazione resta EME.
+- Pagina VHF · EME · Meteor: pulsante «Luna» nella barra di «CQ e novita'» (solo gruppo VHF, spento di fabbrica, ricordato) che mostra la scheda Luna nella parte alta del posto della coda; il modo del log e' quello in uso. Il rotore resta nella pagina Satelliti; nulla cambia sul telefono.
+- Rotore con porta seriale avviato da Aurora: attesa di 2 s dopo l'avvio di rotctld prima della prima lettura (alcuni controller si riavviano all'apertura della porta); se la posizione non arriva mai dopo il collegamento la scheda Rotore e le Impostazioni dicono cosa controllare; il pacchetto di assistenza contiene `diagnostica/rotore-comandi.log` (righe scambiate con rotctld, stessi limiti della traccia della radio).
+
 ## 0.11.384 - 2026-12-01
 
 - Satelliti, scheda Rotore: la Luna per il locatore della stazione (azimut, elevazione, distanza, sorgere e tramonto in UTC), «Punta alla Luna» (un solo comando al rotore) e «Segui la Luna» (spento a ogni avvio; ricalcola ogni 5 s e muove il rotore solo oltre mezzo grado). Con la Luna sotto l'orizzonte il rotore non si muove.
