@@ -168,7 +168,11 @@ function Log4omPanelInner() {
       if (!box || !row) return setFx(null);
       const b = box.getBoundingClientRect();
       const r = row.getBoundingClientRect();
-      setFx({ top: r.top - b.top + box.scrollTop, left: r.left - b.left + box.scrollLeft, width: r.width, height: r.height });
+      const next = { top: r.top - b.top + box.scrollTop, left: r.left - b.left + box.scrollLeft, width: r.width, height: r.height };
+      // stessa posizione: nessun nuovo stato, nessun ridisegno (il controllo gira quattro volte al secondo)
+      setFx((prev) =>
+        prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.height === next.height ? prev : next,
+      );
     };
     place();
     const id = window.setInterval(place, 250);
