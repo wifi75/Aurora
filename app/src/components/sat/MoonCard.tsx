@@ -6,12 +6,14 @@ import { bandOf } from '../../lib/format';
 import { replyErrorMessage } from '../../lib/replyError';
 import { toast } from '../../lib/toast';
 import { useStation } from '../../state/station';
+import '../../styles/moon.css';
 
 const FREQ_KEY = 'aurora.moon.freqMhz';
+const MODE_KEY = 'aurora.moon.logMode';
 /** Le frequenze EME piu' usate (MHz); se ne puo' scrivere un'altra. */
 export const MOON_FREQS_MHZ = [50, 144, 432, 1296, 2320, 3400, 5760, 10368];
-/** I modi da menu per il QSO EME; di base quello attivo sulla radio se e' fra questi. */
-export const MOON_MODES = ['Q65', 'JT65', 'JT4', 'FT8', 'MSK144', 'CW', 'SSB'];
+/** I modi del QSO EME nel menu del log (la propagazione resta sempre EME). */
+export const MOON_MODES = ['Q65', 'JT65', 'MSK144', 'JT4', 'CW', 'SSB'];
 
 function readFreq(): number {
   try {
@@ -20,6 +22,30 @@ function readFreq(): number {
   } catch {
     return 144;
   }
+}
+
+/** L'ultimo modo scelto nel menu del log, se e' fra quelli da EME; altrimenti Q65. */
+export function readMoonMode(raw: string | null): string {
+  const m = (raw ?? '').toUpperCase();
+  return MOON_MODES.includes(m) ? m : 'Q65';
+}
+
+function loadMoonMode(): string {
+  try {
+    return readMoonMode(localStorage.getItem(MODE_KEY));
+  } catch {
+    return 'Q65';
+  }
+}
+
+/** Il modo EME del modo in uso sul motore (`Q65-60A` -> Q65, `JT65B` -> JT65, `JT4F` -> JT4); null se non e' un modo da EME. */
+export function emeModeOf(active: string | undefined): string | null {
+  const up = (active ?? '').toUpperCase().trim();
+  if (up.startsWith('Q65')) return 'Q65';
+  if (up.startsWith('JT65')) return 'JT65';
+  if (up.startsWith('JT4')) return 'JT4';
+  if (up === 'MSK144') return 'MSK144';
+  return null;
 }
 
 function hhmm(unix: number | null | undefined): string {
@@ -33,28 +59,34 @@ export function usableGrid(g: string): boolean {
   return /^[A-R]{2}\d{2}([A-X]{2})?$/i.test(g.trim());
 }
 
-/** Il modo di partenza del log: quello attivo se e' nel menu, altrimenti Q65. */
-export function defaultMoonMode(active: string | undefined): string {
-  const m = (active ?? '').toUpperCase();
-  return MOON_MODES.includes(m) ? m : 'Q65';
-}
-
 const signed = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v)}`;
 
+interface Props {
+  /**
+   * Vero nella pagina dei modi VHF/EME: il modo del log e' quello in uso sul motore (se e' un modo da EME); falso nella pagina Satelliti,
+   * dove il modo si sceglie dal menu (si ricorda l'ultimo, di base Q65).
+   */
+  stationMode?: boolean;
+}
+
 /**
- * La scheda Luna (si sceglie al posto dell'elenco dei satelliti): posizione di Luna e Sole, distanza, perdita del percorso EME, diametro
- * apparente, Doppler della propria eco alla frequenza scelta, sorgere e tramonto; il log del QSO EME (modo da menu, `PROP_MODE=EME`)
- * con azimut, elevazione e Doppler verso il corrispondente appena c'e' il suo locatore; il calendario del mese.
- * Il Doppler si mostra soltanto: la radio non viene toccata.
+ * La scheda Luna: posizione di Luna e Sole, distanza, perdita del percorso EME, diametro apparente, Doppler della propria eco alla
+ * frequenza scelta, sorgere e tramonto; il calendario del mese; il log del QSO EME (`PROP_MODE=EME`) con azimut, elevazione e Doppler
+ * verso il corrispondente appena c'e' il suo locatore. Il Doppler si mostra soltanto: la radio non viene toccata.
+ * Si usa nella pagina Satelliti (al posto dell'elenco) e nella pagina dei modi VHF/EME (scheda facoltativa accanto alla coda).
  */
-export function MoonCard() {
+export function MoonCard({ stationMode = false }: Props) {
   const t = useT();
   const [freqMhz, setFreqMhz] = useState(readFreq);
   const [showCal, setShowCal] = useState(false);
   const dialHz = useStation((x) => x.status?.dial_hz ?? 0);
   const activeMode = useStation((x) => x.status?.mode);
-  const empty = { call: '', sent: '', rcvd: '', name: '', qth: '', grid: '', note: '', freq: '', time: '', mode: '' };
+  const empty = { call: '', sent: '', rcvd: '', name: '', qth: '', grid: '', note: '', freq: '', time: '' };
   const [f, setF] = useState(empty);
+  // il modo del menu sta fuori dal modulo: «Pulisci» e il salvataggio non lo riportano indietro
+  const [menuMode, setMenuMode] = useState(loadMoonMode);
+  const stationEme = stationMode ? emeModeOf(activeMode) : null;
+  const mode = stationEme ?? menuMode;
   const [busy, setBusy] = useState(false);
   const dxGrid = usableGrid(f.grid) ? f.grid.trim() : '';
   const moon = useQuery({ queryKey: ['sat-moon', freqMhz, dxGrid], queryFn: () => getSatMoon(freqMhz * 1e6, dxGrid || undefined), retry: false, refetchInterval: 5_000 }).data ?? null;
@@ -67,6 +99,15 @@ export function MoonCard() {
     setFreqMhz(v);
     try {
       localStorage.setItem(FREQ_KEY, String(v));
+    } catch {
+      /* solo comodita' */
+    }
+  };
+  const pickMode = (v: string) => {
+    const m = readMoonMode(v);
+    setMenuMode(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
     } catch {
       /* solo comodita' */
     }
@@ -94,7 +135,7 @@ export function MoonCard() {
         time,
         band: bandOf(freqHz) ?? '',
         freq_hz: freqHz,
-        mode: f.mode || defaultMoonMode(activeMode),
+        mode,
         rst_sent: f.sent.trim(),
         rst_rcvd: f.rcvd.trim(),
         grid: f.grid.trim(),
@@ -112,71 +153,51 @@ export function MoonCard() {
     }
   };
 
+  const az = t('sat.ant.az');
+  const el = t('sat.ant.el');
+  const stat = (label: string, value: string, tip?: string, wide = false) => (
+    <div className={wide ? 'moon-stat moon-stat--wide' : 'moon-stat'} data-tip={tip}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+
   return (
-    <div className="moon-card">
-      <label className="sat-field moon-freq">
-        <span>{t('moon.freq')}</span>
-        <input type="number" list="moon-freqs" min={1} max={300000} step="any" value={freqMhz} data-tip={t('moon.freqTip')} onChange={(e) => pickFreq(Number(e.target.value))} />
-        <datalist id="moon-freqs">{MOON_FREQS_MHZ.map((v) => <option key={v} value={v} />)}</datalist>
-      </label>
+    <div className="moon-card" data-grow="">
+      <div className="moon-top">
+        <label className="moon-freq">
+          <span>{t('moon.freq')}</span>
+          <input type="number" list="moon-freqs" min={1} max={300000} step="any" value={freqMhz} data-tip={t('moon.freqTip')} onChange={(e) => pickFreq(Number(e.target.value))} />
+          <datalist id="moon-freqs">{MOON_FREQS_MHZ.map((v) => <option key={v} value={v} />)}</datalist>
+        </label>
+        <button type="button" className={showCal ? 'moon-btn moon-btn--on' : 'moon-btn'} aria-expanded={showCal} onClick={() => setShowCal((v) => !v)}>{t('moon.cal.title')}</button>
+      </div>
+
       {moon === null ? (
-        <p className="sat-muted">{t('sat.moon.noGrid')}</p>
+        <p className="moon-muted">{t('sat.moon.noGrid')}</p>
       ) : (
-        <table className="moon-table">
-          <tbody>
-            <tr><th>{t('sat.moon.title')}</th><td>{t('sat.ant.az')} <b>{moon.az_deg.toFixed(1)}°</b></td><td>{t('sat.ant.el')} <b>{moon.el_deg.toFixed(1)}°</b></td></tr>
-            <tr><th>{t('moon.sun')}</th><td>{t('sat.ant.az')} {moon.sun_az_deg.toFixed(1)}°</td><td>{t('sat.ant.el')} {moon.sun_el_deg.toFixed(1)}°</td></tr>
-            <tr><th>{t('sat.moon.distance')}</th><td colSpan={2}>{Math.round(moon.distance_km).toLocaleString()} km</td></tr>
-            <tr><th data-tip={t('moon.lossTip')}>{t('moon.loss')}</th><td colSpan={2}>{moon.path_loss_db.toFixed(1)} dB</td></tr>
-            <tr><th>{t('moon.diameter')}</th><td colSpan={2}>{moon.diameter_deg.toFixed(3)}°</td></tr>
-            <tr><th data-tip={t('moon.selfDopTip')}>{t('moon.selfDop')}</th><td colSpan={2}>{signed(moon.self_doppler_hz)} Hz</td></tr>
-            <tr><th>{t('sat.moon.rise')} / {t('sat.moon.set')}</th><td colSpan={2}>{hhmm(moon.rise_unix)} / {hhmm(moon.set_unix)} UTC</td></tr>
+        <>
+          <dl className="moon-stats">
+            {stat(t('sat.moon.title'), `${az} ${moon.az_deg.toFixed(1)}° · ${el} ${moon.el_deg.toFixed(1)}°`, undefined, true)}
+            {stat(t('moon.sun'), `${az} ${moon.sun_az_deg.toFixed(1)}° · ${el} ${moon.sun_el_deg.toFixed(1)}°`, undefined, true)}
+            {stat(t('moon.selfDop'), `${signed(moon.self_doppler_hz)} Hz`, t('moon.selfDopTip'))}
+            {stat(`${t('sat.moon.rise')} / ${t('sat.moon.set')}`, `${hhmm(moon.rise_unix)} / ${hhmm(moon.set_unix)} UTC`)}
+            {stat(t('sat.moon.distance'), `${Math.round(moon.distance_km).toLocaleString()} km`)}
+            {stat(t('moon.loss'), `${moon.path_loss_db.toFixed(1)} dB`, t('moon.lossTip'))}
+            {stat(t('moon.diameter'), `${moon.diameter_deg.toFixed(3)}°`)}
             {moon.dx ? (
               <>
-                <tr><th>{t('moon.dx', { grid: moon.dx.grid })}</th><td>{t('sat.ant.az')} {moon.dx.az_deg.toFixed(1)}°</td><td>{t('sat.ant.el')} {moon.dx.el_deg.toFixed(1)}°</td></tr>
-                <tr><th data-tip={t('moon.dxDopTip')}>{t('moon.dxDop')}</th><td colSpan={2}>{signed(moon.dx.doppler_hz)} Hz</td></tr>
+                {stat(t('moon.dx', { grid: moon.dx.grid }), `${az} ${moon.dx.az_deg.toFixed(1)}° · ${el} ${moon.dx.el_deg.toFixed(1)}°`, undefined, true)}
+                {stat(t('moon.dxDop'), `${signed(moon.dx.doppler_hz)} Hz`, t('moon.dxDopTip'))}
               </>
             ) : null}
-          </tbody>
-        </table>
+          </dl>
+          {moon.el_deg < 0 ? <p className="moon-warn">{t('sat.moon.below')}</p> : null}
+        </>
       )}
-      {moon && moon.el_deg < 0 ? <p className="sat-status warn">{t('sat.moon.below')}</p> : null}
 
-      <section className="sstv-log moon-log" aria-label={t('moon.log.title')}>
-        <div className="sstv-log-title">{t('moon.log.title')}</div>
-        <label className="sstv-log-f sstv-log-call">
-          <span>{t('sstv.log.call')}</span>
-          <input value={f.call} onChange={(e) => set('call', e.target.value.toUpperCase())} autoCapitalize="characters" spellCheck={false} />
-        </label>
-        <label className="sstv-log-f"><span>{t('sstv.log.his')}</span><input value={f.sent} onChange={(e) => set('sent', e.target.value)} maxLength={8} /></label>
-        <label className="sstv-log-f"><span>{t('sstv.log.my')}</span><input value={f.rcvd} onChange={(e) => set('rcvd', e.target.value)} maxLength={8} /></label>
-        <label className="sstv-log-f"><span>{t('sstv.log.name')}</span><input value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
-        <label className="sstv-log-f"><span>{t('sstv.log.qth')}</span><input value={f.qth} onChange={(e) => set('qth', e.target.value)} /></label>
-        <label className="sstv-log-f"><span>{t('sstv.log.grid')}</span><input value={f.grid} onChange={(e) => set('grid', e.target.value)} spellCheck={false} maxLength={8} /></label>
-        <label className="sstv-log-f">
-          <span>{t('moon.log.mode')}</span>
-          <select value={f.mode || defaultMoonMode(activeMode)} onChange={(e) => set('mode', e.target.value)}>
-            {MOON_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </label>
-        <label className="sstv-log-f" data-tip={t('moon.log.freqTip')}>
-          <span>{t('moon.log.freq')}</span>
-          <input value={f.freq} placeholder={dialHz > 0 ? (dialHz / 1e6).toFixed(6) : ''} onChange={(e) => set('freq', e.target.value)} inputMode="decimal" />
-        </label>
-        <label className="sstv-log-f" data-tip={t('moon.log.timeTip')}>
-          <span>{t('moon.log.time')}</span>
-          <input value={f.time} placeholder={now.toISOString().slice(11, 16)} onChange={(e) => set('time', e.target.value)} maxLength={5} />
-        </label>
-        <label className="sstv-log-f sstv-log-note"><span>{t('sstv.log.note')}</span><input value={f.note} onChange={(e) => set('note', e.target.value)} /></label>
-        <div className="sstv-log-btns">
-          <button type="button" className="sstv-btn sstv-btn--primary" disabled={busy} onClick={() => void save()}>{t('sstv.log.save')}</button>
-          <button type="button" className="sstv-btn" onClick={() => setF(empty)}>{t('sstv.log.clear')}</button>
-        </div>
-      </section>
-
-      <button type="button" className="glass sstv-btn" aria-expanded={showCal} onClick={() => setShowCal((v) => !v)}>{t('moon.cal.title')}</button>
       {showCal && cal ? (
-        <table className="moon-table moon-cal">
+        <table className="moon-cal">
           <thead><tr><th>{t('moon.cal.day')}</th><th>{t('sat.moon.rise')}</th><th>{t('sat.moon.set')}</th><th>{t('moon.cal.maxEl')}</th></tr></thead>
           <tbody>
             {cal.map((d) => (
@@ -187,6 +208,40 @@ export function MoonCard() {
           </tbody>
         </table>
       ) : null}
+
+      <section className="moon-log" aria-label={t('moon.log.title')}>
+        <div className="moon-log-title">{t('moon.log.title')}</div>
+        <div className="moon-log-grid">
+          <label className="moon-f moon-f--call">
+            <span>{t('sstv.log.call')}</span>
+            <input value={f.call} onChange={(e) => set('call', e.target.value.toUpperCase())} autoCapitalize="characters" spellCheck={false} />
+          </label>
+          <label className="moon-f"><span>{t('sstv.log.his')}</span><input value={f.sent} onChange={(e) => set('sent', e.target.value)} maxLength={8} /></label>
+          <label className="moon-f"><span>{t('sstv.log.my')}</span><input value={f.rcvd} onChange={(e) => set('rcvd', e.target.value)} maxLength={8} /></label>
+          <label className="moon-f"><span>{t('sstv.log.grid')}</span><input value={f.grid} onChange={(e) => set('grid', e.target.value)} spellCheck={false} maxLength={8} /></label>
+          <label className="moon-f" data-tip={stationEme ? t('moon.log.modeStationTip') : t('moon.log.modeTip')}>
+            <span>{t('moon.log.mode')}</span>
+            <select value={mode} disabled={stationEme !== null} onChange={(e) => pickMode(e.target.value)}>
+              {MOON_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="moon-f"><span>{t('sstv.log.name')}</span><input value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
+          <label className="moon-f"><span>{t('sstv.log.qth')}</span><input value={f.qth} onChange={(e) => set('qth', e.target.value)} /></label>
+          <label className="moon-f" data-tip={t('moon.log.freqTip')}>
+            <span>{t('moon.log.freq')}</span>
+            <input value={f.freq} placeholder={dialHz > 0 ? (dialHz / 1e6).toFixed(6) : ''} onChange={(e) => set('freq', e.target.value)} inputMode="decimal" />
+          </label>
+          <label className="moon-f" data-tip={t('moon.log.timeTip')}>
+            <span>{t('moon.log.time')}</span>
+            <input value={f.time} placeholder={now.toISOString().slice(11, 16)} onChange={(e) => set('time', e.target.value)} maxLength={5} />
+          </label>
+          <label className="moon-f moon-f--note"><span>{t('sstv.log.note')}</span><input value={f.note} onChange={(e) => set('note', e.target.value)} /></label>
+        </div>
+        <div className="moon-log-btns">
+          <button type="button" className="moon-btn" onClick={() => setF(empty)}>{t('sstv.log.clear')}</button>
+          <button type="button" className="moon-btn moon-btn--primary" disabled={busy} onClick={() => void save()}>{t('sstv.log.save')}</button>
+        </div>
+      </section>
     </div>
   );
 }

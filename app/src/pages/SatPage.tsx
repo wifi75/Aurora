@@ -296,15 +296,17 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
       id: 'list',
       title: listView === 'moon' ? t('sat.moon.title') : t('sat.list.title'),
       className: 'sat-card--compact',
+      actions: (
+        <div className="moon-switch" role="group" aria-label={t('moon.switch')} data-tip={t('moon.switchTip')}>
+          <button type="button" aria-pressed={listView === 'sats'} className={listView === 'sats' ? 'on' : ''} onClick={() => pickListView('sats')}>{t('nav.sat')}</button>
+          <button type="button" aria-pressed={listView === 'moon'} className={listView === 'moon' ? 'on' : ''} onClick={() => pickListView('moon')}>{t('sat.moon.title')}</button>
+        </div>
+      ),
       ...SAT_MINS.list,
       maxRows: SAT_MAX_ROWS.list,
       maxW: SAT_MAX_COLS.list,
       children: (
         <>
-  <div className="moon-switch" role="group" aria-label={t('moon.switch')} data-tip={t('moon.switchTip')}>
-    <button type="button" aria-pressed={listView === 'sats'} className={listView === 'sats' ? 'on' : ''} onClick={() => pickListView('sats')}>{t('nav.sat')}</button>
-    <button type="button" aria-pressed={listView === 'moon'} className={listView === 'moon' ? 'on' : ''} onClick={() => pickListView('moon')}>{t('sat.moon.title')}</button>
-  </div>
   {listView === 'moon' ? <MoonCard /> : (<>
   <div className="sat-listtools">
   <input className="sat-search" placeholder={t('sat.list.search')} aria-label={t('sat.list.search')} value={search} onChange={(e) => setSearch(e.target.value)} />

@@ -1,0 +1,55 @@
+/* Scheda Luna (pagina Satelliti e pagina dei modi VHF/EME): solo variabili del tema, niente colori fissi */
+
+/* cambio «Satelliti | Luna» nella barra del titolo della scheda */
+.moon-switch { display: inline-flex; flex: none; align-items: stretch; gap: 2px; box-sizing: border-box; height: 1.3rem; max-width: 100%; margin: 0; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); }
+.moon-switch button { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; min-width: 0; margin: 0; min-height: 0; height: 100%; padding: 0 0.55rem; border: 0; border-radius: 5px; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.7rem; font-weight: 600; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: none; }
+.moon-switch button:hover:not(.on) { background: var(--panel-raised); color: var(--text); }
+.moon-switch button.on { background: var(--accent); color: var(--accent-ink); }
+.moon-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* la barra del titolo con il cambio: il titolo si accorcia prima del cambio, che non esce mai dalla scheda */
+.dash-bar:has(.moon-switch) .dash-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-actions:has(.moon-switch) { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+
+.moon-card { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; font-size: 0.78rem; color: var(--text); }
+.moon-card > * { flex: none; }
+.moon-muted { margin: 0; color: var(--text-muted); }
+.moon-warn { margin: 0; color: var(--warn); font-size: 0.74rem; }
+
+/* riga in alto: frequenza e calendario */
+.moon-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.moon-freq { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.74rem; white-space: nowrap; }
+.moon-freq input { box-sizing: border-box; width: 5.5rem; height: 1.45rem; padding: 0 0.35rem; font: inherit; font-size: 0.78rem; color: var(--text); background: var(--panel-raised); border: 1px solid var(--border); border-radius: 6px; }
+
+/* pulsanti piccoli: Calendario, Pulisci, Metti a log */
+.moon-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; height: 1.45rem; min-height: 0; margin: 0; padding: 0 0.65rem; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--text); background: var(--panel-raised); border: 1px solid var(--border); border-radius: 6px; box-shadow: none; cursor: pointer; }
+.moon-btn:hover:not(:disabled) { border-color: var(--accent); }
+.moon-btn:disabled { opacity: 0.55; cursor: default; }
+.moon-btn--on { border-color: var(--accent); color: var(--accent); }
+.moon-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.moon-btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+/* dati di Luna e Sole: coppie etichetta / valore che vanno a capo secondo la larghezza della scheda */
+.moon-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1rem; margin: 0; }
+.moon-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; min-width: 0; padding: 0.12rem 0; border-bottom: 1px solid var(--border); }
+.moon-stat dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-weight: 600; }
+.moon-stat--wide { grid-column: 1 / -1; }
+.moon-stat dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-family: var(--font-data, inherit); }
+
+/* calendario del mese */
+.moon-cal { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.moon-cal th, .moon-cal td { padding: 0.08rem 0.3rem; border-bottom: 1px solid var(--border); text-align: left; }
+.moon-cal th { color: var(--text-muted); font-weight: 600; }
+.moon-cal tr.moon-today td { font-weight: 700; color: var(--accent); }
+
+/* log del QSO EME */
+.moon-log { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.35rem 0.45rem 0.45rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.moon-log-title { color: var(--text-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.moon-log-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.25rem 0.35rem; }
+.moon-f { display: flex; flex-direction: column; gap: 0.08rem; min-width: 0; color: var(--text-muted); font-size: 0.66rem; font-weight: 600; }
+.moon-f span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moon-f input, .moon-f select { box-sizing: border-box; width: 100%; min-width: 0; height: 1.45rem; min-height: 0; margin: 0; padding: 0 0.3rem; font: inherit; font-size: 0.76rem; font-weight: 500; color: var(--text); background: var(--panel-raised); border: 1px solid var(--border); border-radius: 6px; }
+.moon-f select:disabled { opacity: 0.8; }
+.moon-f--call { grid-column: span 2; }
+.moon-f--call input { font-family: var(--font-data, inherit); text-transform: uppercase; }
+.moon-f--note { grid-column: 1 / -1; }
+.moon-log-btns { display: flex; justify-content: flex-end; gap: 0.35rem; }

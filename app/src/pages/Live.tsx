@@ -25,6 +25,8 @@ import { FrequencyRuler } from '../components/FrequencyRuler';
 import { Log4omPanel, LogHeader } from '../components/Log4omPanel';
 import { PotaActivatorPanel } from '../components/PotaActivatorPanel';
 import { ModeSwitch, q65Parts } from '../components/ModeSwitch';
+import { useModeGroup } from '../components/ModeNav';
+import { MoonCard } from '../components/sat/MoonCard';
 import { retuneForMode } from '../lib/modeRetune';
 import { Q65Extras } from '../components/Q65Extras';
 import { Jt65Extras } from '../components/Jt65Extras';
@@ -94,6 +96,8 @@ function fromDx(text: string, dx: string | null | undefined): boolean {
   return !!call && text.toUpperCase().split(/\s+/).some((w) => w.replace(/[<>]/g, '') === call);
 }
 const RX_ON_KEY = 'aurora-finestra-rx';
+/** La scheda Luna nella pagina dei modi VHF/EME (spenta di fabbrica). */
+const MOON_ON_KEY = 'aurora.eme.moonCard';
 
 export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const t = useT();
@@ -112,6 +116,22 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     setRxOnState(on);
     try {
       browserStorage()?.setItem(RX_ON_KEY, on ? '1' : '0');
+    } catch {
+      // senza archivio vale fino alla chiusura
+    }
+  };
+  // la scheda Luna accanto alla coda, solo nel gruppo VHF/EME: spenta di fabbrica, si accende dal pulsante «Luna» della coda e si ricorda
+  const [moonOn, setMoonOnState] = useState<boolean>(() => {
+    try {
+      return browserStorage()?.getItem(MOON_ON_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setMoonOn = (on: boolean) => {
+    setMoonOnState(on);
+    try {
+      browserStorage()?.setItem(MOON_ON_KEY, on ? '1' : '0');
     } catch {
       // senza archivio vale fino alla chiusura
     }
@@ -479,6 +499,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   // gli hook della pagina a blocchi stanno PRIMA dei `return` qui sotto (finestra staccata e vista compatta): se la vista cambia sulla stessa istanza
   // (la finestra si stringe sotto i 768 px, un tablet ruota) il numero degli hook non deve cambiare, altrimenti React lancia «Rendered fewer hooks»
   const boardCells = useBoard((st) => st.cells);
+  const vhfGroup = useModeGroup(status?.mode ?? '') === 'vhf';
   const groups = useGroups();
   const [awayBoards, setAwayBoards] = useState<Record<string, Record<string, Cell>>>(readAwayBoards);
   // sotto i 768 px (o su un tablet in orizzontale, a due colonne): il telecomando compatto, con gli stessi dati e comandi di questa pagina
@@ -551,6 +572,18 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     const rxH = Math.max(3, Math.round(log.h * 0.38 * 2) / 2);
     return { ...cells, rx: { x: log.x, y: log.y, w: log.w, h: rxH }, log: { ...log, y: log.y + rxH, h: log.h - rxH } };
   };
+  // con la Luna accesa (gruppo VHF/EME) il posto della coda si divide allo stesso modo: Luna sopra, coda sotto; la disposizione salvata non cambia
+  const withMoon = (cells: Record<string, Cell>): Record<string, Cell> => {
+    const cq = cells.cq;
+    if (!moonOn || !vhfGroup || !cq || soloPanel || cq.h < 6) return cells;
+    const moonH = Math.max(3, Math.round(cq.h * 0.55 * 2) / 2);
+    return { ...cells, moon: { x: cq.x, y: cq.y, w: cq.w, h: moonH }, cq: { ...cq, y: cq.y + moonH, h: cq.h - moonH } };
+  };
+  const withoutMoon = (next: Record<string, Cell>): Record<string, Cell> => {
+    const { moon, ...rest } = next;
+    if (!moon || !rest.cq) return rest;
+    return { ...rest, cq: { x: rest.cq.x, w: rest.cq.w, y: Math.min(moon.y, rest.cq.y), h: moon.h + rest.cq.h } };
+  };
   const withoutRx = (next: Record<string, Cell>): Record<string, Cell> => {
     const { rx, ...rest } = next;
     if (!rx || !rest.log) return rest;
@@ -586,6 +619,12 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       {t('list.clear')}
     </button>
   );
+  // «Luna» nella barra della coda (solo VHF/EME): accende e spegne la scheda Luna, che prende la parte alta del posto della coda
+  const moonButton = (
+    <button type="button" aria-pressed={moonOn} className={moonOn ? 'dock-mini dock-mini--on' : 'dock-mini'} title={t('tip.moon.card')} onPointerDown={(e) => e.stopPropagation()} onClick={() => setMoonOn(!moonOn)}>
+      {t('moon.card.show')}
+    </button>
+  );
   const blockExtra = (id: BoardId): ReactNode => (id === 'all' ? (
     <>
     <button type="button" className={tagPills || tagFilterOn ? 'dock-mini dock-mini--on' : 'dock-mini'} aria-pressed={tagPills} aria-expanded={tagPills} title={t('tip.bfl.toggle')} onPointerDown={(e) => e.stopPropagation()} onClick={() => setTagPills(!tagPills)}>
@@ -610,11 +649,16 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     </>
   ) : id === 'cluster' ? (
     <ClusterHeadTools options={clusterOptions} onChange={setClusterOptions} />
-  ) : id === 'cq' && dxpedOn ? (
-    <div className="dock-grip-extra">
-      <h2>{t('dxp.title')}</h2>
-      <span className="muted">NG3K</span>
-    </div>
+  ) : id === 'cq' ? (
+    <>
+      {dxpedOn ? (
+        <div className="dock-grip-extra">
+          <h2>{t('dxp.title')}</h2>
+          <span className="muted">NG3K</span>
+        </div>
+      ) : null}
+      {vhfGroup ? moonButton : null}
+    </>
   ) : null);
   // le finestre staccate sul secondo schermo non si vedono qui (la Trasmissione porta con se' anche il QSO); idem quelle nascoste dalle Impostazioni
   // il blocco `dxmap` della Stazione e' Bande aperte: staccato diventa `bands`; la Mappa DX staccata (`dxmap`) non lo toglie da qui
@@ -701,16 +745,25 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       ) : (
         <div className="live-board">
           <GridBoard
-            cells={withRx(awayKey ? awayCells : visibleCells)}
+            cells={withRx(withMoon(awayKey ? awayCells : visibleCells))}
             locked={!EDIT_LAYOUT && !awayKey}
             swap
             free
             linked={RX_WITH_LOG}
             onChange={(raw) => {
-              const next = withoutRx(raw);
+              const next = withoutMoon(withoutRx(raw));
               return awayKey && !EDIT_LAYOUT ? saveAwayCells(next) : useBoard.getState().set({ ...boardCells, ...next });
             }}
-            render={(id, grip) => id === 'rx' ? (
+            render={(id, grip) => id === 'moon' ? (
+              <section className="dock-panel dock-panel--moon grid-panel" data-panel="moon">
+                <header className={`dock-grip${EDIT_LAYOUT ? '' : ' dock-grip--swap'}`} onPointerDown={grip.onPointerDown}>
+                  <span className="dock-grip-dots" aria-hidden="true" />
+                  <h2>{t('sat.moon.title')}</h2>
+                  {moonButton}
+                </header>
+                <div className="dock-body"><MoonCard stationMode /></div>
+              </section>
+            ) : id === 'rx' ? (
               <section className="dock-panel dock-panel--rx grid-panel" data-panel="rx">
                 <header className={`dock-grip${EDIT_LAYOUT ? '' : ' dock-grip--swap'}`} onPointerDown={grip.onPointerDown}>
                   <span className="dock-grip-dots" aria-hidden="true" />
@@ -741,7 +794,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
 }
 
 /** RX sta sopra il Log e ne divide il posto: nello scambio a destra e a sinistra si muovono insieme, da tutte e due le barrette. */
-const RX_WITH_LOG: Record<string, string> = { rx: 'log', log: 'rx' };
+const RX_WITH_LOG: Record<string, string> = { rx: 'log', log: 'rx', moon: 'cq', cq: 'moon' };
 
 /** Le disposizioni della Stazione con schede staccate, una per ogni insieme (chiave: gli id staccati in ordine, separati da virgola). */
 const AWAY_KEY = 'aurora-board-staccate';

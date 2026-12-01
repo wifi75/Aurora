@@ -348,13 +348,3 @@
 html:root:root[data-bozza] .sat-page .sat-listtools button.sat-clear { min-height: 22px !important; height: 22px; font-size: 11px !important; padding: 0 8px; border-radius: 7px !important; }
 .dash .sat-listtools .sat-search { height: 22px; line-height: 22px; }
 
-/* scheda Luna (al posto dell'elenco dei satelliti) */
-.moon-switch { display: inline-flex; gap: 0; margin: 0 0 0.4rem; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; align-self: flex-start; }
-.moon-switch button { padding: 0.15rem 0.7rem; border: 0; background: transparent; color: var(--text); font-size: 0.8rem; cursor: pointer; }
-.moon-switch button.on { background: var(--accent); color: var(--accent-ink); }
-.moon-card { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; overflow: auto; }
-.moon-card .moon-freq { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; align-items: center; gap: 0.6rem; font-size: 0.8rem; color: var(--text); }
-.moon-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; color: var(--text); }
-.moon-table th, .moon-table td { padding: 0.15rem 0.35rem; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
-.moon-table th { font-weight: 600; color: var(--text-muted); }
-.moon-cal tr.moon-today td { font-weight: 700; color: var(--accent); }
