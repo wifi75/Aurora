@@ -213,6 +213,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/sat/passes-all", get(crate::sat_api::sat_passes_all))
         .route("/api/v1/sat/track", get(crate::sat_api::sat_track))
         .route("/api/v1/sat/positions", get(crate::sat_api::sat_positions))
+        .route("/api/v1/sat/moon", get(crate::sat_api::sat_moon))
         .route("/api/v1/sat/maps", get(crate::sat_api::sat_maps).post(crate::sat_api::sat_map_upload).layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)))
         .route("/api/v1/sat/maps/{name}", get(crate::sat_api::sat_map))
         .route("/api/v1/rotator", get(crate::rotator_api::rotator_get).put(crate::rotator_api::rotator_put))

@@ -153,3 +153,22 @@ pub(crate) async fn sat_map_upload(State(state): State<AppState>, _: Authed, Pee
     blocking(move || s.save_map(&q.name, &body)).await?.map_err(|e| ApiError::new(StatusCode::BAD_REQUEST, "bad_value").with_message(e))?;
     Ok(Json(json!({ "maps": svc.maps() })))
 }
+
+/// La Luna vista dalla stazione (locatore delle impostazioni): azimut, elevazione, distanza e prossimi sorgere e tramonto. Serve a «Punta
+/// alla Luna» e «Segui la Luna» della scheda Rotore; il rotore si comanda poi con `POST /api/v1/rotator/goto`.
+#[utoipa::path(get, path = "/api/v1/sat/moon", responses((status = 200, description = "`{moon: {az_deg, el_deg, distance_km, rise_unix, set_unix, time_unix} | null}` (null senza locatore)"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
+pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
+    let svc = service(&state)?;
+    let Some(obs) = svc.observer() else { return Ok(Json(json!({ "moon": null }))) };
+    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let (pos, (rise, set)) = blocking(move || (qmap::astro::moon_position(now_ms, obs.lat_deg, obs.lon_deg), qmap::astro::moon_rise_set(now_ms, obs.lat_deg, obs.lon_deg))).await?;
+    let secs = |ms: Option<i64>| ms.map(|v| v as f64 / 1000.0);
+    Ok(Json(json!({ "moon": {
+        "az_deg": pos.az_deg,
+        "el_deg": pos.el_deg,
+        "distance_km": pos.distance_km,
+        "rise_unix": secs(rise),
+        "set_unix": secs(set),
+        "time_unix": now_ms as f64 / 1000.0,
+    } })))
+}

@@ -224,6 +224,59 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
+/// Dove sta la Luna per una stazione: azimut ed elevazione topocentrici (gradi, senza rifrazione) e distanza dalla stazione (km).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct MoonPosition {
+    pub az_deg: f64,
+    pub el_deg: f64,
+    pub distance_km: f64,
+}
+
+/// Anno, mese, giorno e ora UTC (ore con la frazione) da millisecondi Unix.
+fn split_unix_ms(unix_ms: i64) -> (i64, i64, i64, f64) {
+    let days = unix_ms.div_euclid(86_400_000);
+    let uth = unix_ms.rem_euclid(86_400_000) as f64 / 3_600_000.0;
+    let (y, m, d) = civil_from_days(days);
+    (y, m, d, uth)
+}
+
+/// La Luna vista da `lat_deg` (nord positivo) e `lon_deg` (est positivo) all'istante `unix_ms`: la stessa serie di `moon2.f90` usata
+/// per l'EME, con la distanza topocentrica di `moondop.f90`. Precisione di qualche centesimo di grado: basta per puntare l'antenna.
+pub fn moon_position(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> MoonPosition {
+    let (y, m, d, uth) = split_unix_ms(unix_ms);
+    let now = moon2(y, m, d, uth, lon_deg, lat_deg);
+    let (dlat1, erad1) = geocentric(lat_deg / RAD, 200.0);
+    let rme = toxyz(now.ra / RAD, now.dec / RAD, now.dist);
+    let rae = toxyz(now.lst * TWOPI / 24.0, dlat1, erad1);
+    let distance_km = ((rme[0] - rae[0]).powi(2) + (rme[1] - rae[1]).powi(2) + (rme[2] - rae[2]).powi(2)).sqrt();
+    MoonPosition { az_deg: now.az, el_deg: now.el, distance_km }
+}
+
+/// Prossimo sorgere e tramonto della Luna (centro sull'orizzonte, elevazione 0) entro 36 ore da `unix_ms`, in millisecondi Unix:
+/// si cerca il cambio di segno ogni 10 minuti e lo si stringe per bisezione fino a meno di 10 secondi.
+pub fn moon_rise_set(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> (Option<i64>, Option<i64>) {
+    const STEP_MS: i64 = 600_000;
+    let el = |t: i64| moon_position(t, lat_deg, lon_deg).el_deg;
+    let (mut rise, mut set) = (None, None);
+    let mut t0 = unix_ms;
+    let mut e0 = el(t0);
+    while t0 < unix_ms + 36 * 3_600_000 && (rise.is_none() || set.is_none()) {
+        let t1 = t0 + STEP_MS;
+        let e1 = el(t1);
+        if (e0 < 0.0) != (e1 < 0.0) {
+            let (mut a, mut b, ea) = (t0, t1, e0);
+            while b - a > 10_000 {
+                let mid = a + (b - a) / 2;
+                if (el(mid) < 0.0) == (ea < 0.0) { a = mid } else { b = mid }
+            }
+            let at = a + (b - a) / 2;
+            if e1 >= 0.0 { rise.get_or_insert(at); } else { set.get_or_insert(at); }
+        }
+        (t0, e0) = (t1, e1);
+    }
+    (rise, set)
+}
+
 /// La Luna e il Doppler della propria eco all'istante `unix_ms` per la stazione in `grid`, alla frequenza `freq_hz` (si usano i
 /// MHz interi come QMAP). `None` se il locatore non e' valido o la frequenza e' sotto 1 MHz.
 pub fn moon(unix_ms: u64, grid: &str, freq_hz: u64) -> Option<MoonInfo> {
@@ -262,6 +315,38 @@ mod tests {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(civil_from_days(19_723), (2024, 1, 1));
         assert_eq!(civil_from_days(20_513), (2026, 3, 1));
+    }
+
+    /// Valori di riferimento dalle effemeridi JPL Horizons (ssd.jpl.nasa.gov, corpo 301, osservatore geodetico 0,125° O 51,52083° N
+    /// quota 0, cioe' il centro di IO91wm; azimut ed elevazione apparenti senza rifrazione «AIRLESS», distanza «delta» dalla stazione).
+    /// Scarto ammesso 0,15 gradi (misurato: meno di 0,07) su azimut ed elevazione (puntare l'antenna) e 300 km sulla distanza.
+    #[test]
+    fn moon_position_matches_jpl_horizons() {
+        // (istante Unix in s, azimut, elevazione, distanza km)
+        let cases = [
+            (1_759_701_600_i64, 165.954_964, 35.815_049, 361_864.97), // 2025-10-05 22:00 UTC
+            (1_767_268_800, 25.502_331, -7.993_891, 361_351.21),      // 2026-01-01 12:00 UTC
+            (1_773_597_600, 287.114_243, -37.432_580, 392_733.89),    // 2026-03-15 18:00 UTC
+            (1_784_518_200, 332.802_263, -44.297_614, 393_477.57),    // 2026-07-20 03:30 UTC
+            (1_796_104_800, 179.886_048, 44.778_079, 373_176.67),     // 2026-12-01 06:00 UTC
+        ];
+        let (west, lat) = grid2deg("IO91wm").expect("valido");
+        for (t, az, el, dist) in cases {
+            let p = moon_position(t * 1000, lat, -west);
+            let daz = (p.az_deg - az + 540.0).rem_euclid(360.0) - 180.0;
+            assert!(daz.abs() < 0.15 && (p.el_deg - el).abs() < 0.15 && (p.distance_km - dist).abs() < 300.0, "{t}: {p:?} contro {az} {el} {dist}");
+        }
+    }
+
+    #[test]
+    fn moon_rises_and_sets_where_elevation_crosses_zero() {
+        let (west, lat) = grid2deg("IO91wm").expect("valido");
+        let start = 1_796_104_800_000; // 2026-12-01 06:00 UTC, Luna alta a sud
+        let (rise, set) = moon_rise_set(start, lat, -west);
+        let (rise, set) = (rise.expect("sorge"), set.expect("tramonta"));
+        assert!(set > start && rise > start && rise < start + 36 * 3_600_000);
+        assert!(moon_position(set, lat, -west).el_deg.abs() < 0.05 && moon_position(rise, lat, -west).el_deg.abs() < 0.05);
+        assert!(moon_position(set - 60_000, lat, -west).el_deg > 0.0 && moon_position(rise + 60_000, lat, -west).el_deg > 0.0);
     }
 
     #[test]
