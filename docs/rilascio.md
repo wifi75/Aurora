@@ -27,6 +27,15 @@ ilascio-windows.ps1`
 7. File dei paesi: i lavori di GitHub (e `rilascio-windows.ps1` sul PC) scaricano da soli `cty.dat` da country-files.com in `desktop/src-tauri/cty/` e si fermano se non ci riescono.
 8. Linux: niente da fare. Alla pubblicazione della release GitHub Actions (`Linux`) allega da sola `Aurora-Linux-x86_64.AppImage`, `Aurora-Linux-amd64.deb` e `SHA256SUMS-linux.txt`; si controlla solo che il lavoro sia verde.
 
+## Rilascio veloce (dal 2026-12-01)
+
+Il rilascio della 0.11.385 ha richiesto ore perche' ogni sera si cancellavano `core/target` e `desktop/src-tauri/target` e ogni installatore ripartiva da zero (Tauri, Hamlib e tutto il resto). Il disco C: aveva 150 GB liberi e D: 300 GB: il motivo della pulizia giornaliera (il 2026-11-21 C: era a 16 MB) era la cache incrementale e gli eseguibili di prova di `core/target`, non la compilazione dell'installatore.
+
+- **Cartelle di compilazione fisse su D:**, mai cancellate dopo ogni rilascio: `CARGO_TARGET_DIR=D:uild	arget-core` per i controlli e le prove del core e `CARGO_TARGET_DIR=D:uild	arget-desktop` per l'installatore (lo script `rilascio-windows.ps1` rispetta `CARGO_TARGET_DIR`). Cosi' la prossima versione ricompila solo quello che e' cambiato: pochi minuti, non ore.
+- **Niente cache incrementale nelle prove**: `CARGO_INCREMENTAL=0` per `cargo check`/`cargo test` (la cache incrementale e' la parte che gonfia la cartella). Se `D:uild	arget-core` supera 60 GB si fa `cargo clean` solo li'; la pulizia giornaliera di `core/target` e `desktop/src-tauri/target` nel progetto resta (devono restare vuote).
+- **Il gate ricompila solo cio' che e' cambiato**: i crate da provare sono quelli toccati dal diff dall'ultimo tag (`git diff vX.Y.Z..HEAD --stat`, piu' i crate che dipendono da quelli), tutti in un solo comando `cargo test -p a -p b -p c -- --test-threads=1` (un solo grafo di compilazione, non undici comandi in fila). Prove a un thread e `-j 1` per gli agenti; l'installatore con lo script a piena potenza solo quando non gira altro.
+- **Un solo cargo alla volta**: gli agenti non compilano in parallelo all'installatore.
+
 ## Velocita' della compilazione
 
 - `D:\progetti` e `D:\build` sono esclusi da Windows Defender (impostazione permanente fatta dal proprietario). Senza esclusione la compilazione si bloccava in attesa del disco.
