@@ -35,6 +35,8 @@ export interface StreamHandlers {
   onEvent(event: AuroraEvent): void;
   onSpectrum(frame: SpectrumFrame): void;
   onState(state: ConnectionState): void;
+  /** Se c'e' chi disegna le righe: senza (pagine senza cascata) la riga non si decodifica ne' si copia. */
+  wantsSpectrum?(): boolean;
 }
 
 const RETRY_MIN_MS = 250;
@@ -80,7 +82,7 @@ export function openStream(handlers: StreamHandlers): { close(): void } {
         } catch {
           // frame di testo non JSON: ignorato
         }
-      } else if (message.data instanceof ArrayBuffer) {
+      } else if (message.data instanceof ArrayBuffer && (handlers.wantsSpectrum?.() ?? true)) {
         const frame = decodeSpectrumFrame(message.data);
         if (frame) handlers.onSpectrum(frame);
       }

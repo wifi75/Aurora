@@ -25,7 +25,7 @@ import { followNavigateRequests } from './lib/sdr';
 import { isSettingsRoute, remoteFallback, useRoute } from './lib/route';
 import { toast } from './lib/toast';
 import { browserStorage } from './lib/theme';
-import { emitSpectrum } from './lib/spectrumFeed';
+import { emitSpectrum, spectrumListenerCount } from './lib/spectrumFeed';
 import { FoxPage } from './pages/FoxPage';
 import { ContestPage } from './pages/ContestPage';
 import { PageGuard } from './components/PageGuard';
@@ -134,7 +134,7 @@ export function App() {
   useEffect(() => {
     if (!paired) return;
     const { apply, setConnection } = useStation.getState();
-    const stream = openStream({ onEvent: apply, onSpectrum: (frame) => emitSpectrum(frame.bins, frame.fMinHz, frame.fMaxHz), onState: setConnection });
+    const stream = openStream({ onEvent: apply, onSpectrum: (frame) => emitSpectrum(frame.bins, frame.fMinHz, frame.fMaxHz), onState: setConnection, wantsSpectrum: () => spectrumListenerCount() > 0 });
     return () => stream.close();
   }, [paired]);
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { decodeSpectrumFrame } from './stream';
+import { describe, expect, it, vi } from 'vitest';
+import { decodeSpectrumFrame, openStream } from './stream';
 
 function frame(type: number, seq: bigint, fmin: number, fmax: number, bins: number[]): ArrayBuffer {
   const buf = new ArrayBuffer(17 + bins.length);
@@ -38,5 +38,36 @@ describe('decodeSpectrumFrame', () => {
 
   it('returns null on an inverted frequency range', () => {
     expect(decodeSpectrumFrame(frame(1, 1n, 3000, 3000, [1]))).toBeNull();
+  });
+});
+
+describe('openStream spectrum', () => {
+  class FakeSocket {
+    static OPEN = 1;
+    static last: FakeSocket | null = null;
+    readyState = 1;
+    binaryType = '';
+    onopen: (() => void) | null = null;
+    onmessage: ((m: { data: unknown }) => void) | null = null;
+    onclose: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor() {
+      FakeSocket.last = this;
+    }
+    close() {}
+  }
+
+  it('skips spectrum frames when nobody draws them, and delivers them otherwise', () => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    let wants = false;
+    const got: number[] = [];
+    const s = openStream({ onEvent: () => {}, onSpectrum: (f) => got.push(f.seq), onState: () => {}, wantsSpectrum: () => wants });
+    const ws = FakeSocket.last;
+    ws?.onmessage?.({ data: frame(1, 1n, 0, 3000, [1]) });
+    wants = true;
+    ws?.onmessage?.({ data: frame(1, 2n, 0, 3000, [1]) });
+    s.close();
+    vi.unstubAllGlobals();
+    expect(got).toEqual([2]);
   });
 });
