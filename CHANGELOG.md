@@ -2,6 +2,9 @@
 
 ## Non rilasciato
 
+- Rapporti di «blocco del programma»: al risveglio del PC dalla sospensione non si scrive piu' un falso blocco (battito del runtime fermo con la finestra in secondo piano); quando il blocco e' vero, il rapporto dice se e' fermo tutto il motore o un solo thread.
+- Pannello Log: mentre una riga lampeggia il pannello non si ridisegna piu' quattro volte al secondo se la riga non si e' mossa.
+
 - Attivita' di banda: con «piu' recente in fondo» acceso e un ordine per colonna scelto la lista non salta piu' in fondo a ogni periodo; l'ordine scelto parte dall'alto, dove restano la riga del QSO e la coda.
 - CAT con «Hamlib NET rigctl»: l'errore «rigctld ha chiuso il collegamento» ora dice che quel modello non avvia nessuna radio e serve un `rigctld` gia' in funzione sulla porta scelta (o il modello della radio con porta COM e velocita' giuste), invece del generico «la radio non risponde» (#135).
 - «Trasmissione ferma»: la notifica in alto si vede anche con le notifiche informative spente nelle preferenze (prima, spente quelle, non compariva piu' nessun avviso dell'arresto).

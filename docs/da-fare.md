@@ -3,6 +3,8 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
+- [ ] Blocco in secondo piano (hang «battito del runtime fermo»): i casi di sospensione ora non si segnalano piu'; resta `26EF5E7A` (runtime muto 846 s mentre il motore decodifica), segno di un lavoro bloccante su un thread di tokio che trattiene il compito del battito. Non corretto alla cieca: con i prossimi rapporti guardare la riga «runtime:» (un solo thread / fermo tutto) e gli stack dei `tokio-runtime-worker` nel `hang-*.dmp`, poi spostare in `spawn_blocking` la chiamata trovata. Gia' controllati: CAT, NTP, cambio modo/frequenza e QMAP sono gia' in `spawn_blocking` o su thread propri.
+- [ ] Prestazioni dell'interfaccia: le query di React Query si fermano gia' con la finestra nascosta e i timer principali (`Live.tsx`, `listenWhileOpen`) controllano `document.hidden`; un inventario completo pagina per pagina di sottoscrizioni e timer non e' stato fatto (non verificabile con prove automatiche senza rischio di cambiare cio' che si vede).
 - [x] 0.11.315 pubblicata (rotore fuori dalla barra, «Mostra in home» nelle Impostazioni): da guardare a schermo
 - [ ] Controllo licenze fatto il 2026-11-20 (sola lettura): crediti, `LICENSE`, licenze di Hamlib e attribuzioni delle mappe a posto; corretto `qso-native` (intestazione) e `THIRD-PARTY-NOTICES.md` nelle risorse dell'installatore (esce con la prossima versione); da verificare a mano: condizioni d'uso dei dati (cty.dat, OpenStreetMap)
 - [x] 0.11.320 pubblicata (IC-820H sulla banda giusta, licenze nell'installatore) e messaggio `aggiorna-0.11.320` mandato per l'ultima volta (poi niente piu' messaggi di aggiornamento)
