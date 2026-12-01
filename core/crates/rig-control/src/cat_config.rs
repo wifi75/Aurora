@@ -487,6 +487,18 @@ pub fn is_io_failure(message: &str) -> bool {
     ["timeout", "ingresso/uscita", "non risponde", "chiuso la connessione", "lettura:", "scrittura:", "terminato", "si e' fermato"].iter().any(|k| m.contains(k))
 }
 
+/// Il testo di un errore dice che la porta seriale e' occupata da un altro programma.
+pub fn is_port_busy_text(raw: &str) -> bool {
+    let m = raw.to_lowercase();
+    ["already open", "access denied", "accesso negato", "occupata", "in uso", "sharing violation"].iter().any(|w| m.contains(w))
+}
+
+/// Il testo di un errore dice che la porta seriale non esiste.
+pub fn is_port_missing_text(raw: &str) -> bool {
+    let m = raw.to_lowercase();
+    ["no such file", "cannot find", "non trova", "invalid port", "does not exist", "specificato"].iter().any(|w| m.contains(w))
+}
+
 /// Traduce l'errore tecnico in un testo comprensibile: Hamlib mette nel messaggio l'ultima riga di debug invece del testo dell'errore.
 pub fn friendly_error(raw: &str) -> String {
     let m = raw.to_lowercase();
@@ -498,9 +510,9 @@ pub fn friendly_error(raw: &str) -> String {
         "rigctld (Hamlib) incluso in Aurora non puo' girare su questo Mac: e' compilato per un altro processore (Apple Silicon o Intel). Scarica e installa l'ultima versione di Aurora.".into()
     } else if has(&["rigctld non trovato"]) {
         "Manca rigctld (Hamlib): probabilmente l'antivirus l'ha tolto. Su Windows premi «Ripristina Hamlib»; altrimenti mettilo accanto ad Aurora o indica il percorso nella variabile AURORA_RIGCTLD.".into()
-    } else if has(&["already open", "access denied", "accesso negato", "occupata", "in uso", "sharing violation"]) {
+    } else if is_port_busy_text(raw) {
         "La porta seriale e' occupata da un altro programma: chiudilo (o scegli un'altra porta) e riprova.".into()
-    } else if has(&["no such file", "cannot find", "non trova", "invalid port", "does not exist", "specificato"]) {
+    } else if is_port_missing_text(raw) {
         "La porta seriale non esiste: controlla il numero (Windows puo' rinumerarla) e che la radio sia accesa e collegata.".into()
     } else if has(&["ha chiuso il collegamento"]) && has(&["hamlib net rigctl"]) {
         "Hamlib NET rigctl non avvia nessuna radio: si collega a un rigctld gia' in funzione sulla porta scelta. Avvialo (o scegli il modello della tua radio con la porta COM e la velocita' giuste) e riprova.".into()

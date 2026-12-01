@@ -97,6 +97,43 @@ pub fn holder(processes: &[Process], own: u32) -> Holder {
     found.map_or(Holder::Unknown, |(_, name)| Holder::Program(name))
 }
 
+/// I programmi che di solito tengono la porta del rotore (nome del file senza `.exe`, minuscolo, se basta l'inizio, nome da mostrare).
+const ROTOR_KNOWN: &[(&str, bool, &str)] = &[
+    ("oscarwatch", true, "OscarWatch"),
+    ("pstrotator", true, "PstRotator"),
+    ("satpc32", true, "SatPC32"),
+    ("gpredict", true, "Gpredict"),
+    ("n1mmlogger", true, "N1MM Logger+"),
+    ("l4ong", true, "Log4OM"),
+    ("log4om", true, "Log4OM"),
+    ("hamradiodeluxe", true, "Ham Radio Deluxe"),
+    ("commander", false, "DXLab Commander"),
+    ("logger32", true, "Logger32"),
+    ("rotctld", false, "rotctld (Hamlib)"),
+];
+
+/// Chi tiene la porta del rotore, dall'elenco dei processi (`own` = Aurora, che non conta): un `rotctld` lanciato da Aurora stessa non vale,
+/// tra i programmi noti vince il primo dell'elenco. Solo una congettura: non chiude e non blocca niente.
+pub fn rotor_holder(processes: &[Process], own: u32) -> Holder {
+    let mut found: Option<(usize, &'static str)> = None;
+    for p in processes.iter().filter(|p| p.pid != own) {
+        let s = stem(&p.name);
+        let Some(rank) = ROTOR_KNOWN.iter().position(|(key, prefix, _)| if *prefix { s.starts_with(key) } else { s == *key }) else { continue };
+        if s == "rotctld" && p.parent == own {
+            continue;
+        }
+        if found.is_none_or(|(r, _)| rank < r) {
+            found = Some((rank, ROTOR_KNOWN[rank].2));
+        }
+    }
+    found.map_or(Holder::Unknown, |(_, name)| Holder::Program(name))
+}
+
+/// Chi tiene adesso la porta del rotore (elenco dei processi di sistema).
+pub fn diagnose_rotor() -> Holder {
+    rotor_holder(&processes(), std::process::id())
+}
+
 /// L'errore di apertura dice che la porta e' presa da un altro programma (accesso negato, condivisione violata, risorsa occupata), non che
 /// manca o che la radio non risponde.
 pub fn is_access_denied(message: &str) -> bool {
@@ -401,6 +438,17 @@ mod tests {
         assert_eq!(known_program("js8call"), Some("JS8Call"), "su Linux senza .exe");
         assert_eq!(known_program("explorer.exe"), None);
         assert_eq!(known_program("TOTALCMD64.EXE"), None);
+    }
+
+    #[test]
+    fn rotor_holder_knows_the_rotor_programs_and_skips_our_own_rotctld() {
+        let list = [p(10, 1, "OscarWatch.exe"), p(4, 1, "explorer.exe"), p(99, 4, "aurora.exe")];
+        assert_eq!(rotor_holder(&list, 99), Holder::Program("OscarWatch"));
+        assert_eq!(rotor_holder(&[p(11, 1, "PstRotatorAz.exe")], 99), Holder::Program("PstRotator"));
+        assert_eq!(rotor_holder(&[p(20, 99, "rotctld.exe")], 99), Holder::Unknown, "il rotctld di Aurora non conta");
+        assert_eq!(rotor_holder(&[p(20, 777, "rotctld.exe")], 99), Holder::Program("rotctld (Hamlib)"));
+        assert_eq!(rotor_holder(&[p(20, 777, "rotctld.exe"), p(11, 1, "OscarWatch.exe")], 99), Holder::Program("OscarWatch"));
+        assert_eq!(rotor_holder(&[p(4, 1, "explorer.exe"), p(5, 1, "wsjtx.exe")], 99), Holder::Unknown);
     }
 
     #[test]

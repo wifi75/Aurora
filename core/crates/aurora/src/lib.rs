@@ -2416,6 +2416,14 @@ pub async fn run(
     let cat = rig_control::cat::CatService::open(&config.data_dir.join("radio.json"));
     // il rotore d'antenna: configurazione in rotore.json, collegamento in un thread suo (rotctld lanciato da Aurora o gia' acceso)
     let rotator = Arc::new(rig_control::rotator::RotatorService::open(&config.data_dir.join("rotore.json")));
+    // le porte seriali della radio: se il rotore ne usa una uguale e non si apre, l'errore del rotore lo dice
+    {
+        let cat = Arc::clone(&cat);
+        rotator.set_radio_ports(move || {
+            let c = cat.config();
+            if c.backend == rig_control::cat_config::Backend::Hamlib { [c.port, c.ptt_port].into_iter().filter(|p| !p.trim().is_empty()).collect() } else { Vec::new() }
+        });
+    }
     let mut config = config;
     let stored = cat.config();
     // la scelta salvata dall'operatore nella pagina della radio vince su AURORA_RIG: il programma Windows la imposta da solo a «omnirig»

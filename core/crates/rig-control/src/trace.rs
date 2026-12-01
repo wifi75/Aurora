@@ -16,6 +16,8 @@ pub const HEAD_MAX: usize = 300;
 pub const TAIL_MAX: usize = 600;
 /// Una risposta lunga si taglia (le risposte estese di `get_vfo_info` sono di qualche riga).
 const RESP_MAX: usize = 160;
+/// Il motivo per cui `rotctld` si e' fermato si tiene quasi per intero: la parola che dice la causa (porta occupata, inesistente...) sta in fondo.
+pub const ROT_ERROR_MAX: usize = 1500;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Entry {
@@ -88,12 +90,16 @@ impl Buffers {
     }
 
     fn note(&mut self, text: &str, new_session: bool) {
+        self.note_max(text, new_session, RESP_MAX);
+    }
+
+    fn note_max(&mut self, text: &str, new_session: bool, max: usize) {
         if new_session {
             self.sessions += 1;
             self.head.clear();
             self.head_open = true;
         }
-        self.push(Entry { t_ms: now_ms(), text: format!("# {}", clip(text, RESP_MAX)), resp: String::new(), ms: 0, ok: true });
+        self.push(Entry { t_ms: now_ms(), text: format!("# {}", clip(text, max)), resp: String::new(), ms: 0, ok: true });
     }
 
     fn command(&mut self, text: &str, resp: &str, ms: u128, ok: bool) {
@@ -155,6 +161,13 @@ pub fn rot_note(text: &str, new_session: bool) {
     }
 }
 
+/// Un errore del rotore che si legge per intero (fino a [`ROT_ERROR_MAX`] caratteri): l'uscita di `rotctld` con la causa vera in fondo.
+pub fn rot_error(text: &str) {
+    if let Ok(mut b) = ROT_BUFFERS.lock() {
+        b.note_max(text, false, ROT_ERROR_MAX);
+    }
+}
+
 /// La traccia del rotore da mettere nel pacchetto (stessi limiti di quella della radio: nessun dato personale, solo comandi e risposte).
 pub fn rot_dump() -> String {
     ROT_BUFFERS.lock().map(|b| b.dump(ROT_TITLE)).unwrap_or_default()
@@ -211,6 +224,20 @@ mod tests {
         let out = b.dump(CAT_TITLE);
         let l = out.lines().find(|l| l.contains("get_vfo_info")).unwrap_or("");
         assert!(l.contains(" | ") && l.chars().count() < 400 && l.ends_with('…'), "{l}");
+    }
+
+    #[test]
+    fn a_rotctld_error_is_kept_whole_while_normal_notes_stay_short() {
+        let mut b = Buffers::default();
+        let reason = format!("rotctld non collegato: {} | serial_open: serial port COM4 does not exist | IO error", "rot_register (607) | ".repeat(12));
+        assert!(reason.chars().count() > RESP_MAX);
+        b.note_max(&reason, false, ROT_ERROR_MAX);
+        b.note(&reason, false);
+        let out = b.dump(ROT_TITLE);
+        let lines: Vec<&str> = out.lines().filter(|l| l.contains("rotctld non collegato")).collect();
+        assert!(lines[0].ends_with("IO error"), "{}", lines[0]);
+        assert!(!lines[0].contains('…'));
+        assert!(lines[1].ends_with('…'), "le note normali restano corte");
     }
 
     #[test]

@@ -37,6 +37,15 @@ pub const DEFAULT_PST_PORT: u16 = 12000;
 const POLL: Duration = Duration::from_secs(1);
 /// Attesa prima di riprovare dopo un collegamento non riuscito o caduto.
 const RETRY: Duration = Duration::from_secs(5);
+/// Dopo [`SLOW_AFTER`] aperture non riuscite di fila con lo stesso errore si riprova solo ogni tanto: non si tiene a martellare la porta
+/// (alcuni driver USB-seriale si piantano) per un guasto che non passa da solo. Alla prima riuscita, o cambiando le impostazioni, si torna a [`RETRY`].
+const RETRY_SLOW: Duration = Duration::from_secs(30);
+/// Quante aperture non riuscite di fila, con lo stesso errore, prima del passo lento.
+const SLOW_AFTER: u32 = 5;
+/// Quante righe di `rotctld` si tengono per dire perche' si e' fermato (la causa vera sta in fondo, dopo le righe di registrazione dei modelli).
+const STDERR_TAIL_LINES: usize = 20;
+/// Quanto puo' essere lungo il testo di `rotctld` dentro l'errore mostrato all'utente.
+const RAW_ERROR_MAX: usize = 900;
 /// Entro quanti gradi l'antenna e' arrivata sul bersaglio.
 const ARRIVED_DEG: f64 = 2.0;
 /// Dopo quanto tempo, con un'elevazione comandata e la letta ferma, si dice che il controller non la segue.
@@ -105,17 +114,105 @@ struct Timing {
     max_poll: Duration,
     io_timeout: Duration,
     reconnect: Duration,
+    /// Attesa prima di riprovare dopo un'apertura non riuscita, e il passo lento dopo `slow_after` fallimenti di fila con lo stesso errore.
+    retry: Duration,
+    retry_slow: Duration,
+    slow_after: u32,
     /// Attesa dopo l'avvio di `rotctld` su una porta seriale, prima della prima lettura (0 nelle prove).
     serial_settle: Duration,
 }
 
 impl Timing {
-    const REAL: Timing = Timing { poll: POLL, max_poll: MAX_POLL, io_timeout: IO_TIMEOUT, reconnect: Duration::from_secs(3), serial_settle: SERIAL_SETTLE };
+    const REAL: Timing = Timing { poll: POLL, max_poll: MAX_POLL, io_timeout: IO_TIMEOUT, reconnect: Duration::from_secs(3), retry: RETRY, retry_slow: RETRY_SLOW, slow_after: SLOW_AFTER, serial_settle: SERIAL_SETTLE };
 
     /// Il passo di lettura dopo `errors` errori di fila: cresce di un passo per errore fino a `max_poll`.
     fn poll_after(&self, errors: u32) -> Duration {
         self.poll.saturating_mul(errors.saturating_add(1)).min(self.max_poll.max(self.poll))
     }
+}
+
+/// Conta le aperture del rotore non riuscite di fila con lo stesso errore, per rallentare i tentativi.
+#[derive(Debug, Default)]
+struct RetryTracker {
+    last: Option<String>,
+    same: u32,
+}
+
+impl RetryTracker {
+    /// Registra un fallimento e dice quanto aspettare prima di riprovare.
+    fn failed(&mut self, error: &str, timing: Timing) -> Duration {
+        if self.last.as_deref() == Some(error) {
+            self.same = self.same.saturating_add(1);
+        } else {
+            self.last = Some(error.to_string());
+            self.same = 1;
+        }
+        if self.same >= timing.slow_after { timing.retry_slow } else { timing.retry }
+    }
+
+    /// Una riuscita o nuove impostazioni: si riparte dal passo normale.
+    fn reset(&mut self) {
+        self.last = None;
+        self.same = 0;
+    }
+}
+
+/// Le porte seriali della radio (CAT e PTT), per accorgersi che il rotore ne usa una uguale.
+type RadioPorts = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
+
+/// Due nomi di porta seriale sono la stessa porta (`COM4`, `com4`, `\\.\COM4`).
+pub fn same_serial_port(a: &str, b: &str) -> bool {
+    let norm = |p: &str| p.trim().trim_start_matches(r"\\.\").to_ascii_uppercase();
+    is_serial_port(a) && is_serial_port(b) && norm(a) == norm(b)
+}
+
+/// Le righe di `rotctld` che parlano di apertura, errori o porta.
+const OPEN_WORDS: &[&str] = &["open", "error", "failed", "serial", "access", "denied", "busy", "port", "com", "non trovata", "not found", "exist", "io error"];
+/// Righe che mostrano che l'apertura della porta e' fallita, anche se Hamlib non dice perche'.
+const OPEN_FAILED_WORDS: &[&str] = &["serial_open", "io error", "unable to open", "open failed", "cannot open", "could not open"];
+
+/// Le righe di `rotctld` per il messaggio: prima quelle che parlano di apertura, errori e porta, poi le altre (ordine originale), su una riga sola.
+fn rotctld_text(lines: &[String]) -> String {
+    let clean: Vec<&str> = lines.iter().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    let important = |l: &&str| {
+        let low = l.to_lowercase();
+        OPEN_WORDS.iter().any(|w| low.contains(w))
+    };
+    let mut ordered: Vec<&str> = clean.iter().copied().filter(important).collect();
+    ordered.extend(clean.iter().copied().filter(|l| !important(l)));
+    let joined = ordered.join(" | ");
+    if joined.chars().count() > RAW_ERROR_MAX { format!("{}…", joined.chars().take(RAW_ERROR_MAX).collect::<String>()) } else { joined }
+}
+
+/// Il messaggio per l'utente quando `rotctld` si ferma subito. Se l'uscita dice che la porta seriale non si apre (occupata, accesso negato,
+/// inesistente) la frase chiara va per prima e il testo di Hamlib resta dopo, tra parentesi. `same_as_radio`: la porta e' anche quella della radio.
+/// `holder` dice (solo se serve) quale programma noto tiene la porta.
+fn rotctld_stopped_message(port: &str, status: &str, lines: &[String], same_as_radio: bool, holder: impl FnOnce() -> crate::busy_port::Holder) -> String {
+    let raw = format!("rotctld si e' fermato ({status}): {}", rotctld_text(lines));
+    if !is_serial_port(port) {
+        return raw;
+    }
+    let all = lines.join(" ");
+    let low = all.to_lowercase();
+    let denied = crate::busy_port::is_access_denied(&all) || crate::cat_config::is_port_busy_text(&all);
+    let failed = denied || crate::cat_config::is_port_missing_text(&all) || OPEN_FAILED_WORDS.iter().any(|w| low.contains(w));
+    if !failed {
+        return raw;
+    }
+    let label = crate::busy_port::port_label(port);
+    // chi tiene la porta si cerca solo se serve: con un accesso negato e una porta che non e' quella della radio
+    let known_holder = match (denied && !same_as_radio).then(holder) {
+        Some(crate::busy_port::Holder::Program(name)) => Some(name),
+        _ => None,
+    };
+    let sentence = if same_as_radio {
+        format!("La porta del rotore e' la stessa della radio ({label}): una porta seriale la puo' aprire un programma solo. Scegli per il rotore la porta del suo controller e riprova.")
+    } else if let Some(name) = known_holder {
+        format!("La porta {label} e' occupata da {name}: chiudi {name} e riprova.")
+    } else {
+        format!("La porta {label} e' occupata da un altro programma o non esiste: chiudi gli altri programmi che comandano il rotore (OscarWatch, PSTRotator, il programma di servizio dell'ERC-M…), controlla il numero della porta in Gestione dispositivi e riprova.")
+    };
+    format!("{sentence} ({raw})")
 }
 
 /// Un errore di lettura che vuol dire demone perso (connessione chiusa, scrittura fallita): si cade subito, senza tolleranza.
@@ -469,7 +566,7 @@ struct RotctldProcess {
 }
 
 impl RotctldProcess {
-    fn start(exe: &Path, config: &RotatorConfig) -> Result<(RotctldProcess, RotctldClient), RigError> {
+    fn start(exe: &Path, config: &RotatorConfig, same_as_radio: bool) -> Result<(RotctldProcess, RotctldClient), RigError> {
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| RigError(format!("nessuna porta libera: {e}")))?;
         let tcp_port = probe.local_addr().map_err(|e| RigError(e.to_string()))?.port();
         drop(probe);
@@ -491,7 +588,7 @@ impl RotctldProcess {
                 for line in BufReader::new(stderr).lines().map_while(Result::ok) {
                     if let Ok(mut lines) = tail.lock() {
                         lines.push(line);
-                        if lines.len() > 8 {
+                        if lines.len() > STDERR_TAIL_LINES {
                             lines.remove(0);
                         }
                     }
@@ -508,8 +605,8 @@ impl RotctldProcess {
                     // il demone esce da solo se il rotore non si apre (modello o porta sbagliati, porta occupata)
                     if let Ok(Some(status)) = process.child.try_wait() {
                         std::thread::sleep(Duration::from_millis(150));
-                        let tail = process.stderr_tail.lock().map(|l| l.join(" | ")).unwrap_or_default();
-                        return Err(RigError(format!("rotctld si e' fermato ({status}): {tail}")));
+                        let lines = process.stderr_tail.lock().map(|l| l.clone()).unwrap_or_default();
+                        return Err(RigError(rotctld_stopped_message(&config.port, &status.to_string(), &lines, same_as_radio, crate::busy_port::diagnose_rotor)));
                     }
                     if Instant::now() >= deadline {
                         return Err(e);
@@ -624,6 +721,8 @@ enum Cmd {
 struct Shared {
     config: Mutex<RotatorConfig>,
     status: Mutex<RotatorStatus>,
+    /// Le porte della radio, se Aurora le sa dire (vedi [`RotatorService::set_radio_ports`]).
+    radio_ports: Mutex<Option<RadioPorts>>,
 }
 
 impl Shared {
@@ -658,7 +757,7 @@ impl RotatorService {
     }
 
     fn start(path: PathBuf, config: RotatorConfig, timing: Timing) -> RotatorService {
-        let shared = Arc::new(Shared { config: Mutex::new(config), status: Mutex::new(RotatorStatus::default()) });
+        let shared = Arc::new(Shared { config: Mutex::new(config), status: Mutex::new(RotatorStatus::default()), radio_ports: Mutex::new(None) });
         let (tx, rx) = mpsc::channel();
         let worker = Arc::clone(&shared);
         let spawned = std::thread::Builder::new().name("rotore".into()).spawn(move || run(&worker, &rx, timing));
@@ -676,6 +775,14 @@ impl RotatorService {
 
     pub fn config(&self) -> RotatorConfig {
         self.shared.config()
+    }
+
+    /// Da dove prendere le porte seriali della radio (CAT e PTT): se il rotore ne usa una uguale e `rotctld` non riesce ad aprirla,
+    /// l'errore lo dice. Non impedisce niente: la porta e' libera se la radio non e' collegata.
+    pub fn set_radio_ports(&self, ports: impl Fn() -> Vec<String> + Send + Sync + 'static) {
+        if let Ok(mut slot) = self.shared.radio_ports.lock() {
+            *slot = Some(Arc::new(ports));
+        }
     }
 
     pub fn status(&self) -> RotatorStatus {
@@ -806,7 +913,7 @@ impl Drop for Link {
     }
 }
 
-fn connect(config: &RotatorConfig, timing: Timing) -> Result<Link, RigError> {
+fn connect(config: &RotatorConfig, timing: Timing, radio_ports: Option<&RadioPorts>) -> Result<Link, RigError> {
     match config.connection {
         RotConnection::Remote => {
             let addr = (config.host.trim(), config.tcp_port)
@@ -821,7 +928,11 @@ fn connect(config: &RotatorConfig, timing: Timing) -> Result<Link, RigError> {
         RotConnection::Launch => {
             let exe = locate_rotctld().ok_or_else(|| RigError("rotctld non trovato accanto a rigctld (cartella di Hamlib)".into()))?;
             crate::trace::rot_note(&format!("avvio di rotctld: modello {}, porta {}, velocita' {}", config.model, config.port.trim(), config.baud), true);
-            let (process, client) = RotctldProcess::start(&exe, config).inspect_err(|e| crate::trace::rot_note(&format!("rotctld non collegato: {e}"), false))?;
+            let same_as_radio = radio_ports.is_some_and(|ports| ports().iter().any(|p| same_serial_port(p, &config.port)));
+            if same_as_radio {
+                crate::trace::rot_note("la porta del rotore e' la stessa della radio", false);
+            }
+            let (process, client) = RotctldProcess::start(&exe, config, same_as_radio).inspect_err(|e| crate::trace::rot_error(&format!("rotctld non collegato: {e}")))?;
             if is_serial_port(&config.port) && !timing.serial_settle.is_zero() {
                 crate::trace::rot_note(&format!("porta seriale: attesa di {} ms prima della prima lettura", timing.serial_settle.as_millis()), false);
                 std::thread::sleep(timing.serial_settle);
@@ -842,6 +953,8 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
     // una posizione buona letta su questo collegamento (senza, il primo errore di lettura accende `no_position`)
     let mut got_position = false;
     let mut poll = timing.poll;
+    // aperture non riuscite di fila con lo stesso errore: dopo qualcuna si riprova piu' di rado
+    let mut retry = RetryTracker::default();
     loop {
         let config = shared.config();
         if !config.enabled {
@@ -857,9 +970,11 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                 s.state = RotState::Connecting;
                 s.connected = false;
             });
-            match connect(&config, timing) {
+            let radio_ports = shared.radio_ports.lock().ok().and_then(|p| p.clone());
+            match connect(&config, timing, radio_ports.as_ref()) {
                 Ok(l) => {
                     tracing::info!("rotore collegato");
+                    retry.reset();
                     link = Some(l);
                     shared.update(|s| {
                         s.state = RotState::Connected;
@@ -873,7 +988,11 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                 }
                 Err(e) => {
                     tracing::debug!("rotore non collegato: {e}");
-                    next_try = Instant::now() + RETRY;
+                    let wait = retry.failed(&e.0, timing);
+                    if wait > timing.retry {
+                        tracing::debug!("rotore: apertura non riuscita {} volte di fila, si riprova ogni {} s", timing.slow_after, wait.as_secs());
+                    }
+                    next_try = Instant::now() + wait;
                     shared.update(|s| {
                         s.state = RotState::Error;
                         s.connected = false;
@@ -887,6 +1006,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
         let outcome = match rx.recv_timeout(wait) {
             Ok(Cmd::Reconfigure) => {
                 link = None;
+                retry.reset();
                 el_check = None;
                 shared.update(|s| {
                     s.el_warning = None;
@@ -1044,7 +1164,7 @@ mod tests {
     const P_CLOSE: u8 = 4;
 
     /// Tempi corti per le prove: passo 100 ms, risposta entro 200 ms, rallentamento fino a 300 ms.
-    const FAST: Timing = Timing { poll: Duration::from_millis(100), max_poll: Duration::from_millis(300), io_timeout: Duration::from_millis(200), reconnect: Duration::from_millis(300), serial_settle: Duration::ZERO };
+    const FAST: Timing = Timing { poll: Duration::from_millis(100), max_poll: Duration::from_millis(300), io_timeout: Duration::from_millis(200), reconnect: Duration::from_millis(300), retry: RETRY, retry_slow: RETRY_SLOW, slow_after: SLOW_AFTER, serial_settle: Duration::ZERO };
 
     /// Un finto `rotctld`: risponde a `p`, `P` e `S` come quello vero e muove l'antenna di colpo sul bersaglio.
     struct FakeRotctld {
@@ -1491,5 +1611,95 @@ mod tests {
         assert!(RotatorConfig { min_az: 0, max_az: 50, ..RotatorConfig::default() }.validate().is_err());
         assert!(RotatorConfig { min_az: 100, max_az: 90, ..RotatorConfig::default() }.validate().is_err());
         assert!(RotatorConfig { min_az: -360, max_az: 721, ..RotatorConfig::default() }.validate().is_err());
+    }
+
+    /// Le righe vere di `rotctld` 4.7.2 con una porta che non esiste (le prime sono la registrazione dei modelli).
+    fn real_stderr(error_line: &str) -> Vec<String> {
+        let mut v: Vec<String> = ["rot_init called", "initrots4_gs232a called"].iter().map(|s| s.to_string()).collect();
+        v.extend((601..=614).map(|n| format!("rot_register ({n})")));
+        v.extend(["gs232a_rot_init called", "rot_open called"].iter().map(|s| s.to_string()));
+        v.push(error_line.to_string());
+        v.extend(["IO error", " "].iter().map(|s| s.to_string()));
+        v
+    }
+
+    #[test]
+    fn a_missing_or_busy_port_gets_a_plain_sentence_and_keeps_the_raw_text_in_brackets() {
+        use crate::busy_port::Holder;
+        let lines = real_stderr("serial_open: serial port COM4 does not exist");
+        let m = rotctld_stopped_message("COM4", "exit code: 2", &lines, false, || Holder::Unknown);
+        assert!(m.starts_with("La porta COM4 e' occupata da un altro programma o non esiste: chiudi gli altri programmi che comandano il rotore (OscarWatch, PSTRotator, il programma di servizio dell'ERC-M…), controlla il numero della porta in Gestione dispositivi e riprova. (rotctld si e' fermato (exit code: 2): "), "{m}");
+        assert!(m.ends_with(')'));
+        // il testo di Hamlib: la riga della causa va prima del rumore di registrazione
+        let raw = m.split("(rotctld si e' fermato (exit code: 2): ").nth(1).unwrap_or("");
+        assert!(raw.starts_with("rot_open called | serial_open: serial port COM4 does not exist | IO error"), "{raw}");
+        assert!(is_serial_port("COM4") && crate::busy_port::is_busy_diagnosis(&m), "il messaggio resta una diagnosi di porta");
+        // con la porta occupata e un programma noto che la tiene il nome si dice
+        let denied = real_stderr("serial_open: Unable to open COM4 - Access denied");
+        let m = rotctld_stopped_message("COM4", "exit code: 2", &denied, false, || Holder::Program("OscarWatch"));
+        if cfg!(windows) || crate::cat_config::is_port_busy_text("Access denied") {
+            assert!(m.starts_with("La porta COM4 e' occupata da OscarWatch: chiudi OscarWatch e riprova. (rotctld si e' fermato"), "{m}");
+        }
+        // porta occupata e nessun programma noto: frase generica; porta della radio: avviso proprio
+        let m = rotctld_stopped_message(r"\\.\COM12","exit code: 2", &denied, false, || Holder::Unknown);
+        assert!(m.starts_with("La porta COM12 e' occupata da un altro programma o non esiste:"), "{m}");
+        let m = rotctld_stopped_message("COM4", "exit code: 2", &denied, true, || Holder::Unknown);
+        assert!(m.starts_with("La porta del rotore e' la stessa della radio (COM4):"), "{m}");
+    }
+
+    #[test]
+    fn other_stops_keep_the_old_text_and_the_holder_is_looked_up_only_when_needed() {
+        use crate::busy_port::Holder;
+        // il modello non parte per un altro motivo: nessuna frase sulla porta
+        let lines = vec!["rot_init called".to_string(), "rot_open: unsupported model".to_string()];
+        let m = rotctld_stopped_message("COM4", "exit code: 1", &lines, false, || Holder::Unknown);
+        assert!(m.starts_with("rotctld si e' fermato (exit code: 1): "), "{m}");
+        // porta di rete o vuota: mai la frase della seriale
+        let m = rotctld_stopped_message("", "exit code: 2", &real_stderr("serial_open: serial port COM4 does not exist"), false, || Holder::Unknown);
+        assert!(m.starts_with("rotctld si e' fermato"), "{m}");
+        // la ricerca del programma parte solo per un accesso negato
+        let missing = real_stderr("serial_open: serial port COM4 does not exist");
+        let _ = rotctld_stopped_message("COM4", "exit code: 2", &missing, false, || panic!("non serve cercare chi tiene una porta che non esiste"));
+    }
+
+    #[test]
+    fn the_whole_rotctld_output_is_kept_in_one_line_up_to_the_limit() {
+        let many: Vec<String> = (0..60).map(|n| format!("riga {n} di rumore")).collect();
+        let text = rotctld_text(&many);
+        assert!(text.chars().count() <= RAW_ERROR_MAX + 1);
+        let few = rotctld_text(&real_stderr("serial_open: serial port COM4 does not exist"));
+        assert!(!few.contains('…') && few.contains("rot_register (614)") && !few.ends_with(" | "), "{few}");
+        assert_eq!(STDERR_TAIL_LINES, 20);
+    }
+
+    #[test]
+    fn after_five_equal_open_failures_the_retry_slows_down_and_a_success_or_new_settings_reset_it() {
+        let t = Timing::REAL;
+        assert_eq!(t.retry, RETRY);
+        assert!(t.reconnect < t.retry, "dopo una caduta si riprova prima che dopo un'apertura non riuscita");
+        let mut r = RetryTracker::default();
+        for _ in 0..4 {
+            assert_eq!(r.failed("errore A", t), RETRY);
+        }
+        assert_eq!(r.failed("errore A", t), RETRY_SLOW, "il quinto di fila");
+        assert_eq!(r.failed("errore A", t), RETRY_SLOW);
+        // un errore diverso riparte da capo
+        assert_eq!(r.failed("errore B", t), RETRY);
+        for _ in 0..3 {
+            r.failed("errore B", t);
+        }
+        assert_eq!(r.failed("errore B", t), RETRY_SLOW);
+        r.reset();
+        assert_eq!(r.failed("errore B", t), RETRY, "dopo una riuscita o nuove impostazioni");
+    }
+
+    #[test]
+    fn same_serial_port_ignores_case_and_the_windows_prefix() {
+        assert!(same_serial_port("COM4", "com4"));
+        assert!(same_serial_port(r"\\.\COM4", "COM4"));
+        assert!(same_serial_port(" /dev/ttyUSB0", "/dev/ttyUSB0") || !is_serial_port(" /dev/ttyUSB0"));
+        assert!(!same_serial_port("COM4", "COM5"));
+        assert!(!same_serial_port("COM4", ""), "una porta vuota non e' una porta");
+        assert!(!same_serial_port("127.0.0.1:4533", "127.0.0.1:4533"), "gli indirizzi di rete non sono seriali");
     }
 }
