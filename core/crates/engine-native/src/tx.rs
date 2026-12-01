@@ -1447,6 +1447,8 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                         } else {
                             rec.exch_rcvd.clone()
                         },
+                        // Q65 Pileup: i QSO sono EME (`PROP_MODE=EME` nel log)
+                        prop_mode: self.seq.contest().map(|c| c.activity.prop_mode().to_string()).unwrap_or_default(),
                         ..Default::default()
                     });
                 }
@@ -2183,6 +2185,16 @@ mod tests {
     use crate::rig::NativeRig;
     use rig_control::Rig;
     use std::sync::Mutex as StdMutex;
+
+    /// La pagina Contest manda «q65-pileup»: la sequenza e' Q65 Pileup (non «standard» per un nome sconosciuto), con RRR e PROP_MODE EME.
+    #[test]
+    fn contest_seq_q65_pileup() {
+        let c = contest_seq(&aurora_core::ContestSetup { activity: "q65-pileup".into(), rrr: true, ..Default::default() });
+        assert_eq!(c.activity, qso_native::Activity::Q65Pileup);
+        assert!(c.rrr);
+        assert_eq!(c.activity.prop_mode(), "EME");
+        assert_eq!(contest_seq(&aurora_core::ContestSetup { activity: "boh".into(), ..Default::default() }).activity, qso_native::Activity::Standard);
+    }
 
     #[derive(Default)]
     struct FakePort {
