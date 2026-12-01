@@ -209,12 +209,12 @@ export const GUIDE_ASPETTO: readonly GuideSection[] = [
     id: 's-effetti-tema',
     title: ['[[fx.title]]', '[[fx.title]]', '[[fx.title]]', '[[fx.title]]', '[[fx.title]]', '[[fx.title]]'],
     text: [
-      'In [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] il riquadro «[[fx.title]]» decide due piccoli effetti invernali nell’intestazione in alto: la neve dentro il nome «AURORA» e le luci a filo sul bordo alto. Non coprono niente e non rallentano la ricezione.',
-      'In [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] the “[[fx.title]]” box controls two small winter effects in the top header: snow inside the “AURORA” name and string lights along the top edge. They cover nothing and do not slow down reception.',
-      'Unter [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] steuert der Bereich „[[fx.title]]“ zwei kleine Wintereffekte in der Kopfleiste oben: Schnee im Namen „AURORA“ und eine Lichterkette am oberen Rand. Sie verdecken nichts und bremsen den Empfang nicht.',
-      'Dans [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]], le cadre « [[fx.title]] » règle deux petits effets d’hiver dans l’en-tête en haut : la neige dans le nom « AURORA » et la guirlande le long du bord supérieur. Ils ne masquent rien et ne ralentissent pas la réception.',
-      'En [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] el recuadro «[[fx.title]]» controla dos pequeños efectos de invierno en la cabecera superior: la nieve dentro del nombre «AURORA» y la guirnalda a lo largo del borde superior. No tapan nada y no ralentizan la recepción.',
-      'Em [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] o quadro «[[fx.title]]» controla dois pequenos efeitos de inverno no cabeçalho superior: a neve dentro do nome «AURORA» e o fio de luzes ao longo do bordo superior. Não tapam nada e não abrandam a receção.',
+      'In [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] il riquadro «[[fx.title]]» decide due piccoli effetti invernali nell’intestazione in alto: la neve su tutta la barra in alto e le luci a filo sul bordo alto. Non coprono niente e non rallentano la ricezione.',
+      'In [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] the “[[fx.title]]” box controls two small winter effects in the top header: snow across the whole top bar and string lights along the top edge. They cover nothing and do not slow down reception.',
+      'Unter [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] steuert der Bereich „[[fx.title]]“ zwei kleine Wintereffekte in der Kopfleiste oben: Schnee über der ganzen oberen Leiste und eine Lichterkette am oberen Rand. Sie verdecken nichts und bremsen den Empfang nicht.',
+      'Dans [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]], le cadre « [[fx.title]] » règle deux petits effets d’hiver dans l’en-tête en haut : la neige sur toute la barre du haut et la guirlande le long du bord supérieur. Ils ne masquent rien et ne ralentissent pas la réception.',
+      'En [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] el recuadro «[[fx.title]]» controla dos pequeños efectos de invierno en la cabecera superior: la nieve en toda la barra superior y la guirnalda a lo largo del borde superior. No tapan nada y no ralentizan la recepción.',
+      'Em [[nav.settings]] › [[sw.sec.look]] › [[sw.tab.appearance]] o quadro «[[fx.title]]» controla dois pequenos efeitos de inverno no cabeçalho superior: a neve em toda a barra superior e o fio de luzes ao longo do bordo superior. Não tapam nada e não abrandam a receção.',
     ],
     steps: [
       [

@@ -85,7 +85,7 @@ export function useHeaderEffects(): { snow: boolean; lights: boolean; paused: bo
 }
 
 /** Posizioni fisse (pseudo-casuali ma sempre uguali) dei fiocchi: x e y in %, durata e ritardo in s, dimensione in px. */
-const FLAKES = Array.from({ length: 14 }, (_, i) => {
+const FLAKES = Array.from({ length: 44 }, (_, i) => {
   const r = (n: number) => ((Math.sin((i + 1) * n) + 1) / 2) % 1;
   return { x: Math.round(r(12.9898) * 96) + 2, y: Math.round(r(78.233) * 80) + 5, dur: 6 + r(3.17) * 5, delay: -r(5.71) * 11, size: 1.5 + r(9.3) * 1.5, dx: Math.round((r(4.1) - 0.5) * 12) };
 });
@@ -100,7 +100,6 @@ export function SnowLayer({ paused }: { paused: boolean }) {
           style={{ '--x': `${f.x}%`, '--y': `${f.y}%`, '--dur': `${f.dur.toFixed(2)}s`, '--delay': `${f.delay.toFixed(2)}s`, '--s': `${f.size.toFixed(1)}px`, '--dx': `${f.dx}px` } as React.CSSProperties}
         />
       ))}
-      <i className="fx-snowcap" />
     </span>
   );
 }

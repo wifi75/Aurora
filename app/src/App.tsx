@@ -245,12 +245,12 @@ export function App() {
     <div className="app-shell" inert={settingsOpen ? true : undefined}>
       {REMOTE_TOUCH ? null : (
       <header className={`app-header${fx.lights ? ' fx-lights-on' : ''}`}>
-        {/* effetti a tema (Impostazioni › Aspetto): luci sul bordo alto, neve solo dentro il nome */}
+        {/* effetti a tema (Impostazioni › Aspetto): luci sul bordo alto, neve su tutta la barra in alto (mai sulle lettere del nome: fiocchi piccoli, nessun clic intercettato) */}
         {fx.lights ? <LightsStrip paused={fx.paused} /> : null}
-        <a className={`app-brand${fx.snow ? ' fx-snow-on' : ''}`} href="#/">
+        {fx.snow ? <SnowLayer paused={fx.paused} /> : null}
+        <a className="app-brand" href="#/">
           AURORA
           <span className="app-brand-by">by IU3WJQ</span>
-          {fx.snow ? <SnowLayer paused={fx.paused} /> : null}
         </a>
         <nav className="app-nav" aria-label={t('nav.pages')}>
           <ModeNav route={route} showQmap={showQmap} remote={REMOTE} />
