@@ -411,7 +411,7 @@ Nome indicativo: `core/crates/contest`.
 ### 5.2 Sequenza contest nel motore (`qso-native`)
 
 - Il sequenziatore riceve un'**attività** (`standard`, `na-vhf`, `arrl-digi`, `ww-digi`, `eu-vhf`, `field-day`, `roundup`, `q65-pileup`) e lo scambio da inviare.
-- Messaggi Tx1-Tx5 generati come `genStdMsgs` di WSJT-X 3.0.1 (`widgets/mainwindow.cpp` 9480-9640):
+- Messaggi Tx1-Tx5 generati come `genStdMsgs` di WSJT-X (3.0.1 `widgets/mainwindow.cpp` 9480-9640; per Q65 Pileup la 3.3 del 23/11, righe 10119, 8473 e 9968):
 
   | Attività | Tx1 | Tx2 (risposta) | Tx3 (`R` + scambio) | Tx4 | CQ |
   |---|---|---|---|---|---|
@@ -420,6 +420,9 @@ Nome indicativo: `core/crates/contest`.
   | Field Day | `DX MY` | `DX MY 1D DX` | `DX MY R 1D DX` | `RR73` | `CQ FD` |
   | Roundup (formato RU) | `DX MY` | `DX MY 559 0013` | `DX MY R 559 0013` | `RR73`; in FT4 `TU; ...` | `CQ RU` |
   | EU VHF | `DX MY GRID4` | `<DX> <MY> 570123 GRID6` | `<DX> <MY> R 570123 GRID6` | `RR73` | `CQ TEST` |
+  | Q65 Pileup (EME) | `DX MY GRID4` (spento) | `DX MY GRID4` | `DX MY R GRID4` | `RRR` (Tx5 `73`) | `CQ MY GRID4` |
+
+- **Q65 Pileup** (attività «EME – Q65 Pileup – Q65-60A», `regole/eme-q65-pileup.toml`, fatta il 2026-12-01 su richiesta di un radioamatore EME). Da WSJT-X 3.3: la parola del CQ non si applica (`mainwindow.cpp:9968` esclude Q65_PILEUP), il Tx1 si spegne (8473), lo scambio è `my_grid` a 4 caratteri (10119); alla ricezione (`DecodedMessageReaction.cpp:606`) il locatore porta a Tx3 e «R + locatore» a Tx4, RRR a Tx5; nel log `xSent` = locatore, `xRcvd` = locatore ricevuto (`mainwindow_qso.cpp:194`), e `AdifQso.cpp` non scrive STX/SRX né CONTEST_ID per uno scambio di una parola. Scelte di Aurora: PROP_MODE=EME scritto da solo (in WSJT-X si sceglie nella finestra del log), niente CONTEST_ID, a fine QSO la trasmissione si ferma (non è una gara), ogni QSO con l'attività accesa entra nel suo log da qualunque pagina, all'attivazione si passa a Q65-60A (`modi.consigliato`). Il solo locatore del DX dopo il nostro Tx2 porta a Tx3 come WSJT-X (la sequenza di JTDX andrebbe già a RRR). Non riprodotti: lista dei chiamanti `tsil.3q` (finestra Active Stations), bit 78 del messaggio «ti ho copiato» (segno `#`, `genq65` con `iflag`) e politica AP del decoder (`q65_ap.f90`). Al 73 del DX dopo il nostro RRR Aurora registra e si ferma senza mandare il Tx5 (scelta già in vigore, `docs/logiche-jtdx.md`); WSJT-X in Q65 con «Tx repeat» acceso lo manda ancora una volta.
 
 - **Seriale**: contatore persistente nel log del contest (per log o per banda), assegnato al primo Tx2/Tx3 del QSO e mai riusato. Un QSO non completato lascia un buco: in EDI resta come riga `ERROR`, come chiede la specifica.
 - **Scambio ricevuto**: `features::contest_exchange` va spostato nel core e generalizzato con i campi delle regole (griglia, classe/sezione, rapporto+stato/seriale, rapporto+seriale+locatore a 6) e la validazione sulle liste.

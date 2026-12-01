@@ -94,7 +94,8 @@ Aurora: nessun modo Fox. **Manca**, priorita' bassa (servono chiave NCDXF per l'
 | Avvisi sonori su contenuto | 3.0 | avvisi sonori per categoria | Gia' presente |
 | Highlight orange/blue con `*` e `!` | 3.2 | wanted list, evidenziazioni | In parte |
 | Message System (QSY Monitor/Creator) | 2.7, `widgets/QSYMessage*.cpp` | no | Manca (bassa) |
-| Q65 Pileup, Echo, JTTY, MSK144, FST4/W, Q65 | 2.7-3.3 | Aurora: FT8, FT4, JT65, JT9 | Fuori ambito |
+| Q65 Pileup (messaggi e sequenza) | 3.3, `widgets/mainwindow.cpp` 10119, 8473, 9968; `DecodedMessageReaction.cpp` 606; `widgets/mainwindow_qso.cpp` 194 | `qso-native/src/contest.rs` `Activity::Q65Pileup`, regole `eme-q65-pileup.toml` | Gia' presente (2026-12-01): mancano la lista dei chiamanti `tsil.3q`, il bit 78 «copiato» (`#`) e la politica AP del decoder |
+| Echo, JTTY | 2.7-3.3 | no | Fuori ambito |
 
 ## 4. Protocollo UDP
 
