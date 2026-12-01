@@ -149,7 +149,7 @@ pub fn problema_scambio(r: &Regole, q: &ContestQso) -> Option<String> {
     let x: Vec<&str> = q.exch_rcvd.split_whitespace().collect();
     let forma = |ok: bool, cosa: &str| if ok { None } else { Some(format!("scambio incompleto: serve {cosa}")) };
     match r.messaggi.attivita.as_str() {
-        "na-vhf" | "arrl-digi" | "ww-digi" => forma(!grid_ricevuto(q).is_empty(), "il locatore"),
+        "na-vhf" | "arrl-digi" | "ww-digi" | "q65-pileup" => forma(!grid_ricevuto(q).is_empty(), "il locatore"),
         "field-day" => {
             if x.len() != 2 {
                 return forma(false, "classe e sezione");

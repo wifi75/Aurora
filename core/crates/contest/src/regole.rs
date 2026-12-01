@@ -32,6 +32,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("ft8activity-eu", include_str!("../regole/ft8activity-eu.toml")),
     ("ft8activity-na", include_str!("../regole/ft8activity-na.toml")),
     ("nccc-ft4", include_str!("../regole/nccc-ft4.toml")),
+    ("eme-q65-pileup", include_str!("../regole/eme-q65-pileup.toml")),
     ("personalizzato", include_str!("../regole/personalizzato.toml")),
 ];
 
@@ -125,6 +126,9 @@ pub struct Bande {
 #[serde(deny_unknown_fields)]
 pub struct Modi {
     pub ammessi: Vec<String>,
+    /// Il modo con periodo e sottomodo a cui passare all'attivazione (`Q65-60A`); vuoto = il primo degli ammessi.
+    #[serde(default)]
+    pub consigliato: String,
     /// FT8 e FT4 (e gli altri digitali) contano come un modo solo per i doppi.
     #[serde(default = "si")]
     pub stesso_modo_per_doppi: bool,
@@ -137,7 +141,7 @@ fn si() -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Messaggi {
-    /// `standard`, `na-vhf`, `arrl-digi`, `ww-digi`, `eu-vhf`, `field-day`, `roundup`.
+    /// `standard`, `na-vhf`, `arrl-digi`, `ww-digi`, `eu-vhf`, `field-day`, `roundup`, `q65-pileup`.
     pub attivita: String,
     #[serde(default)]
     pub parola_cq: String,
@@ -321,13 +325,19 @@ pub struct Export {
     pub edi_tname: String,
     #[serde(default)]
     pub adif_contest_id: String,
+    /// Il campo `CONTEST_ID` nell'ADIF del contest (di base si'); `false` per le attivita' che non sono gare (Q65 Pileup per l'EME).
+    #[serde(default = "si")]
+    pub contest_id_adif: bool,
+    /// Il modo di propagazione dei QSO (`PROP_MODE` dell'ADIF, per esempio `EME`); vuoto = non scritto.
+    #[serde(default)]
+    pub prop_mode: String,
     #[serde(default)]
     pub invio_url: String,
     #[serde(default)]
     pub scadenza: String,
 }
 
-const ATTIVITA: &[&str] = &["standard", "na-vhf", "arrl-digi", "ww-digi", "eu-vhf", "field-day", "roundup"];
+pub(crate) const ATTIVITA: &[&str] = &["standard", "na-vhf", "arrl-digi", "ww-digi", "eu-vhf", "field-day", "roundup", "q65-pileup"];
 const CAMPI: &[&str] = &["grid4", "grid6", "rst", "snr", "seriale", "classe", "sezione", "stato", "provincia", "scambio"];
 const DOPPI: &[&str] = &["banda", "banda+modo", "banda+griglia", "log"];
 const PUNTI: &[&str] = &["fisso", "distanza", "per-banda", "per-paese", "per-continente", "km"];
@@ -392,8 +402,10 @@ impl Regole {
         self.bande.ammesse.iter().any(|b| b.eq_ignore_ascii_case(banda))
     }
 
+    /// Il modo e' ammesso; il nome con periodo e sottomodo (`Q65-60A`) vale come il modo (`Q65`).
     pub fn modo_ammesso(&self, modo: &str) -> bool {
-        self.modi.ammessi.iter().any(|m| m.eq_ignore_ascii_case(modo))
+        let base = modo.split('-').next().unwrap_or(modo);
+        self.modi.ammessi.iter().any(|m| m.eq_ignore_ascii_case(modo) || m.eq_ignore_ascii_case(base))
     }
 
     /// Fox/Hound vietato dal regolamento (di base si': nessun contest letto lo ammette).
@@ -470,6 +482,23 @@ mod tests {
         let testo = BUILTIN[0].1.replace("tipo = \"campo2\"", "tipo = \"dxcc-mondo\"");
         let e = Regole::from_toml(&testo).expect_err("errore");
         assert!(e.contains("moltiplicatori.tipo"), "{e}");
+    }
+
+    /// L'attivita' EME Q65 Pileup: messaggi «q65-pileup», chiusura RRR, Q65-60A proposto, ADIF con EME e senza CONTEST_ID.
+    #[test]
+    fn eme_q65_pileup() {
+        let (regole, _) = carica(None);
+        let r = regole.iter().find(|r| r.id() == "eme-q65-pileup").expect("eme");
+        assert_eq!(r.contest.nome, "EME – Q65 Pileup – Q65-60A");
+        assert_eq!(r.messaggi.attivita, "q65-pileup");
+        assert_eq!(r.messaggi.chiusura, "RRR");
+        assert_eq!(r.modi.consigliato, "Q65-60A");
+        assert!(r.modo_ammesso("Q65") && r.modo_ammesso("Q65-60A") && !r.modo_ammesso("FT8"));
+        assert_eq!(r.export.prop_mode, "EME");
+        assert!(!r.export.contest_id_adif);
+        assert!(r.banda_ammessa("6m") && r.banda_ammessa("2m"));
+        // negli altri contest il CONTEST_ID resta
+        assert!(regole.iter().find(|r| r.id() == "ww-digi").is_some_and(|r| r.export.contest_id_adif && r.export.prop_mode.is_empty()));
     }
 
     /// Il Field Day ha le classi A-F con la scelta del numero di trasmettitori; la sigla di base e' l'id.

@@ -515,12 +515,14 @@ impl ContestService {
     }
 
     pub fn registra(&self, q: &QsoRecord) -> Option<u32> {
-        // un QSO fatto dalla pagina Stazione resta solo nel log normale, anche con il contest acceso
-        if !self.da_contest.load(std::sync::atomic::Ordering::Relaxed) {
-            return None;
-        }
         let mut d = self.lock();
         let id = d.stato.attivo.clone()?;
+        // un QSO fatto dalla pagina Stazione resta solo nel log normale, anche con il contest acceso; con Q65 Pileup (EME, non e' una gara)
+        // entra ogni QSO, da qualunque pagina parta: il DX si sceglie anche dalla pagina Stazione
+        let pileup = d.regole.iter().find(|r| r.id() == id).is_some_and(|r| r.messaggi.attivita == "q65-pileup");
+        if !pileup && !self.da_contest.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
         // fuori dalla finestra della gara (prima dell'inizio o dopo la fine) il QSO resta solo nel log normale: non conta per il contest
         let time_ms = if q.time_on_unix_ms > 0 { q.time_on_unix_ms as i64 } else { ora_ms() };
         if let Some(r) = d.regole.iter().find(|r| r.id() == id).cloned()
@@ -1168,7 +1170,7 @@ pub fn predefinite(r: &Regole) -> Impostazioni {
         seriale_partenza: 1,
         categoria: cat.map(|c| c.id.clone()).unwrap_or_default(),
         potenza_w: 100.0,
-        modo: r.modi.ammessi.first().cloned().unwrap_or_else(|| "FT8".into()),
+        modo: if r.modi.consigliato.is_empty() { r.modi.ammessi.first().cloned().unwrap_or_else(|| "FT8".into()) } else { r.modi.consigliato.clone() },
         hold_tx: true,
         rrr: r.messaggi.chiusura == "RRR",
         trasmettitori_n: 1,
@@ -1200,7 +1202,7 @@ fn scambio_fisso(r: &Regole, imp: &Impostazioni) -> String {
 }
 
 fn qso_attivita_sconosciuta(a: &str) -> bool {
-    !["standard", "na-vhf", "arrl-digi", "ww-digi", "eu-vhf", "field-day", "roundup"].contains(&a)
+    !regole::ATTIVITA.contains(&a)
 }
 
 /// Il seriale dentro uno scambio inviato (`570123 IO91WM` -> 123, `559 0013` -> 13); 0 se non c'e'.
@@ -1243,7 +1245,7 @@ fn is_rapporto(t: &str) -> bool {
 fn scambio_inviato(r: &Regole, s: &ContestSetup, grid: &str) -> String {
     let g4: String = grid.chars().take(4).collect::<String>().to_ascii_uppercase();
     match s.activity.as_str() {
-        "na-vhf" | "arrl-digi" | "ww-digi" => g4,
+        "na-vhf" | "arrl-digi" | "ww-digi" | "q65-pileup" => g4,
         "field-day" => s.exchange.clone(),
         "roundup" => {
             let x = if s.exchange.is_empty() || s.exchange == "#" || s.exchange == "DX" { format!("{:04}", s.next_serial) } else { s.exchange.clone() };
@@ -1290,6 +1292,32 @@ mod tests {
         let r = s.disattiva().expect("ripristino");
         assert_eq!(r.controlli, vec![("fox".to_string(), true)]);
         assert!(s.attivo().is_none());
+    }
+
+    /// EME Q65 Pileup: sequenza «q65-pileup» con RRR e Q65-60A proposto; ogni QSO entra nel log, anche partito dalla pagina Stazione; lo
+    /// stesso DX sulla stessa banda e' doppio, su un'altra no; l'ADIF ha PROP_MODE=EME, il locatore e niente CONTEST_ID.
+    #[test]
+    fn eme_q65_pileup() {
+        let s = servizio("pileup");
+        let setup = s.attiva("eme-q65-pileup", None).expect("attiva");
+        assert_eq!((setup.activity.as_str(), setup.cq_word.as_str(), setup.rrr), ("q65-pileup", "", true));
+        assert_eq!(setup.modes, vec!["Q65".to_string()]);
+        assert_eq!(s.impostazioni("eme-q65-pileup").map(|i| i.modo), Some("Q65-60A".to_string()));
+        let q = QsoRecord { call: "K1ABC".into(), grid: "EM12".into(), band: "6m".into(), mode: "Q65".into(), freq_hz: 50_275_000, exch_sent: "IO91".into(), exch_rcvd: "EM12".into(), prop_mode: "EME".into(), time_on_unix_ms: 1_788_012_000_000, ..Default::default() };
+        s.imposta_origine(false);
+        assert_eq!(s.registra(&q), Some(1), "anche senza la pagina Contest");
+        assert_eq!(s.registra(&QsoRecord { time_on_unix_ms: 1_788_012_600_000, ..q.clone() }), Some(2));
+        assert_eq!(s.registra(&QsoRecord { band: "2m".into(), freq_hz: 144_120_000, time_on_unix_ms: 1_788_013_200_000, ..q.clone() }), Some(3));
+        let (v, t) = s.log().expect("log");
+        assert_eq!(v.iter().map(|x| x.doppio).collect::<Vec<_>>(), vec![false, true, false], "doppio solo sulla stessa banda");
+        assert_eq!(t.qso, 2);
+        assert!(v.iter().all(|x| x.qso.exch_sent == "IO91" && x.qso.exch_rcvd == "EM12"));
+        let (testo, nome, _) = s.esporta(None, None).expect("adif");
+        assert!(nome.ends_with(".adi"), "{nome}");
+        assert!(testo.to_ascii_uppercase().contains("<PROP_MODE:3>EME"), "{testo}");
+        assert!(testo.to_ascii_uppercase().contains("<GRIDSQUARE:4>EM12"), "{testo}");
+        assert!(!testo.to_ascii_lowercase().contains("contest_id"), "{testo}");
+        assert_eq!(testo.matches("<eor>").count(), 2, "il doppio non si esporta: {testo}");
     }
 
     /// Il seriale riparte dopo l'ultimo usato.

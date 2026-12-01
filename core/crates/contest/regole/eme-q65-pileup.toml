@@ -1,0 +1,88 @@
+# Attivita' «EME – Q65 Pileup – Q65-60A» per la pagina Contest di Aurora.
+# Formato descritto in docs/piano-contest.md (sezione 4). Non e' una gara: e' la «Special operating activity» Q65 Pileup di WSJT-X 3.3
+# (widgets/mainwindow.cpp: sent=my_grid alla riga 10119, Tx1 spento alla 8473, CQ senza parola alla 9968), usata per i pile-up EME.
+# Scambio: locatore a 4 caratteri senza rapporto (Tx2 `DX MIO GRID4`, Tx3 `DX MIO R GRID4`, Tx4 `RRR`, Tx5 `73`); i QSO vanno a log con
+# PROP_MODE=EME e senza CONTEST_ID (non c'e' un identificativo ADIF per questa attivita').
+
+[contest]
+id = "eme-q65-pileup"
+nome = "EME – Q65 Pileup – Q65-60A"
+sponsor = ""
+edizione = 2026
+url_regole = ""
+verificato_il = "2026-12-01"
+famiglia = "attivita"
+
+[sintesi]
+it = "Pile-up EME in Q65 (non e' una gara). Modo Q65-60A, di solito su 6 m e 2 m. Scegli il DX con un doppio clic sulla sua decodifica: i messaggi si compongono da soli. Scambio: locatore a 4 caratteri senza rapporto (Tx2 «DX TU LOC», Tx3 «DX TU R LOC», Tx4 RRR, Tx5 73); il Tx1 non si usa e il CQ non ha parola di gara. Un QSO per stazione e per banda. I QSO vanno nel log con propagazione EME (PROP_MODE=EME)."
+en = "EME pile-up in Q65 (not a contest). Mode Q65-60A, usually on 6 m and 2 m. Pick the DX by double-clicking his decode: the messages compose themselves. Exchange: 4-character locator, no report (Tx2 «DX YOU LOC», Tx3 «DX YOU R LOC», Tx4 RRR, Tx5 73); Tx1 is not used and the CQ has no contest word. One QSO per station and band. QSOs go to the log with EME propagation (PROP_MODE=EME)."
+
+[calendario]
+regola = "sempre"
+inizio = "+0 00:00"
+fine = "+0 23:59"
+
+[bande]
+ammesse = ["6m", "4m", "2m", "70cm", "23cm", "13cm", "9cm", "6cm", "3cm"]
+
+# frequenze di partenza in kHz (frequenza della radio, USB): le consuete per Q65 EME
+[bande.frequenze]
+"6m" = { Q65 = 50275.0 }
+"2m" = { Q65 = 144120.0 }
+
+[modi]
+ammessi = ["Q65"]
+# all'attivazione si passa a Q65-60A (periodo 60 s, sottomodo A)
+consigliato = "Q65-60A"
+stesso_modo_per_doppi = true
+
+[messaggi]
+attivita = "q65-pileup"
+parola_cq = ""
+chiusura = "RRR"
+settantatre_finale = "facoltativo"
+
+[scambio]
+inviato = ["grid4"]
+ricevuto = ["grid4"]
+
+[doppi]
+chiave = "banda"
+log_doppi = "no"
+
+[punti]
+tipo = "fisso"
+fisso = 1
+
+[[moltiplicatori]]
+tipo = "grid4"
+ambito = "per-banda"
+
+[punteggio]
+formula = "punti"
+
+[[categorie]]
+id = "SO"
+nome = "Singolo operatore"
+en = "Single operator"
+operatore = "SINGLE-OP"
+potenza = "LOW"
+trasmettitori = "ONE"
+bande = "ALL"
+assistenza = "NON-ASSISTED"
+
+[opzioni_categoria]
+potenze = ["HIGH", "LOW", "QRP"]
+
+[restrizioni]
+avvio_umano = false
+fox_hound = "vietato"
+multi_flusso = "vietato"
+
+[export]
+formato = "adif"
+frequenza = "khz"
+prop_mode = "EME"
+contest_id_adif = false
+invio_url = ""
+scadenza = ""

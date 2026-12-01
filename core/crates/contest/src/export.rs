@@ -281,11 +281,17 @@ pub fn adif(r: &Regole, h: &Intestazione, log: &[Valutato]) -> String {
             time_off_unix_ms: v.qso.time_ms.max(0) as u64,
             exch_sent: v.qso.exch_sent.clone(),
             exch_rcvd: v.qso.exch_rcvd.clone(),
+            prop_mode: r.export.prop_mode.clone(),
             ..Default::default()
         };
         let rec = logbook::adif::jtdx_file_record_with(&q, &station, &data(v.qso.time_ms).replace('-', ""), false);
         let rec = rec.trim_end().trim_end_matches("<eor>").trim_end_matches("<EOR>").to_string();
-        out.push_str(&format!("{rec} <contest_id:{}>{id} <eor>\r\n", id.len()));
+        // le attivita' che non sono gare (Q65 Pileup per l'EME) non hanno un CONTEST_ID
+        if r.export.contest_id_adif {
+            out.push_str(&format!("{rec} <contest_id:{}>{id} <eor>\r\n", id.len()));
+        } else {
+            out.push_str(&format!("{rec} <eor>\r\n"));
+        }
     }
     out
 }
