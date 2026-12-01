@@ -250,6 +250,9 @@ pub struct QsoRecord {
     /// Stato o provincia del corrispondente (`STATE` dell'ADIF), dalla ricerca QRZ.com/HamQTH; vuoto se non si sa.
     #[serde(default)]
     pub state: String,
+    /// Modo di propagazione (`PROP_MODE` dell'ADIF, per esempio `EME`); vuoto = non scritto.
+    #[serde(default)]
+    pub prop_mode: String,
 }
 
 /// Un QSO concluso che aspetta di essere registrato.

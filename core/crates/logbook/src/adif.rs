@@ -285,6 +285,9 @@ pub fn jtdx_record_with(q: &QsoRecord, station: &Station, fallback_date: &str, e
     if !q.comment.is_empty() {
         jtdx_field(&mut r, "COMMENT", &q.comment);
     }
+    if !q.prop_mode.is_empty() {
+        jtdx_field(&mut r, "PROP_MODE", &q.prop_mode);
+    }
     r.push_str(&contest_suffix(q, false));
     if let Some(date) = eqsl_date {
         r.push_str(" <EQSL_QSL_SENT:1>Y");
@@ -334,6 +337,9 @@ pub fn jtdx_file_record_with(q: &QsoRecord, station: &Station, fallback_date: &s
     if !q.qth.is_empty() {
         jtdx_field(&mut r, "qth", &q.qth);
     }
+    if !q.prop_mode.is_empty() {
+        jtdx_field(&mut r, "prop_mode", &q.prop_mode);
+    }
     r.push_str(&contest_suffix(q, true));
     if eqsl {
         r.push_str(" <eqsl_qsl_sent:1>Y");
@@ -345,6 +351,21 @@ pub fn jtdx_file_record_with(q: &QsoRecord, station: &Station, fallback_date: &s
 /// Data civile UTC (`AAAAMMGG`) da secondi Unix (algoritmo di Howard Hinnant).
 pub fn utc_date(unix_secs: u64) -> String {
     format!("{:08}", aurora_core::adif::utc_day(unix_secs))
+}
+
+#[cfg(test)]
+mod prop_mode_tests {
+    use super::*;
+
+    #[test]
+    fn eme_qso_writes_prop_mode_in_udp_and_file_records() {
+        let station = Station { call: "IU3ABC".into(), grid: "IO91wm".into(), tx_power: String::new() };
+        let q = QsoRecord { call: "IU3ABC".into(), band: "2m".into(), mode: "Q65".into(), freq_hz: 144_120_000, prop_mode: "EME".into(), ..Default::default() };
+        assert!(jtdx_record(&q, &station, "20261201").contains("<PROP_MODE:3>EME"));
+        assert!(jtdx_file_record(&q, &station, "20261201").contains("<prop_mode:3>EME"));
+        let plain = QsoRecord { prop_mode: String::new(), ..q };
+        assert!(!jtdx_record(&plain, &station, "20261201").contains("PROP_MODE"));
+    }
 }
 
 #[cfg(test)]

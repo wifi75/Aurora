@@ -214,6 +214,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/sat/track", get(crate::sat_api::sat_track))
         .route("/api/v1/sat/positions", get(crate::sat_api::sat_positions))
         .route("/api/v1/sat/moon", get(crate::sat_api::sat_moon))
+        .route("/api/v1/sat/moon/calendar", get(crate::sat_api::sat_moon_calendar))
         .route("/api/v1/sat/maps", get(crate::sat_api::sat_maps).post(crate::sat_api::sat_map_upload).layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)))
         .route("/api/v1/sat/maps/{name}", get(crate::sat_api::sat_map))
         .route("/api/v1/rotator", get(crate::rotator_api::rotator_get).put(crate::rotator_api::rotator_put))
@@ -3608,6 +3609,9 @@ struct LogAddBody {
     exch_sent: String,
     #[serde(default)]
     exch_rcvd: String,
+    /// Modo di propagazione ADIF (`EME` dalla scheda Luna); vuoto = nessuno.
+    #[serde(default)]
+    prop_mode: String,
 }
 
 /// Un QSO scritto a mano: va a log come quelli fatti da Aurora (log interno, file ADIF, programmi collegati e servizi di log accesi).
@@ -3630,6 +3634,10 @@ async fn log_add(State(state): State<AppState>, _: Authed, Peer(peer): Peer, hea
         return Err(bad("mode"));
     }
     let start = manual_time(&b.date, &b.time).ok_or_else(|| bad("time"))?;
+    let prop_mode = b.prop_mode.trim().to_uppercase();
+    if prop_mode.len() > 10 || !prop_mode.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Err(bad("prop_mode"));
+    }
     let band = if b.band.trim().is_empty() { band_of_hz(b.freq_hz).unwrap_or_default() } else { b.band.trim().to_lowercase() };
     if band.is_empty() {
         return Err(bad("band"));
@@ -3651,6 +3659,7 @@ async fn log_add(State(state): State<AppState>, _: Authed, Peer(peer): Peer, hea
         comment: clip(&b.comment, 200),
         exch_sent: clip(&b.exch_sent, 20).to_uppercase(),
         exch_rcvd: clip(&b.exch_rcvd, 20).to_uppercase(),
+        prop_mode,
         ..Default::default()
     };
     // salvato in gara dalla pagina dei modi testuali (`X-Aurora-Origine: contest`): entra anche nel log del contest; senza l'intestazione
