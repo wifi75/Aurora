@@ -4,6 +4,7 @@
 
 - Rapporti di «blocco del programma»: al risveglio del PC dalla sospensione non si scrive piu' un falso blocco (battito del runtime fermo con la finestra in secondo piano); quando il blocco e' vero, il rapporto dice se e' fermo tutto il motore o un solo thread.
 - Pannello Log: mentre una riga lampeggia il pannello non si ridisegna piu' quattro volte al secondo se la riga non si e' mossa.
+- Pagine senza cascata (Log, Mappa, Statistiche, Satelliti...): le righe dello spettro che arrivano dal motore non si elaborano piu', meno lavoro per il PC.
 - Registrazione dei QSO (log di Aurora, QSO ricevuti da altri programmi, log del contest) fuori dai thread del motore: un'importazione o un'esportazione lunga del log non puo' piu' fermare il resto del programma mentre si salva un QSO; anche l'analisi e le correzioni del log del contest leggono e scrivono il disco a parte.
 
 - Attivita' di banda: con «piu' recente in fondo» acceso e un ordine per colonna scelto la lista non salta piu' in fondo a ogni periodo; l'ordine scelto parte dall'alto, dove restano la riga del QSO e la coda.
