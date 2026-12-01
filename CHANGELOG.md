@@ -6,6 +6,7 @@
 - Pannello Log: mentre una riga lampeggia il pannello non si ridisegna piu' quattro volte al secondo se la riga non si e' mossa.
 
 - Attivita' di banda: con «piu' recente in fondo» acceso e un ordine per colonna scelto la lista non salta piu' in fondo a ogni periodo; l'ordine scelto parte dall'alto, dove restano la riga del QSO e la coda.
+- Rotore: se si comanda un'elevazione (satelliti) e dopo 45 secondi quella letta non si e' mossa, la scheda Rotore e la pagina Impostazioni del rotore avvisano che il controller segue l'azimut ma non risponde all'elevazione e di controllare modello scelto, velocita' ed elevazione abilitata nel controller (caso di un controller ERC senza elevazione).
 - DX Cluster: se tutti i cluster telnet sono fuori uso, la riserva dal web parte dopo 30 secondi invece di 90 (e il controllo gira ogni 5 secondi invece di 15), cosi' la lista degli spot si riempie prima.
 - CAT con «Hamlib NET rigctl»: l'errore «rigctld ha chiuso il collegamento» ora dice che quel modello non avvia nessuna radio e serve un `rigctld` gia' in funzione sulla porta scelta (o il modello della radio con porta COM e velocita' giuste), invece del generico «la radio non risponde» (#135).
 - «Trasmissione ferma»: la notifica in alto si vede anche con le notifiche informative spente nelle preferenze (prima, spente quelle, non compariva piu' nessun avviso dell'arresto).

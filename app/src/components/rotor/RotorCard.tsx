@@ -641,6 +641,11 @@ export function RotorCard({ call, grid, place, startAt }: Props) {
               {problemText}
             </p>
           ) : null}
+          {snap.data?.status.el_warning ? (
+            <p className="rotor-note rotor-note--err" role="status">
+              {snap.data.status.el_warning}
+            </p>
+          ) : null}
           {floating ? <span className="rotor-grip" role="separator" aria-orientation="vertical" title={t('rot.resize')} onPointerDown={startResize} /> : null}
         </>
       )}

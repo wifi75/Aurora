@@ -39,6 +39,42 @@ const POLL: Duration = Duration::from_secs(1);
 const RETRY: Duration = Duration::from_secs(5);
 /// Entro quanti gradi l'antenna e' arrivata sul bersaglio.
 const ARRIVED_DEG: f64 = 2.0;
+/// Dopo quanto tempo, con un'elevazione comandata e la letta ferma, si dice che il controller non la segue.
+const EL_WAIT: Duration = Duration::from_secs(45);
+/// Un'elevazione letta che si e' mossa di almeno tanto gradi dall'inizio prova che il controller la segue.
+const EL_MOVED_DEG: f64 = 1.0;
+/// Sotto questa elevazione comandata non si controlla niente (a terra il rotore puo' non muoversi).
+const EL_MIN_CHECK_DEG: f64 = 10.0;
+
+/// Il controllo dell'elevazione: dove si e' chiesto di andare e che cosa si leggeva quando si e' cominciato.
+#[derive(Debug, Clone, Copy)]
+struct ElCheck {
+    target: f64,
+    start: f64,
+    since: Instant,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ElVerdict {
+    /// Troppo presto per dire.
+    Waiting,
+    /// L'elevazione si muove o e' arrivata: il controller la segue.
+    Follows,
+    /// Comandata ma ferma da troppo tempo: il controller non risponde all'elevazione.
+    Ignored,
+}
+
+fn el_verdict(check: &ElCheck, read: f64, now: Instant) -> ElVerdict {
+    if (read - check.start).abs() >= EL_MOVED_DEG || (read - check.target).abs() <= 3.0 {
+        ElVerdict::Follows
+    } else if now.saturating_duration_since(check.since) >= EL_WAIT {
+        ElVerdict::Ignored
+    } else {
+        ElVerdict::Waiting
+    }
+}
+
+const EL_IGNORED_TEXT: &str = "L'elevazione non si muove: il controller segue l'azimut ma non risponde ai comandi di elevazione. Controlla il modello scelto (alcuni sono solo azimut), la velocita' e che il controller abbia l'elevazione abilitata.";
 /// Quante letture di posizione sbagliate di fila si tollerano prima di dare il collegamento per perso. Un controller seriale lento
 /// (o uno che ogni tanto risponde `RPRT -x`) non deve far cadere e rilanciare `rotctld` a ogni intoppo: prima cadeva al primo errore e lo
 /// stato oscillava tra Collegato ed Errore senza che il comando di posizione arrivasse mai. Cinque errori di fila (5-15 s con il
@@ -537,6 +573,8 @@ pub struct RotatorStatus {
     pub moving: bool,
     /// L'ultimo errore, per l'utente.
     pub error: Option<String>,
+    /// Avviso (non un errore): l'elevazione comandata non si muove, il controller non la segue.
+    pub el_warning: Option<String>,
     /// `rotctld` trovato sul disco (serve solo per lanciarlo).
     pub rotctld_found: bool,
 }
@@ -766,6 +804,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
     let mut last_poll = Instant::now() - timing.poll;
     // letture di posizione sbagliate di fila (vedi MAX_READ_ERRORS) e il passo di lettura che ne deriva
     let mut read_errors: u32 = 0;
+    let mut el_check: Option<ElCheck> = None;
     let mut poll = timing.poll;
     loop {
         let config = shared.config();
@@ -811,11 +850,23 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
         let outcome = match rx.recv_timeout(wait) {
             Ok(Cmd::Reconfigure) => {
                 link = None;
+                el_check = None;
+                shared.update(|s| s.el_warning = None);
                 next_try = Instant::now();
                 shared.update(|s| s.target = None);
                 continue;
             }
-            Ok(Cmd::Goto(az, el)) => link.as_mut().map(|l| l.client.set_position(az, el)),
+            Ok(Cmd::Goto(az, el)) => {
+                // un'elevazione comandata: da qui si guarda se la letta si muove (con l'inseguimento di un satellite i comandi si ripetono: il controllo gia' avviato non riparte)
+                if el >= EL_MIN_CHECK_DEG {
+                    match (&mut el_check, shared.status.lock().ok().and_then(|s| s.el)) {
+                        (Some(check), _) => check.target = el,
+                        (None, Some(start)) => el_check = Some(ElCheck { target: el, start, since: Instant::now() }),
+                        (None, None) => {}
+                    }
+                }
+                link.as_mut().map(|l| l.client.set_position(az, el))
+            }
             Ok(Cmd::Stop) => link.as_mut().map(|l| l.client.stop()),
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
@@ -860,6 +911,17 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                         s.moving = turned || far;
                         s.az = Some(az);
                         s.el = Some(el);
+                        match el_check.map(|c| el_verdict(&c, el, Instant::now())) {
+                            Some(ElVerdict::Follows) => {
+                                s.el_warning = None;
+                                el_check = None;
+                            }
+                            Some(ElVerdict::Ignored) => {
+                                s.el_warning = Some(EL_IGNORED_TEXT.to_string());
+                                el_check = None;
+                            }
+                            _ => {}
+                        }
                         s.state = RotState::Connected;
                         s.connected = true;
                         // prima lettura buona dopo un intoppo: il suo errore non si mostra piu'
@@ -1199,6 +1261,18 @@ mod tests {
         assert_eq!(next(), "<PST><ELEVATION>45</ELEVATION></PST>");
         client.stop().expect("ferma");
         assert_eq!(next(), "<PST><STOP>1</STOP></PST>");
+    }
+
+    #[test]
+    fn an_elevation_that_never_moves_is_reported_after_a_while() {
+        let t0 = Instant::now();
+        let check = ElCheck { target: 40.0, start: 0.0, since: t0 };
+        assert_eq!(el_verdict(&check, 0.0, t0 + Duration::from_secs(10)), ElVerdict::Waiting);
+        assert_eq!(el_verdict(&check, 0.2, t0 + EL_WAIT), ElVerdict::Ignored);
+        // l'elevazione si muove, anche piano: il controller la segue
+        assert_eq!(el_verdict(&check, 5.0, t0 + EL_WAIT), ElVerdict::Follows);
+        // arrivata
+        assert_eq!(el_verdict(&check, 39.0, t0 + Duration::from_secs(5)), ElVerdict::Follows);
     }
 
     #[test]

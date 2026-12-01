@@ -1112,6 +1112,8 @@ export interface RotatorStatus {
   target: number | null;
   moving: boolean;
   error: string | null;
+  /** Avviso: l'elevazione comandata non si muove, il controller non la segue. */
+  el_warning?: string | null;
   rotctld_found: boolean;
 }
 
