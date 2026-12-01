@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'new',
     title: [
       'Riquadro Trasmissione: DX scritto a mano',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'new',
     title: [
       'Luna: calendario del mese in una finestra',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'changed',
     title: [
       'Scheda Luna più piccola, anche nella pagina VHF · EME · Meteor',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'fixed',
     title: [
       'Mappe senza fasce orizzontali',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'fixed',
     title: [
       'Rotore su porta seriale: avvio più sicuro',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.385',
-    released: '2026-12-01T18:00:00Z',
+    released: '2026-12-01T15:28:03Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
