@@ -208,8 +208,12 @@ impl Exporter {
                         if q.band.is_empty() {
                             tracing::warn!("QSO con {}: banda sconosciuta (frequenza della radio non letta), il record ADIF sara' incompleto", q.call);
                         }
-                        if let Err(e) = book.add(&q) {
-                            tracing::warn!("QSO non salvato nel log di Aurora: {e}");
+                        // fuori dal runtime: il log puo' essere occupato a lungo (importazione, esportazione) e un thread di tokio resterebbe fermo
+                        let (writer, logged) = (Arc::clone(&book), q.clone());
+                        match tokio::task::spawn_blocking(move || writer.add(&logged).map_err(|e| e.to_string())).await {
+                            Ok(Ok(_)) => {}
+                            Ok(Err(e)) => tracing::warn!("QSO non salvato nel log di Aurora: {e}"),
+                            Err(e) => tracing::warn!("QSO non salvato nel log di Aurora: {e}"),
                         }
                         let date = adif::utc_date(now());
                         let current = targets.read().map(|t| t.clone()).unwrap_or_default();

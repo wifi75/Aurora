@@ -313,7 +313,14 @@ impl Inbound {
                                 }
                                 r = socket.recv_from(&mut buf) => {
                                     match r {
-                                        Ok((n, from)) => handle(&book, &shared, &changed, buf.get(..n).unwrap_or(&[]), from),
+                                        Ok((n, from)) => {
+                                            // il log si scrive fuori dal runtime: puo' essere occupato a lungo da un'importazione o un'esportazione
+                                            let (book, shared, changed) = (Arc::clone(&book), Arc::clone(&shared), Arc::clone(&changed));
+                                            let data = buf.get(..n).unwrap_or(&[]).to_vec();
+                                            if let Err(e) = tokio::task::spawn_blocking(move || handle(&book, &shared, &changed, &data, from)).await {
+                                                tracing::warn!("ricevitore dei QSO: {e}");
+                                            }
+                                        }
                                         // su Windows un datagramma troppo grande o una porta remota chiusa danno un errore: si continua
                                         Err(e) => tracing::debug!("ricevitore dei QSO: {e}"),
                                     }

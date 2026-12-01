@@ -1129,16 +1129,25 @@ impl ContestService {
             loop {
                 match events.recv().await {
                     Ok(Event::QsoLogged(q)) => {
-                        if let Some(n) = me.registra(&q) {
-                            tracing::info!("contest: QSO {n} con {} nel log del contest", q.call);
-                        }
+                        // registra e nota_decodifica salvano il log del contest su disco: fuori dal runtime, in ordine (si aspetta la fine)
+                        let svc = Arc::clone(&me);
+                        let setup = tokio::task::spawn_blocking(move || {
+                            if let Some(n) = svc.registra(&q) {
+                                tracing::info!("contest: QSO {n} con {} nel log del contest", q.call);
+                            }
+                            svc.setup()
+                        })
+                        .await;
                         // il seriale del motore va avanti da solo a ogni QSO, anche a uno che il log del contest scarta (fuori orario, dalla
                         // pagina Stazione): si riallinea sempre al log del contest
-                        if let Some(s) = me.setup() {
+                        if let Ok(Some(s)) = setup {
                             let _ = commands.try_send(aurora_core::Command::Contest(Some(s)));
                         }
                     }
-                    Ok(Event::Decode(m)) => me.nota_decodifica(&m),
+                    Ok(Event::Decode(m)) => {
+                        let svc = Arc::clone(&me);
+                        let _ = tokio::task::spawn_blocking(move || svc.nota_decodifica(&m)).await;
+                    }
                     Ok(Event::Status(s)) => me.nota_radio(s.dial_hz, &s.mode),
                     Ok(_) => {}
                     Err(RecvError::Lagged(n)) => lag.lost(n),

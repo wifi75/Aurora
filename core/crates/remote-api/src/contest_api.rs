@@ -22,6 +22,11 @@ fn service(state: &AppState) -> Result<Arc<ContestService>, ApiError> {
     state.contest.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "contest_unavailable"))
 }
 
+/// Lavoro sul log del contest (lettura e scrittura su disco, sotto il lucchetto condiviso con il compito che registra i QSO) fuori dal runtime.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, ApiError> {
+    tokio::task::spawn_blocking(work).await.map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "contest_task"))
+}
+
 fn send(state: &AppState, command: Command) -> Result<(), ApiError> {
     state.bus.commands().try_send(command).map_err(|_| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "engine_unavailable"))
 }
@@ -227,7 +232,7 @@ pub(crate) async fn contest_log_modifica(State(state): State<AppState>, _: Authe
     let s = service(&state)?;
     let exch = body.exch_rcvd.map(|x| x.chars().filter(|c| c.is_ascii_alphanumeric() || *c == ' ').take(20).collect::<String>());
     let grid = body.grid.map(|g| g.chars().filter(char::is_ascii_alphanumeric).take(6).collect::<String>());
-    s.modifica(n, exch, grid, body.stato).map_err(|e| ApiError::new(StatusCode::NOT_FOUND, "contest_qso").with_message(e))?;
+    blocking(move || s.modifica(n, exch, grid, body.stato)).await?.map_err(|e| ApiError::new(StatusCode::NOT_FOUND, "contest_qso").with_message(e))?;
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -235,7 +240,8 @@ pub(crate) async fn contest_log_modifica(State(state): State<AppState>, _: Authe
 #[utoipa::path(post, path = "/api/v1/contest/log/azzera", responses((status = 200, description = "Log del contest vuoto")))]
 pub(crate) async fn contest_log_azzera(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
     // il seriale del motore riparte dal primo
-    if let Some(setup) = service(&state)?.azzera_log() {
+    let s = service(&state)?;
+    if let Some(setup) = blocking(move || s.azzera_log()).await? {
         send(&state, Command::Contest(Some(setup)))?;
     }
     Ok(Json(json!({ "ok": true })))
@@ -282,6 +288,8 @@ pub(crate) async fn contest_analisi(State(state): State<AppState>, _: Authed, Qu
         (Some(id), Some(anno)) => Some((id, anno)),
         _ => None,
     };
-    let edizioni: Vec<Value> = s.edizioni().into_iter().map(|(id, anno)| json!({ "id": id, "anno": anno })).collect();
-    Ok(Json(json!({ "edizioni": edizioni, "analisi": s.analisi(scelta) })))
+    // legge le cartelle e i log delle edizioni passate: fuori dal runtime
+    let (edizioni, analisi) = blocking(move || (s.edizioni(), s.analisi(scelta))).await?;
+    let edizioni: Vec<Value> = edizioni.into_iter().map(|(id, anno)| json!({ "id": id, "anno": anno })).collect();
+    Ok(Json(json!({ "edizioni": edizioni, "analisi": analisi })))
 }
