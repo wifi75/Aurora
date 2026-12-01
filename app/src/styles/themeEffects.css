@@ -1,8 +1,9 @@
 /* Effetti a tema dell'intestazione (Impostazioni › Aspetto › Effetti a tema): neve sulla barra in alto, luci a filo sul bordo alto.
    Colori solo da qui, per tema: la neve sul chiaro e' grigio-azzurra per restare visibile. */
 :root {
-  --fx-snow: rgba(240, 246, 255, 0.92);
-  --fx-snow-glow: rgba(200, 220, 255, 0.55);
+  --fx-snow: rgba(248, 251, 255, 0.95);
+  --fx-snow-glow: rgba(200, 220, 255, 0.7);
+  --fx-snow-op: 0.92;
   --fx-wire: rgba(170, 185, 210, 0.55);
   --fx-light-1: #34e3a0; /* verde */
   --fx-light-2: #a77bff; /* viola */
@@ -11,8 +12,9 @@
   --fx-lights-h: 13px;
 }
 :root[data-theme='light'] {
-  --fx-snow: rgba(84, 112, 150, 0.85);
-  --fx-snow-glow: rgba(84, 112, 150, 0.3);
+  --fx-snow: rgba(58, 88, 128, 0.95);
+  --fx-snow-glow: rgba(58, 88, 128, 0.35);
+  --fx-snow-op: 0.9;
   --fx-wire: rgba(70, 85, 110, 0.5);
   --fx-light-1: #0fa868;
   --fx-light-2: #7a4ee6;
@@ -26,6 +28,7 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  container-type: size; /* l'altezza reale della barra serve alla caduta (unita' cqh) */
 }
 .fx-flake {
   position: absolute;
@@ -35,14 +38,14 @@
   height: var(--s);
   border-radius: 50%;
   background: var(--fx-snow);
-  box-shadow: 0 0 2px var(--fx-snow-glow);
-  opacity: 0.7;
+  box-shadow: 0 0 3px var(--fx-snow-glow);
+  opacity: var(--fx-snow-op);
   will-change: transform;
   animation: fx-fall var(--dur) linear var(--delay) infinite;
 }
 @keyframes fx-fall {
   from { transform: translate(0, -6px); }
-  to { transform: translate(var(--dx), 96px); }
+  to { transform: translate(var(--dx), calc(100cqh + 2px)); }
 }
 /* Luci a filo: uno spazio loro sul bordo alto (bordo trasparente aggiunto solo quando sono accese, niente coperto) */
 .app-header.fx-lights-on {

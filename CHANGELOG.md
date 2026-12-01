@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Neve a tema nell'intestazione piu' visibile: fiocchi da 2 a 5 px, piu' opachi, grigio-azzurro piu' scuro sul tema chiaro; il numero cresce con la larghezza della barra (uno ogni 25 px circa, da 30 a 120) e la caduta copre l'altezza reale della barra. Regole di accensione invariate.
+
 ## 0.11.386 - 2026-12-01
 
 - Info: la scheda «Codice derivato» (i crediti del codice derivato da altri programmi) e' chiusa di fabbrica e si apre con un clic sul titolo.

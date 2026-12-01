@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fpsOk, fxVisible, inWinterPeriod, pcPowerful, type FxPower, useThemeEffects } from '../lib/themeEffects';
 import '../styles/themeEffects.css';
 
 /*
  * Effetti a tema dell'intestazione: neve nel riquadro del nome «AURORA by IU3WJQ» e luci a filo sul bordo alto.
- * Solo CSS (trasformazioni e opacita'), poche decine di elementi, nessun clic intercettato; con la finestra nascosta si fermano.
+ * Solo CSS (trasformazioni e opacita'), da 30 a 120 elementi (uno ogni ~25 px di barra), nessun clic intercettato; con la finestra nascosta si fermano.
  */
 
 /** Verdetto sulla potenza del PC, misurato una volta per finestra. */
@@ -84,20 +84,55 @@ export function useHeaderEffects(): { snow: boolean; lights: boolean; paused: bo
   return { snow: fxVisible(fx.snow, now, power), lights: fxVisible(fx.lights, now, power), paused };
 }
 
-/** Posizioni fisse (pseudo-casuali ma sempre uguali) dei fiocchi: x e y in %, durata e ritardo in s, dimensione in px. */
-const FLAKES = Array.from({ length: 44 }, (_, i) => {
-  const r = (n: number) => ((Math.sin((i + 1) * n) + 1) / 2) % 1;
-  return { x: Math.round(r(12.9898) * 96) + 2, y: Math.round(r(78.233) * 80) + 5, dur: 6 + r(3.17) * 5, delay: -r(5.71) * 11, size: 1.5 + r(9.3) * 1.5, dx: Math.round((r(4.1) - 0.5) * 12) };
-});
+/** Un fiocco ogni ~25 px di larghezza della barra, tra 30 e 120. */
+export const FLAKE_PX = 25;
+export const FLAKES_MIN = 30;
+export const FLAKES_MAX = 120;
+
+export function flakeCount(width: number): number {
+  if (!Number.isFinite(width) || width <= 0) return FLAKES_MIN;
+  return Math.min(FLAKES_MAX, Math.max(FLAKES_MIN, Math.round(width / FLAKE_PX)));
+}
+
+/** Fiocchi pseudo-casuali ma sempre uguali: x in % (una fascia ciascuno, per non ammucchiarli), y in % (solo movimento ridotto), durata e ritardo in s, dimensione 2-5 px. */
+export function makeFlakes(count: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const r = (n: number) => ((Math.sin((i + 1) * n) + 1) / 2) % 1;
+    const x = ((i + 0.15 + r(12.9898) * 0.7) / count) * 100;
+    return { x: Math.min(99, Math.max(0.5, x)), y: Math.round(r(78.233) * 80) + 5, dur: 5 + r(3.17) * 5, delay: -r(5.71) * 10, size: 2 + r(9.3) * 3, dx: Math.round((r(4.1) - 0.5) * 16) };
+  });
+}
+
+/** Larghezza dell'elemento, riletta solo quando cambia (nessun lavoro per fotogramma). */
+function useElementWidth(): [React.RefObject<HTMLSpanElement | null>, number] {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const nw = Math.round(entries[0]?.contentRect.width ?? 0);
+      setW((old) => (Math.abs(old - nw) >= 1 ? nw : old));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
 
 export function SnowLayer({ paused }: { paused: boolean }) {
+  const [ref, width] = useElementWidth();
+  const count = flakeCount(width);
+  const flakes = useMemo(() => makeFlakes(count), [count]);
   return (
-    <span className={`fx-snow${paused ? ' fx-paused' : ''}`} aria-hidden="true">
-      {FLAKES.map((f, i) => (
+    <span ref={ref} className={`fx-snow${paused ? ' fx-paused' : ''}`} aria-hidden="true">
+      {flakes.map((f, i) => (
         <i
           key={i}
           className="fx-flake"
-          style={{ '--x': `${f.x}%`, '--y': `${f.y}%`, '--dur': `${f.dur.toFixed(2)}s`, '--delay': `${f.delay.toFixed(2)}s`, '--s': `${f.size.toFixed(1)}px`, '--dx': `${f.dx}px` } as React.CSSProperties}
+          style={{ '--x': `${f.x.toFixed(2)}%`, '--y': `${f.y}%`, '--dur': `${f.dur.toFixed(2)}s`, '--delay': `${f.delay.toFixed(2)}s`, '--s': `${f.size.toFixed(1)}px`, '--dx': `${f.dx}px` } as React.CSSProperties}
         />
       ))}
     </span>
