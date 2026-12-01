@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.384 - 2026-12-01
+
 - Satelliti, scheda Rotore: la Luna per il locatore della stazione (azimut, elevazione, distanza, sorgere e tramonto in UTC), «Punta alla Luna» (un solo comando al rotore) e «Segui la Luna» (spento a ogni avvio; ricalcola ogni 5 s e muove il rotore solo oltre mezzo grado). Con la Luna sotto l'orizzonte il rotore non si muove.
 - Satelliti: la scheda dell'elenco puo' mostrare la Luna al suo posto (pulsanti «Satelliti | Luna», scelta ricordata, di fabbrica l'elenco): Luna e Sole, distanza, perdita del percorso EME, diametro apparente, Doppler della propria eco alla frequenza scelta (solo da leggere, la radio non si tocca), sorgere e tramonto, log del QSO EME (modo da menu, frequenza e ora modificabili, Luna e Doppler verso il DX dal suo locatore; nel log con PROP_MODE=EME) e calendario del mese.
 - Rapporti di «blocco del programma»: al risveglio del PC dalla sospensione non si scrive piu' un falso blocco (battito del runtime fermo con la finestra in secondo piano); quando il blocco e' vero, il rapporto dice se e' fermo tutto il motore o un solo thread.
@@ -14,6 +16,8 @@
 - DX Cluster: se tutti i cluster telnet sono fuori uso, la riserva dal web parte dopo 30 secondi invece di 90 (e il controllo gira ogni 5 secondi invece di 15), cosi' la lista degli spot si riempie prima.
 - CAT con «Hamlib NET rigctl»: l'errore «rigctld ha chiuso il collegamento» ora dice che quel modello non avvia nessuna radio e serve un `rigctld` gia' in funzione sulla porta scelta (o il modello della radio con porta COM e velocita' giuste), invece del generico «la radio non risponde» (#135).
 - «Trasmissione ferma»: la notifica in alto si vede anche con le notifiche informative spente nelle preferenze (prima, spente quelle, non compariva piu' nessun avviso dell'arresto).
+- Effetto neve del tema: i fiocchi cadono su tutta la barra in alto e non piu' solo su una parte; tolto il velo sulle lettere del nome «AURORA», che le rovinava. Guida nelle sei lingue piu' olandese e russo.
+- Librerie del programma Windows aggiornate (zbus 6.6, windows-sys 0.101).
 
 ## 0.11.383 - 2026-11-30
 
