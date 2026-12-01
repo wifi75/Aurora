@@ -183,11 +183,11 @@ html[data-theme='light'] {
 
 /* «Colora tutta la riga» (come WSJT-X): la riga con un'evidenziazione prende il colore del suo tipo in tinta morbida (30%, mai pieno), cosi' il testo resta leggibile
    nel tema chiaro e scuro; l'etichetta nella colonna e il bordo restano al colore pieno, piu' acceso della riga. Non copre i colori che hanno la precedenza
-   (messaggio a me con sfondo diverso, colore chiesto da un programma collegato, riga scelta). */
-.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx) {
+   (messaggio a me con sfondo diverso, colore chiesto da un programma collegato, riga scelta, riga fissa del QSO in corso: ha un suo sfondo chiaro). */
+.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) {
   background: color-mix(in srgb, var(--row-accent) 30%, transparent);
 }
-.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx):hover {
+.decode-list .decode-row.decode-row--tint:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin):hover {
   background: color-mix(in srgb, var(--row-accent) 42%, transparent);
 }
 
@@ -198,18 +198,19 @@ html[data-theme='light'] {
 
 /* «Tinta piena» (come WSJT-X e JTDX): la riga ha lo sfondo del colore scelto e il testo a contrasto (`--row-ink`, nero o bianco secondo la luminosita');
    i testi attenuati (ora, DT, frequenza, paese) prendono lo stesso colore e l'etichetta del tipo diventa un riquadro trasparente con il bordo, perche' sullo
-   stesso colore della riga non si vedrebbe. Stessi casi esclusi della tinta morbida. */
-.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx) {
+   stesso colore della riga non si vedrebbe. Stessi casi esclusi della tinta morbida: in quelle righe lo sfondo e' un altro (chiaro, anche in tema scuro) e
+   l'etichetta resta la pillola piena col suo colore e il testo a contrasto, mai trasparente con il testo del colore della tinta. */
+.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) {
   background: var(--row-accent);
   color: var(--row-ink);
 }
-.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx):hover {
+.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin):hover {
   background: color-mix(in srgb, var(--row-accent) 88%, var(--row-ink));
 }
-.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx) :is(.muted, .num, .decode-country, .decode-text, .data) {
+.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) :is(.muted, .num, .decode-country, .decode-text, .data) {
   color: inherit;
 }
-.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--dx) .badge--tag {
+.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) .badge--tag {
   background: color-mix(in srgb, var(--row-ink) 14%, transparent) !important;
   color: var(--row-ink) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-ink) 55%, transparent);
