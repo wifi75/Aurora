@@ -1728,10 +1728,12 @@ button.pill--warn:hover:not(:disabled) {
   display: flex;
   align-self: center;
   align-items: center;
-  justify-content: center;
+  /* il testo dell'etichetta a sinistra (come la colonna Etichetta di WSJT-X), con un po' di margine per non toccare la curva del bordo */
+  justify-content: flex-start;
+  text-align: left;
   height: 1.4rem;
   margin: 0 0.35rem;
-  padding: 0 0.3rem;
+  padding: 0 0.3rem 0 0.6rem;
   border: 0;
   border-radius: 0.7rem;
   font-size: 0.64rem;
