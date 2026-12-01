@@ -11,7 +11,7 @@
  */
 import * as L from 'leaflet';
 import type { Topology } from 'topojson-specification';
-import { HIRES_ZOOM, LABEL_MIN_ZOOM, type LabelCandidate, type PreparedLine, type PreparedWorld, estimateTextWidth, lineWidths, politicalPalette, prepareWorld, selectLabels } from './politicalMap';
+import { DARK_PALETTE, HIRES_ZOOM, LABEL_MIN_ZOOM, type LabelCandidate, type PoliticalPalette, type PreparedLine, type PreparedWorld, estimateTextWidth, mercX, mercY, lineWidths, politicalPalette, prepareWorld, selectLabels } from './politicalMap';
 
 const COLORS = 8;
 /** Canvas un po' piu' grande della vista (15% per lato, come i renderer di Leaflet): trascinando non si vede subito il bordo. */
@@ -49,6 +49,8 @@ export class PoliticalLayer extends L.Layer {
   private lo: PreparedWorld | null = null;
   private hi: PreparedWorld | null = null;
   private raf = 0;
+  /** La zona di notte, [lat, lon] su tre giri di mondo (`shadowPolygon`), o niente: li' la carta chiara usa la tavolozza scura. */
+  private night: ReadonlyArray<readonly [number, number]> | null = null;
 
   constructor(options: PoliticalLayerOptions = {}) {
     // nel pannello delle tessere (L.Layer andrebbe in `overlayPane`, sopra la notte e i quadrati, e la luminosita' non varrebbe)
@@ -82,6 +84,12 @@ export class PoliticalLayer extends L.Layer {
     this.canvas?.remove();
     this.canvas = null;
     return this;
+  }
+
+  /** La zona di notte da disegnare con la tavolozza scura (solo carta chiara); `null` toglie la notte. */
+  setNight(ring: ReadonlyArray<readonly [number, number]> | null): void {
+    this.night = ring;
+    this.schedule();
   }
 
   /** Ridisegno al prossimo fotogramma (piu' richieste nello stesso fotogramma valgono una). */
@@ -142,42 +150,55 @@ export class PoliticalLayer extends L.Layer {
       for (let k = k0; k <= k1; k++) copies.push(k);
     } else copies.push(0);
 
-    // mare: solo dentro il mondo (fuori resta il colore di fondo della mappa)
-    ctx.fillStyle = pal.ocean;
-    for (const k of copies) ctx.fillRect(ox + k * S, oy, S, S);
-
     const world = (zoom >= HIRES_ZOOM && this.hi) || this.lo;
-    if (!world) return;
     const lw = lineWidths(zoom);
     // mezzo pixel: i punti piu' vicini al precedente non cambiano il disegno
     const minStep = 0.5 / S;
     const candidates: LabelCandidate[] = [];
-    for (const k of copies) {
-      const dx = ox + k * S;
-      // vista in coordinate normalizzate, per scartare cio' che e' fuori
-      const vx0 = -dx / S;
-      const vx1 = (w - dx) / S;
-      const vy0 = -oy / S;
-      const vy1 = (h - oy) / S;
-      const visible = (b: readonly number[]) => b[2]! >= vx0 && b[0]! <= vx1 && b[3]! >= vy0 && b[1]! <= vy1;
+    // tutto il mondo (mare, paesi, confini, coste) con una tavolozza; i nomi si raccolgono una volta sola
+    const paint = (p: PoliticalPalette, collect: boolean) => {
+      // mare: solo dentro il mondo (fuori resta il colore di fondo della mappa)
+      ctx.fillStyle = p.ocean;
+      for (const k of copies) ctx.fillRect(ox + k * S, oy, S, S);
+      if (!world) return;
+      for (const k of copies) {
+        const dx = ox + k * S;
+        // vista in coordinate normalizzate, per scartare cio' che e' fuori
+        const vx0 = -dx / S;
+        const vx1 = (w - dx) / S;
+        const vy0 = -oy / S;
+        const vy1 = (h - oy) / S;
+        const visible = (b: readonly number[]) => b[2]! >= vx0 && b[0]! <= vx1 && b[3]! >= vy0 && b[1]! <= vy1;
 
-      // riquadri dei paesi, un percorso per colore (8 riempimenti in tutto)
-      const paths = Array.from({ length: COLORS }, () => new Path2D());
-      for (const c of world.countries) {
-        if (!visible(c.bbox)) continue;
-        const p = paths[c.color % COLORS]!;
-        for (const r of c.rings) traceRing(p, r, S, dx, oy, minStep);
-        if (zoom >= LABEL_MIN_ZOOM) candidates.push({ name: c.name, x: c.labelX * S + dx, y: c.labelY * S + oy, w: c.labelW * S, h: c.labelH * S });
+        // riquadri dei paesi, un percorso per colore (8 riempimenti in tutto)
+        const paths = Array.from({ length: COLORS }, () => new Path2D());
+        for (const c of world.countries) {
+          if (!visible(c.bbox)) continue;
+          const path = paths[c.color % COLORS]!;
+          for (const r of c.rings) traceRing(path, r, S, dx, oy, minStep);
+          if (collect && zoom >= LABEL_MIN_ZOOM) candidates.push({ name: c.name, x: c.labelX * S + dx, y: c.labelY * S + oy, w: c.labelW * S, h: c.labelH * S });
+        }
+        paths.forEach((path, i) => {
+          ctx.fillStyle = p.lands[i]!;
+          ctx.fill(path, 'evenodd');
+        });
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        strokeLines(ctx, world.borders, visible, S, dx, oy, minStep, p.border, lw.border);
+        strokeLines(ctx, world.coast, visible, S, dx, oy, minStep, p.coast, lw.coast);
       }
-      paths.forEach((p, i) => {
-        ctx.fillStyle = pal.lands[i]!;
-        ctx.fill(p, 'evenodd');
-      });
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      strokeLines(ctx, world.borders, visible, S, dx, oy, minStep, pal.border, lw.border);
-      strokeLines(ctx, world.coast, visible, S, dx, oy, minStep, pal.coast, lw.coast);
+    };
+    paint(pal, true);
+    // la notte con la tavolozza scura: la velatura scura della linea grigia sopra i pastelli chiari li faceva diventare oliva e fango
+    // (gli Stati Uniti, l'Alaska col suo confine dritto, la Groenlandia, l'Australia), accanto a un giorno quasi bianco
+    const nightPath = this.night && !this.options.dark ? ringPath(this.night, S, ox, oy) : null;
+    if (nightPath) {
+      ctx.save();
+      ctx.clip(nightPath);
+      paint(DARK_PALETTE, false);
+      ctx.restore();
     }
+    if (!world) return;
 
     // nomi: solo quelli con il punto dentro la vista vera (non nel margine del canvas), i piu' grandi prima, senza sovrapporsi
     if (candidates.length) {
@@ -194,15 +215,30 @@ export class PoliticalLayer extends L.Layer {
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       for (const l of labels) {
+        // un nome nella parte di notte prende i colori della tavolozza scura (testo chiaro), se no non si leggerebbe
+        const lp = nightPath && ctx.isPointInPath(nightPath, l.x * ratio, l.y * ratio) ? DARK_PALETTE : pal;
         ctx.font = `600 ${l.size}px ${FONT}`;
         ctx.lineWidth = 3;
-        ctx.strokeStyle = pal.halo;
+        ctx.strokeStyle = lp.halo;
         ctx.strokeText(l.name, l.x, l.y);
-        ctx.fillStyle = pal.text;
+        ctx.fillStyle = lp.text;
         ctx.fillText(l.name, l.x, l.y);
       }
     }
   }
+}
+
+/** La zona di notte ([lat, lon], longitudini anche oltre ±180°) come percorso in pixel del canvas, per tagliare il disegno. */
+function ringPath(ring: ReadonlyArray<readonly [number, number]>, S: number, dx: number, dy: number): Path2D {
+  const p = new Path2D();
+  ring.forEach(([lat, lon], k) => {
+    const x = mercX(lon) * S + dx;
+    const y = mercY(lat) * S + dy;
+    if (k === 0) p.moveTo(x, y);
+    else p.lineTo(x, y);
+  });
+  p.closePath();
+  return p;
 }
 
 /** Un anello nel percorso, in pixel del canvas, saltando i punti piu' vicini di `minStep` (in unita' normalizzate) al precedente. */

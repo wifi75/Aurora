@@ -172,6 +172,8 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
   const box = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<Record<string, L.Layer | null>>({});
+  // un solo canvas per i quadrati del log, per tutta la vita della mappa (uno nuovo a ogni ridisegno restava attaccato alla mappa)
+  const squaresRenderer = useRef<L.Canvas | null>(null);
   const home = homeGrid ? gridToLatLon(homeGrid) : null;
   const homeRef = useRef(home);
   homeRef.current = home;
@@ -269,6 +271,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       ro.disconnect();
       m.remove();
       map.current = null;
+      squaresRenderer.current = null;
     };
   }, []);
 
@@ -303,6 +306,8 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
     m.getContainer().style.background = settings.background;
   }, [settings.brightness, settings.background]);
 
+  // sulla carta politica chiara la notte ha gia' i colori scuri (vedi sotto): la velatura resta piu' leggera, per i crepuscoli
+  const shadeShare = style.kind === 'political' && !style.dark ? 0.45 : 1;
   // linea grigia: la notte e, se chiesto, le fasce dei crepuscoli
   useEffect(() => {
     if (!settings.greyline) {
@@ -322,12 +327,18 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
     for (const [alt, share] of steps) {
       const ring = shadowPolygon(date, alt);
       // il poligono si chiude passando per il polo e per ±540°: senza bordo, se no quel lato diventava una riga lungo il bordo della carta
-      L.polygon(ring, { pane: 'shadePane', interactive: false, stroke: false, fillColor: '#000814', fillOpacity: settings.nightOpacity * share }).addTo(group);
+      L.polygon(ring, { pane: 'shadePane', interactive: false, stroke: false, fillColor: '#000814', fillOpacity: settings.nightOpacity * share * shadeShare }).addTo(group);
       // la riga del terminatore solo sulla linea vera (senza gli ultimi due punti, quelli della chiusura sul polo)
       if (alt === 0) L.polyline(ring.slice(0, -2), { pane: 'shadePane', interactive: false, color: '#ffd27a', weight: 1, opacity: 0.5 }).addTo(group);
     }
     replace('shade', group);
-  }, [settings.greyline, settings.twilight, settings.nightOpacity, now]);
+  }, [settings.greyline, settings.twilight, settings.nightOpacity, now, shadeShare]);
+
+  // carta politica chiara: la notte e' disegnata dalla carta stessa con la tavolozza scura
+  useEffect(() => {
+    const layer = layers.current.tiles;
+    if (layer instanceof PoliticalLayer) layer.setNight(settings.greyline ? shadowPolygon(new Date(now), 0) : null);
+  }, [settings.greyline, now, style.id]);
 
   // Sole e Luna
   useEffect(() => {
@@ -511,7 +522,8 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
     // sbiadiva tutto il lato di giorno: li' riempimento piu' leggero (i paesi tengono il colore) e bordo dello stesso colore scurito, che si legge su ogni pastello
     const light = !style.dark;
     // tutti i quadrati del log su un solo canvas (sono migliaia con le copie del mondo, non servono al mouse)
-    const renderer = L.canvas({ padding: 0.3 });
+    squaresRenderer.current ??= L.canvas({ padding: 0.3 });
+    const renderer = squaresRenderer.current;
     for (const s of squares) {
       const c = squareCorner(s.grid);
       if (!c) continue;
