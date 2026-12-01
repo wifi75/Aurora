@@ -81,6 +81,30 @@ describe('antimeridiano', () => {
   });
 });
 
+describe('riquadri degli anelli preparati (niente blocchi rettangolari)', () => {
+  it.each([['50m', countries50], ['10m', countries10]])('%s: ogni anello e\' largo al massimo un mondo e chiude sul polo solo l\'Antartide', (_n, data) => {
+    const world = prepareWorld(data as unknown as Topology, 8);
+    for (const c of world.countries) {
+      for (const r of c.rings) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (let k = 0; k < r.length; k += 2) {
+          x0 = Math.min(x0, r[k]!); x1 = Math.max(x1, r[k]!);
+          y0 = Math.min(y0, r[k + 1]!); y1 = Math.max(y1, r[k + 1]!);
+        }
+        expect(x1 - x0, c.name).toBeLessThanOrEqual(1 + 1e-9);
+        // nessuna copia srotolata cade del tutto fuori dalle tre copie del mondo
+        expect(x0, c.name).toBeGreaterThanOrEqual(-1 - 1e-9);
+        expect(x1, c.name).toBeLessThanOrEqual(2 + 1e-9);
+        // solo l'Antartide arriva al bordo della proiezione (y = 0 nord, y = 1 sud)
+        if (c.name !== 'Antarctica') {
+          expect(y0, c.name).toBeGreaterThan(0.01);
+          expect(y1, c.name).toBeLessThan(0.99);
+        }
+      }
+    }
+  });
+});
+
 describe('antimeridiano per L.geoJSON (tutti i file dei paesi)', () => {
   it.each([['110m', countries110], ['50m', countries50], ['10m', countries10]])('%s: nessun lato salta piu\' di 180° in longitudine', (_n, data) => {
     const topo = data as unknown as Topology;

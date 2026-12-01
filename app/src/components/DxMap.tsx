@@ -23,6 +23,7 @@ import { gridToLatLon, squareCorner } from '../lib/maidenhead';
 import { HeatLayer } from '../lib/heatLayer';
 import { moonPhase, moonPosition, shadowPolygon } from '../lib/moon';
 import { isNight, sunPosition } from '../lib/terminator';
+import { WORLD_SHIFTS, darker, shiftPath } from '../lib/worldCopies';
 
 /** Una stazione in onda, con l'eta' del suo ultimo messaggio. */
 export interface DxStation {
@@ -319,7 +320,11 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
         ]
       : [[0, 1]];
     for (const [alt, share] of steps) {
-      L.polygon(shadowPolygon(date, alt), { pane: 'shadePane', interactive: false, stroke: alt === 0, color: '#ffd27a', weight: 1, opacity: 0.5, fillColor: '#000814', fillOpacity: settings.nightOpacity * share }).addTo(group);
+      const ring = shadowPolygon(date, alt);
+      // il poligono si chiude passando per il polo e per ±540°: senza bordo, se no quel lato diventava una riga lungo il bordo della carta
+      L.polygon(ring, { pane: 'shadePane', interactive: false, stroke: false, fillColor: '#000814', fillOpacity: settings.nightOpacity * share }).addTo(group);
+      // la riga del terminatore solo sulla linea vera (senza gli ultimi due punti, quelli della chiusura sul polo)
+      if (alt === 0) L.polyline(ring.slice(0, -2), { pane: 'shadePane', interactive: false, color: '#ffd27a', weight: 1, opacity: 0.5 }).addTo(group);
     }
     replace('shade', group);
   }, [settings.greyline, settings.twilight, settings.nightOpacity, now]);
@@ -328,17 +333,19 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
   useEffect(() => {
     const group = L.layerGroup();
     const date = new Date(now);
-    if (settings.greyline) {
-      const sun = sunPosition(date);
-      L.marker([sun.lat, sun.lon], { interactive: false, icon: L.divIcon({ className: 'dxmap-sun', html: '<span>☀</span>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(group);
-    }
-    if (settings.moon) {
-      const moon = moonPosition(date);
-      const phase = moonPhase(date);
-      const glyph = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][Math.round(phase * 8) % 8];
-      L.marker([moon.lat, moon.lon], { icon: L.divIcon({ className: 'dxmap-moon', html: `<span>${glyph}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-        .bindTooltip(`${labels.moon} · ${Math.round((1 - Math.cos(phase * 2 * Math.PI)) * 50)}%`)
-        .addTo(group);
+    for (const dx of WORLD_SHIFTS) {
+      if (settings.greyline) {
+        const sun = sunPosition(date);
+        L.marker([sun.lat, sun.lon + dx], { interactive: false, icon: L.divIcon({ className: 'dxmap-sun', html: '<span>☀</span>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(group);
+      }
+      if (settings.moon) {
+        const moon = moonPosition(date);
+        const phase = moonPhase(date);
+        const glyph = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][Math.round(phase * 8) % 8];
+        L.marker([moon.lat, moon.lon + dx], { icon: L.divIcon({ className: 'dxmap-moon', html: `<span>${glyph}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
+          .bindTooltip(`${labels.moon} · ${Math.round((1 - Math.cos(phase * 2 * Math.PI)) * 50)}%`)
+          .addTo(group);
+      }
     }
     replace('sky', group);
   }, [settings.moon, settings.greyline, now, labels.moon]);
@@ -354,34 +361,37 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       const fade = Math.max(0.15, 1 - s.age / limit);
       const { variable, fallback } = tagColorName(s.tag, s.cq);
       const color = cssColor(variable, fallback);
-      if (settings.arcs && home) {
-        const path = greatCircle(home, pos, 40).map((p) => [p.lat, p.lon] as [number, number]);
-        L.polyline(path, { interactive: false, className: `dxmap-arc${settings.arcsAnimated ? ' dxmap-arc--anim' : ''}`, color, weight: 1.6, opacity: 0.75 * fade }).addTo(group);
-      }
-      const far = home ? ` · ${distanceKm(home, pos)} km · ${bearingDeg(home, pos)}°` : '';
-      const dot = L.circleMarker([pos.lat, pos.lon], { radius: 5.5, color: '#0b1322', weight: 1.5, fillColor: color, fillOpacity: fade, opacity: fade, bubblingMouseEvents: false });
-      if (pickRef.current) {
-        // pannello Log: il nominativo sempre scritto, nel colore della novita'; clic = chiamala
+      // in ogni copia del mondo
+      for (const dx of WORLD_SHIFTS) {
+        if (settings.arcs && home) {
+          const path = greatCircle(home, pos, 40).map((p) => [p.lat, p.lon] as [number, number]);
+          L.polyline(shiftPath(path, dx), { interactive: false, className: `dxmap-arc${settings.arcsAnimated ? ' dxmap-arc--anim' : ''}`, color, weight: 1.6, opacity: 0.75 * fade }).addTo(group);
+        }
+        const far = home ? ` · ${distanceKm(home, pos)} km · ${bearingDeg(home, pos)}°` : '';
+        const dot = L.circleMarker([pos.lat, pos.lon + dx], { radius: 5.5, color: '#0b1322', weight: 1.5, fillColor: color, fillOpacity: fade, opacity: fade, bubblingMouseEvents: false });
+        if (pickRef.current) {
+          // pannello Log: il nominativo sempre scritto, nel colore della novita'; clic = chiamala
+          dot
+            .bindTooltip(s.call, { permanent: !!settings.callLabels, direction: 'right', offset: [5, 0], className: `dxmap-call${s.cq ? ' dxmap-call--cq' : ''}`, opacity: fade })
+            .on('click', () => pickRef.current?.(s.call))
+            .addTo(group);
+          const tip = dot.getTooltip()?.getElement() as HTMLElement | undefined;
+          tip?.style.setProperty('--call-color', color);
+          tip?.addEventListener('click', () => pickRef.current?.(s.call));
+          continue;
+        }
         dot
-          .bindTooltip(s.call, { permanent: !!settings.callLabels, direction: 'right', offset: [5, 0], className: `dxmap-call${s.cq ? ' dxmap-call--cq' : ''}`, opacity: fade })
-          .on('click', () => pickRef.current?.(s.call))
+          .bindTooltip(`${s.call} · ${s.grid} · ${s.snr} dB${s.country ? ` · ${s.country}` : ''}${far}`, { sticky: true })
+          .bindPopup(`<strong>${s.call}</strong><br>${s.grid}${s.country ? ` · ${s.country}` : ''}<br>${s.snr} dB${far}`, { className: 'dxmap-popup' })
+          // le zone CQ e ITU dal file dei paesi, quando si apre
+          .on('popupopen', (ev: L.PopupEvent) => {
+            const lb = labelsRef.current;
+            getDxcc(s.call)
+              .then((d) => ev.popup.setContent(`<strong>${s.call}</strong><br>${s.grid} · ${d.country}${d.continent ? ` (${d.continent})` : ''}<br>${lb.cq} ${d.cq_zone} · ${lb.itu} ${d.itu_zone}<br>${s.snr} dB${far}`))
+              .catch(() => undefined);
+          })
           .addTo(group);
-        const tip = dot.getTooltip()?.getElement() as HTMLElement | undefined;
-        tip?.style.setProperty('--call-color', color);
-        tip?.addEventListener('click', () => pickRef.current?.(s.call));
-        continue;
       }
-      dot
-        .bindTooltip(`${s.call} · ${s.grid} · ${s.snr} dB${s.country ? ` · ${s.country}` : ''}${far}`, { sticky: true })
-        .bindPopup(`<strong>${s.call}</strong><br>${s.grid}${s.country ? ` · ${s.country}` : ''}<br>${s.snr} dB${far}`, { className: 'dxmap-popup' })
-        // le zone CQ e ITU dal file dei paesi, quando si apre
-        .on('popupopen', (ev: L.PopupEvent) => {
-          const lb = labelsRef.current;
-          getDxcc(s.call)
-            .then((d) => ev.popup.setContent(`<strong>${s.call}</strong><br>${s.grid} · ${d.country}${d.continent ? ` (${d.continent})` : ''}<br>${lb.cq} ${d.cq_zone} · ${lb.itu} ${d.itu_zone}<br>${s.snr} dB${far}`))
-            .catch(() => undefined);
-        })
-        .addTo(group);
     }
     replace('stations', group);
   }, [stations, settings.arcs, settings.arcsAnimated, settings.decayMin, settings.dots, settings.callLabels, home?.lat, home?.lon, colorsVersion]);
@@ -393,7 +403,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       return;
     }
     const path = greatCircle(home, txTo, 60).map((p) => [p.lat, p.lon] as [number, number]);
-    replace('tx', L.layerGroup([L.polyline(path, { interactive: false, color: '#ff3b3b', weight: 3, opacity: 0.9, className: 'dxmap-tx' })]));
+    replace('tx', L.layerGroup(WORLD_SHIFTS.map((dx) => L.polyline(shiftPath(path, dx), { interactive: false, color: '#ff3b3b', weight: 3, opacity: 0.9, className: 'dxmap-tx' }))));
   }, [txTo?.lat, txTo?.lon, home?.lat, home?.lon]);
 
   // chi chiama chi: una linea fra le due stazioni, dorata se chiamano noi; sbiadisce come le stazioni
@@ -411,11 +421,13 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       const fade = Math.max(0.15, 1 - k.age / limit);
       const path = greatCircle(a, b, 40).map((p) => [p.lat, p.lon] as [number, number]);
       // come in GridTracker2: tratteggio giallo-verde che scorre verso chi e' chiamato, cerchietto nero vuoto alle due stazioni
-      L.polyline(path, { className: `dxmap-link${settings.arcsAnimated ? ' dxmap-link--anim' : ''}`, color: k.toMe ? settings.linkMeColor : settings.linkColor, weight: k.toMe ? settings.linkWidth + 0.6 : settings.linkWidth, opacity: 0.95 * fade })
-        .bindTooltip(`${k.from} → ${k.to}`, { sticky: true })
-        .addTo(group);
-      for (const end of [a, b]) {
-        L.circleMarker([end.lat, end.lon], { interactive: false, radius: 3.5, color: '#111', weight: 1.6, opacity: fade, fill: false }).addTo(group);
+      for (const dx of WORLD_SHIFTS) {
+        L.polyline(shiftPath(path, dx), { className: `dxmap-link${settings.arcsAnimated ? ' dxmap-link--anim' : ''}`, color: k.toMe ? settings.linkMeColor : settings.linkColor, weight: k.toMe ? settings.linkWidth + 0.6 : settings.linkWidth, opacity: 0.95 * fade })
+          .bindTooltip(`${k.from} → ${k.to}`, { sticky: true })
+          .addTo(group);
+        for (const end of [a, b]) {
+          L.circleMarker([end.lat, end.lon + dx], { interactive: false, radius: 3.5, color: '#111', weight: 1.6, opacity: fade, fill: false }).addTo(group);
+        }
       }
     }
     replace('links', group);
@@ -444,7 +456,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       const points: Array<{ lat: number; lon: number; weight: number }> = [];
       for (const p of live) {
         const pos = gridToLatLon(p.grid.slice(0, 6)) ?? gridToLatLon(p.grid.slice(0, 4));
-        if (pos) points.push({ lat: pos.lat, lon: pos.lon, weight: 0.35 });
+        if (pos) for (const dx of WORLD_SHIFTS) points.push({ lat: pos.lat, lon: pos.lon + dx, weight: 0.35 });
       }
       heat.setPoints(points);
     } else {
@@ -458,23 +470,27 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
         const to = gridToLatLon(p.grid.slice(0, 6)) ?? gridToLatLon(p.grid.slice(0, 4));
         if (!to) continue;
         const path = greatCircle(from, to, 40).map((q) => [q.lat, q.lon] as [number, number]);
-        L.polyline(path, { interactive: false, className: `dxmap-link${settings.arcsAnimated ? ' dxmap-link--anim' : ''}`, color: settings.spotColor, weight: settings.linkWidth, opacity: 0.9 }).addTo(group);
-        L.circleMarker([to.lat, to.lon], { interactive: false, radius: 3.5, color: '#111', weight: 1.6, fill: false }).addTo(group);
+        for (const dx of WORLD_SHIFTS) {
+          L.polyline(shiftPath(path, dx), { interactive: false, className: `dxmap-link${settings.arcsAnimated ? ' dxmap-link--anim' : ''}`, color: settings.spotColor, weight: settings.linkWidth, opacity: 0.9 }).addTo(group);
+          L.circleMarker([to.lat, to.lon + dx], { interactive: false, radius: 3.5, color: '#111', weight: 1.6, fill: false }).addTo(group);
+        }
       }
     }
     for (const p of live) {
       const c = squareCorner(p.grid.slice(0, 4));
       if (!c) continue;
-      L.rectangle([[c.lat + 0.15, c.lon + 0.3], [c.lat + 0.85, c.lon + 1.7]], { color: '#4a4000', weight: 1, opacity: 0.9, fillColor: '#e8d84a', fillOpacity: 0.9 })
-        .bindTooltip(`${p.call} · ${p.grid}${p.snr !== null ? ` · ${p.snr} dB` : ''} · ${Math.round(p.age / 60)} min`, { sticky: true })
-        .addTo(group);
+      for (const dx of WORLD_SHIFTS) {
+        L.rectangle([[c.lat + 0.15, c.lon + dx + 0.3], [c.lat + 0.85, c.lon + dx + 1.7]], { color: '#4a4000', weight: 1, opacity: 0.9, fillColor: '#e8d84a', fillOpacity: 0.9 })
+          .bindTooltip(`${p.call} · ${p.grid}${p.snr !== null ? ` · ${p.snr} dB` : ''} · ${Math.round(p.age / 60)} min`, { sticky: true })
+          .addTo(group);
+      }
     }
     replace('spots', group);
   }, [spots, settings.heat, settings.onlyHeardMe, settings.spotMaxMin, settings.spotPaths, settings.spotColor, settings.linkWidth, settings.arcsAnimated, home?.lat, home?.lon]);
 
   // casa
   useEffect(() => {
-    replace('home', home ? L.marker([home.lat, home.lon], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'worldmap-home', html: '<span>★</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(labels.you) : null);
+    replace('home', home ? L.layerGroup(WORLD_SHIFTS.map((dx) => L.marker([home.lat, home.lon + dx], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'worldmap-home', html: '<span>★</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(labels.you))) : null);
   }, [home?.lat, home?.lon]);
 
   // quadrati: dal log (QSO giallo, QSL verde) e in onda (QSX, CQ, CQDX, QRZ); quando ci sono tutti e due il quadrato si divide sulla
@@ -491,23 +507,35 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       const se: [number, number] = [c.lat, c.lon + 2];
       return part === 'top' ? [sw, nw, ne] : part === 'bottom' ? [sw, ne, se] : [sw, nw, ne, se];
     };
+    // sulle carte chiare (carta politica chiara) un quadrato giallo al 32% sopra un paese giallino non si vedeva e, a centinaia,
+    // sbiadiva tutto il lato di giorno: li' riempimento piu' leggero (i paesi tengono il colore) e bordo dello stesso colore scurito, che si legge su ogni pastello
+    const light = !style.dark;
+    // tutti i quadrati del log su un solo canvas (sono migliaia con le copie del mondo, non servono al mouse)
+    const renderer = L.canvas({ padding: 0.3 });
     for (const s of squares) {
       const c = squareCorner(s.grid);
       if (!c) continue;
       const color = s.confirmed ? cssColor('--tag-grid-confirmed', LIVE_COLORS.qsl) : cssColor('--tag-grid-worked', LIVE_COLORS.qso);
-      L.polygon(shape(c, liveNow.has(s.grid) ? 'top' : 'all'), { interactive: false, color, weight: 0.5, opacity: 0.6, fillColor: color, fillOpacity: 0.32 }).addTo(group);
+      const opts: L.PolylineOptions = light
+        ? { renderer, interactive: false, color: darker(color), weight: 1, opacity: 0.85, fillColor: color, fillOpacity: 0.22 }
+        : { renderer, interactive: false, color, weight: 0.5, opacity: 0.6, fillColor: color, fillOpacity: 0.32 };
+      const ring = shape(c, liveNow.has(s.grid) ? 'top' : 'all');
+      for (const dx of WORLD_SHIFTS) L.polygon(shiftPath(ring, dx), opts).addTo(group);
     }
     for (const g of liveNow.values()) {
       const c = squareCorner(g.grid);
       if (!c) continue;
       const fade = Math.max(0.15, 1 - g.age / limit);
       const color = LIVE_COLORS[g.status];
-      L.polygon(shape(c, logGrids.has(g.grid) ? 'bottom' : 'all'), { color, weight: 1, opacity: 0.8 * fade, fillColor: color, fillOpacity: 0.55 * fade })
-        .bindTooltip(`${g.grid} · ${g.status.toUpperCase()} · ${g.calls.join(', ')}`, { sticky: true })
-        .addTo(group);
+      const ring = shape(c, logGrids.has(g.grid) ? 'bottom' : 'all');
+      for (const dx of WORLD_SHIFTS) {
+        L.polygon(shiftPath(ring, dx), { color: light ? darker(color) : color, weight: 1, opacity: 0.8 * fade, fillColor: color, fillOpacity: 0.55 * fade })
+          .bindTooltip(`${g.grid} · ${g.status.toUpperCase()} · ${g.calls.join(', ')}`, { sticky: true })
+          .addTo(group);
+      }
     }
     replace('squares', group);
-  }, [squares, live, settings.decayMin, colorsVersion]);
+  }, [squares, live, settings.decayMin, colorsVersion, style.dark]);
 
   return (
     <div className="worldmap dxmap">

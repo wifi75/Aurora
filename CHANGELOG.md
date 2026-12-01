@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Mappa DX: quadrati lavorati, stazioni, linee, propagazione, casa, Sole e Luna ripetuti anche nelle copie del mondo ai lati (prima la nuvola dei quadrati finiva di netto sul meridiano 180 e le copie laterali restavano vuote); la riga gialla della linea grigia solo sul terminatore (non piu' lungo il bordo nord della carta); sulla carta politica chiara i quadrati hanno un bordo dello stesso colore scurito e un riempimento piu' leggero, cosi' si leggono anche di giorno sui paesi pastello e i paesi tengono il colore.
+
 - Neve a tema nell'intestazione piu' visibile: fiocchi da 2 a 5 px, piu' opachi, grigio-azzurro piu' scuro sul tema chiaro; il numero cresce con la larghezza della barra (uno ogni 25 px circa, da 30 a 120) e la caduta copre l'altezza reale della barra. Regole di accensione invariate.
 
 ## 0.11.386 - 2026-12-01
