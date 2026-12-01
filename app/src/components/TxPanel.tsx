@@ -1,3 +1,4 @@
+import { DxManualEntry } from './DxManualEntry';
 import { DxPill } from './DxPill';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -196,7 +197,10 @@ export function TxPanel({ txAllowed, status: statusProp, decodes = [], part = 'a
       {status && (
         <>
           <div className="tx-dx">
-            {pendingDx || status.dx_call ? <DxPill status={status} /> : <strong className="data tx-dx-call">—</strong>}
+            {/* un clic sull'etichetta DX (o sul «—») apre i campi per scrivere a mano nominativo e locatore del DX */}
+            <DxManualEntry call={pendingDx || status.dx_call || ''} grid={pendingDx ? '' : status.dx_grid ?? ''}>
+              {pendingDx || status.dx_call ? <DxPill status={status} /> : <strong className="data tx-dx-call">—</strong>}
+            </DxManualEntry>
             {/* la coda accanto al DX, subito prima di RX/TX: in elenco, una sotto l'altra; il motore ne tiene al massimo 4 (`QUEUE_MAX`) */}
             {status.queue && status.queue.length > 0 ? (
               <span className="tx-queue tx-queue--side" title={`${t('tip.tx.queue')}: ${status.queue.join(', ')}`}>
