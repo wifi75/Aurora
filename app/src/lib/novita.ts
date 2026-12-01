@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'new',
     title: [
       'Rotore: avviso se l’elevazione non si muove',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'fixed',
     title: [
       '«Trasmissione ferma» anche con le notifiche informative spente',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'fixed',
     title: [
       'Attività di banda: l’ordine per colonna non salta in fondo',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'changed',
     title: [
       'DX Cluster: gli spot dal web arrivano prima',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'fixed',
     title: [
       'Hamlib NET rigctl: errore più chiaro',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'changed',
     title: [
       'Programma più leggero e niente falsi blocchi',
@@ -171,7 +171,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'changed',
     title: [
       'Neve su tutta la barra in alto',
@@ -192,7 +192,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.384',
-    released: '2026-12-01T12:00:00Z',
+    released: '2026-12-01T11:27:35Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
