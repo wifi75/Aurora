@@ -63,6 +63,16 @@ impl Beat {
 /// Il runtime asincrono (tokio, dove gira il core) e il thread della finestra.
 pub static RUNTIME: Beat = Beat::new("runtime");
 pub static WINDOW: Beat = Beat::new("finestra");
+/// Un compito nuovo lanciato sul runtime a ogni giro del guardiano: lo prende qualunque thread libero. Solo per il rapporto: se batte
+/// mentre `RUNTIME` tace, il runtime lavora e uno solo dei suoi thread e' fermo in un lavoro bloccante; se tace anche lui, e' fermo tutto.
+static PROBE: Beat = Beat::new("runtime (compito nuovo)");
+
+/// Il guardiano ha dormito molto piu' del previsto: il PC era in sospensione (o il processo intero fermo). Al risveglio i battiti sono
+/// vecchi solo perche' nessuno ha potuto battere; non e' un blocco del programma (rapporti di «battito del runtime fermo» con il portatile
+/// in standby e la finestra in secondo piano da ore).
+fn resumed_from_sleep(slept: Duration) -> bool {
+    slept > BEAT_EVERY * 5
+}
 
 /// La finestra e' in secondo piano: Windows rallenta (fino a fermare) il thread della finestra nascosta, e il suo battito tace senza
 /// che il programma sia bloccato. In secondo piano si controlla solo il battito del motore (rapporti di «blocco» falsi dopo ore con la
@@ -259,7 +269,17 @@ pub fn spawn_watchdog(app: tauri::AppHandle) {
                 if test_block && ticks == 30 {
                     let _ = app.run_on_main_thread(|| std::thread::sleep(Duration::from_secs(30)));
                 }
+                tauri::async_runtime::spawn(async { PROBE.touch() });
+                let slept_from = Instant::now();
                 std::thread::sleep(BEAT_EVERY);
+                if resumed_from_sleep(slept_from.elapsed()) {
+                    // risveglio dalla sospensione: si riparte da qui, un blocco vero si vedra' nei giri seguenti
+                    RUNTIME.touch();
+                    if WINDOW.last() != 0 {
+                        WINDOW.touch();
+                    }
+                    continue;
+                }
                 if is_exiting() {
                     // in chiusura: niente minidump ne' rapporti di blocco
                     continue;
@@ -328,8 +348,17 @@ fn report_hang(stale: &[(&str, u64)], beats: &[(&str, u64)]) {
             now.saturating_sub(*last) as f64 / 1000.0
         );
     }
+    let _ = writeln!(text, "battito {}: {:.1} s fa", PROBE.name, now.saturating_sub(PROBE.last()) as f64 / 1000.0);
     let names: Vec<&str> = stale.iter().map(|(n, _)| *n).collect();
     let _ = writeln!(text, "fermi: {}", names.join(", "));
+    if names.contains(&RUNTIME.name) {
+        let probe_alive = now.saturating_sub(PROBE.last()) <= HANG_AFTER.as_millis() as u64;
+        let _ = writeln!(
+            text,
+            "runtime: {}",
+            if probe_alive { "i compiti nuovi girano, un solo thread e' fermo in un lavoro bloccante" } else { "fermo tutto" }
+        );
+    }
     let (what, at) = last_activity();
     let _ = writeln!(text, "ultima attivita' della finestra: {what} ({:.1} s fa)", now.saturating_sub(at) as f64 / 1000.0);
     let _ = writeln!(text, "attivita' recenti: {}", trail_text(now));
@@ -701,6 +730,13 @@ mod tests {
             w.check(90_000, &[("runtime", 65_000), ("finestra", 89_000)], 20_000)
                 .is_some()
         );
+    }
+
+    #[test]
+    fn a_long_sleep_of_the_guardian_is_a_resume_not_a_block() {
+        assert!(!resumed_from_sleep(BEAT_EVERY));
+        assert!(!resumed_from_sleep(BEAT_EVERY * 3));
+        assert!(resumed_from_sleep(Duration::from_secs(300)));
     }
 
     fn scratch(name: &str) -> PathBuf {
