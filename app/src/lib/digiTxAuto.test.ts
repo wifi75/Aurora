@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_MS, armAutoClose, autoCloseStep, autoShouldClose, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen, type AutoCloseState, type AutoOpenState } from './digiTxAuto';
+import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_CHOICES_MS, AUTO_RX_DELAY_KEY, AUTO_RX_DELAY_MAX_MS, AUTO_RX_DELAY_MIN_MS, AUTO_RX_DELAY_MS, armAutoClose, clampAutoRxDelayMs, readAutoRxDelayMs, writeAutoRxDelayMs, autoCloseStep, autoShouldClose, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen, type AutoCloseState, type AutoOpenState } from './digiTxAuto';
 
 const idle: AutoOpenState = { auto: true, textMode: true, sending: false, opening: false, closing: false, macroBusy: false };
 const done: AutoCloseState = { owned: true, sending: true, opening: false, closing: false, macroBusy: false, boxLength: 5, queued: 5, sent: 5 };
@@ -114,6 +114,86 @@ describe('armAutoClose', () => {
     s = { ...done, boxLength: 12, queued: 12, sent: 12 };
     armAutoClose(() => s, close, flush, () => true);
     vi.advanceTimersByTime(AUTO_RX_DELAY_MS);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pausa scelta dall operatore', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('senza impostazione la pausa vale 1,5 s (come prima)', () => {
+    expect(AUTO_RX_DELAY_MS).toBe(1500);
+    expect(readAutoRxDelayMs(null)).toBe(1500);
+    expect(readAutoRxDelayMs({ getItem: () => null })).toBe(1500);
+    expect(readAutoRxDelayMs({ getItem: () => '' })).toBe(1500);
+    expect(readAutoRxDelayMs({ getItem: () => { throw new Error('no'); } })).toBe(1500);
+  });
+  it('il ritardo scelto viene usato: chiude dopo quel tempo, non prima', () => {
+    for (const ms of AUTO_RX_DELAY_CHOICES_MS) {
+      const close = vi.fn();
+      armAutoClose(() => done, close, undefined, undefined, ms);
+      vi.advanceTimersByTime(ms - 1);
+      expect(close).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(close).toHaveBeenCalledTimes(1);
+    }
+  });
+  it('senza parametro la pausa resta 1,5 s', () => {
+    const close = vi.fn();
+    armAutoClose(() => done, close);
+    vi.advanceTimersByTime(1499);
+    expect(close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it('limiti: sotto 0,3 s vale 0,3 s, sopra 3 s vale 3 s', () => {
+    expect(clampAutoRxDelayMs(0)).toBe(AUTO_RX_DELAY_MIN_MS);
+    expect(clampAutoRxDelayMs(-50)).toBe(300);
+    expect(clampAutoRxDelayMs(299)).toBe(300);
+    expect(clampAutoRxDelayMs(99999)).toBe(AUTO_RX_DELAY_MAX_MS);
+    expect(clampAutoRxDelayMs(3001)).toBe(3000);
+    expect(clampAutoRxDelayMs(800)).toBe(800);
+    const close = vi.fn();
+    armAutoClose(() => done, close, undefined, undefined, 10);
+    vi.advanceTimersByTime(299);
+    expect(close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    const late = vi.fn();
+    armAutoClose(() => done, late, undefined, undefined, 60000);
+    vi.advanceTimersByTime(2999);
+    expect(late).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+  it('valori non numerici o infiniti tornano a 1,5 s', () => {
+    for (const v of ['abc', NaN, Infinity, undefined, null, {}, '', '  ']) expect(clampAutoRxDelayMs(v)).toBe(1500);
+    expect(clampAutoRxDelayMs('800')).toBe(800);
+  });
+  it('si salva e si rilegge, limitata', () => {
+    const data: Record<string, string> = {};
+    const st = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; } };
+    expect(writeAutoRxDelayMs(st, 500)).toBe(500);
+    expect(data[AUTO_RX_DELAY_KEY]).toBe('500');
+    expect(readAutoRxDelayMs(st)).toBe(500);
+    expect(writeAutoRxDelayMs(st, 50000)).toBe(3000);
+    expect(readAutoRxDelayMs(st)).toBe(3000);
+    data[AUTO_RX_DELAY_KEY] = 'xx';
+    expect(readAutoRxDelayMs(st)).toBe(1500);
+    data[AUTO_RX_DELAY_KEY] = '10';
+    expect(readAutoRxDelayMs(st)).toBe(300);
+    expect(() => writeAutoRxDelayMs({ setItem: () => { throw new Error('no'); } }, 500)).not.toThrow();
+  });
+  it('un nuovo tasto fa ripartire la pausa da capo (disarma e riarma)', () => {
+    const close = vi.fn();
+    let disarm = armAutoClose(() => done, close, undefined, undefined, 800);
+    vi.advanceTimersByTime(700);
+    disarm();
+    disarm = armAutoClose(() => done, close, undefined, undefined, 800);
+    vi.advanceTimersByTime(700);
+    expect(close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
     expect(close).toHaveBeenCalledTimes(1);
   });
 });

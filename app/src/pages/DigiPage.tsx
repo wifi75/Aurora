@@ -64,7 +64,7 @@ import { txeStep } from '../lib/txeWait';
 import { DigiTxBox } from '../components/DigiTxBox';
 import { RttySettingsDialog } from '../components/digi/RttySettingsDialog';
 import { txLiveOptions, useDigiTxLive } from '../lib/digiTxLive';
-import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_MS, armAutoClose, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen } from '../lib/digiTxAuto';
+import { AUTO_CLOSING_MAX_MS, AUTO_RX_DELAY_MS, armAutoClose, readAutoRxDelayMs, autoShouldOpen, closeOnLeave, closingOver, openOutcome, shouldReopen, typedDuringOpen } from '../lib/digiTxAuto';
 import { createLatestSequencer, macroTxStep, restartBox } from '../lib/macroRestart';
 import { TxMenu } from '../components/digi/TxMenu';
 import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type SpectrumRow } from '../lib/digiSpectrum';
@@ -1036,7 +1036,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     );
   };
 
-  // Auto: quando tutto il testo scritto e' uscito, dopo AUTO_RX_DELAY_MS senza altri tasti si torna in ricezione con la stessa chiusura
+  // Auto: quando tutto il testo scritto e' uscito, dopo la pausa scelta (di base AUTO_RX_DELAY_MS) senza altri tasti si torna in ricezione con la stessa chiusura
   // del pulsante RX (il motore finisce la coda e manda la coda del modo). Ogni tasto, ogni carattere uscito e ogni cambio di stato
   // rifanno il conto da capo. Questo effetto puo' solo chiudere (o, con <WORDMODE:ON>, mandare l'ultima parola rimasta), mai aprire.
   // Non guarda se Auto e' ancora acceso: una trasmissione aperta da Auto si chiude sempre da sola a fine testo, anche se nel frattempo
@@ -1072,7 +1072,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         }, AUTO_RX_DELAY_MS);
       });
     };
-    return armAutoClose(state, close, () => txLiveRef.current.txLive.flush(), () => txLiveOptions.wordMode);
+    // la pausa e' quella scelta nelle Impostazioni del modo (letta a ogni armamento: un cambio vale dal tasto dopo)
+    return armAutoClose(state, close, () => txLiveRef.current.txLive.flush(), () => txLiveOptions.wordMode, readAutoRxDelayMs(browserStorage()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [txLive.progress, tx, sending, autoRetry]);
 

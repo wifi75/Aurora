@@ -1,6 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { DigiSettings, KeyerStatus } from '../../api/client';
 import { useT } from '../../i18n';
+import { useLang } from '../../i18n/lang';
+import { AUTO_RX_DELAY_CHOICES_MS, readAutoRxDelayMs, writeAutoRxDelayMs } from '../../lib/digiTxAuto';
+import { REMOTE_HOST } from '../../lib/phone';
+import { browserStorage } from '../../lib/theme';
 import { WinKeyerFields } from './WinKeyerFields';
 import { OliviaFields } from './OliviaFields';
 import { isOliviaMode } from '../../lib/olivia';
@@ -37,6 +41,28 @@ interface Props {
 export const roundBaud = (v: number) => Math.round(v * 100) / 100;
 
 export const withCurrent = (list: number[], value: number) => (list.includes(value) ? list : [...list, value].sort((a, b) => a - b));
+
+/** «Pausa prima di tornare in ricezione (Auto)»: menu a scelta fissa, ricordato solo da questo PC (non si mostra dal telefono). */
+function AutoRxDelayField() {
+  const t = useT();
+  const lang = useLang((l) => l.lang);
+  const [ms, setMs] = useState(() => readAutoRxDelayMs(browserStorage()));
+  const sec = (v: number) => `${(v / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+  const choices: number[] = (AUTO_RX_DELAY_CHOICES_MS as readonly number[]).includes(ms) ? [...AUTO_RX_DELAY_CHOICES_MS] : [...AUTO_RX_DELAY_CHOICES_MS, ms].sort((a, b) => a - b);
+  return (
+    <label title={t('digi.autoRxDelay.tip')}>
+      <span>{t('digi.autoRxDelay.label')}</span>
+      <select value={ms} onChange={(e) => setMs(writeAutoRxDelayMs(browserStorage(), Number(e.target.value)))}>
+        {choices.map((v) => (
+          <option key={v} value={v}>
+            {sec(v)}
+            {v === 1500 ? ` (${t('digi.autoRxDelay.default')})` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 type Section = (title: string, children: ReactNode) => ReactNode;
 
@@ -292,6 +318,7 @@ export function ModeSettingsFields({
             <input type="checkbox" checked={s.auto_receive} onChange={(e) => onSave({ auto_receive: e.target.checked })} />
             {t('digi.autoReceive')}
           </label>
+          {REMOTE_HOST || (!allModes && s.mode === 'ssb') ? null : <AutoRxDelayField />}
         </>,
       )}
       {allModes

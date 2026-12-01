@@ -16,6 +16,39 @@
  * salvare l'ultimo carattere ma a non far scattare il PTT fra una parola e l'altra di chi scrive a mano (1,5 s: una pausa normale
  * fra due parole battute a tastiera resta in trasmissione, una pausa vera torna in ricezione). */
 export const AUTO_RX_DELAY_MS = 1500;
+/** I limiti della pausa scelta dall'operatore (Impostazioni del modo: «Pausa prima di tornare in ricezione (Auto)») e i valori del menu. */
+export const AUTO_RX_DELAY_MIN_MS = 300;
+export const AUTO_RX_DELAY_MAX_MS = 3000;
+export const AUTO_RX_DELAY_CHOICES_MS = [300, 500, 800, 1000, 1500, 2000, 3000] as const;
+/** Dove il PC ricorda la pausa (solo di questo PC, come la pausa dell'Auto CQ). */
+export const AUTO_RX_DELAY_KEY = 'aurora-digi-auto-rx-delay';
+
+/** La pausa valida: non numerico o assente torna a 1,5 s, un valore fuori intervallo al limite piu' vicino (millisecondi interi). */
+export function clampAutoRxDelayMs(v: unknown): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN;
+  if (!Number.isFinite(n)) return AUTO_RX_DELAY_MS;
+  return Math.round(Math.min(AUTO_RX_DELAY_MAX_MS, Math.max(AUTO_RX_DELAY_MIN_MS, n)));
+}
+
+/** Legge la pausa salvata (1,5 s senza impostazione o con l'archivio che non risponde). */
+export function readAutoRxDelayMs(storage: Pick<Storage, 'getItem'> | null): number {
+  try {
+    return clampAutoRxDelayMs(storage?.getItem(AUTO_RX_DELAY_KEY));
+  } catch {
+    return AUTO_RX_DELAY_MS;
+  }
+}
+
+/** Salva la pausa (gia' limitata) e la restituisce; senza archivio vale solo finche' la pagina e' aperta. */
+export function writeAutoRxDelayMs(storage: Pick<Storage, 'setItem'> | null, ms: number): number {
+  const v = clampAutoRxDelayMs(ms);
+  try {
+    storage?.setItem(AUTO_RX_DELAY_KEY, String(v));
+  } catch {
+    // senza archivio vale fino alla chiusura
+  }
+  return v;
+}
 
 /** Lo stato che serve per decidere se aprire. */
 export interface AutoOpenState {
@@ -80,17 +113,18 @@ export function autoCloseStep(s: AutoCloseState, wordMode = false): 'close' | 'f
 }
 
 /**
- * Arma il ritorno in ricezione: se `state()` dice che c'e' un passo da fare, dopo AUTO_RX_DELAY_MS lo richiede di nuovo (nel frattempo un
+ * Arma il ritorno in ricezione: se `state()` dice che c'e' un passo da fare, dopo `delayMs` (di base AUTO_RX_DELAY_MS, sempre limitato
+ * fra 0,3 e 3 s) lo richiede di nuovo (nel frattempo un
  * tasto, una macro o Esc possono aver cambiato tutto) e solo allora chiama `close` o `flush`. Restituisce la funzione che disarma (ogni
  * nuovo tasto o carattere uscito disarma e riarma: il conto riparte da capo).
  */
-export function armAutoClose(state: () => AutoCloseState, close: () => void, flush: () => void = () => undefined, wordMode: () => boolean = () => false): () => void {
+export function armAutoClose(state: () => AutoCloseState, close: () => void, flush: () => void = () => undefined, wordMode: () => boolean = () => false, delayMs: number = AUTO_RX_DELAY_MS): () => void {
   if (autoCloseStep(state(), wordMode()) === null) return () => undefined;
   const id = setTimeout(() => {
     const step = autoCloseStep(state(), wordMode());
     if (step === 'close') close();
     else if (step === 'flush') flush();
-  }, AUTO_RX_DELAY_MS);
+  }, clampAutoRxDelayMs(delayMs));
   return () => clearTimeout(id);
 }
 

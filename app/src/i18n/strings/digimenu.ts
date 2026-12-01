@@ -226,12 +226,12 @@ export const digiMenuStrings = {
   'digi.st.txrx': ['Clic: passa fra ricezione e trasmissione (anche il tasto Pausa)', 'Click: switch between receive and transmit (also the Pause key)', 'Klick: zwischen Empfang und Senden umschalten (auch die Pause-Taste)', 'Clic : bascule entre réception et émission (aussi la touche Pause)', 'Clic: alterna entre recepción y transmisión (también la tecla Pausa)', 'Clique: alterna entre receção e transmissão (também a tecla Pausa)'],
   'digi.st.squelch': ['Squelch: si stampa solo sopra la soglia (clic destro: soglia). «Sq *» = il segnale la supera', 'Squelch: only signals above the threshold are printed (right-click: threshold). “Sq *” = the signal is above it', 'Squelch: gedruckt wird nur über der Schwelle (Rechtsklick: Schwelle). „Sq *“ = Signal darüber', 'Squelch : on n’imprime qu’au-dessus du seuil (clic droit : seuil). « Sq * » = le signal le dépasse', 'Squelch: solo se imprime por encima del umbral (clic derecho: umbral). «Sq *» = la señal lo supera', 'Squelch: só se imprime acima do limiar (clique direito: limiar). «Sq *» = o sinal ultrapassa-o'],
   'digi.st.autoTx': [
-    'Auto: scrivendo nella finestra di trasmissione si passa in TX da soli; finito il testo, dopo 1,5 s si torna in RX. Esc ferma subito. Spento di fabbrica',
-    'Auto: typing in the transmit window switches to TX by itself; when the text is finished, after 1.5 s it goes back to RX. Esc stops at once. Off by default',
-    'Auto: Tippen im Sendefenster schaltet selbst auf TX; ist der Text gesendet, geht es nach 1,5 s zurück auf RX. Esc stoppt sofort. Ab Werk aus',
-    'Auto : taper dans la fenêtre d’émission passe seul en TX ; le texte fini, retour en RX après 1,5 s. Échap arrête aussitôt. Désactivé par défaut',
-    'Auto: al escribir en la ventana de transmisión pasa solo a TX; terminado el texto, tras 1,5 s vuelve a RX. Esc detiene enseguida. Apagado de fábrica',
-    'Auto: ao escrever na janela de transmissão passa sozinho a TX; terminado o texto, após 1,5 s volta a RX. Esc para logo. Desligado de fábrica',
+    'Auto: scrivendo nella finestra di trasmissione si passa in TX da soli; finito il testo, dopo la pausa scelta nelle impostazioni del modo (di fabbrica 1,5 s) si torna in RX. Esc ferma subito. Spento di fabbrica',
+    'Auto: typing in the transmit window switches to TX by itself; when the text is finished, after the pause set in the mode settings (default 1.5 s) it goes back to RX. Esc stops at once. Off by default',
+    'Auto: Tippen im Sendefenster schaltet selbst auf TX; ist der Text gesendet, geht es nach der in den Moduseinstellungen gewählten Pause (Werkseinstellung 1,5 s) zurück auf RX. Esc stoppt sofort. Ab Werk aus',
+    'Auto : taper dans la fenêtre d’émission passe seul en TX ; le texte fini, retour en RX après la pause choisie dans les réglages du mode (1,5 s par défaut). Échap arrête aussitôt. Désactivé par défaut',
+    'Auto: al escribir en la ventana de transmisión pasa solo a TX; terminado el texto, tras la pausa elegida en los ajustes del modo (de fábrica 1,5 s) vuelve a RX. Esc detiene enseguida. Apagado de fábrica',
+    'Auto: ao escrever na janela de transmissão passa sozinho a TX; terminado o texto, após a pausa escolhida nas definições do modo (de fábrica 1,5 s) volta a RX. Esc para logo. Desligado de fábrica',
   ],
   'digi.st.autoTxSsb': [
     'Auto: solo nei modi testuali (in fonia non c’è testo da trasmettere)',
