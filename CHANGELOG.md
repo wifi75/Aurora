@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Modi testuali, tasto «Auto»: la pausa prima di tornare in ricezione si sceglie in «Pausa prima di tornare in ricezione (Auto)» (Impostazioni del modo e Impostazioni › Modi › PSK · RTTY · CW › Ricezione e trasmissione): 0,3 - 0,5 - 0,8 - 1,0 - 1,5 - 2,0 - 3,0 s, di fabbrica 1,5 s (chi non la tocca non cambia niente). Piu' corta = ritorno in RX piu' pronto, ma se si scrive piano il PTT puo' scattare fra una parola e l'altra; il tempo che il motore impiega a finire il testo in coda e a mandare la coda del modo non cambia. Valore solo di questo PC (non dal telefono), ricordato fra gli avvii, limitato fra 0,3 e 3 s. Regole di apertura e chiusura di Auto invariate. Guida e suggerimento del tasto aggiornati nelle otto lingue; prove automatiche.
+
 ## 0.11.385 - 2026-12-01
 
 - Mappe: niente piu' fasce e righe orizzontali da un bordo all'altro (la Cukotka russa verso 65-70° N, le Figi verso 17° S, l'Antartide). I paesi che attraversano il meridiano di 180° si disegnano ora interi da entrambi i lati, nella carta politica chiara e scura e nella terra disegnata dal programma sotto le altre mappe (Mappa DX e mappa di Live).
