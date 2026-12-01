@@ -191,6 +191,11 @@ html[data-theme='light'] {
   background: color-mix(in srgb, var(--row-accent) 42%, transparent);
 }
 
+/* Etichette delle liste (Attivita' di banda, CQ, decodifiche): piatte, senza l'alone luminoso (sfumava oltre la pillola e arrivava ai bordi della colonna). */
+.decode-list .badge--tag {
+  box-shadow: none;
+}
+
 /* «Tinta piena» (come WSJT-X e JTDX): la riga ha lo sfondo del colore scelto e il testo a contrasto (`--row-ink`, nero o bianco secondo la luminosita');
    i testi attenuati (ora, DT, frequenza, paese) prendono lo stesso colore e l'etichetta del tipo diventa un riquadro trasparente con il bordo, perche' sullo
    stesso colore della riga non si vedrebbe. Stessi casi esclusi della tinta morbida. */
