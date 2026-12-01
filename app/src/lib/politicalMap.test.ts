@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { neighbors } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import countries50 from 'world-atlas/countries-50m.json';
+import countries10 from 'world-atlas/countries-10m.json';
+import countries110 from 'world-atlas/countries-110m.json';
+import { feature } from 'topojson-client';
+import type { MultiPolygon } from 'geojson';
 import { MAP_STYLES, mapStyle } from './mapStyles';
-import { DARK_PALETTE, LIGHT_PALETTE, type LabelCandidate, colorGraph, contrastRatio, estimateTextWidth, lineWidths, luminance, mercX, mercY, prepareWorld, selectLabels } from './politicalMap';
+import { DARK_PALETTE, LIGHT_PALETTE, antimeridianSafe, type LabelCandidate, colorGraph, contrastRatio, estimateTextWidth, lineWidths, luminance, mercX, mercY, prepareWorld, selectLabels } from './politicalMap';
 
 const noClash = (adj: readonly (readonly number[])[], colors: readonly number[]) => adj.every((ns, i) => ns.every((j) => colors[i] !== colors[j]));
 
@@ -39,6 +43,56 @@ describe('colorazione dei paesi', () => {
     // il nome dell'Italia cade in Italia (circa 12° E, 43° N)
     expect(Math.abs(italy!.labelX - mercX(12.5))).toBeLessThan(0.01);
     expect(Math.abs(italy!.labelY - mercY(42.8))).toBeLessThan(0.015);
+  });
+});
+
+describe('antimeridiano', () => {
+  const world = prepareWorld(countries50 as unknown as Topology, 8);
+  const maxStep = (pts: Float64Array) => {
+    let m = 0;
+    for (let k = 2; k < pts.length; k += 2) {
+      // il lato di chiusura dell'Antartide corre lungo il bordo della proiezione (y = 1), fuori dal mondo visibile
+      if (pts[k + 1]! >= 1 - 1e-9 && pts[k - 1]! >= 1 - 1e-9) continue;
+      m = Math.max(m, Math.abs(pts[k]! - pts[k - 2]!));
+    }
+    return m;
+  };
+
+  it('nessun anello dei paesi ha un lato che attraversa mezzo mondo (fasce orizzontali)', () => {
+    for (const c of world.countries) for (const r of c.rings) expect(maxStep(r), c.name).toBeLessThan(0.5);
+  });
+
+  it('nessuna costa o confine ha un lato che attraversa mezzo mondo', () => {
+    for (const l of [...world.coast, ...world.borders]) expect(maxStep(l.points)).toBeLessThan(0.5);
+  });
+
+  it('Russia, Figi e Antartide restano larghe al massimo un mondo e sono disegnate anche dall\'altro lato', () => {
+    for (const name of ['Russia', 'Fiji', 'Antarctica']) {
+      const c = world.countries.find((x) => x.name === name)!;
+      expect(c.bbox[0], name).toBeGreaterThanOrEqual(-1);
+      expect(c.bbox[2], name).toBeLessThanOrEqual(2);
+      // la Cukotka (circa 175° W, 66° N) c'e' come copia dentro il mondo
+      if (name === 'Russia') {
+        const x = mercX(-175);
+        const y = mercY(66);
+        expect(c.rings.some((r) => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (let k = 0; k < r.length; k += 2) { b[0] = Math.min(b[0]!, r[k]!); b[1] = Math.max(b[1]!, r[k]!); b[2] = Math.min(b[2]!, r[k + 1]!); b[3] = Math.max(b[3]!, r[k + 1]!); } return b[0]! <= x && b[1]! >= x && b[2]! <= y && b[3]! >= y; })).toBe(true);
+      }
+    }
+  });
+});
+
+describe('antimeridiano per L.geoJSON (tutti i file dei paesi)', () => {
+  it.each([['110m', countries110], ['50m', countries50], ['10m', countries10]])('%s: nessun lato salta piu\' di 180° in longitudine', (_n, data) => {
+    const topo = data as unknown as Topology;
+    const fc = antimeridianSafe(feature(topo, topo.objects.countries as GeometryCollection) as unknown as { features: { geometry: MultiPolygon | null }[] });
+    for (const f of fc.features) {
+      if (!f.geometry) continue;
+      for (const poly of f.geometry.coordinates) for (const r of poly) for (let k = 1; k < r.length; k++) {
+        // lato di chiusura dell'Antartide lungo il polo sud, fuori dalla proiezione
+        if (r[k]![1]! <= -89.9 && r[k - 1]![1]! <= -89.9) continue;
+        expect(Math.abs(r[k]![0]! - r[k - 1]![0]!)).toBeLessThanOrEqual(180);
+      }
+    }
   });
 });
 

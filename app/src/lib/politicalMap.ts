@@ -174,6 +174,61 @@ function project(ring: readonly Position[]): Float64Array {
   return out;
 }
 
+/**
+ * Anello di un paese senza salti all'antimeridiano. Nei dati Russia, Figi e Antartide hanno anelli che passano da +180° a −180°:
+ * proiettati cosi' com'erano, quel lato attraversava tutto il planisfero e il riempimento diventava una fascia orizzontale da un
+ * bordo all'altro. Qui le longitudini si «srotolano» (ogni salto oltre 180° si compensa con ±360°), cosi' l'anello resta contiguo e
+ * puo' uscire di poco da 0..1; chi lo usa ne aggiunge la copia spostata di un mondo (vedi `prepareWorld`). Un anello che gira
+ * attorno al polo (l'Antartide) non torna al punto di partenza: si chiude passando per il bordo della proiezione dal lato del polo.
+ */
+export function unwrapRing(ring: readonly Position[]): Position[] {
+  const out: Position[] = [];
+  let shift = 0;
+  let sumLat = 0;
+  for (let k = 0; k < ring.length; k++) {
+    const p = ring[k]!;
+    if (k > 0) {
+      const d = p[0]! - ring[k - 1]![0]!;
+      if (d > 180) shift -= 360;
+      else if (d < -180) shift += 360;
+    }
+    out.push([p[0]! + shift, p[1]!]);
+    sumLat += p[1]!;
+  }
+  if (shift !== 0 && out.length) {
+    const pole = sumLat < 0 ? -90 : 90;
+    out.push([out[out.length - 1]![0]!, pole], [out[0]![0]!, pole], [out[0]![0]!, out[0]![1]!]);
+  }
+  return out;
+}
+
+/**
+ * Paesi pronti per `L.geoJSON` senza salti all'antimeridiano: ogni anello srotolato con `unwrapRing` e, se esce da ±180°, ripetuto
+ * spostato di 360° dall'altro lato (Leaflet disegna le longitudini oltre ±180° alla loro posizione, senza tagliarle).
+ */
+export function antimeridianSafe<T extends { features: { geometry: unknown }[] }>(fc: T): T {
+  const fixPoly = (poly: Position[][]): Position[][][] => {
+    const rings = poly.map(unwrapRing);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const r of rings) for (const p of r) {
+      lo = Math.min(lo, p[0]!);
+      hi = Math.max(hi, p[0]!);
+    }
+    const out = [rings];
+    if (lo < -180) out.push(rings.map((r) => r.map((p) => [p[0]! + 360, p[1]!])));
+    if (hi > 180) out.push(rings.map((r) => r.map((p) => [p[0]! - 360, p[1]!])));
+    return out;
+  };
+  const features = fc.features.map((f) => {
+    const g = f.geometry as Polygon | MultiPolygon | null;
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return f;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    return { ...f, geometry: { type: 'MultiPolygon', coordinates: polys.flatMap(fixPoly) } as MultiPolygon };
+  });
+  return { ...fc, features };
+}
+
 /** Area con segno e baricentro di un anello piano (formula del laccio di scarpa). */
 function ringCentroid(r: Float64Array): { area: number; x: number; y: number } {
   let a = 0;
@@ -204,7 +259,9 @@ function ringCentroid(r: Float64Array): { area: number; x: number; y: number } {
 function splitLine(line: readonly Position[]): Position[][] {
   const out: Position[][] = [];
   let cur: Position[] = [];
-  const fake = (a: Position, b: Position) => (Math.abs(a[0]!) >= 179.999 && Math.abs(b[0]!) >= 179.999) || (a[1]! <= -84.9 && b[1]! <= -84.9);
+  // anche ogni lato che salta piu' di mezzo mondo in longitudine (dopo la quantizzazione l'antimeridiano non e' sempre a 180° esatti)
+  const fake = (a: Position, b: Position) =>
+    (Math.abs(a[0]!) >= 179.999 && Math.abs(b[0]!) >= 179.999) || Math.abs(b[0]! - a[0]!) > 180 || (a[1]! <= -84.9 && b[1]! <= -84.9);
   for (let k = 0; k < line.length; k++) {
     const p = line[k]!;
     if (k > 0 && fake(line[k - 1]!, p)) {
@@ -254,8 +311,17 @@ export function prepareWorld(topology: Topology, colors: number, presetByName?: 
     let best = { area: -1, x: 0, y: 0, w: 0, h: 0 };
     for (const poly of polys) {
       poly.forEach((ring, k) => {
-        const r = project(ring);
+        const r = project(unwrapRing(ring));
         rings.push(r);
+        // la parte che esce da un lato del mondo si disegna anche dall'altro (stessa forma spostata di un mondo)
+        const rb = bboxOf(r);
+        for (const s of [rb[0] < 0 ? 1 : 0, rb[2] > 1 ? -1 : 0]) {
+          if (!s) continue;
+          const c = r.slice();
+          for (let q = 0; q < c.length; q += 2) c[q] = c[q]! + s;
+          rings.push(c);
+          bboxOf(c, bbox);
+        }
         bboxOf(r, bbox);
         if (k === 0) {
           const c = ringCentroid(r);

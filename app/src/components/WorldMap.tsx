@@ -5,6 +5,7 @@ import { mapStyle } from '../lib/mapStyles';
 import { PoliticalLayer } from '../lib/politicalLayer';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { feature } from 'topojson-client';
+import { antimeridianSafe } from '../lib/politicalMap';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import countries from 'world-atlas/countries-110m.json';
 import type { WorkedSquare } from '../api/client';
@@ -125,7 +126,7 @@ export function WorldMap({ squares, stations, receivers = [], homeGrid, selected
     m.createPane('landPane').style.zIndex = '150';
     m.getPane('landPane')!.style.pointerEvents = 'none';
     const topology = countries as unknown as Topology;
-    L.geoJSON(feature(topology, topology.objects.countries as GeometryCollection), {
+    L.geoJSON(antimeridianSafe(feature(topology, topology.objects.countries as GeometryCollection) as unknown as GeoJSON.FeatureCollection), {
       pane: 'landPane',
       interactive: false,
       style: { className: 'worldmap-land', weight: 0.6, fillOpacity: 1 },

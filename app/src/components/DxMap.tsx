@@ -3,6 +3,7 @@ import { enableSmoothZoom } from '../lib/smoothZoom';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { feature } from 'topojson-client';
+import { antimeridianSafe } from '../lib/politicalMap';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import countries from 'world-atlas/countries-110m.json';
 import { getDxcc } from '../api/client';
@@ -204,7 +205,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
     m.createPane('landPane').style.zIndex = '150';
     m.getPane('landPane')!.style.pointerEvents = 'none';
     const topology = countries as unknown as Topology;
-    L.geoJSON(feature(topology, topology.objects.countries as GeometryCollection), { pane: 'landPane', interactive: false, style: { className: 'worldmap-land', weight: 0.6, fillOpacity: 1 } }).addTo(m);
+    L.geoJSON(antimeridianSafe(feature(topology, topology.objects.countries as GeometryCollection) as unknown as GeoJSON.FeatureCollection), { pane: 'landPane', interactive: false, style: { className: 'worldmap-land', weight: 0.6, fillOpacity: 1 } }).addTo(m);
     m.createPane('shadePane').style.zIndex = '350';
     m.getPane('shadePane')!.style.pointerEvents = 'none';
     m.on('mousemove', (e: L.LeafletMouseEvent) => {
