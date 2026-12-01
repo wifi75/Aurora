@@ -3,11 +3,14 @@ import { useMemo, useState } from 'react';
 import { ApiError, getCatPorts, getRotator, getRotatorModels, putRotator, type RotatorConfig } from '../api/client';
 import { useT } from '../i18n';
 import { BAUDS, filterModels, modelLabel } from '../lib/cat';
+import { coreText } from '../lib/coreText';
 import { Check } from './common';
 import { Actions, Cell, Cells, Field, Group, Message, Page } from './layout';
 import { useRotorCardVisible } from '../components/rotor/RotorCard';
 
 /** Scheda Rotore: come si raggiunge rotctld (lanciato da Aurora o gia' acceso), modello, porta e velocita'. */
+/** Il modello di Hamlib che si consiglia per i controller ERC ed ERC-M di DF9GR in USB (GS-232B): si segnala nell'elenco, non si sceglie da soli. */
+const ERC_RECOMMENDED_MODEL = 603;
 /** I campi di rotazione piu' comuni: un giro, 450 gradi (i rotori con la sovrapposizione), da -180 a 180 (centro a sud) e altri. */
 const RANGES: readonly (readonly [number, number])[] = [[0, 360], [0, 450], [-180, 180], [-90, 450], [0, 540]];
 
@@ -101,6 +104,7 @@ export function RotatorTab() {
                           }}
                         >
                           {modelLabel(m)}
+                          {m.id === ERC_RECOMMENDED_MODEL ? ` · ${t('rot.set.ercRecommended')}` : ''}
                         </button>
                       </li>
                     ))}
@@ -122,6 +126,7 @@ export function RotatorTab() {
                   {shown.map((m) => (
                     <option key={m.id} value={m.id}>
                       {modelLabel(m)}
+                      {m.id === ERC_RECOMMENDED_MODEL ? ` · ${t('rot.set.ercRecommended')}` : ''}
                     </option>
                   ))}
                 </select>
@@ -201,7 +206,7 @@ export function RotatorTab() {
         {launch ? <Message kind="muted">{models.isLoading ? t('rot.set.models.loading') : models.isError ? t('rot.set.models.failed') : t('rot.set.models.count', { n: modelList.length })}</Message> : null}
         {pst ? <Message kind="muted">{t('rot.set.pstNote')}</Message> : null}
         {/* anche da collegato: una lettura non riuscita ogni tanto lascia il rotore collegato ma il suo errore va visto */}
-        {status.error ? <Message kind="alert">{status.error}</Message> : null}
+        {status.error ? <Message kind="alert">{coreText(status.error, t)}</Message> : null}
         {status.el_warning ? <Message kind="alert">{status.el_warning}</Message> : null}
         {status.no_position ? <Message kind="alert">{t('rot.err.noPosition')}</Message> : null}
         {problem ? <Message kind="alert">{problem}</Message> : null}

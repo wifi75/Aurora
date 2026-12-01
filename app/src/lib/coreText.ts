@@ -87,6 +87,14 @@ const PATTERNS: ReadonlyArray<{ re: RegExp; key: Key; vars: string[]; inner?: st
   // la porta del PTT su seriale (RTS/DTR) si apre all'avvio: il consiglio e' riavviare Aurora (`busy_port::ptt_busy_message`)
   { re: /^La porta (\S+) e' occupata da un altro programma \(WSJT-X, JTDX, il log\.\.\.\): chiudilo e riavvia Aurora$/s, key: 'core.pttPortHeld', vars: ['port'] },
   { re: /^La porta (\S+) e' occupata da (.+?): chiudi \2 e riavvia Aurora$/s, key: 'core.pttPortHeldBy', vars: ['port', 'who'] },
+  // la porta seriale del rotore non si apre (`rig_control::rotator`, `rotctld_stopped_message`): il testo di rotctld resta tra parentesi
+  {
+    re: /^La porta (\S+) e' occupata da un altro programma o non esiste: chiudi gli altri programmi che comandano il rotore \(OscarWatch, PSTRotator, il programma di servizio dell'ERC-M…\), controlla il numero della porta in Gestione dispositivi e riprova\. \((.*)\)$/s,
+    key: 'core.rotPortBusyOrMissing',
+    vars: ['port', 'raw'],
+  },
+  { re: /^La porta del rotore e' la stessa della radio \((\S+)\): una porta seriale la puo' aprire un programma solo\. Scegli per il rotore la porta del suo controller e riprova\. \((.*)\)$/s, key: 'core.rotPortSameAsRadio', vars: ['port', 'raw'] },
+  { re: /^La porta (\S+) e' occupata da (.+?): chiudi \2 e riprova\. \((.*)\)$/s, key: 'core.rotPortHeldBy', vars: ['port', 'who', 'raw'] },
   // FT-991(A) Link: il programma non risponde (con l'errore del socket tra parentesi, se c'e')
   { re: /^FT-991\(A\) Link non risponde su (\S+): in FT991Link apri COM Port e premi Start UDP(?: \((.*)\))?$/s, key: 'core.ft991.noAnswer', vars: ['address', 'raw'] },
   // Ham Radio Deluxe: HRD Rig Control non risponde (`hrd::not_answering`)

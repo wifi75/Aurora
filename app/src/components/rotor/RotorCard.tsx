@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { ApiError, getDxcc, getRotator, rotatorGoto, rotatorStop, type RotatorStatus } from '../../api/client';
 import { useT } from '../../i18n';
 import { detachedItems, useGroups } from '../../lib/detached';
+import { coreText } from '../../lib/coreText';
 import { bearingDeg, gridCenter, type Point } from '../../lib/geo';
 import { azimuthOfPoint, longPath, unwrapAngle } from '../../lib/rotator';
 import { browserStorage } from '../../lib/theme';
@@ -406,7 +407,7 @@ export function RotorCard({ call, grid, place, startAt }: Props) {
   const base = status?.target ?? status?.az ?? 0;
   const problem = go.error ?? stop.error;
   // senza un errore di GO/STOP si mostra l'ultimo errore del rotore (anche da collegato: letture non riuscite ogni tanto)
-  const problemText = problem instanceof ApiError && problem.code === 'not_connected' ? t('rot.err.notConnected') : problem instanceof ApiError && problem.detail ? problem.detail : problem ? t('rot.err.failed') : (snap.data?.status.error ?? '');
+  const problemText = problem instanceof ApiError && problem.code === 'not_connected' ? t('rot.err.notConnected') : problem instanceof ApiError && problem.detail ? problem.detail : problem ? t('rot.err.failed') : coreText(snap.data?.status.error, t);
   const az = status?.az ?? null;
   // tre cifre (quattro solo con il segno meno o oltre il 999): cosi' le cifre restano grandi
   const lcdText = az === null ? '---' : String(Math.round(az));

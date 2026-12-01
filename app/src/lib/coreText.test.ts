@@ -76,6 +76,17 @@ describe('coreText', () => {
     expect(coreText("La porta COM5 e' occupata da un altro programma (WSJT-X, JTDX, il log...): chiudilo e riavvia Aurora", t as never)).toBe('core.pttPortHeld{"port":"COM5"}');
   });
 
+  it('translates the rotator port messages and keeps the rotctld text', () => {
+    const raw = "rotctld si e' fermato (exit code: 2): rot_open called | serial_open: serial port COM4 does not exist | IO error";
+    const generic =
+      "La porta COM4 e' occupata da un altro programma o non esiste: chiudi gli altri programmi che comandano il rotore (OscarWatch, PSTRotator, il programma di servizio dell'ERC-M…), controlla il numero della porta in Gestione dispositivi e riprova.";
+    expect(coreText(`${generic} (${raw})`, t as never)).toBe(`core.rotPortBusyOrMissing{"port":"COM4","raw":${JSON.stringify(raw)}}`);
+    expect(coreText(`La porta COM4 e' occupata da OscarWatch: chiudi OscarWatch e riprova. (${raw})`, t as never)).toBe(`core.rotPortHeldBy{"port":"COM4","who":"OscarWatch","raw":${JSON.stringify(raw)}}`);
+    expect(
+      coreText(`La porta del rotore e' la stessa della radio (COM4): una porta seriale la puo' aprire un programma solo. Scegli per il rotore la porta del suo controller e riprova. (${raw})`, t as never),
+    ).toBe(`core.rotPortSameAsRadio{"port":"COM4","raw":${JSON.stringify(raw)}}`);
+  });
+
   it('leaves an unknown message as it is', () => {
     expect(coreText('qualcosa di nuovo', t as never)).toBe('qualcosa di nuovo');
     expect(coreText(null, t as never)).toBe('');
