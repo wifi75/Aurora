@@ -18,6 +18,7 @@ import { useStatusPick } from '../state/station';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { useT } from '../i18n';
 import { MoonRotorBlock } from '../components/sat/MoonRotorBlock';
+import { MoonCard } from '../components/sat/MoonCard';
 import { compass, countdown, formatLat, formatLon, mhz, mmss } from '../lib/satGeo';
 import { loadBorders, PREFERRED_MAP, resolveMap } from '../lib/satMapChoice';
 import { toast } from '../lib/toast';
@@ -231,6 +232,23 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     </li>
   );
 
+  // la scheda dell'elenco puo' mostrare la Luna al suo posto: la scelta si ricorda (di fabbrica i satelliti)
+  const [listView, setListView] = useState<'sats' | 'moon'>(() => {
+    try {
+      return localStorage.getItem('aurora.sat.listView') === 'moon' ? 'moon' : 'sats';
+    } catch {
+      return 'sats';
+    }
+  });
+  const pickListView = (v: 'sats' | 'moon') => {
+    setListView(v);
+    try {
+      localStorage.setItem('aurora.sat.listView', v);
+    } catch {
+      /* solo comodita' */
+    }
+  };
+
   const passCols = useMovableColumns({ storageKey: 'aurora.sat.grid.passes', columns: PASS_COLUMNS, defaultEm: PASS_EM, elastic: 'az' });
   const allCols = useMovableColumns({ storageKey: 'aurora.sat.grid.all', columns: ALL_COLUMNS, defaultEm: PASS_EM, elastic: 'az' });
   const defaultWidths = useMemo(() => Object.fromEntries(defaultLayout().map((i) => [i.id, i.w])), []);
@@ -276,13 +294,18 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     },
     {
       id: 'list',
-      title: t('sat.list.title'),
+      title: listView === 'moon' ? t('sat.moon.title') : t('sat.list.title'),
       className: 'sat-card--compact',
       ...SAT_MINS.list,
       maxRows: SAT_MAX_ROWS.list,
       maxW: SAT_MAX_COLS.list,
       children: (
         <>
+  <div className="moon-switch" role="group" aria-label={t('moon.switch')} data-tip={t('moon.switchTip')}>
+    <button type="button" aria-pressed={listView === 'sats'} className={listView === 'sats' ? 'on' : ''} onClick={() => pickListView('sats')}>{t('nav.sat')}</button>
+    <button type="button" aria-pressed={listView === 'moon'} className={listView === 'moon' ? 'on' : ''} onClick={() => pickListView('moon')}>{t('sat.moon.title')}</button>
+  </div>
+  {listView === 'moon' ? <MoonCard /> : (<>
   <div className="sat-listtools">
   <input className="sat-search" placeholder={t('sat.list.search')} aria-label={t('sat.list.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
   <button type="button" className="sat-clear" disabled={s.tracked.length === 0 && sel === null} onClick={() => save({ ...clearSatellites(), transponder: 0, down_hz: null })}>
@@ -295,6 +318,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
     {groups.anyTicked && groups.rest.length > 0 ? <li className="sat-list-head">{t('sat.list.all')}</li> : null}
     {groups.rest.map((x) => row(x))}
   </ul>
+  </>)}
         </>
       ),
     },

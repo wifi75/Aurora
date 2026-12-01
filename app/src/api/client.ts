@@ -1563,6 +1563,8 @@ export interface ManualQso {
   /** Scambi del contest mandato e ricevuto (per il log del contest). */
   exch_sent?: string;
   exch_rcvd?: string;
+  /** Modo di propagazione ADIF (`EME` dalla scheda Luna). */
+  prop_mode?: string;
 }
 
 /** `contest`: salvato con un contest attivo (pagina dei modi testuali): il QSO entra anche nel log del contest. */
@@ -2499,11 +2501,39 @@ export interface MoonNow {
   rise_unix: number | null;
   set_unix: number | null;
   time_unix: number;
+  sun_az_deg: number;
+  sun_el_deg: number;
+  /** Frequenza di base usata per Doppler e perdita (Hz). */
+  freq_hz: number;
+  /** Perdita del percorso Terra-Luna-Terra (dB). */
+  path_loss_db: number;
+  diameter_deg: number;
+  /** Doppler della propria eco (Hz). */
+  self_doppler_hz: number;
+  /** Con il locatore del corrispondente: la Luna vista da lui e il Doppler verso di lui (Hz). */
+  dx: { grid: string; az_deg: number; el_deg: number; doppler_hz: number; dx_self_doppler_hz: number } | null;
 }
 
-/** La Luna adesso per la stazione; null senza locatore. */
-export async function getSatMoon(): Promise<MoonNow | null> {
-  return ((await (await request('/sat/moon')).json()) as { moon: MoonNow | null }).moon;
+/** La Luna adesso per la stazione (frequenza di base in Hz, di base 144 MHz; locatore del corrispondente facoltativo); null senza locatore. */
+export async function getSatMoon(freqHz?: number, dxGrid?: string): Promise<MoonNow | null> {
+  const q = new URLSearchParams();
+  if (freqHz !== undefined) q.set('freq_hz', String(freqHz));
+  if (dxGrid) q.set('dx_grid', dxGrid);
+  const qs = q.toString();
+  return ((await (await request(qs ? `/sat/moon?${qs}` : '/sat/moon')).json()) as { moon: MoonNow | null }).moon;
+}
+
+/** Un giorno del calendario della Luna (orari in secondi Unix, null se quel giorno UTC non c'e'). */
+export interface MoonDay {
+  day: number;
+  rise_unix: number | null;
+  set_unix: number | null;
+  max_el_deg: number;
+}
+
+/** Sorgere e tramonto della Luna per ogni giorno del mese (mese 1-12); null senza locatore. */
+export async function getSatMoonCalendar(year: number, month: number): Promise<MoonDay[] | null> {
+  return ((await (await request(`/sat/moon/calendar?year=${year}&month=${month}`)).json()) as { days: MoonDay[] | null }).days;
 }
 
 /** L'indirizzo di una mappa del mondo (per <img>). */

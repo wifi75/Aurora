@@ -37,7 +37,7 @@ export function MoonRotorBlock({ rotorConnected, satTracking }: { rotorConnected
   const [follow, setFollow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<{ az: number; el: number } | null>(null);
-  const moon = useQuery({ queryKey: ['sat-moon'], queryFn: getSatMoon, retry: false, refetchInterval: MOON_FOLLOW_MS }).data ?? null;
+  const moon = useQuery({ queryKey: ['sat-moon'], queryFn: () => getSatMoon(), retry: false, refetchInterval: MOON_FOLLOW_MS }).data ?? null;
   const usable = rotorConnected && !satTracking;
 
   const send = async (m: MoonNow) => {
