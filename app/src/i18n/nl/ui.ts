@@ -4007,6 +4007,7 @@ export const NL_UI: Record<string, string> = {
   "rot.dx": "DX-station",
   "rot.elevation": "Elevatie (zenit 90°)",
   "rot.err.failed": "Opdracht mislukt.",
+  "rot.err.noPosition": "De rotor staat als verbonden maar er komt geen positie. Controleer het gekozen model, de COM-poort, de snelheid, de kabel en of de controller aan staat; sommige controllers herstarten wanneer de poort opengaat en antwoorden pas na enkele seconden. Verandert er niets, stuur dan het ondersteuningspakket: het bevat de regels die met de controller zijn uitgewisseld.",
   "rot.err.load": "De rotorstatus kon niet worden gelezen.",
   "rot.err.notConnected": "De rotor is niet verbonden.",
   "rot.go": "Ga",

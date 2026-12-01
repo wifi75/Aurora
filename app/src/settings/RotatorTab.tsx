@@ -203,6 +203,7 @@ export function RotatorTab() {
         {/* anche da collegato: una lettura non riuscita ogni tanto lascia il rotore collegato ma il suo errore va visto */}
         {status.error ? <Message kind="alert">{status.error}</Message> : null}
         {status.el_warning ? <Message kind="alert">{status.el_warning}</Message> : null}
+        {status.no_position ? <Message kind="alert">{t('rot.err.noPosition')}</Message> : null}
         {problem ? <Message kind="alert">{problem}</Message> : null}
         {note && !problem ? <Message>{note}</Message> : null}
         <Actions>

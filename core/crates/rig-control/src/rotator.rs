@@ -86,6 +86,18 @@ const MAX_POLL: Duration = Duration::from_secs(3);
 /// Quanto si aspetta ogni risposta di `rotctld`.
 const IO_TIMEOUT: Duration = Duration::from_secs(3);
 
+/// Dopo l'avvio di `rotctld` su una porta seriale si aspetta un poco prima di chiedere la posizione: alcuni controller (con un Arduino
+/// all'interno) si riavviano quando la porta si apre e per un paio di secondi non rispondono. Non costa nulla agli altri.
+const SERIAL_SETTLE: Duration = Duration::from_millis(2000);
+
+/// La porta del rotore e' una seriale (COMx su Windows, /dev/... altrove), non un indirizzo di rete.
+pub fn is_serial_port(port: &str) -> bool {
+    let p = port.trim();
+    let up = p.to_ascii_uppercase();
+    let com = up.strip_prefix(r"\\.\").unwrap_or(&up);
+    (com.len() > 3 && com.starts_with("COM") && com[3..].chars().all(|c| c.is_ascii_digit())) || p.starts_with("/dev/")
+}
+
 /// I tempi del thread del rotore: quelli veri in esercizio, piu' corti nelle prove automatiche.
 #[derive(Debug, Clone, Copy)]
 struct Timing {
@@ -93,10 +105,12 @@ struct Timing {
     max_poll: Duration,
     io_timeout: Duration,
     reconnect: Duration,
+    /// Attesa dopo l'avvio di `rotctld` su una porta seriale, prima della prima lettura (0 nelle prove).
+    serial_settle: Duration,
 }
 
 impl Timing {
-    const REAL: Timing = Timing { poll: POLL, max_poll: MAX_POLL, io_timeout: IO_TIMEOUT, reconnect: Duration::from_secs(3) };
+    const REAL: Timing = Timing { poll: POLL, max_poll: MAX_POLL, io_timeout: IO_TIMEOUT, reconnect: Duration::from_secs(3), serial_settle: SERIAL_SETTLE };
 
     /// Il passo di lettura dopo `errors` errori di fila: cresce di un passo per errore fino a `max_poll`.
     fn poll_after(&self, errors: u32) -> Duration {
@@ -310,8 +324,20 @@ impl RotctldClient {
         }
     }
 
-    /// Manda un comando e legge `lines` righe di risposta (0 per i comandi che rispondono solo `RPRT`).
+    /// Manda un comando e legge `lines` righe di risposta (0 per i comandi che rispondono solo `RPRT`); annotato nella traccia del rotore
+    /// del pacchetto di assistenza (comando, risposta, tempo impiegato).
     fn ask(&mut self, command: &str, lines: usize) -> Result<Vec<String>, RigError> {
+        let started = Instant::now();
+        let result = self.ask_inner(command, lines);
+        match &result {
+            Ok(out) if out.is_empty() => crate::trace::rot_command(command, "RPRT 0", started.elapsed().as_millis(), true),
+            Ok(out) => crate::trace::rot_command(command, &out.join(" | "), started.elapsed().as_millis(), true),
+            Err(e) => crate::trace::rot_command(command, &e.0, started.elapsed().as_millis(), false),
+        }
+        result
+    }
+
+    fn ask_inner(&mut self, command: &str, lines: usize) -> Result<Vec<String>, RigError> {
         if self.stale {
             self.drain();
         }
@@ -575,6 +601,9 @@ pub struct RotatorStatus {
     pub error: Option<String>,
     /// Avviso (non un errore): l'elevazione comandata non si muove, il controller non la segue.
     pub el_warning: Option<String>,
+    /// Collegato, ma la posizione non si e' mai potuta leggere (fallisce gia' la prima lettura dopo il collegamento): l'interfaccia mostra
+    /// cosa controllare (modello, porta, velocita', cavo, controller acceso). Torna falso alla prima lettura buona o cambiando le impostazioni.
+    pub no_position: bool,
     /// `rotctld` trovato sul disco (serve solo per lanciarlo).
     pub rotctld_found: bool,
 }
@@ -791,7 +820,12 @@ fn connect(config: &RotatorConfig, timing: Timing) -> Result<Link, RigError> {
         RotConnection::Pst => Ok(Link { client: LinkClient::Pst(PstClient::connect(&config.host, config.pst_port)?), process: None }),
         RotConnection::Launch => {
             let exe = locate_rotctld().ok_or_else(|| RigError("rotctld non trovato accanto a rigctld (cartella di Hamlib)".into()))?;
-            let (process, client) = RotctldProcess::start(&exe, config)?;
+            crate::trace::rot_note(&format!("avvio di rotctld: modello {}, porta {}, velocita' {}", config.model, config.port.trim(), config.baud), true);
+            let (process, client) = RotctldProcess::start(&exe, config).inspect_err(|e| crate::trace::rot_note(&format!("rotctld non collegato: {e}"), false))?;
+            if is_serial_port(&config.port) && !timing.serial_settle.is_zero() {
+                crate::trace::rot_note(&format!("porta seriale: attesa di {} ms prima della prima lettura", timing.serial_settle.as_millis()), false);
+                std::thread::sleep(timing.serial_settle);
+            }
             Ok(Link { client: LinkClient::Rotctld(client), process: Some(process) })
         }
     }
@@ -805,6 +839,8 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
     // letture di posizione sbagliate di fila (vedi MAX_READ_ERRORS) e il passo di lettura che ne deriva
     let mut read_errors: u32 = 0;
     let mut el_check: Option<ElCheck> = None;
+    // una posizione buona letta su questo collegamento (senza, il primo errore di lettura accende `no_position`)
+    let mut got_position = false;
     let mut poll = timing.poll;
     loop {
         let config = shared.config();
@@ -831,6 +867,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                         s.error = None;
                     });
                     read_errors = 0;
+                    got_position = false;
                     poll = timing.poll;
                     last_poll = Instant::now() - poll;
                 }
@@ -851,7 +888,10 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
             Ok(Cmd::Reconfigure) => {
                 link = None;
                 el_check = None;
-                shared.update(|s| s.el_warning = None);
+                shared.update(|s| {
+                    s.el_warning = None;
+                    s.no_position = false;
+                });
                 next_try = Instant::now();
                 shared.update(|s| s.target = None);
                 continue;
@@ -900,6 +940,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                     });
                 }
                 Ok(Some((az, el))) => {
+                    got_position = true;
                     // oltre i 360 gradi di campo si tiene l'angolo vero (395 e' diverso da 35); altrimenti lo si riporta nel campo
                     let (min_az, max_az) = shared.config.lock().map(|c| (c.min_az, c.max_az)).unwrap_or((0, 360));
                     let wide = overlaps(min_az, max_az);
@@ -911,6 +952,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                         s.moving = turned || far;
                         s.az = Some(az);
                         s.el = Some(el);
+                        s.no_position = false;
                         match el_check.map(|c| el_verdict(&c, el, Instant::now())) {
                             Some(ElVerdict::Follows) => {
                                 s.el_warning = None;
@@ -932,6 +974,12 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                 }
                 Err(e) => {
                     read_errors += 1;
+                    if !got_position {
+                        if read_errors == 1 {
+                            crate::trace::rot_note("la posizione non si legge dopo il collegamento", false);
+                        }
+                        shared.update(|s| s.no_position = true);
+                    }
                     if link_lost(&e) || l.daemon_exited() || read_errors >= MAX_READ_ERRORS {
                         drop_link(shared, &mut link, &mut next_try, e, timing);
                     } else {
@@ -996,7 +1044,7 @@ mod tests {
     const P_CLOSE: u8 = 4;
 
     /// Tempi corti per le prove: passo 100 ms, risposta entro 200 ms, rallentamento fino a 300 ms.
-    const FAST: Timing = Timing { poll: Duration::from_millis(100), max_poll: Duration::from_millis(300), io_timeout: Duration::from_millis(200), reconnect: Duration::from_millis(300) };
+    const FAST: Timing = Timing { poll: Duration::from_millis(100), max_poll: Duration::from_millis(300), io_timeout: Duration::from_millis(200), reconnect: Duration::from_millis(300), serial_settle: Duration::ZERO };
 
     /// Un finto `rotctld`: risponde a `p`, `P` e `S` come quello vero e muove l'antenna di colpo sul bersaglio.
     struct FakeRotctld {
@@ -1296,6 +1344,54 @@ mod tests {
         service.stop().expect("ferma");
         let n = receiver.recv(&mut buf).expect("stop");
         assert_eq!(String::from_utf8_lossy(&buf[..n]), "<PST><STOP>1</STOP></PST>");
+    }
+
+    #[test]
+    fn a_position_never_read_after_connecting_is_flagged_and_cleared_by_a_good_read() {
+        let fake = FakeRotctld::start(10.0);
+        fake.p_mode.store(P_RPRT_ALWAYS, Ordering::SeqCst);
+        let service = RotatorService::open_with(&temp_file("mai-letta"), FAST);
+        let config = RotatorConfig { enabled: true, connection: RotConnection::Remote, host: "127.0.0.1".into(), tcp_port: fake.addr.port(), ..RotatorConfig::default() };
+        service.apply_config(config).expect("salvata");
+        let s = wait_for(&service, |s| s.no_position);
+        assert!(s.no_position && s.az.is_none(), "{s:?}");
+        fake.p_mode.store(P_OK, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.az.is_some() && !s.no_position);
+        assert!(!s.no_position && s.az.is_some(), "{s:?}");
+    }
+
+    #[test]
+    fn a_read_error_after_a_good_position_is_not_flagged_as_never_read() {
+        let fake = FakeRotctld::start(10.0);
+        let service = fast_service(&fake, "letta-poi-errore");
+        fake.p_mode.store(P_RPRT_ALWAYS, Ordering::SeqCst);
+        let s = wait_for(&service, |s| s.error.is_some());
+        assert!(s.error.is_some() && !s.no_position, "{s:?}");
+    }
+
+    #[test]
+    fn serial_ports_are_told_apart_from_network_addresses() {
+        assert!(is_serial_port("COM4"));
+        assert!(is_serial_port(" com12 "));
+        assert!(is_serial_port(r"\\.\COM15"));
+        assert!(is_serial_port("/dev/ttyUSB0"));
+        assert!(!is_serial_port(""));
+        assert!(!is_serial_port("COM"));
+        assert!(!is_serial_port("192.168.1.20:4533"));
+        assert!(!is_serial_port("localhost"));
+        assert_eq!(Timing::REAL.serial_settle, SERIAL_SETTLE);
+        assert!(SERIAL_SETTLE >= Duration::from_millis(1500) && SERIAL_SETTLE <= Duration::from_millis(2500));
+        assert!(FAST.serial_settle.is_zero(), "le prove restano veloci");
+    }
+
+    #[test]
+    fn the_rotator_commands_end_up_in_their_own_trace() {
+        let fake = FakeRotctld::start(77.0);
+        let mut client = RotctldClient::connect(fake.addr, Duration::from_secs(1), Duration::from_secs(1)).expect("collegato");
+        assert_eq!(client.position().expect("posizione").0, 77.0);
+        let out = crate::trace::rot_dump();
+        assert!(out.starts_with("Comandi mandati al rotore (rotctld)"), "{out}");
+        assert!(out.lines().any(|l| l.contains("  p  ->  77")), "{out}");
     }
 
     #[test]

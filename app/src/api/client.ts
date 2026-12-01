@@ -1114,6 +1114,8 @@ export interface RotatorStatus {
   error: string | null;
   /** Avviso: l'elevazione comandata non si muove, il controller non la segue. */
   el_warning?: string | null;
+  /** Collegato ma la posizione non si e' mai letta (il controller non risponde dopo il collegamento). */
+  no_position?: boolean;
   rotctld_found: boolean;
 }
 

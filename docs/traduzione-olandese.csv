@@ -4153,6 +4153,7 @@ rot.offText,The rotator is not on. Choose and connect it in Settings › Station
 rot.err.notConnected,The rotator is not connected.,De rotor is niet verbonden.
 rot.err.load,Could not read the rotator status.,De rotorstatus kon niet worden gelezen.
 rot.err.failed,Command failed.,Opdracht mislukt.
+rot.err.noPosition,"The rotator shows as connected but no position arrives. Check the chosen model, the COM port, the speed, the cable and that the controller is switched on; some controllers restart when the port opens and answer after a few seconds. If nothing changes, send the support package: it contains the lines exchanged with the controller.","De rotor staat als verbonden maar er komt geen positie. Controleer het gekozen model, de COM-poort, de snelheid, de kabel en of de controller aan staat; sommige controllers herstarten wanneer de poort opengaat en antwoorden pas na enkele seconden. Verandert er niets, stuur dan het ondersteuningspakket: het bevat de regels die met de controller zijn uitgewisseld."
 sw.tab.rotator,Rotator,Rotor
 rot.set.grp.link,Rotator connection,Rotorverbinding
 rot.set.enabled,Rotator on,Rotor aan

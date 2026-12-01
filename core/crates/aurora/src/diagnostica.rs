@@ -3,6 +3,7 @@
 //! Il pacchetto che parte da Aurora (scheda Assistenza, o dopo un crash) deve bastare per capire un guaio senza altre domande all'utente:
 //! oltre al registro (`logs/aurora.log`) porta, sotto `diagnostica/`,
 //! - `cat-comandi.log`: i comandi mandati alla radio e le risposte, con l'ora e il tempo di ognuno (l'inizio dell'ultimo collegamento e gli ultimi);
+//! - `rotore-comandi.log`: lo stesso per il rotore (righe scambiate con `rotctld`, avvio, attesa della porta seriale), con gli stessi limiti;
 //! - `radio.json`: come e' impostata la radio (modello, porta, velocita', PTT, split...), che stato ha adesso e su quale VFO sta;
 //! - `ambiente.json`: il PC, Aurora, l'audio, il motore e le variabili `AURORA_*`;
 //! - `interfaccia-*.json`: la finestra, lo schermo, il tema, le preferenze e gli ultimi errori della pagina, come li vede la pagina stessa.
@@ -104,6 +105,7 @@ pub fn ambiente(state: &remote_api::AppState, config: &crate::Config, avvio: Ins
 pub fn raccogli(state: &remote_api::AppState, config: &crate::Config, cat: &rig_control::cat::CatService, avvio: Instant) -> Vec<(String, String)> {
     let mut file = vec![
         ("cat-comandi.log".to_string(), rig_control::trace::dump()),
+        ("rotore-comandi.log".to_string(), rig_control::trace::rot_dump()),
         ("radio.json".to_string(), pretty(&radio(cat))),
         ("ambiente.json".to_string(), pretty(&ambiente(state, config, avvio))),
     ];

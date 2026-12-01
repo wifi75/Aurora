@@ -42,6 +42,8 @@ struct Buffers {
 }
 
 static BUFFERS: Mutex<Buffers> = Mutex::new(Buffers { head: Vec::new(), head_open: false, tail: VecDeque::new(), sessions: 0 });
+/// Lo stesso per il rotore (righe scambiate con `rotctld`), con gli stessi limiti: per vedere cosa risponde il controller.
+static ROT_BUFFERS: Mutex<Buffers> = Mutex::new(Buffers { head: Vec::new(), head_open: false, tail: VecDeque::new(), sessions: 0 });
 
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
@@ -98,9 +100,10 @@ impl Buffers {
         self.push(Entry { t_ms: now_ms(), text: clip(text, RESP_MAX), resp: clip(resp, RESP_MAX), ms: ms.min(u32::MAX as u128) as u32, ok });
     }
 
-    fn dump(&self) -> String {
+    fn dump(&self, title: &str) -> String {
         let mut out = String::new();
-        out.push_str("Comandi mandati alla radio (rigctld): ora UTC, tempo della risposta, comando e risposta. «!» = errore o risposta inattesa.\n");
+        out.push_str(title);
+        out.push_str(": ora UTC, tempo della risposta, comando e risposta. «!» = errore o risposta inattesa.\n");
         out.push_str(&format!("Collegamenti aperti da quando Aurora e' accesa: {}\n\n", self.sessions));
         out.push_str(&format!("== Inizio dell'ultimo collegamento (primi {} comandi) ==\n", self.head.len()));
         for e in &self.head {
@@ -132,7 +135,29 @@ pub fn note(text: &str, new_session: bool) {
 
 /// La traccia da mettere nel pacchetto: l'inizio dell'ultimo collegamento e gli ultimi comandi (ora UTC, come il registro).
 pub fn dump() -> String {
-    BUFFERS.lock().map(|b| b.dump()).unwrap_or_default()
+    BUFFERS.lock().map(|b| b.dump(CAT_TITLE)).unwrap_or_default()
+}
+
+const CAT_TITLE: &str = "Comandi mandati alla radio (rigctld)";
+const ROT_TITLE: &str = "Comandi mandati al rotore (rotctld)";
+
+/// Un comando mandato a `rotctld` e come e' andata.
+pub fn rot_command(text: &str, resp: &str, ms: u128, ok: bool) {
+    if let Ok(mut b) = ROT_BUFFERS.lock() {
+        b.command(text, resp, ms, ok);
+    }
+}
+
+/// Un fatto del rotore che non e' un comando (avvio di `rotctld`, collegamento, attesa della porta seriale...).
+pub fn rot_note(text: &str, new_session: bool) {
+    if let Ok(mut b) = ROT_BUFFERS.lock() {
+        b.note(text, new_session);
+    }
+}
+
+/// La traccia del rotore da mettere nel pacchetto (stessi limiti di quella della radio: nessun dato personale, solo comandi e risposte).
+pub fn rot_dump() -> String {
+    ROT_BUFFERS.lock().map(|b| b.dump(ROT_TITLE)).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -146,7 +171,7 @@ mod tests {
         for i in 0..(HEAD_MAX + 50) {
             b.command(&format!("f {i}"), "14074000", 3, true);
         }
-        let out = b.dump();
+        let out = b.dump(CAT_TITLE);
         assert!(out.contains("collegamento aperto"));
         assert!(out.contains("f 0  ->"));
         assert!(out.contains(&format!("f {}  ->", HEAD_MAX + 49)), "gli ultimi comandi stanno nella coda");
@@ -160,7 +185,7 @@ mod tests {
         for i in 0..(TAIL_MAX + 25) {
             b.command(&format!("m {i}"), "USB", 1, true);
         }
-        let out = b.dump();
+        let out = b.dump(CAT_TITLE);
         assert!(!out.contains("m 0  ->") && out.contains(&format!("m {}  ->", TAIL_MAX + 24)));
         assert_eq!(b.tail.len(), TAIL_MAX);
     }
@@ -172,7 +197,7 @@ mod tests {
         b.command("v", "VFOA", 5, true);
         b.note("secondo collegamento", true);
         b.command("V VFOB", "RPRT -9", 40, false);
-        let out = b.dump();
+        let out = b.dump(CAT_TITLE);
         let head_part = out.split("== Ultimi").next().unwrap_or("");
         assert!(head_part.contains("secondo collegamento") && !head_part.contains("primo collegamento"));
         assert!(out.contains("Collegamenti aperti da quando Aurora e' accesa: 2"));
@@ -183,7 +208,7 @@ mod tests {
     fn long_and_multiline_answers_are_cut_to_one_line() {
         let mut b = Buffers::default();
         b.command("+\\get_vfo_info VFOB", &format!("Freq: 1\nMode: USB\n{}", "x".repeat(400)), 12, true);
-        let out = b.dump();
+        let out = b.dump(CAT_TITLE);
         let l = out.lines().find(|l| l.contains("get_vfo_info")).unwrap_or("");
         assert!(l.contains(" | ") && l.chars().count() < 400 && l.ends_with('…'), "{l}");
     }

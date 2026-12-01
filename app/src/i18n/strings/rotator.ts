@@ -88,6 +88,14 @@ export const rotatorStrings = {
     'Não foi possível ler o estado do rotor.',
   ],
   'rot.err.failed': ['Comando non riuscito.', 'Command failed.', 'Befehl fehlgeschlagen.', 'Commande échouée.', 'Orden fallida.', 'Comando falhou.'],
+  'rot.err.noPosition': [
+    'Il rotore risulta collegato ma la posizione non arriva. Controlla il modello scelto, la porta COM, la velocità, il cavo e che il controller sia acceso; alcuni controller si riavviano quando la porta si apre e rispondono dopo qualche secondo. Se non cambia, manda il pacchetto di assistenza: contiene le righe scambiate con il controller.',
+    'The rotator shows as connected but no position arrives. Check the chosen model, the COM port, the speed, the cable and that the controller is switched on; some controllers restart when the port opens and answer after a few seconds. If nothing changes, send the support package: it contains the lines exchanged with the controller.',
+    'Der Rotor gilt als verbunden, aber es kommt keine Position. Prüfe das gewählte Modell, den COM-Port, die Geschwindigkeit, das Kabel und ob das Steuergerät eingeschaltet ist; manche Steuergeräte starten beim Öffnen des Ports neu und antworten erst nach einigen Sekunden. Ändert sich nichts, sende das Hilfepaket: es enthält die mit dem Steuergerät ausgetauschten Zeilen.',
+    'Le rotor apparaît connecté mais aucune position n’arrive. Vérifie le modèle choisi, le port COM, la vitesse, le câble et que le contrôleur est allumé ; certains contrôleurs redémarrent à l’ouverture du port et répondent après quelques secondes. Si rien ne change, envoie le paquet d’assistance : il contient les lignes échangées avec le contrôleur.',
+    'El rotor figura conectado pero no llega la posición. Comprueba el modelo elegido, el puerto COM, la velocidad, el cable y que el controlador esté encendido; algunos controladores se reinician al abrirse el puerto y responden tras unos segundos. Si no cambia, envía el paquete de asistencia: contiene las líneas intercambiadas con el controlador.',
+    'O rotor aparece ligado mas a posição não chega. Verifica o modelo escolhido, a porta COM, a velocidade, o cabo e que o controlador está ligado; alguns controladores reiniciam quando a porta abre e respondem após alguns segundos. Se nada mudar, envia o pacote de assistência: contém as linhas trocadas com o controlador.',
+  ],
 
   'sw.tab.rotator': ['Rotore', 'Rotator', 'Rotor', 'Rotor', 'Rotor', 'Rotor'],
   'rot.set.grp.link': ['Collegamento del rotore', 'Rotator connection', 'Rotor-Verbindung', 'Connexion du rotor', 'Conexión del rotor', 'Ligação do rotor'],
