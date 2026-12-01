@@ -80,15 +80,18 @@ export function AboutTab() {
             © 2026 Tiziano Cassone (IU3WJQ). <strong>GPL-3.0</strong> — {t('about.licenseText')} {t('about.warranty')}
           </p>
         </section>
-        <section className="about-fact">
-          <h3>{t('about.derived')}</h3>
+        {/* chiusa di fabbrica: sono molte righe di crediti, si aprono con un clic sul titolo */}
+        <details className="about-fact about-fact--fold">
+          <summary>
+            <h3>{t('about.derived')}</h3>
+          </summary>
           <p>{t('about.derivedText')}</p>
           <p>{t('about.derivedOlivia')}</p>
           <p>{t('about.derivedQpsk')}</p>
           <p>{t('about.derivedThrob')}</p>
           <p>{t('about.derivedAmtor')}</p>
           <p>{t('about.derivedMt63')}</p>
-        </section>
+        </details>
         <section className="about-fact">
           <h3>{t('about.thanks')}</h3>
           <p>{t('about.thanksText')}</p>
