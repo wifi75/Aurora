@@ -502,6 +502,8 @@ pub fn friendly_error(raw: &str) -> String {
         "La porta seriale e' occupata da un altro programma: chiudilo (o scegli un'altra porta) e riprova.".into()
     } else if has(&["no such file", "cannot find", "non trova", "invalid port", "does not exist", "specificato"]) {
         "La porta seriale non esiste: controlla il numero (Windows puo' rinumerarla) e che la radio sia accesa e collegata.".into()
+    } else if has(&["ha chiuso il collegamento"]) && has(&["hamlib net rigctl"]) {
+        "Hamlib NET rigctl non avvia nessuna radio: si collega a un rigctld gia' in funzione sulla porta scelta. Avvialo (o scegli il modello della tua radio con la porta COM e la velocita' giuste) e riprova.".into()
     } else if has(&["ha chiuso il collegamento"]) {
         "La radio non risponde a Hamlib (rigctld chiude il collegamento): controlla che sia accesa, la porta COM, la velocita' (baud) e il modello scelto; per le Yaesu anche le impostazioni CAT della radio.".into()
     } else if has(&["timeout", "non risponde"]) {
@@ -779,6 +781,8 @@ mod tests {
         assert!(!is_connection_reset("rigctld: lettura: timeout"));
         let msg = friendly_error("rigctld ha chiuso il collegamento: la radio non risponde a Hamlib (x)");
         assert!(msg.contains("non risponde a Hamlib"), "{msg}");
+        let net = friendly_error("rigctld ha chiuso il collegamento: la radio non risponde a Hamlib (x) [Hamlib NET rigctl: serve un rigctld]");
+        assert!(net.contains("gia' in funzione"), "{net}");
     }
     use super::*;
 

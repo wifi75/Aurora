@@ -286,6 +286,9 @@ const MAIN_UHF_SUB_VHF: u8 = 2;
 /// Le due bande non si distinguono (stessa banda, o non si sono potute leggere): si usa la coppia di sempre, «Sub» in trasmissione e «Main» in ricezione.
 const MAIN_SUB_SAME: u8 = 3;
 
+/// Il modello Hamlib «NET rigctl»: non apre una radio, si collega a un rigctld gia' in funzione.
+const NET_RIGCTL_MODEL: u32 = 2;
+
 /// Il modello Hamlib dell'IC-820H: a due bande (144 e 430 MHz), con «Main» sulla 144 e «Sub» sulla 430 di fabbrica.
 const IC_820H_MODEL: u32 = 3032;
 
@@ -761,7 +764,9 @@ impl Inner {
                 // sbagliati). Rapporti del 2026-11-12, cinque PC: prima solo «connessione interrotta forzatamente dall'host remoto»
                 let tail = link.note();
                 let tail = if tail.is_empty() { String::new() } else { format!("; rigctld: {tail}") };
-                RigError(format!("rigctld ha chiuso il collegamento: la radio non risponde a Hamlib ({}{tail})", e.0))
+                // «Hamlib NET rigctl» (modello 2) non apre nessuna radio: si collega a un rigctld gia' avviato da chi usa Aurora (#135)
+                let net = if self.config.model == NET_RIGCTL_MODEL { " [Hamlib NET rigctl: serve un rigctld gia' avviato sulla porta scelta; con una radio vera scegli il suo modello e la porta COM]" } else { "" };
+                RigError(format!("rigctld ha chiuso il collegamento: la radio non risponde a Hamlib ({}{tail}){net}", e.0))
             } else {
                 e
             }
