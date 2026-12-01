@@ -3716,6 +3716,39 @@ mod tests {
         all
     }
 
+    /// Q65 Pileup (EME): CQ senza parola, al locatore del DX «R + locatore», al suo RRR il 73; il QSO arriva al log con PROP_MODE=EME e gli
+    /// scambi, e dopo non parte un altro CQ da solo.
+    #[test]
+    fn q65_pileup_qso_goes_to_the_log_as_eme() {
+        let mut b = Bench::new();
+        let setup = aurora_core::ContestSetup { activity: "q65-pileup".into(), rrr: true, next_serial: 1, ..Default::default() };
+        b.d.handle(TxCommand::Contest(Some(setup)), BASE);
+        let mut all = Vec::new();
+        let mut texts: Vec<String> = Vec::new();
+        b.d.handle(TxCommand::CallCq { modifier: None }, BASE + 14.5);
+        let steps: [(u64, &[(&str, i32)]); 4] = [
+            (SLOT_MS + 15_000, &[("IU3ABC K1ABC EM12", -24)]),
+            (SLOT_MS + 45_000, &[("IU3ABC K1ABC RRR", -24)]),
+            (SLOT_MS + 75_000, &[]),
+            (SLOT_MS + 105_000, &[]),
+        ];
+        for (slot, msgs) in steps {
+            let list: Vec<(String, i32, u32)> = msgs.iter().map(|(t, s)| (t.to_string(), *s, 1200)).collect();
+            let (q, log) = b.d.after_slot(slot, &list, slot as f64 / 1000.0 + 14.3, 50_313_000, "6m");
+            all.extend(q);
+            texts.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
+        }
+        assert_eq!(all.len(), 1, "{all:?}");
+        assert_eq!((all[0].call.as_str(), all[0].prop_mode.as_str()), ("K1ABC", "EME"));
+        assert_eq!((all[0].exch_sent.as_str(), all[0].exch_rcvd.as_str(), all[0].grid.as_str()), ("IO91", "EM12", "EM12"));
+        assert!(texts.iter().any(|t| t.ends_with(": K1ABC IU3ABC R IO91")), "{texts:?}");
+        let after_73 = texts.iter().position(|t| t.ends_with(": K1ABC IU3ABC 73")).unwrap_or_else(|| panic!("73 non trasmesso: {texts:?}"));
+        assert!(!texts[after_73..].iter().any(|t| t.contains(": CQ ")), "nessun CQ da solo dopo il QSO EME: {texts:?}");
+        // fuori dal pileup i QSO non hanno PROP_MODE
+        b.d.handle(TxCommand::Contest(None), BASE);
+        assert_eq!(b.d.seq.contest().map(|c| c.activity.prop_mode()), None);
+    }
+
     /// Un QSO intero in cui rispondo io al CQ di un'altra stazione (Ruben EA5BZ, #107): locatore, rapporto del DX, mio R+rapporto, RR73 del DX.
     /// Il QSO si deve registrare, anche se un'altra stazione aspetta in coda.
     fn run_answer_qso(b: &mut Bench, queued_caller: bool) -> Vec<aurora_core::QsoRecord> {
