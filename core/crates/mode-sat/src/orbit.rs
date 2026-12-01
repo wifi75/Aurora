@@ -277,6 +277,15 @@ pub fn moon_subpoint(unix: f64) -> (f64, f64) {
     (dec.to_degrees(), ((lon_geo + 180.0).rem_euclid(360.0)) - 180.0)
 }
 
+/// Azimut ed elevazione (gradi, senza rifrazione) di un astro lontano che sta allo zenit di `sub_lat`/`sub_lon` visto da `lat`/`lon`
+/// (est positivo): trigonometria sferica, parallasse trascurata (va bene per il Sole, non per la Luna).
+pub fn subpoint_to_azel(sub_lat: f64, sub_lon: f64, lat: f64, lon: f64) -> (f64, f64) {
+    let (dec, phi, h) = (sub_lat.to_radians(), lat.to_radians(), (lon - sub_lon).to_radians());
+    let el = (phi.sin() * dec.sin() + phi.cos() * dec.cos() * h.cos()).clamp(-1.0, 1.0).asin();
+    let az = (-h.sin() * dec.cos()).atan2(phi.cos() * dec.sin() - phi.sin() * dec.cos() * h.cos());
+    (az.to_degrees().rem_euclid(360.0), el.to_degrees())
+}
+
 /// Il Doppler in Hz (positivo = frequenza piu' alta) di un segnale di `freq_hz` mentre il satellite ha velocita' radiale `rate_kms`.
 pub fn doppler_shift_hz(freq_hz: f64, rate_kms: f64) -> f64 {
     -freq_hz * rate_kms / C_KMS
@@ -443,5 +452,23 @@ mod tests {
         assert!(lon.abs() < 3.0, "longitudine {lon}");
         let (mlat, _mlon) = moon_subpoint(june);
         assert!(mlat.abs() < 30.0);
+    }
+
+    /// Il Sole visto dal centro di IO91wm (0,125° O, 51,52083° N) contro le effemeridi JPL Horizons (corpo 10, apparente senza
+    /// rifrazione): le formule semplici del sottopunto danno meno di 0,2 gradi di scarto.
+    #[test]
+    fn sun_azel_matches_jpl_horizons() {
+        let cases = [
+            (1_767_268_800.0, 179.029_437, 15.495_521),  // 2026-01-01 12:00 UTC
+            (1_773_597_600.0, 266.982_189, -0.062_583),  // 2026-03-15 18:00 UTC
+            (1_782_043_200.0, 178.871_229, 61.912_349),  // 2026-06-21 12:00 UTC
+            (1_784_518_200.0, 46.713_048, -5.272_664),   // 2026-07-20 03:30 UTC
+            (1_796_104_800.0, 105.927_719, -15.316_364), // 2026-12-01 06:00 UTC
+        ];
+        for (t, az, el) in cases {
+            let (slat, slon) = sun_subpoint(t);
+            let (a, e) = subpoint_to_azel(slat, slon, 51.520_83, -0.125);
+            assert!(angle_diff_deg(a, az).abs() < 0.2 && (e - el).abs() < 0.2, "{t}: {a} {e} contro {az} {el}");
+        }
     }
 }

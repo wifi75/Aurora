@@ -252,15 +252,20 @@ pub fn moon_position(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> MoonPosition {
     MoonPosition { az_deg: now.az, el_deg: now.el, distance_km }
 }
 
-/// Prossimo sorgere e tramonto della Luna (centro sull'orizzonte, elevazione 0) entro 36 ore da `unix_ms`, in millisecondi Unix:
-/// si cerca il cambio di segno ogni 10 minuti e lo si stringe per bisezione fino a meno di 10 secondi.
+/// Prossimo sorgere e tramonto della Luna (centro sull'orizzonte, elevazione 0) entro 36 ore da `unix_ms`, in millisecondi Unix.
 pub fn moon_rise_set(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> (Option<i64>, Option<i64>) {
+    moon_rise_set_within(unix_ms, lat_deg, lon_deg, 36)
+}
+
+/// Primo sorgere e primo tramonto della Luna entro `hours` ore da `unix_ms` (millisecondi Unix): si cerca il cambio di segno
+/// dell'elevazione ogni 10 minuti e lo si stringe per bisezione fino a meno di 10 secondi.
+pub fn moon_rise_set_within(unix_ms: i64, lat_deg: f64, lon_deg: f64, hours: i64) -> (Option<i64>, Option<i64>) {
     const STEP_MS: i64 = 600_000;
     let el = |t: i64| moon_position(t, lat_deg, lon_deg).el_deg;
     let (mut rise, mut set) = (None, None);
     let mut t0 = unix_ms;
     let mut e0 = el(t0);
-    while t0 < unix_ms + 36 * 3_600_000 && (rise.is_none() || set.is_none()) {
+    while t0 < unix_ms + hours * 3_600_000 && (rise.is_none() || set.is_none()) {
         let t1 = t0 + STEP_MS;
         let e1 = el(t1);
         if (e0 < 0.0) != (e1 < 0.0) {
@@ -275,6 +280,32 @@ pub fn moon_rise_set(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> (Option<i64>, 
         (t0, e0) = (t1, e1);
     }
     (rise, set)
+}
+
+/// Raggio medio della Luna (km).
+pub const MOON_RADIUS_KM: f64 = 1_737.4;
+/// Riflettivita' radio media della Luna usata nell'equazione radar dell'EME (circa 7 %: valore classico dei calcoli EME).
+pub const MOON_REFLECTIVITY: f64 = 0.065;
+
+/// Diametro apparente della Luna (gradi) a `distance_km` dalla stazione.
+pub fn moon_apparent_diameter_deg(distance_km: f64) -> f64 {
+    2.0 * (MOON_RADIUS_KM / distance_km).asin().to_degrees()
+}
+
+/// Perdita del percorso Terra-Luna-Terra (dB, andata e ritorno) con l'equazione radar: `(4π)^3 R^4 / (σ λ^2)`, con
+/// `σ = riflettivita' · π · raggio^2` sezione radar della Luna.
+pub fn eme_path_loss_db(freq_hz: f64, distance_km: f64) -> f64 {
+    let r = distance_km * 1_000.0;
+    let lambda = C_KMS * 1_000.0 / freq_hz;
+    let sigma = MOON_REFLECTIVITY * std::f64::consts::PI * (MOON_RADIUS_KM * 1_000.0).powi(2);
+    10.0 * ((4.0 * std::f64::consts::PI).powi(3) * r.powi(4) / (sigma * lambda * lambda)).log10()
+}
+
+/// Doppler della propria eco (Hz, andata e ritorno) a `freq_hz` per la stazione in `lat_deg`/`lon_deg` (est positivo), come `moon`.
+pub fn moon_self_doppler_hz(unix_ms: i64, lat_deg: f64, lon_deg: f64, freq_hz: f64) -> f64 {
+    let (y, m, d, uth) = split_unix_ms(unix_ms);
+    let (vr, _) = moondop(y, m, d, uth, lon_deg, lat_deg);
+    2.0 * (-freq_hz * vr / C_KMS)
 }
 
 /// La Luna e il Doppler della propria eco all'istante `unix_ms` per la stazione in `grid`, alla frequenza `freq_hz` (si usano i
@@ -347,6 +378,26 @@ mod tests {
         assert!(set > start && rise > start && rise < start + 36 * 3_600_000);
         assert!(moon_position(set, lat, -west).el_deg.abs() < 0.05 && moon_position(rise, lat, -west).el_deg.abs() < 0.05);
         assert!(moon_position(set - 60_000, lat, -west).el_deg > 0.0 && moon_position(rise + 60_000, lat, -west).el_deg > 0.0);
+    }
+
+    /// Valori classici dei calcoli EME a distanza media (384 400 km): perdita circa 252 dB a 144 MHz e circa 261,6 dB a 432 MHz
+    /// (+20·log10(3) = 9,54 dB), diametro apparente circa 0,518 gradi.
+    #[test]
+    fn eme_path_loss_and_apparent_diameter() {
+        let l144 = eme_path_loss_db(144e6, 384_400.0);
+        assert!((l144 - 252.1).abs() < 0.3, "{l144}");
+        assert!((eme_path_loss_db(432e6, 384_400.0) - l144 - 9.542).abs() < 0.01);
+        // perigeo piu' vicino di apogeo: circa 2 dB in meno (40·log10(405500/363300) = 1,9 dB)
+        assert!((eme_path_loss_db(144e6, 405_500.0) - eme_path_loss_db(144e6, 363_300.0) - 1.907).abs() < 0.01);
+        assert!((moon_apparent_diameter_deg(384_400.0) - 0.518).abs() < 0.002);
+    }
+
+    #[test]
+    fn self_doppler_matches_the_qmap_value() {
+        let (west, lat) = grid2deg("IO91wm").expect("valido");
+        let t = 1_767_268_800_000_i64;
+        let qmap = moon(t as u64, "IO91wm", 144_000_000).expect("luna");
+        assert!((moon_self_doppler_hz(t, lat, -west, 144e6) - f64::from(qmap.self_doppler_hz)).abs() <= 1.0);
     }
 
     #[test]

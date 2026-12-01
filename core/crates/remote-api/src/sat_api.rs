@@ -154,21 +154,118 @@ pub(crate) async fn sat_map_upload(State(state): State<AppState>, _: Authed, Pee
     Ok(Json(json!({ "maps": svc.maps() })))
 }
 
-/// La Luna vista dalla stazione (locatore delle impostazioni): azimut, elevazione, distanza e prossimi sorgere e tramonto. Serve a «Punta
-/// alla Luna» e «Segui la Luna» della scheda Rotore; il rotore si comanda poi con `POST /api/v1/rotator/goto`.
-#[utoipa::path(get, path = "/api/v1/sat/moon", responses((status = 200, description = "`{moon: {az_deg, el_deg, distance_km, rise_unix, set_unix, time_unix} | null}` (null senza locatore)"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
-pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
+#[derive(Deserialize)]
+pub(crate) struct MoonQuery {
+    /// Frequenza di base per Doppler e perdita del percorso, in Hz (di base 144 MHz).
+    #[serde(default)]
+    freq_hz: Option<f64>,
+    /// Locatore del corrispondente: aggiunge la Luna vista da lui e il Doppler verso di lui.
+    #[serde(default)]
+    dx_grid: Option<String>,
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+/// La Luna vista dalla stazione (locatore delle impostazioni): azimut, elevazione, distanza, prossimi sorgere e tramonto, il Sole,
+/// perdita del percorso EME, diametro apparente e Doppler della propria eco a `freq_hz`; con `dx_grid` anche la Luna vista dal
+/// corrispondente e il Doppler verso di lui (somma delle due tratte). Serve alla scheda Rotore e alla scheda Luna; il rotore si comanda
+/// con `POST /api/v1/rotator/goto`.
+#[utoipa::path(get, path = "/api/v1/sat/moon", responses((status = 200, description = "`{moon: {az_deg, el_deg, distance_km, rise_unix, set_unix, time_unix, sun_az_deg, sun_el_deg, freq_hz, path_loss_db, diameter_deg, self_doppler_hz, dx: {grid, az_deg, el_deg, doppler_hz, dx_self_doppler_hz} | null} | null}` (null senza locatore)"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
+pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed, Query(q): Query<MoonQuery>) -> Result<Json<Value>, ApiError> {
     let svc = service(&state)?;
     let Some(obs) = svc.observer() else { return Ok(Json(json!({ "moon": null }))) };
-    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
-    let (pos, (rise, set)) = blocking(move || (qmap::astro::moon_position(now_ms, obs.lat_deg, obs.lon_deg), qmap::astro::moon_rise_set(now_ms, obs.lat_deg, obs.lon_deg))).await?;
-    let secs = |ms: Option<i64>| ms.map(|v| v as f64 / 1000.0);
-    Ok(Json(json!({ "moon": {
-        "az_deg": pos.az_deg,
-        "el_deg": pos.el_deg,
-        "distance_km": pos.distance_km,
-        "rise_unix": secs(rise),
-        "set_unix": secs(set),
-        "time_unix": now_ms as f64 / 1000.0,
-    } })))
+    let freq = q.freq_hz.filter(|f| f.is_finite() && (1e6..=300e9).contains(f)).unwrap_or(144e6);
+    let dx = q.dx_grid.as_deref().map(str::trim).filter(|g| !g.is_empty()).and_then(|g| mode_sat::orbit::maidenhead_to_latlon(g).map(|ll| (g.to_ascii_uppercase(), ll)));
+    let t = now_ms();
+    let (lat, lon) = (obs.lat_deg, obs.lon_deg);
+    let out = blocking(move || {
+        let pos = qmap::astro::moon_position(t, lat, lon);
+        let (rise, set) = qmap::astro::moon_rise_set(t, lat, lon);
+        let tsec = t as f64 / 1000.0;
+        let (slat, slon) = mode_sat::orbit::sun_subpoint(tsec);
+        let (sun_az, sun_el) = mode_sat::orbit::subpoint_to_azel(slat, slon, lat, lon);
+        let self_dop = qmap::astro::moon_self_doppler_hz(t, lat, lon, freq);
+        let dx = dx.map(|(grid, (dlat, dlon))| {
+            let p = qmap::astro::moon_position(t, dlat, dlon);
+            let dx_self = qmap::astro::moon_self_doppler_hz(t, dlat, dlon, freq);
+            // ogni tratta e' meta' dell'eco: chi riceve sente la tratta di chi trasmette piu' la propria
+            json!({ "grid": grid, "az_deg": p.az_deg, "el_deg": p.el_deg, "doppler_hz": (self_dop + dx_self) / 2.0, "dx_self_doppler_hz": dx_self })
+        });
+        let secs = |ms: Option<i64>| ms.map(|v| v as f64 / 1000.0);
+        json!({
+            "az_deg": pos.az_deg,
+            "el_deg": pos.el_deg,
+            "distance_km": pos.distance_km,
+            "rise_unix": secs(rise),
+            "set_unix": secs(set),
+            "time_unix": tsec,
+            "sun_az_deg": sun_az,
+            "sun_el_deg": sun_el,
+            "freq_hz": freq,
+            "path_loss_db": qmap::astro::eme_path_loss_db(freq, pos.distance_km),
+            "diameter_deg": qmap::astro::moon_apparent_diameter_deg(pos.distance_km),
+            "self_doppler_hz": self_dop,
+            "dx": dx,
+        })
+    })
+    .await?;
+    Ok(Json(json!({ "moon": out })))
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CalendarQuery {
+    year: i32,
+    month: u32,
+}
+
+/// Giorni dal 1/1/1970 della data gregoriana (anno, mese 1-12, giorno).
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Il calendario della Luna per un mese: per ogni giorno UTC il primo sorgere e il primo tramonto (secondi Unix, null se quel giorno
+/// non c'e') e l'elevazione massima della Luna, per il locatore della stazione.
+#[utoipa::path(get, path = "/api/v1/sat/moon/calendar", responses((status = 200, description = "`{days: [{day, rise_unix, set_unix, max_el_deg}]}` o `{days: null}` senza locatore"), (status = 400, description = "Mese non valido (bad_value)")))]
+pub(crate) async fn sat_moon_calendar(State(state): State<AppState>, _: Authed, Query(q): Query<CalendarQuery>) -> Result<Json<Value>, ApiError> {
+    let svc = service(&state)?;
+    if !(1..=12).contains(&q.month) || !(1900..=2200).contains(&q.year) {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_value"));
+    }
+    let Some(obs) = svc.observer() else { return Ok(Json(json!({ "days": null }))) };
+    let (y, m) = (i64::from(q.year), i64::from(q.month));
+    let first = days_from_civil(y, m, 1);
+    let next = if m == 12 { days_from_civil(y + 1, 1, 1) } else { days_from_civil(y, m + 1, 1) };
+    let (lat, lon) = (obs.lat_deg, obs.lon_deg);
+    let days = blocking(move || {
+        (first..next)
+            .map(|day| {
+                let start = day * 86_400_000;
+                let (rise, set) = qmap::astro::moon_rise_set_within(start, lat, lon, 24);
+                let max_el = (0..=48).map(|k| qmap::astro::moon_position(start + k * 1_800_000, lat, lon).el_deg).fold(f64::MIN, f64::max);
+                json!({ "day": day - first + 1, "rise_unix": rise.map(|v| v as f64 / 1000.0), "set_unix": set.map(|v| v as f64 / 1000.0), "max_el_deg": max_el })
+            })
+            .collect::<Vec<_>>()
+    })
+    .await?;
+    Ok(Json(json!({ "days": days })))
+}
+
+#[cfg(test)]
+mod moon_tests {
+    use super::days_from_civil;
+
+    #[test]
+    fn days_from_civil_dates() {
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(days_from_civil(2024, 1, 1), 19_723);
+        assert_eq!(days_from_civil(2026, 3, 1), 20_513);
+    }
 }
