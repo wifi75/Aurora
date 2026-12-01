@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Tinta piena delle righe: il messaggio che nomina il DX evidenziato (riga gialla) non diventa piu' una riga con l'etichetta trasparente illeggibile; li' l'etichetta resta una pillola piena con il suo colore (per esempio il viola del nuovo DXCC).
 - Etichette delle liste (Attivita' di banda, CQ, decodifiche): niente piu' alone luminoso intorno alla pillola, colore piatto, cosi' non sfuma verso i bordi della colonna.
 - Attivita' di banda e CQ: il testo dell'etichetta (NUOVA STAZ., STAZ. BANDA, GIA' LAVORATO...) e' allineato a sinistra nella colonna Etichetta, non piu' al centro.
 - Rotore: quando `rotctld` si ferma perche' la porta seriale non si apre, l'errore (scheda Rotore e Impostazioni) dice in chiaro che la porta e' occupata da un altro programma o non esiste, con il nome del programma se e' uno noto (OscarWatch, PSTRotator, rotctld...), e il testo di Hamlib resta tra parentesi; se la porta e' la stessa della radio lo dice. Il registro dei comandi del rotore non taglia piu' a 140 caratteri il motivo dell'uscita di `rotctld` (fino a 1500 caratteri, ultime 20 righe di stderr, prima le righe che parlano di apertura e porta). Dopo cinque aperture non riuscite di fila con lo stesso errore si riprova ogni 30 s invece che ogni 5 s (si torna a 5 s alla prima riuscita o cambiando le impostazioni del rotore). Nell'elenco dei modelli il GS-232B e' segnato «consigliato per ERC/ERC-M» (controller DF9GR in USB), con tooltip e paragrafo nella Guida, in tutte le lingue.
