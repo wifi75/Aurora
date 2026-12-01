@@ -658,9 +658,9 @@ impl ClusterService {
 /// Chiave e riga di stato della fonte di riserva dal web.
 const WEB_KEY: &str = "web:0";
 /// Ogni quanto si guarda se i cluster telnet sono collegati (secondi).
-const WEB_CHECK_SECS: u64 = 15;
+const WEB_CHECK_SECS: u64 = 5;
 /// Da quanto tempo devono essere tutti giu' prima di passare al web (secondi): un cluster che si riconnette in fretta non fa partire il web.
-const WEB_AFTER_SECS: u64 = 90;
+const WEB_AFTER_SECS: u64 = 30;
 /// Ogni quanto si legge il web quando e' in uso (secondi).
 const WEB_POLL_SECS: u64 = 60;
 
@@ -944,7 +944,7 @@ mod tests {
     #[test]
     fn il_web_serve_solo_con_tutti_i_telnet_giu_da_abbastanza() {
         let long = Duration::from_secs(WEB_AFTER_SECS);
-        assert!(web_needed(4, false, long), "tutti giu' da 90 s: si passa al web");
+        assert!(web_needed(4, false, long), "tutti giu' da 30 s: si passa al web");
         assert!(!web_needed(4, false, Duration::from_secs(WEB_AFTER_SECS - 1)), "un cluster che si riconnette in fretta non fa partire il web");
         assert!(!web_needed(4, true, long), "basta un cluster telnet collegato");
         assert!(!web_needed(0, false, long), "senza cluster telnet accesi non si va sul web da soli");
