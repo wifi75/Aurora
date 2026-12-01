@@ -36,10 +36,6 @@
 .moon-stat dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-family: var(--font-data, inherit); }
 
 /* calendario del mese */
-.moon-cal { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-.moon-cal th, .moon-cal td { padding: 0.08rem 0.3rem; border-bottom: 1px solid var(--border); text-align: left; }
-.moon-cal th { color: var(--text-muted); font-weight: 600; }
-.moon-cal tr.moon-today td { font-weight: 700; color: var(--accent); }
 
 /* log del QSO EME */
 .moon-log { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.35rem 0.45rem 0.45rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
@@ -53,3 +49,26 @@
 .moon-f--call input { font-family: var(--font-data, inherit); text-transform: uppercase; }
 .moon-f--note { grid-column: 1 / -1; }
 .moon-log-btns { display: flex; justify-content: flex-end; gap: 0.35rem; }
+
+/* calendario del mese della Luna, nella sua finestra: griglia lunedi'-domenica, una casella per giorno; piu' marcata con la Luna alta */
+.mcal { width: min(56rem, calc(96vw / var(--ui-zoom, 1))); gap: 0.6rem; }
+.mcal-head { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.mcal-title { min-width: 10rem; text-align: center; font-size: 1.05rem; }
+.mcal-nav { padding: 0 0.5rem; }
+.mcal-utc { color: var(--text-muted); font-size: 0.75rem; }
+.mcal-close { margin-left: auto; }
+.mcal-scroll { overflow-x: auto; }
+.mcal-grid { display: grid; grid-template-columns: repeat(7, minmax(3.9rem, 1fr)); gap: 4px; min-width: 28.5rem; font-variant-numeric: tabular-nums; }
+.mcal-wd { padding: 0.15rem 0.3rem; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; text-align: center; text-transform: capitalize; }
+.mcal-day { display: flex; flex-direction: column; gap: 1px; min-height: 4.4rem; padding: 0.25rem 0.35rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-raised); color: var(--text); font-size: 0.72rem; line-height: 1.25; }
+.mcal-day--empty { border-color: transparent; background: transparent; }
+.mcal-day--high { background: color-mix(in srgb, var(--accent) 30%, var(--panel-raised)); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.mcal-day--mid { background: color-mix(in srgb, var(--accent) 12%, var(--panel-raised)); }
+.mcal-day--low { background: var(--panel); color: var(--text-muted); }
+.mcal-day--today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mcal-num { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.mcal-day--today .mcal-num { color: var(--accent); }
+.mcal-el { margin-top: auto; font-weight: 600; }
+.mcal-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: var(--text-muted); font-size: 0.75rem; }
+.mcal-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mcal-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 3px; }

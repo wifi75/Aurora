@@ -2886,4 +2886,5 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1l72wjtcho6": "Er wordt niets uitgezonden: kies de zendperiode en druk zelf op Enable Tx (altijd uit bij het starten van Aurora). Met AutoSeq aan loopt de reeks daarna vanzelf verder als het DX-station antwoordt.",
   "t.11diztitcx9": "De knop “×” naast het label verwijdert het DX-station, zoals “DX wissen” of een dubbelklik op RX.",
   "t.1rjvtx5evuw": "Vanaf de telefoon typ je het DX-station niet: daar kies je het door op de decoderingen te tikken.",
+  "t.1uxhzwyu8ce": "“[[moon.cal.title]]” in de Maan-kaart opent de kalender in een venster: één vak per dag (maandag tot zondag) met maanopkomst (↑), maanondergang (↓) in UTC en de hoogste maanelevatie vanaf je locator. De sterkst gekleurde vakken zijn de dagen met een hoge Maan (vanaf 30°), de beste voor EME; de lichtste die met een lage Maan (onder 10°). Vandaag heeft een gekleurde rand; ◀ ▶ wisselen van maand, “[[moon.cal.today]]” gaat terug naar de huidige maand, Esc of de X sluiten.",
 };

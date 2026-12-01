@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { addLogQso, getSatMoon, getSatMoonCalendar } from '../../api/client';
+import { addLogQso, getSatMoon } from '../../api/client';
 import { useT } from '../../i18n';
 import { bandOf } from '../../lib/format';
 import { replyErrorMessage } from '../../lib/replyError';
 import { toast } from '../../lib/toast';
 import { useStation } from '../../state/station';
 import '../../styles/moon.css';
+import { MoonCalendarDialog } from './MoonCalendarDialog';
 
 const FREQ_KEY = 'aurora.moon.freqMhz';
 const MODE_KEY = 'aurora.moon.logMode';
@@ -71,7 +72,7 @@ interface Props {
 
 /**
  * La scheda Luna: posizione di Luna e Sole, distanza, perdita del percorso EME, diametro apparente, Doppler della propria eco alla
- * frequenza scelta, sorgere e tramonto; il calendario del mese; il log del QSO EME (`PROP_MODE=EME`) con azimut, elevazione e Doppler
+ * frequenza scelta, sorgere e tramonto; il calendario del mese (in una finestra a parte); il log del QSO EME (`PROP_MODE=EME`) con azimut, elevazione e Doppler
  * verso il corrispondente appena c'e' il suo locatore. Il Doppler si mostra soltanto: la radio non viene toccata.
  * Si usa nella pagina Satelliti (al posto dell'elenco) e nella pagina dei modi VHF/EME (scheda facoltativa accanto alla coda).
  */
@@ -91,8 +92,6 @@ export function MoonCard({ stationMode = false }: Props) {
   const dxGrid = usableGrid(f.grid) ? f.grid.trim() : '';
   const moon = useQuery({ queryKey: ['sat-moon', freqMhz, dxGrid], queryFn: () => getSatMoon(freqMhz * 1e6, dxGrid || undefined), retry: false, refetchInterval: 5_000 }).data ?? null;
   const now = new Date();
-  const [calYear, calMonth] = [now.getUTCFullYear(), now.getUTCMonth() + 1];
-  const cal = useQuery({ queryKey: ['sat-moon-cal', calYear, calMonth], queryFn: () => getSatMoonCalendar(calYear, calMonth), enabled: showCal, retry: false, staleTime: 3_600_000 }).data ?? null;
 
   const pickFreq = (v: number) => {
     if (!Number.isFinite(v) || v < 1 || v > 300_000) return;
@@ -170,7 +169,7 @@ export function MoonCard({ stationMode = false }: Props) {
           <input type="number" list="moon-freqs" min={1} max={300000} step="any" value={freqMhz} data-tip={t('moon.freqTip')} onChange={(e) => pickFreq(Number(e.target.value))} />
           <datalist id="moon-freqs">{MOON_FREQS_MHZ.map((v) => <option key={v} value={v} />)}</datalist>
         </label>
-        <button type="button" className={showCal ? 'moon-btn moon-btn--on' : 'moon-btn'} aria-expanded={showCal} onClick={() => setShowCal((v) => !v)}>{t('moon.cal.title')}</button>
+        <button type="button" className="moon-btn" aria-haspopup="dialog" data-tip={t('moon.cal.tip')} onClick={() => setShowCal(true)}>{t('moon.cal.title')}</button>
       </div>
 
       {moon === null ? (
@@ -196,18 +195,7 @@ export function MoonCard({ stationMode = false }: Props) {
         </>
       )}
 
-      {showCal && cal ? (
-        <table className="moon-cal">
-          <thead><tr><th>{t('moon.cal.day')}</th><th>{t('sat.moon.rise')}</th><th>{t('sat.moon.set')}</th><th>{t('moon.cal.maxEl')}</th></tr></thead>
-          <tbody>
-            {cal.map((d) => (
-              <tr key={d.day} className={d.day === now.getUTCDate() ? 'moon-today' : undefined}>
-                <td>{d.day}</td><td>{hhmm(d.rise_unix)}</td><td>{hhmm(d.set_unix)}</td><td>{d.max_el_deg.toFixed(0)}°</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+      {showCal ? <MoonCalendarDialog onClose={() => setShowCal(false)} /> : null}
 
       <section className="moon-log" aria-label={t('moon.log.title')}>
         <div className="moon-log-title">{t('moon.log.title')}</div>
