@@ -12,6 +12,11 @@
 //! | Field Day          | `DX MIA 1D DX`            | `DX MIA R 1D DX`             | `CQ FD`   | Tx2         |
 //! | RTTY Roundup (RU)  | `DX MIA 559 WI`/`559 0013`| `DX MIA R 559 0013`          | `CQ RU`   | Tx2         |
 //! | EU VHF             | `<DX> <MIA> 570123 IO91NP`| `<DX> <MIA> R 570123 IO91NP` | `CQ TEST` | Tx1         |
+//! | Q65 Pileup (EME)   | `DX MIA GRID4`            | `DX MIA R GRID4`             | `CQ`      | Tx2         |
+//!
+//! Q65 Pileup (WSJT-X 3.3, `widgets/mainwindow.cpp`: `sent=my_grid` alla riga 10119, Tx1 spento alla 8473, nessuna parola nel CQ alla 9968;
+//! `DecodedMessageReaction.cpp:606`): lo scambio e' il locatore a 4 caratteri senza rapporto, Tx4 `RRR`, Tx5 `73`. Non e' una gara: finito il
+//! QSO la trasmissione si ferma come nei QSO normali (niente CQ automatico) e il QSO va a log con la propagazione EME.
 //!
 //! Nell'attivita' «standard» (FT Challenge, ARI, DARC, IARU MGM...) i messaggi sono quelli di tutti i giorni: niente traduzione.
 
@@ -31,6 +36,8 @@ pub enum Activity {
     FieldDay,
     /// Formato «RU» (RTTY Roundup): rapporto 5n9 e stato/provincia o seriale.
     Roundup,
+    /// «Q65 Pileup» per l'EME: locatore a 4 caratteri senza rapporto, chiusura RRR, CQ senza parola.
+    Q65Pileup,
 }
 
 impl Activity {
@@ -44,6 +51,7 @@ impl Activity {
             "eu-vhf" => Activity::EuVhf,
             "field-day" => Activity::FieldDay,
             "roundup" => Activity::Roundup,
+            "q65-pileup" => Activity::Q65Pileup,
             _ => return None,
         })
     }
@@ -51,7 +59,7 @@ impl Activity {
     /// La parola del CQ di WSJT-X per l'attivita' (`m_cqStr`).
     pub fn default_cq_word(self) -> &'static str {
         match self {
-            Activity::Standard => "",
+            Activity::Standard | Activity::Q65Pileup => "",
             Activity::NaVhf | Activity::ArrlDigi | Activity::EuVhf => "TEST",
             Activity::WwDigi => "WW",
             Activity::FieldDay => "FD",
@@ -61,7 +69,17 @@ impl Activity {
 
     /// Con queste attivita' chi risponde a un CQ parte da Tx2 (WSJT-X disabilita Tx1: «start QSO with Tx2»); EU VHF parte da Tx1.
     pub fn starts_with_tx2(self) -> bool {
-        matches!(self, Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi | Activity::FieldDay | Activity::Roundup)
+        matches!(self, Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi | Activity::FieldDay | Activity::Roundup | Activity::Q65Pileup)
+    }
+
+    /// In gara la trasmissione non si ferma da sola (a fine QSO si torna al CQ). Q65 Pileup non e' una gara: si ferma come nei QSO normali.
+    pub fn keeps_tx_on(self) -> bool {
+        self != Activity::Q65Pileup
+    }
+
+    /// Il modo di propagazione da scrivere nel log (`PROP_MODE` dell'ADIF): `EME` per Q65 Pileup, vuoto per le altre.
+    pub fn prop_mode(self) -> &'static str {
+        if self == Activity::Q65Pileup { "EME" } else { "" }
     }
 
     /// I messaggi sono diversi da quelli normali.
@@ -91,8 +109,11 @@ impl ContestSeq {
         ContestSeq { activity, cq_word: String::new(), exchange: String::new(), serial: 1, grid6: String::new(), rrr: false }
     }
 
-    /// La parola del CQ in uso.
+    /// La parola del CQ in uso. Q65 Pileup non ne ha mai una (WSJT-X non riscrive il CQ, `mainwindow.cpp:9968`).
     pub fn cq_word(&self) -> String {
+        if self.activity == Activity::Q65Pileup {
+            return String::new();
+        }
         let w = self.cq_word.trim().to_ascii_uppercase();
         if w.is_empty() { self.activity.default_cq_word().to_string() } else { w }
     }
@@ -109,7 +130,7 @@ pub fn sent_exchange(c: &ContestSeq, my_grid: &str, report: i32) -> String {
     let grid4: String = my_grid.chars().take(4).collect::<String>().to_ascii_uppercase();
     match c.activity {
         Activity::Standard => format_report(report),
-        Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi => grid4,
+        Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi | Activity::Q65Pileup => grid4,
         Activity::FieldDay => tidy(&c.exchange.to_ascii_uppercase()),
         Activity::Roundup => {
             let x = c.exchange.trim().to_ascii_uppercase();
@@ -194,7 +215,7 @@ fn eu_rs_serial(s: &str) -> bool {
 /// Lo scambio di contest dopo i nominativi (`body` senza «R»), se ha la forma giusta per l'attivita'.
 pub fn exchange_of(activity: Activity, body: &[&str]) -> Option<String> {
     match (activity, body) {
-        (Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi, [g]) if is_grid(g) => Some((*g).to_string()),
+        (Activity::NaVhf | Activity::ArrlDigi | Activity::WwDigi | Activity::Q65Pileup, [g]) if is_grid(g) => Some((*g).to_string()),
         (Activity::FieldDay, [class, sect]) if fd_class(class) && letters(sect, 4) => Some(format!("{class} {sect}")),
         (Activity::Roundup, [rst, x]) if ru_rst(rst) && (letters(x, 3) || (digits(x) && x.len() <= 4)) => Some(format!("{rst} {x}")),
         (Activity::EuVhf, [rs, g6]) if eu_rs_serial(rs) && g6.len() == 6 && is_valid_locator(g6) => Some(format!("{rs} {g6}")),
@@ -310,6 +331,39 @@ mod tests {
         assert!(is_plain_report_reply(Activity::WwDigi, "IU3ABC K1ABC -12", "IU3ABC"));
         assert!(!is_plain_report_reply(Activity::WwDigi, "IU3ABC K1ABC FN42", "IU3ABC"));
         assert!(!is_plain_report_reply(Activity::Standard, "IU3ABC K1ABC -12", "IU3ABC"));
+    }
+
+    /// Q65 Pileup (EME): Tx1 e Tx2 col locatore, Tx3 «R + locatore», Tx4 RRR, Tx5 73, CQ senza parola anche se ne e' scritta una.
+    #[test]
+    fn q65_pileup_messages() {
+        let mut c = seq(Activity::Q65Pileup);
+        c.rrr = true;
+        c.cq_word = "TEST".into();
+        let std = gen_std_msgs("IU3ABC", "IO91wm", "K1ABC", -20, true);
+        let m = contest_msgs(&c, &std, "IU3ABC", "IO91wm", "K1ABC", -20).expect("pileup");
+        assert_eq!(m.tx1, "K1ABC IU3ABC IO91");
+        assert_eq!(m.tx2, "K1ABC IU3ABC IO91");
+        assert_eq!(m.tx3, "K1ABC IU3ABC R IO91");
+        assert_eq!(m.tx4, "K1ABC IU3ABC RRR");
+        assert_eq!(m.tx5, "K1ABC IU3ABC 73");
+        assert_eq!(contest_cq(&c, "IU3ABC", "IO91wm").as_deref(), Some("CQ IU3ABC IO91"));
+        assert!(Activity::Q65Pileup.starts_with_tx2());
+        assert!(!Activity::Q65Pileup.keeps_tx_on());
+        assert_eq!(Activity::Q65Pileup.prop_mode(), "EME");
+        assert_eq!(Activity::WwDigi.prop_mode(), "");
+        assert_eq!(Activity::from_name("q65-pileup"), Some(Activity::Q65Pileup));
+    }
+
+    /// Q65 Pileup: il locatore e «R + locatore» del DX diventano rapporti; RRR, RR73 e 73 restano com'erano (RR73 non e' un locatore).
+    #[test]
+    fn q65_pileup_received() {
+        let t = translate(Activity::Q65Pileup, "IU3ABC K1ABC EM12", "IU3ABC", -24).expect("grid");
+        assert_eq!((t.text.as_str(), t.exchange.as_str(), t.roger), ("IU3ABC K1ABC -24", "EM12", false));
+        let t = translate(Activity::Q65Pileup, "IU3ABC K1ABC R EM12", "IU3ABC", -24).expect("r grid");
+        assert_eq!((t.text.as_str(), t.roger), ("IU3ABC K1ABC R-24", true));
+        for x in ["IU3ABC K1ABC RRR", "IU3ABC K1ABC RR73", "IU3ABC K1ABC 73"] {
+            assert_eq!(translate(Activity::Q65Pileup, x, "IU3ABC", -24), None, "{x}");
+        }
     }
 
     /// Con un nominativo composto i messaggi di contest non si possono comporre: restano quelli normali.

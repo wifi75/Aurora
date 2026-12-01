@@ -32,7 +32,7 @@ const RRR_REPEATS: u32 = 5;
 
 use std::collections::{HashMap, HashSet};
 
-use crate::contest::{ContestSeq, contest_cq, contest_msgs, sent_exchange, translate};
+use crate::contest::{Activity, ContestSeq, contest_cq, contest_msgs, sent_exchange, translate};
 use crate::classify::{DisplayState, RxContext, classify_rx, classify_tx, de_call_and_grid, report as decoded_report, words};
 use crate::history::{Autoseq, Qso, QsoHistory, Sec, Status, algo};
 use crate::message::{Body, Message, base_call, is_modifier, is_std_call, is_valid_call, is_valid_locator, parse, same_station};
@@ -165,6 +165,9 @@ pub struct Sequencer {
     contest_saved: Option<(bool, bool, bool)>,
     /// Gli scambi di contest ricevuti, per nominativo di base (l'ultimo vale).
     contest_rcvd: HashMap<String, String>,
+    /// Q65 Pileup: chi ci ha appena mandato il solo locatore (senza «R»). WSJT-X risponde con «R + locatore» (Tx3) anche se il nostro
+    /// locatore e' gia' partito (`DecodedMessageReaction.cpp:606`), dove la sequenza di JTDX andrebbe gia' alla chiusura.
+    pileup_plain_grid: Option<String>,
 }
 
 impl Sequencer {
@@ -242,6 +245,7 @@ impl Sequencer {
             contest: None,
             contest_saved: None,
             contest_rcvd: HashMap::new(),
+            pileup_plain_grid: None,
         })
     }
 
@@ -335,6 +339,7 @@ impl Sequencer {
                     self.opts.hound = hound;
                 }
                 self.contest_rcvd.clear();
+                self.pileup_plain_grid = None;
             }
         }
         self.note_state();
@@ -353,8 +358,12 @@ impl Sequencer {
     /// Un messaggio decodificato nella forma che la sequenza capisce: in contest lo scambio diretto a noi diventa un rapporto (e si ricorda).
     fn contest_view(&mut self, d: &Decoded) -> Decoded {
         let Some(c) = &self.contest else { return d.clone() };
+        let pileup = c.activity == Activity::Q65Pileup;
         match translate(c.activity, &d.text, &self.my.call, d.snr) {
             Some(t) => {
+                if pileup {
+                    self.pileup_plain_grid = (!t.roger).then(|| base_call(&t.from));
+                }
                 self.contest_rcvd.insert(base_call(&t.from), t.exchange);
                 Decoded { text: t.text, snr: d.snr, freq_hz: d.freq_hz }
             }
@@ -1308,6 +1317,14 @@ impl Sequencer {
                     }
                     self.txb(3);
                 }
+                // Q65 Pileup: il DX ha mandato il solo locatore dopo il nostro: si manda «R + locatore» (Tx3) come WSJT-X
+                Status::Rrreport if self.pileup_plain_grid.as_deref().is_some_and(|c| c == base_call(&self.his_call))
+                    && !self.last_logged.as_ref().is_some_and(|(c, _)| *c == self.his_call) =>
+                {
+                    self.pileup_plain_grid = None;
+                    self.status = Status::Rreport;
+                    self.txb(3);
+                }
                 Status::Rrreport => {
                     // QSO gia' a log (rapporti scambiati) ma l'altro continua a mandare il suo R+rapporto perche' non riceve il nostro RRR:
                     // si risponde ancora, al massimo RRR_REPEATS volte, poi si smette (prima si continuava all'infinito)
@@ -1456,7 +1473,7 @@ impl Sequencer {
         }
         let in_progress = self.last_tx.as_ref().is_some_and(|(s, _)| *s == slot);
         if self.opts.watchdog_min > 0 && self.idle_minutes >= self.opts.watchdog_min && !in_progress {
-            if self.contest.is_some() {
+            if self.contest_keeps_tx() {
                 // in contest il watchdog non ferma mai la trasmissione: si ricomincia a contare e si continua a chiamare
                 self.idle_minutes = 0;
             } else {
@@ -1791,10 +1808,15 @@ impl Sequencer {
         }
     }
 
+    /// Una gara accesa: la trasmissione non si ferma da sola. Q65 Pileup (EME) non e' una gara e si ferma come nei QSO normali.
+    fn contest_keeps_tx(&self) -> bool {
+        self.contest.as_ref().is_some_and(|c| c.activity.keeps_tx_on())
+    }
+
     fn stop(&mut self, reason: StopReason) {
         // in contest Abilita Tx e l'Auto CQ non si spengono da soli (richiesta del proprietario, 2026-11-10): a fine QSO, con il watchdog,
         // se il DX risponde a un altro o non c'e' altro da fare, si libera la stazione e si torna subito al CQ. Ferma solo l'operatore.
-        if self.contest.is_some() && reason != StopReason::Halt {
+        if self.contest_keeps_tx() && reason != StopReason::Halt {
             self.watchdog_expired = false;
             self.idle_minutes = 0;
             self.clear_dx_inner();

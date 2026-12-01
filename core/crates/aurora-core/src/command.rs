@@ -32,7 +32,7 @@ pub enum Command {
 /// seriale. La sceglie la pagina Contest dalle regole del contest attivo.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ContestSetup {
-    /// `standard`, `na-vhf`, `arrl-digi`, `ww-digi`, `eu-vhf`, `field-day`, `roundup`.
+    /// `standard`, `na-vhf`, `arrl-digi`, `ww-digi`, `eu-vhf`, `field-day`, `roundup`, `q65-pileup` (EME).
     pub activity: String,
     /// Parola del CQ (`TEST`, `WW`, `FD`...); vuota = quella dell'attivita'.
     pub cq_word: String,
