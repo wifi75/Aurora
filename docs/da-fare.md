@@ -82,6 +82,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 #142 ct1bxx (Manuel, CT1BXX, 2026-12-01, 16:41 UTC): con due radio (una per l'HF, una per VHF/UHF e satelliti) vorrebbe un comando per cambiare radio senza entrare nelle impostazioni, per esempio accanto al pulsante «CAT» o sul pulsante stesso. Oggi i profili radio (Impostazioni › Stazione › Radio, voce «Profilo») salvano una radio con nome; caricarne uno scollega la radio e non la ricollega (si preme Collega). Idea in una riga: un menu a tendina accanto al pulsante CAT con i profili salvati; scegliere un profilo lo carica e ricollega la radio (da decidere se ricollegare da solo o col clic di Collega, come oggi), mai da solo all'avvio e mai cambiando radio mentre si trasmette. E' la stessa richiesta di #83 (due radio, IC-820H per i satelliti e TS-570S per le onde corte) e di «Due radio collegate insieme» sopra. Non fatta.
+
 
 - 🟡 #140 Pere (pacchetto B0E26D16, TS-850 via Hamlib): in un pile-up Aurora si ferma con «il DX ha risposto a un'altra stazione» anche con il pulsante SPLIT acceso, perche' in Impostazioni › Radio il campo Split e' «Nessuno» e dalla 0.11.354 (#113) lo split conta solo se la radio e' davvero in split. Non e' un difetto: risposto con le due strade (Split «Simulato»/«Radio» oppure togliere «Ferma la Tx se risponde un altro»). Idea da decidere: con il pulsante SPLIT acceso e Split «Nessuno» mostrare un avviso (o toglierlo) invece di lasciarlo fare niente. Screenshot di Pere non arrivato (risposta per email).
 
