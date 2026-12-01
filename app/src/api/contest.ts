@@ -74,7 +74,8 @@ export interface Regole {
   sintesi: { it: string; en: string };
   calendario: { regola: string; inizio: string; fine: string; ore_massime?: number | null; pausa_minima_min?: number | null };
   bande: { ammesse: string[]; frequenze: Record<string, Record<string, number>> };
-  modi: { ammessi: string[]; stesso_modo_per_doppi: boolean };
+  /** `consigliato`: il modo con periodo e sottomodo proposto all'attivazione (`Q65-60A`), se il regolamento ne indica uno. */
+  modi: { ammessi: string[]; consigliato?: string; stesso_modo_per_doppi: boolean };
   messaggi: { attivita: string; parola_cq: string; chiusura: string; settantatre_finale: string };
   scambio: { inviato: string[]; ricevuto: string[]; predefinito: string; seriale: string };
   doppi: { chiave: string; log_doppi: string };

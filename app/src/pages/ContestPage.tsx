@@ -42,7 +42,7 @@ import { Allenamento, AnalisiGara } from './ContestExtra';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from '../components/MovableColumns';
 import '../styles/contest.css';
 
-const ATTIVITA = ['standard', 'na-vhf', 'arrl-digi', 'ww-digi', 'eu-vhf', 'field-day', 'roundup'] as const;
+const ATTIVITA = ['standard', 'na-vhf', 'arrl-digi', 'ww-digi', 'eu-vhf', 'field-day', 'roundup', 'q65-pileup'] as const;
 
 /** Durata leggibile: «3d 4h», «6h 12m», «12m». */
 function durata(ms: number): string {
@@ -1589,7 +1589,8 @@ export function ContestSettingsForm({ id, t, onSaved }: { id: string; t: T; onSa
         <label>
           {t('contest.set.mode')}
           <select className="ctc-input" value={imp.modo} onChange={(e) => set('modo', e.target.value)}>
-            {r.modi.ammessi.map((m) => (
+            {/* il modo con periodo e sottomodo proposto dal regolamento (Q65-60A per l'EME) davanti agli ammessi */}
+            {[...new Set([...(r.modi.consigliato ? [r.modi.consigliato] : []), ...r.modi.ammessi])].map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>
