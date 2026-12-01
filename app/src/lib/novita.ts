@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.386',
-    released: '2026-12-01T20:00:00Z',
+    released: '2026-12-01T20:28:24Z',
     kind: 'changed',
     title: [
       'Modi testuali: pausa di Auto scelta da te',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.386',
-    released: '2026-12-01T20:00:00Z',
+    released: '2026-12-01T20:28:24Z',
     kind: 'changed',
     title: [
       'Info: «Codice derivato» chiusa di fabbrica',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.386',
-    released: '2026-12-01T20:00:00Z',
+    released: '2026-12-01T20:28:24Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
