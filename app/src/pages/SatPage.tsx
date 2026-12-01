@@ -17,6 +17,7 @@ import { clearSatellites, groupListing, normalizeSatSelection, pickSatellite, se
 import { useStatusPick } from '../state/station';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { useT } from '../i18n';
+import { MoonRotorBlock } from '../components/sat/MoonRotorBlock';
 import { compass, countdown, formatLat, formatLon, mhz, mmss } from '../lib/satGeo';
 import { loadBorders, PREFERRED_MAP, resolveMap } from '../lib/satMapChoice';
 import { toast } from '../lib/toast';
@@ -664,6 +665,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
                 {t('sw.pg.tracking')}
               </button>
             </section>
+            <MoonRotorBlock rotorConnected={rotLive} satTracking={s.rotor_on} />
         </div>
       ),
     },

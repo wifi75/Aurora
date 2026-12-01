@@ -218,6 +218,7 @@
 .sat-block .sat-status { margin: 0.15rem 0 0; }
 .sat-block .sat-muted { margin: 0; }
 .sat-block .sat-freqs { margin: 0; }
+.sat-block .sat-block-title { margin: 0.3rem 0 0; padding-top: 0.35rem; border-top: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: var(--text); }
 
 /* le due tabelle dei passaggi: stesse colonne compatte, nessuna piu' larga del necessario */
 .sat-table--all th:nth-child(1) { width: 25%; }

@@ -1132,8 +1132,8 @@ export async function putRotator(config: RotatorConfig): Promise<RotatorSnapshot
 }
 
 /** Manda l'antenna a un azimut (gradi, 0 = nord). */
-export async function rotatorGoto(az: number): Promise<RotatorStatus> {
-  return ((await (await request('/rotator/goto', jsonInit({ az }))).json()) as { status: RotatorStatus }).status;
+export async function rotatorGoto(az: number, el?: number): Promise<RotatorStatus> {
+  return ((await (await request('/rotator/goto', jsonInit(el === undefined ? { az } : { az, el }))).json()) as { status: RotatorStatus }).status;
 }
 
 export async function rotatorStop(): Promise<RotatorStatus> {
@@ -2489,6 +2489,21 @@ export async function getSatTrack(norad: number, minutes: number): Promise<[numb
 
 export async function getSatPositions(): Promise<SatPosition[]> {
   return ((await (await request('/sat/positions')).json()) as { positions: SatPosition[] }).positions;
+}
+
+/** La Luna vista dal locatore della stazione (gradi, km; sorgere e tramonto in secondi Unix, null se non entro 36 ore). */
+export interface MoonNow {
+  az_deg: number;
+  el_deg: number;
+  distance_km: number;
+  rise_unix: number | null;
+  set_unix: number | null;
+  time_unix: number;
+}
+
+/** La Luna adesso per la stazione; null senza locatore. */
+export async function getSatMoon(): Promise<MoonNow | null> {
+  return ((await (await request('/sat/moon')).json()) as { moon: MoonNow | null }).moon;
 }
 
 /** L'indirizzo di una mappa del mondo (per <img>). */
