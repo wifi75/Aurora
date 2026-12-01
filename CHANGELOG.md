@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Satelliti, scheda Rotore: la Luna per il locatore della stazione (azimut, elevazione, distanza, sorgere e tramonto in UTC), «Punta alla Luna» (un solo comando al rotore) e «Segui la Luna» (spento a ogni avvio; ricalcola ogni 5 s e muove il rotore solo oltre mezzo grado). Con la Luna sotto l'orizzonte il rotore non si muove.
 - Rapporti di «blocco del programma»: al risveglio del PC dalla sospensione non si scrive piu' un falso blocco (battito del runtime fermo con la finestra in secondo piano); quando il blocco e' vero, il rapporto dice se e' fermo tutto il motore o un solo thread.
 - Pannello Log: mentre una riga lampeggia il pannello non si ridisegna piu' quattro volte al secondo se la riga non si e' mossa.
 - Pagine senza cascata (Log, Mappa, Statistiche, Satelliti...): le righe dello spettro che arrivano dal motore non si elaborano piu', meno lavoro per il PC.
