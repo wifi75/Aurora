@@ -1879,23 +1879,25 @@ html:root:root[data-bozza] .wefax-page .wefax-history > .sstv-hist-head { border
 
 /* #147: con lo schermo basso (per esempio 1920x1080 con la barra di Windows) le righe della pagina a blocchi sono poche e le schede Trasmissione e
    Cascata non contenevano tutto: la Trasmissione scorreva dentro se' (rotellina) e la Cascata tagliava la scala delle frequenze. Il contenuto
-   ora si compatta a gradini in base all'altezza vera della scheda (query sul corpo della scheda, quindi vale anche per le disposizioni salvate). */
+   della Trasmissione si adatta con continuita' all'altezza vera della scheda (vedi sotto); la Cascata si compatta a gradini (query sul corpo della scheda,
+   quindi vale anche per le disposizioni salvate). */
 .dock-panel--tx.grid-panel > .dock-body { container: txbody / size; }
 .dock-panel--waterfall.grid-panel > .dock-body { container: wfbody / size; }
+/* Trasmissione: la scheda si adatta all'altezza vera con continuita' (richiesta di #147: niente salti a gradini e niente vuoto in fondo). Le sei righe dei
+   messaggi, le file dei pulsanti e l'intestazione del DX sono flessibili tra una misura minima (scheda bassa) e una piu' ampia (scheda alta):
+   il contenuto occupa sempre lo spazio che c'e' e scorre dentro la scheda solo se manca anche il minimo. */
+.dock-panel--tx.grid-panel .tx-panel--combo .tx-dx { flex: 0 1 50px; height: 50px; min-height: 28px !important; }
+.dock-panel--tx.grid-panel .tx-panel--combo .tx-list { flex: 1 1 147px; min-height: 112px; max-height: 178px; grid-template-rows: repeat(6, minmax(0, 1fr)); grid-auto-rows: auto; gap: 2px; margin-top: 4px !important; margin-bottom: 2px; }
+.dock-panel--tx.grid-panel .tx-panel--combo .tx-list li { height: auto; min-height: 0; }
+.dock-panel--tx.grid-panel .tx-panel--combo .cmd-sec { display: flex; flex-direction: column; flex: 1 1 89px; min-height: 70px; max-height: 110px; margin-bottom: 3px !important; }
+.dock-panel--tx.grid-panel .tx-panel--combo .qso-cols { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 3px; }
+.dock-panel--tx.grid-panel .tx-panel--combo .qso-grid .chip { height: auto !important; min-height: 0 !important; }
+.dock-panel--tx.grid-panel .tx-panel--combo .tx-levels { flex: none; margin-top: 2px !important; }
 @container txbody (max-height: 375px) {
-  .dock-panel--tx .tx-dx { min-height: 34px !important; }
-  .dock-panel--tx.grid-panel .tx-panel--combo .tx-list { grid-template-rows: repeat(6, 20px) !important; margin-top: 4px !important; margin-bottom: 3px !important; }
-  .dock-panel--tx .tx-panel--combo .qso-grid .chip { height: 18px !important; min-height: 18px !important; }
-  .dock-panel--tx .tx-panel--combo .qso-cols { gap: 2px !important; }
   .dock-panel--tx .tx-note { font-size: 10px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tx-levels { margin-top: 2px !important; }
 }
 @container txbody (max-height: 320px) {
-  .dock-panel--tx .tx-dx { min-height: 28px !important; }
-  .dock-panel--tx.grid-panel .tx-panel--combo .tx-list { grid-template-rows: repeat(6, 17px) !important; margin-top: 3px !important; margin-bottom: 2px !important; gap: 2px !important; }
-  .dock-panel--tx .tx-panel--combo .qso-grid .chip { height: 16px !important; min-height: 16px !important; }
   .dock-panel--tx .tx-note { display: none; }
-  .dock-panel--tx .tx-block { margin-top: 0 !important; margin-bottom: 2px !important; }
 }
 @container wfbody (max-height: 190px) {
   .live-board .dock-panel--waterfall .wf-toolbar { flex-wrap: nowrap !important; overflow-x: auto !important; }
