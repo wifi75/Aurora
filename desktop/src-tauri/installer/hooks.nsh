@@ -13,6 +13,13 @@
 ; PowerShell da nsExec: senza -InputFormat None resta appeso ad aspettare lo stdin che nsExec tiene aperto (provato il 2026-11-12)
 !define AURORA_PS_ARGS "-NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -WindowStyle Hidden"
 
+; Spazio libero sul disco di destinazione, in MB (AuroraPrimaDellaCopia). Aurora occupa circa 150 MB, piu' il programma vecchio
+; rinominato in .old e lo spazio di lavoro di Windows: sotto AURORA_SPAZIO_MINIMO l'installazione si ferma PRIMA di toccare la versione
+; installata (pacchetti 4078208A e 660FB40A: con 129 e 149 MB liberi la copia restava ferma per decine di minuti); sotto
+; AURORA_SPAZIO_AVVISO si scrive solo un avviso nel registro. Testi in auroraSpaceLow (installer.nsi).
+!define /ifndef AURORA_SPAZIO_MINIMO 300
+!define /ifndef AURORA_SPAZIO_AVVISO 500
+
 ; Una riga nel registro (con l'ora davanti); non tocca la segnalazione d'errore di NSIS, che serve a vedere i file non copiati
 !macro AuroraScrivi testo
   Push `${testo}`
@@ -267,6 +274,8 @@
   Var AuroraRapporto
   ; 1 se sul disco di destinazione c'erano meno di 500 MB liberi
   Var AuroraPocoSpazio
+  ; 1 se l'operatore ha gia' visto il blocco per lo spazio (auroraSpaceLow) e ha scelto Annulla
+  Var AuroraSpazioMostrato
   Var AuroraPowerShell
   Var AuroraScript
 
@@ -441,16 +450,41 @@
     Pop $0
   FunctionEnd
 
-  ; La cartella di destinazione e lo spazio libero, quando la cartella e' quella definitiva
+  ; La cartella di destinazione e lo spazio libero, quando la cartella e' quella definitiva. E' il primo passo della sezione Install:
+  ; viene prima della chiusura di Aurora e del programma vecchio rinominato in .old, quindi un blocco qui lascia intatta la versione
+  ; installata. Sotto AURORA_SPAZIO_MINIMO: con le finestre Riprova (dopo aver liberato spazio) o Annulla; in silenzio o in modo passivo
+  ; (aggiornamento da Aurora) si esce subito con codice 2, una riga nel registro e il rapporto anonimo con causa «spazio».
   Function AuroraPrimaDellaCopia
     Push $0
     Push $1
     StrCpy $0 $INSTDIR 3
+    aurora_spazio_giro:
+    StrCpy $1 ""
     ${DriveSpace} "$0" "/D=F /S=M" $1
     !insertmacro AuroraScrivi "cartella di installazione: $INSTDIR (spazio libero sul disco: $1 MB)"
-    ; Aurora occupa circa 150 MB; sotto i 500 MB liberi la copia o Windows possono fallire
+    ; spazio non letto (per esempio una cartella di rete): nessun blocco, come prima
     ${If} $1 != ""
-    ${AndIf} $1 < 500
+    ${AndIf} $1 < ${AURORA_SPAZIO_MINIMO}
+      StrCpy $AuroraPocoSpazio 1
+      ${IfNot} ${Silent}
+      ${AndIf} $PassiveMode <> 1
+        MessageBox MB_ICONSTOP|MB_RETRYCANCEL|MB_SETFOREGROUND "$(auroraSpaceLow)" IDCANCEL aurora_spazio_annulla
+        !insertmacro AuroraScrivi "l'operatore chiede di riprovare dopo aver liberato spazio"
+        Goto aurora_spazio_giro
+        aurora_spazio_annulla:
+        ; la spiegazione l'ha appena vista: la schermata finale non la ripete
+        StrCpy $AuroraSpazioMostrato 1
+      ${EndIf}
+      StrCpy $AuroraCausa "spazio"
+      StrCpy $AuroraMotivo "spazio libero insufficiente sul disco di destinazione ($1 MB, minimo ${AURORA_SPAZIO_MINIMO}), fermata prima della copia"
+      Call AuroraFallita
+      SetErrorLevel 2
+      Pop $1
+      Pop $0
+      Abort
+    ${EndIf}
+    ${If} $1 != ""
+    ${AndIf} $1 < ${AURORA_SPAZIO_AVVISO}
       !insertmacro AuroraScrivi "AVVISO: poco spazio libero sul disco di destinazione ($1 MB)"
       StrCpy $AuroraPocoSpazio 1
     ${EndIf}
@@ -646,6 +680,7 @@
   Function AuroraSpiega
     ${If} ${Silent}
     ${OrIf} $PassiveMode = 1
+    ${OrIf} $AuroraSpazioMostrato = 1
       Return
     ${EndIf}
     Push $0
