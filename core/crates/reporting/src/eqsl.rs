@@ -116,11 +116,23 @@ pub fn read_login_reply(body: &str) -> Result<String, String> {
     if line.is_empty() { Ok("accesso riuscito".to_string()) } else { Ok(line) }
 }
 
+/// Cosa e' successo alla connessione (solo il tipo, mai l'indirizzo): serve a capire se e' il server, la rete o un antivirus.
+fn describe_io(kind: std::io::ErrorKind) -> &'static str {
+    use std::io::ErrorKind::*;
+    match kind {
+        ConnectionReset | ConnectionAborted | BrokenPipe | UnexpectedEof => "connessione chiusa o interrotta dal server",
+        TimedOut | WouldBlock => "tempo scaduto",
+        ConnectionRefused => "connessione rifiutata dal server",
+        _ => "server non raggiungibile",
+    }
+}
+
 /// Un errore di rete senza indirizzo (la richiesta porta la password): solo il tipo di problema.
 pub(crate) fn describe(e: &ureq::Error) -> String {
     match e {
         ureq::Error::Timeout(_) => "tempo scaduto".to_string(),
-        ureq::Error::Io(_) | ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => "server non raggiungibile".to_string(),
+        ureq::Error::Io(io) => describe_io(io.kind()).to_string(),
+        ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => "server non raggiungibile".to_string(),
         ureq::Error::Tls(_) | ureq::Error::Rustls(_) => "errore di sicurezza della connessione".to_string(),
         _ => "errore di rete".to_string(),
     }
@@ -129,6 +141,17 @@ pub(crate) fn describe(e: &ureq::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_errors_say_what_happened() {
+        use std::io::ErrorKind::*;
+        assert_eq!(describe_io(ConnectionReset), "connessione chiusa o interrotta dal server");
+        assert_eq!(describe_io(UnexpectedEof), "connessione chiusa o interrotta dal server");
+        assert_eq!(describe_io(TimedOut), "tempo scaduto");
+        assert_eq!(describe_io(ConnectionRefused), "connessione rifiutata dal server");
+        assert_eq!(describe_io(PermissionDenied), "server non raggiungibile");
+        assert_eq!(describe(&ureq::Error::HostNotFound), "server non raggiungibile");
+    }
 
     fn qso() -> QsoRecord {
         QsoRecord {

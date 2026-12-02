@@ -437,7 +437,7 @@ async fn send(service: &Service, target: Target, config: &Config, items: &[Pendi
                     return (Outcome::Blocked("manca il nominativo del log di HRDLOG.NET".into()), "hrdlog_call_missing", String::new());
                 }
                 let code = code.trim();
-                crate::hrdlog::upload_coded(&endpoints.hrdlog_url, &call, code, record, endpoints.upload_timeout, &endpoints.user_agent)
+                crate::hrdlog::upload_coded(&endpoints.hrdlog_url, &call, code, record, endpoints.hrdlog_timeout, &endpoints.user_agent)
             }
             Target::Lotw => {
                 let Some(setup) = &config.lotw else { return plain(Outcome::Blocked("LoTW spento".into())) };

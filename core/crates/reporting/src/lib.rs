@@ -143,6 +143,8 @@ pub struct Endpoints {
     pub clublog_api_url: String,
     pub qrz_url: String,
     pub hrdlog_url: String,
+    /// HRDLOG.NET e' lento e a volte impiega piu' di 20 secondi a rispondere: attesa propria.
+    pub hrdlog_timeout: Duration,
     pub upload_timeout: Duration,
     pub lotw_timeout: Duration,
     pub user_agent: String,
@@ -170,6 +172,7 @@ impl Default for Endpoints {
             clublog_api_url: clublog::API_URL.to_string(),
             qrz_url: qrz::URL.to_string(),
             hrdlog_url: hrdlog::URL.to_string(),
+            hrdlog_timeout: hrdlog::TIMEOUT,
             upload_timeout: upload::HTTP_TIMEOUT,
             lotw_timeout: lotw::TIMEOUT,
             user_agent: format!("Aurora/{}", aurora_core::version::APP_VERSION),

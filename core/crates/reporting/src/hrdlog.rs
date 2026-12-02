@@ -15,6 +15,9 @@ use crate::upload::{Outcome, agent, network, short};
 
 pub const URL: &str = "https://robot.hrdlog.net/NewEntry.aspx";
 
+/// Attesa massima di una risposta: il server di HRDLOG.NET risponde in 0,5 s come in 30 s, con 20 s molti invii scadevano e restavano in coda.
+pub const TIMEOUT: Duration = Duration::from_secs(45);
+
 fn tag(body: &str, name: &str) -> Option<String> {
     let lower = body.to_ascii_lowercase();
     let open = format!("<{name}>");
@@ -104,6 +107,12 @@ pub fn check(call: &str, has_code: bool) -> Result<String, String> {
 mod tests {
     use super::*;
     use std::{io::{BufRead, BufReader, Read, Write}, net::TcpListener};
+
+    #[test]
+    fn waits_longer_than_the_generic_upload() {
+        assert!(TIMEOUT > crate::upload::HTTP_TIMEOUT);
+        assert_eq!(crate::Endpoints::default().hrdlog_timeout, TIMEOUT);
+    }
 
     #[test]
     fn replies_are_read() {
