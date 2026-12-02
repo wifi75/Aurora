@@ -52,7 +52,7 @@ import { subjectBand, subjectMode } from '../lib/dxccCard';
 import { Waterfall } from '../components/Waterfall';
 import { WaterfallToolbar } from '../components/WaterfallToolbar';
 import { useT } from '../i18n';
-import { applyActivityFilters, applyFilters, callOf, useFilters } from '../lib/filters';
+import { applyActivityFilters, applyFilters, callOf, hasActiveFilters, listFilters, useFilterPause, useFilters } from '../lib/filters';
 import { useAlertPrefs } from '../lib/alerts';
 import { pickSoundEvent, ringState, soundFor } from '../lib/soundAssign';
 import { markSpecial, pickSpecialCq, specialYieldsTo } from '../lib/specialCqSound';
@@ -195,8 +195,11 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const contest = useQuery({ queryKey: ['contest'], queryFn: getContest, refetchInterval: 15_000, retry: false });
   const contestBands = contest.data?.attivo ? contest.data.regole?.bande.ammesse : undefined;
   const filters = useFilters((s) => s.filters);
+  // «Pausa filtri»: la lista mostra tutto, i filtri salvati (e quelli delle Automazioni) restano com'erano
+  const filtersPaused = useFilterPause((s) => s.paused) && hasActiveFilters(filters) && !filters.bypass;
+  const listF = useMemo(() => listFilters(filters, filtersPaused), [filters, filtersPaused]);
   const cqPrefs = useCqPrefs((s) => s.prefs);
-  const shown = useMemo(() => applyFilters(decodes, filters, status?.own_continent), [decodes, filters, status?.own_continent]);
+  const shown = useMemo(() => applyFilters(decodes, listF, status?.own_continent), [decodes, listF, status?.own_continent]);
   // Attivita' di banda: in piu' le novita' scelte, SNR, distanza, bande e messaggi a me (ricalcolato solo quando cambia qualcosa)
   const activityBand = status?.dial_hz ? bandOf(status.dial_hz) : null;
   const deCall = status?.de_call;
@@ -204,7 +207,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const statesVersion = useUsStates((s) => s.version + (s.loaded ? 1e9 : 0));
   const activity = useMemo(() => {
     const mine = deGrid ? gridCenter(deGrid) : null;
-    return applyActivityFilters(shown, filters, {
+    return applyActivityFilters(shown, listF, {
       band: activityBand,
       isToMe: (text) => isCallToMe(text, deCall),
       distance: (text) => {
@@ -215,7 +218,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       stateTag: (d) => stateTag(d, activityBand),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, filters, activityBand, deCall, deGrid, statesVersion]);
+  }, [shown, listF, activityBand, deCall, deGrid, statesVersion]);
   // stati USA: servono solo con una delle due pillole accese
   const autoRules = useQuery({ queryKey: ['automation'], queryFn: getAutomation, refetchInterval: 30_000, retry: false }).data?.rules;
   const wantStates = filters.tags.includes('new_state') || filters.tags.includes('new_state_band') || !!autoRules?.reply_to_new_state || !!autoRules?.reply_to_new_state_band;
@@ -636,8 +639,14 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
         {t('dec.noRadio.paused')}
       </span>
     ) : null}
-    <button type="button" className={tagPills || tagFilterOn ? 'dock-mini dock-mini--on' : 'dock-mini'} aria-pressed={tagPills} aria-expanded={tagPills} title={t('tip.bfl.toggle')} onPointerDown={(e) => e.stopPropagation()} onClick={() => setTagPills(!tagPills)}>
-      {t('bfl.button')}{tagFilterOn ? ` ${filters.tags.length}` : ''}
+    {/* interruttore «Pausa filtri»: solo se c'e' almeno un filtro attivo; la lista mostra tutto finche' non lo si preme di nuovo */}
+    {hasActiveFilters(filters) && !filters.bypass ? (
+      <button type="button" className={filtersPaused ? 'dock-mini dock-mini--on' : 'dock-mini'} aria-pressed={filtersPaused} title={t('tip.bfl.pause')} onPointerDown={(e) => e.stopPropagation()} onClick={() => useFilterPause.getState().setPaused(!filtersPaused)}>
+        {t(filtersPaused ? 'bfl.pause.on' : 'bfl.pause.off')}
+      </button>
+    ) : null}
+    <button type="button" className={`${tagPills || tagFilterOn ? 'dock-mini dock-mini--on' : 'dock-mini'}${filtersPaused ? ' dock-mini--paused' : ''}`} aria-pressed={tagPills} aria-expanded={tagPills} title={filtersPaused ? `${t('tip.bfl.toggle')} · ${t('bfl.paused.tip')}` : t('tip.bfl.toggle')} onPointerDown={(e) => e.stopPropagation()} onClick={() => setTagPills(!tagPills)}>
+      {t('bfl.button')}{tagFilterOn ? ` ${filters.tags.length}` : ''}{filtersPaused ? ' ⏸' : ''}
     </button>
     {clearButton(setBandMark)}
     {orderButton('bandBottom')}

@@ -254,6 +254,30 @@ export function saveFilters(storage: WritableStorage, filters: Filters): void {
   }
 }
 
+/** Vero se almeno un filtro restringe l'elenco (le evidenziazioni e il bypass non contano). */
+export function hasActiveFilters(f: Filters): boolean {
+  return f.hideContinents.length > 0 || f.hideCountries.length > 0 || f.hideCalls.length > 0 || f.only !== 'all' || f.hideNonStandard
+    || f.hideOwnContinent || f.hideWorked || f.hideWorkedRecent || f.showOnlyCalls.length > 0 || f.tags.length > 0 || f.minSnr !== null
+    || f.minKm !== null || f.maxKm !== null || f.bands.length > 0 || f.hideToMe || f.hasGrid;
+}
+
+/** I filtri come li vede la lista di Attivita' di banda: in pausa passa tutto (il bypass), senza toccare i filtri salvati. */
+export const listFilters = (f: Filters, paused: boolean): Filters => (paused && !f.bypass ? { ...f, bypass: true } : f);
+
+interface PauseState {
+  paused: boolean;
+  setPaused(paused: boolean): void;
+}
+
+/**
+ * «Filtri in pausa» di Attivita' di banda: solo in memoria (a ogni avvio i filtri sono attivi) e solo per la lista;
+ * le Automazioni e le notifiche continuano a usare i filtri veri. Qualunque cambio dei filtri la termina.
+ */
+export const useFilterPause = create<PauseState>((set) => ({
+  paused: false,
+  setPaused: (paused) => set({ paused }),
+}));
+
 interface FiltersState {
   filters: Filters;
   set(change: Partial<Filters>): void;
@@ -267,12 +291,14 @@ export const useFilters = create<FiltersState>((set, get) => ({
     const next = { ...get().filters, ...change };
     saveFilters(browserStorage(), next);
     set({ filters: next });
+    useFilterPause.setState({ paused: false });
     // anche le Automazioni seguono i filtri di Attivita' di banda; un client remoto (telefono, portatile in rete) non riscrive quelli del PC
     if (!REMOTE_HOST) void putBandFilters(next);
   },
   reset() {
     saveFilters(browserStorage(), defaultFilters());
     set({ filters: defaultFilters() });
+    useFilterPause.setState({ paused: false });
     if (!REMOTE_HOST) void putBandFilters(defaultFilters());
   },
 }));

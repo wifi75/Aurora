@@ -1,6 +1,7 @@
 import { useT, type Key } from '../i18n';
 import { CONTINENTS, CQ_TAG_LIST, STATE_TAG_LIST, useFilters } from '../lib/filters';
 import { ensureHighlightFor } from '../lib/highlightFor';
+import { PRESET_COUNT, usePresets } from '../lib/filterPresets';
 
 /**
  * Fila di pillole del pulsantino «Filtro» di Attività di banda (come GridTracker): si sceglie quali novità vedere,
@@ -18,6 +19,11 @@ export function ActivityTagPills() {
   };
   const toggleCont = (code: string) =>
     set({ hideContinents: f.hideContinents.includes(code) ? f.hideContinents.filter((c) => c !== code) : [...f.hideContinents, code] });
+  const slots = usePresets((s) => s.slots);
+  const applyPreset = (i: number) => {
+    const p = usePresets.getState().apply(i);
+    p?.tags.forEach((tag) => void ensureHighlightFor(tag));
+  };
   const list = (text: string, upper: boolean) => text.split(',').map((x) => (upper ? x.trim().toUpperCase() : x.trim())).filter(Boolean);
   return (
     <div className="bfl-pills" role="group" aria-label={t('bfl.title')}>
@@ -54,6 +60,19 @@ export function ActivityTagPills() {
       ))}
       <input type="text" className="bfl-input" defaultValue={f.hideCountries.join(', ')} key={`c-${f.hideCountries.join(',')}`} placeholder={t('bfl.hideCountries')} aria-label={t('fil.countries')} title={t('fil.countries')} onBlur={(e) => set({ hideCountries: list(e.target.value, false) })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       <input type="text" className="bfl-input" defaultValue={f.hideCalls.join(', ')} key={`k-${f.hideCalls.join(',')}`} placeholder={t('bfl.hideCalls')} aria-label={t('fil.calls')} title={t('fil.calls')} onBlur={(e) => set({ hideCalls: list(e.target.value, true) })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <span className="bfl-break" aria-hidden="true" />
+      {/* preset: «salva qui» il filtro attuale, un clic sul nome lo riapplica; un posto vuoto e' spento */}
+      <span className="bfl-group">{t('bfl.presets')}</span>
+      {Array.from({ length: PRESET_COUNT }, (_, i) => (
+        <span key={i} className="bfl-preset">
+          <button type="button" className="bfl-pill" disabled={!slots[i]} title={slots[i] ? t('tip.bfl.presetApply') : t('tip.bfl.presetEmpty')} onClick={() => applyPreset(i)}>
+            {t('bfl.preset')} {i + 1}
+          </button>
+          <button type="button" className="bfl-pill" title={t('tip.bfl.presetSave')} onClick={() => usePresets.getState().save(i)}>
+            {t('bfl.presetSave')}
+          </button>
+        </span>
+      ))}
     </div>
   );
 }
