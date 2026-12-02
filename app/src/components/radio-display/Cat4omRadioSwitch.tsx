@@ -70,7 +70,10 @@ export function Cat4omRadioSwitch({ style }: { style: RadioDisplayStyle }) {
     if (busy) return;
     if (!open) {
       const r = root.current?.getBoundingClientRect();
-      if (r) setPos({ left: r.left, top: r.bottom + 4 });
+      // la scala dell'interfaccia e' un CSS `zoom` sull'intera pagina: le coordinate di un elemento `fixed` valgono nello spazio zoomato,
+      // quelle del rettangolo del pulsante no (senza questa divisione il menu si apriva spostato a sinistra)
+      const zoom = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
+      if (r) setPos({ left: r.left / zoom, top: (r.bottom + 4) / zoom });
       void radios.refetch();
     }
     setOpen(!open);

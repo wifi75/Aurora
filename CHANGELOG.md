@@ -4,6 +4,7 @@
 
 ## 0.11.388 - 2026-12-02
 
+- Menu «RADIO» di CAT4OM: la tendina si apre sotto il pulsante anche con la scala dell'interfaccia diversa da 100 % (le coordinate dell'elemento fisso non tenevano conto dello zoom della pagina e il menu compariva spostato a sinistra). Prova nuova.
 - SSTV: le righe senza sincronismo vengono ricostruite seguendo il ritmo di riga invece di restare nere (#145). Quando un impulso di sincronismo e' coperto da evanescenza o da un disturbo, anche per piu' righe di fila, la riga si legge dove la mette il ritmo dei sincronismi buoni (con la deriva dell'orologio misurata); la percentuale «Sync» conta solo gli impulsi trovati davvero, il silenzio di un'interruzione resta nero e il solo rumore non apre immagini.
 
 - «Non decodificare con la radio scollegata» (spenta di fabbrica, Impostazioni › Modi › FT8 · FT4 › Decodifica): con la radio spenta ma la sua scheda audio ancora accesa il rumore dava ogni tanto un falso messaggio. Accesa, con un CAT configurato e scollegato da almeno due periodi, il motore proprio non decodifica i periodi (FT8, FT4, JT65, JT9, Q65, MSK144, FST4, WSPR) e Attivita' di banda mostra «Radio non collegata: decodifica ferma»; alla riconnessione riparte subito. Trasmissione, sequenza e cascata non cambiano; con CAT «Nessuna» non fa nulla. Tooltip e Guida nelle sei lingue piu' olandese e russo.

@@ -69,6 +69,29 @@ describe('Cat4omRadioSwitch', () => {
     await waitFor(() => expect(putCat).toHaveBeenCalledWith(expect.objectContaining({ cat4om_radio: 'vhf' })));
   });
 
+  it('opens the menu under the button even with the interface zoomed', async () => {
+    vi.mocked(getCat).mockResolvedValue(snapshot('cat4om'));
+    vi.mocked(searchCat4om).mockResolvedValue(found([radio('hf', 'TS-990'), radio('vhf', 'TS-2000')]));
+    document.documentElement.style.setProperty('--ui-zoom', '0.5');
+    try {
+      const { container } = show();
+      const button = await screen.findByRole('button', { name: /CAT4OM/ });
+      const root = container.querySelector('.rd-radiosw') as HTMLElement;
+      vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 1000, bottom: 100, top: 70, right: 1090, width: 90, height: 30, x: 1000, y: 70, toJSON: () => ({}) });
+      fireEvent.click(button);
+      const menu = await waitFor(() => {
+        const el = container.querySelector('.rd-radiosw-menu') as HTMLElement | null;
+        if (!el) throw new Error('menu non aperto');
+        return el;
+      });
+      // 1000 px nella pagina zoomata a 0,5 sono 2000 px nello spazio dell'elemento `fixed`
+      expect(menu.style.left).toBe('2000px');
+      expect(menu.style.top).toBe('208px');
+    } finally {
+      document.documentElement.style.removeProperty('--ui-zoom');
+    }
+  });
+
   it('is disabled while transmitting', async () => {
     vi.mocked(getCat).mockResolvedValue(snapshot('cat4om'));
     vi.mocked(searchCat4om).mockResolvedValue(found([radio('hf', 'TS-990'), radio('vhf', 'TS-2000')]));
