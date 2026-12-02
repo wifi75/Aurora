@@ -18,7 +18,8 @@ const GAP = 6;
 const SNAP_PX = 10;
 
 function overlaps(a: Cell, b: Cell): boolean {
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const e = 1e-6;
+  return a.x < b.x + b.w - e && b.x < a.x + a.w - e && a.y < b.y + b.h - e && b.y < a.y + a.h - e;
 }
 
 /**
@@ -120,75 +121,115 @@ export const MIN_ROWS = 3;
 /** Le colonne minime di un blocco quando si sposta un divisore verticale. */
 export const MIN_COLS = 2;
 
+/** Quanto (in celle) due bordi possono distare e contare come lo stesso confine: dopo che alcune schede sono nascoste i bordi non sono piu' quelli di partenza. */
+const EDGE_TOL = 0.26;
+/** Quanto (in celle) due schede devono avere in comune lungo il confine perche' ci sia una maniglia. */
+const MIN_TOUCH = 0.5;
+
 /**
- * Le maniglie per ridimensionare: una per ogni tratto di confine dove i blocchi da una parte e quelli dall'altra cominciano e finiscono
- * alla stessa misura (anche piu' blocchi per parte). `x`: confini verticali (si allarga a destra e a sinistra); `y`: confini orizzontali
- * (si alza e si abbassa, per esempio Cascata sotto Attivita' di banda e Log). Dove le misure non tornano la maniglia non c'e', perche'
- * spostando una finestra finirebbe sotto un'altra. I blocchi legati (RX e Log) non hanno maniglia tra loro: il loro rapporto e' fisso.
+ * Le maniglie per ridimensionare: una per ogni tratto di confine dove una scheda finisce e un'altra comincia (bordi uguali, o quasi, entro
+ * un quarto di cella), anche se si sovrappongono solo in parte; le schede collegate da quei confini si muovono insieme. Con schede nascoste o
+ * staccate le altre si allargano e i bordi non coincidono piu' con quelli di partenza: la maniglia c'e' lo stesso, e quanto si puo' spostare
+ * lo decide `dividerRange` (minimi e schede vicine). `x`: confini verticali (si allarga a destra e a sinistra); `y`: confini orizzontali
+ * (si alza e si abbassa, per esempio Cascata sotto Attivita' di banda e Log). I blocchi legati (RX e Log) non hanno maniglia tra loro: il loro
+ * rapporto e' fisso.
  */
 export function findDividers(cells: Record<string, Cell>, axis: 'x' | 'y', linked: Record<string, string> = {}): Divider[] {
-  const out: Divider[] = [];
   const list = Object.entries(cells);
-  // coordinate lungo l'asse del confine (pos, size) e lungo la linea (cross, crossSize)
   const pos = (c: Cell) => (axis === 'x' ? c.x : c.y);
   const size = (c: Cell) => (axis === 'x' ? c.w : c.h);
   const cross = (c: Cell) => (axis === 'x' ? c.y : c.x);
   const crossSize = (c: Cell) => (axis === 'x' ? c.h : c.w);
-  const lines = [...new Set(list.map(([, c]) => Math.round((pos(c) + size(c)) * 100) / 100))];
-  for (const line of lines) {
-    const touch = list
-      .map(([id, c]) => ({ id, c, side: Math.abs(pos(c) + size(c) - line) < 0.01 ? 'b' : Math.abs(pos(c) - line) < 0.01 ? 'a' : null }))
-      .filter((t): t is { id: string; c: Cell; side: 'b' | 'a' } => t.side !== null)
-      .sort((p, q) => cross(p.c) - cross(q.c));
-    // gruppi di blocchi che si toccano lungo la linea (da una parte o dall'altra)
-    let group: typeof touch = [];
-    let end = -Infinity;
-    const flush = () => {
-      const before = group.filter((t) => t.side === 'b');
-      const after = group.filter((t) => t.side === 'a');
-      if (before.length === 0 || after.length === 0) return;
-      // blocchi legati tra loro (RX sopra il Log): il confine interno non si sposta
-      if (before.some((b) => after.some((a) => linked[b.id] === a.id || linked[a.id] === b.id))) return;
-      const span = (g: typeof touch) => [Math.min(...g.map((t) => cross(t.c))), Math.max(...g.map((t) => cross(t.c) + crossSize(t.c)))] as const;
-      const [bs, be] = span(before);
-      const [as, ae] = span(after);
-      if (Math.abs(bs - as) < 0.01 && Math.abs(be - ae) < 0.01) {
-        out.push({ key: `${axis}${line}|${bs}`, axis, line, from: bs, to: be, before: before.map((t) => t.id), after: after.map((t) => t.id) });
-      }
-    };
-    for (const t of touch) {
-      if (group.length > 0 && cross(t.c) > end + 0.01) {
-        flush();
-        group = [];
-        end = -Infinity;
-      }
-      group.push(t);
-      end = Math.max(end, cross(t.c) + crossSize(t.c));
+  // coppie (prima, dopo) con il bordo in comune e un tratto di contatto
+  const pairs: Array<{ b: string; a: string; line: number; from: number; to: number }> = [];
+  for (const [bi, bc] of list) {
+    for (const [ai, ac] of list) {
+      if (bi === ai || linked[bi] === ai || linked[ai] === bi) continue;
+      const bEnd = pos(bc) + size(bc);
+      if (Math.abs(pos(ac) - bEnd) > EDGE_TOL) continue;
+      const from = Math.max(cross(bc), cross(ac));
+      const to = Math.min(cross(bc) + crossSize(bc), cross(ac) + crossSize(ac));
+      if (to - from < MIN_TOUCH - 0.01) continue;
+      pairs.push({ b: bi, a: ai, line: (bEnd + pos(ac)) / 2, from, to });
     }
-    flush();
+  }
+  pairs.sort((p, q) => p.line - q.line);
+  // confini alla stessa linea (entro la tolleranza)
+  const bands: Array<typeof pairs> = [];
+  for (const p of pairs) {
+    const last = bands[bands.length - 1];
+    if (last && p.line - last[0]!.line <= EDGE_TOL) last.push(p);
+    else bands.push([p]);
+  }
+  const out: Divider[] = [];
+  for (const band of bands) {
+    // dentro la linea, le schede che si toccano formano un gruppo (una maniglia sola)
+    const parent = new Map<string, string>();
+    const find = (k: string): string => {
+      let r = k;
+      while (parent.get(r) !== r) r = parent.get(r)!;
+      parent.set(k, r);
+      return r;
+    };
+    for (const p of band) {
+      for (const k of [`b${p.b}`, `a${p.a}`]) if (!parent.has(k)) parent.set(k, k);
+      parent.set(find(`b${p.b}`), find(`a${p.a}`));
+    }
+    const groups = new Map<string, typeof pairs>();
+    for (const p of band) groups.set(find(`b${p.b}`), [...(groups.get(find(`b${p.b}`)) ?? []), p]);
+    for (const g of groups.values()) {
+      const before = [...new Set(g.map((p) => p.b))];
+      const after = [...new Set(g.map((p) => p.a))];
+      // un blocco che sarebbe sia prima sia dopo la linea (misura quasi nulla) non si sposta
+      if (before.some((id) => after.includes(id))) continue;
+      const line = Math.round(((Math.max(...before.map((id) => pos(cells[id]!) + size(cells[id]!))) + Math.min(...after.map((id) => pos(cells[id]!)))) / 2) * 100) / 100;
+      const from = Math.min(...g.map((p) => p.from));
+      const to = Math.max(...g.map((p) => p.to));
+      out.push({ key: `${axis}${line}|${from}`, axis, line, from, to, before, after });
+    }
   }
   return out;
 }
 
-/** Sposta il divisore di `d` celle (positivo: a destra o in basso); i blocchi prima si allungano, quelli dopo si accorciano. */
+/** Sposta il divisore di `d` celle (positivo: a destra o in basso); i blocchi prima si allungano, quelli dopo si accorciano. I bordi sulla linea combaciano. */
 export function moveDivider(cells: Record<string, Cell>, dv: Divider, d: number): Record<string, Cell> {
   const next = { ...cells };
+  const at = dv.line + d;
   for (const id of dv.before) {
     const c = cells[id]!;
-    next[id] = dv.axis === 'x' ? { ...c, w: c.w + d } : { ...c, h: c.h + d };
+    next[id] = dv.axis === 'x' ? { ...c, w: at - c.x } : { ...c, h: at - c.y };
   }
   for (const id of dv.after) {
     const c = cells[id]!;
-    next[id] = dv.axis === 'x' ? { ...c, x: c.x + d, w: c.w - d } : { ...c, y: c.y + d, h: c.h - d };
+    next[id] = dv.axis === 'x' ? { ...c, x: at, w: c.x + c.w - at } : { ...c, y: at, h: c.y + c.h - at };
   }
   return next;
 }
 
-/** Quanto puo' spostarsi il divisore (celle, negativo verso sinistra o l'alto) lasciando a ogni blocco la misura minima. */
+/**
+ * Quanto puo' spostarsi il divisore (celle, negativo verso sinistra o l'alto): ogni blocco resta almeno della misura minima e nessun blocco
+ * si sovrappone a una scheda vicina che non fa parte del gruppo (per esempio quando i bordi si sono spostati dopo aver nascosto una scheda).
+ */
 export function dividerRange(cells: Record<string, Cell>, dv: Divider): [number, number] {
   const min = dv.axis === 'x' ? MIN_COLS : MIN_ROWS;
-  const sz = (id: string) => (dv.axis === 'x' ? cells[id]!.w : cells[id]!.h);
-  return [min - Math.min(...dv.before.map(sz)), Math.min(...dv.after.map(sz)) - min];
+  // misure vere dopo l'aggancio dei bordi alla linea
+  const base = moveDivider(cells, dv, 0);
+  const sz = (id: string) => (dv.axis === 'x' ? base[id]!.w : base[id]!.h);
+  const lo = min - Math.min(...dv.before.map(sz));
+  const hi = Math.min(...dv.after.map(sz)) - min;
+  const moved = new Set([...dv.before, ...dv.after]);
+  const others = Object.entries(cells).filter(([id]) => !moved.has(id)).map(([, c]) => c);
+  const ok = (d: number) => {
+    const next = moveDivider(cells, dv, d);
+    return [...moved].every((id) => others.every((o) => !overlaps(next[id]!, o) || overlaps(cells[id]!, o)));
+  };
+  const reach = (limit: number, dir: 1 | -1): number => {
+    let cur = 0;
+    while (dir * (cur + dir * 0.25) <= dir * limit + 1e-9 && ok(cur + dir * 0.25)) cur += dir * 0.25;
+    if (cur !== limit && Math.abs(limit - cur) < 0.25 && ok(limit)) cur = limit;
+    return cur;
+  };
+  return [reach(Math.min(0, lo), -1), reach(Math.max(0, hi), 1)];
 }
 
 /** Altezza minima di una riga (px): sotto, la pagina scorre. */

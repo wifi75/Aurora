@@ -836,7 +836,18 @@ function readAwayBoards(): Record<string, Record<string, Cell>> {
 export function fillGaps(cells: Record<string, Cell>, holes: readonly Cell[]): Record<string, Cell> {
   const out: Record<string, Cell> = { ...cells };
   const eq = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  // buchi vicini che insieme fanno un rettangolo (per esempio Attivita' di banda e Log nascosti) si riempiono come uno solo
   const pending = [...holes];
+  for (let merged = true; merged; ) {
+    merged = false;
+    for (let i = 0; i < pending.length && !merged; i++) {
+      for (let j = i + 1; j < pending.length && !merged; j++) {
+        const p = pending[i]!, q = pending[j]!;
+        if (eq(p.y, q.y) && eq(p.h, q.h) && (eq(p.x + p.w, q.x) || eq(q.x + q.w, p.x))) pending.splice(j, 1), (pending[i] = { x: Math.min(p.x, q.x), y: p.y, w: p.w + q.w, h: p.h }), (merged = true);
+        else if (eq(p.x, q.x) && eq(p.w, q.w) && (eq(p.y + p.h, q.y) || eq(q.y + q.h, p.y))) pending.splice(j, 1), (pending[i] = { x: p.x, y: Math.min(p.y, q.y), w: p.w, h: p.h + q.h }), (merged = true);
+      }
+    }
+  }
   for (let round = 0; round < 4 && pending.length > 0; round++) {
     for (let i = pending.length - 1; i >= 0; i--) {
       const h = pending[i]!;
