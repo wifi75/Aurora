@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.389',
-    released: '2026-12-02T20:00:00Z',
+    released: '2026-12-02T14:44:09Z',
     kind: 'new',
     title: [
       'Tutti i messaggi della stazione in QSO',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.389',
-    released: '2026-12-02T20:00:00Z',
+    released: '2026-12-02T14:44:09Z',
     kind: 'fixed',
     title: [
       'Trasmissione e Cascata non più tagliate a 1080p',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.389',
-    released: '2026-12-02T20:00:00Z',
+    released: '2026-12-02T14:44:09Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
