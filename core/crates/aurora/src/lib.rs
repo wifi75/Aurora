@@ -1272,7 +1272,16 @@ fn apply_decode_settings(d: &remote_api::engine_settings::DecodeOptions) {
         ftol_jt9: d.ftol_jt9,
         ftol_msk144: d.ftol_msk144,
         ftol_q65: d.ftol_q65,
+        no_decode_without_radio: d.no_decode_without_radio,
     });
+}
+
+/// Lo stato del CAT per «Non decodificare a radio scollegata»: configurato (sistema diverso da «Nessuna») e collegato. Si legge solo lo stato
+/// che il gestore del CAT tiene gia'; alla radio non si chiede ne' si scrive niente.
+fn observe_cat_for_decoding(cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls) {
+    let configured = cat.backend() != rig_control::cat_config::Backend::None;
+    let connected = configured && cat.status().state == rig_control::hamlib_rig::LinkState::Connected;
+    controls.radio_gate.observe(configured, connected, aurora_core::clock::now_unix_ms());
 }
 
 /// Tutta la banda dei modi testuali (CW): il paese DXCC dei nominativi (bandiera e convalida) da `cty.dat`, e gli spot locali nel pannello
@@ -3487,6 +3496,23 @@ pub async fn run(
     {
         let phone = Arc::clone(&wishlist);
         updates::spawn_checker(Arc::clone(&updates), bus.events(), Arc::new(move || phone.config().notify_url), config.update_installer.clone().map(|h| h.0), Duration::from_secs(1));
+    }
+
+    // «Non decodificare a radio scollegata»: lo stato del CAT al motore ogni secondo, solo con l'opzione accesa (spenta, il motore decodifica
+    // sempre e lo stato non serve). Il sistema si rilegge a ogni giro: si puo' cambiare CAT a programma aperto
+    if config.engine == EngineKind::Native {
+        let cat = Arc::clone(&cat);
+        let controls = Arc::clone(&native_controls);
+        std::thread::spawn(move || {
+            loop {
+                if engine_native::decode_opts::current().no_decode_without_radio {
+                    observe_cat_for_decoding(&cat, &controls);
+                } else {
+                    controls.radio_gate.observe(false, false, 0);
+                }
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        });
     }
 
     // la frequenza della radio per il motore proprio. Il CAT la tiene gia' in memoria (la lettura costa niente) e si rilegge ogni decimo di secondo

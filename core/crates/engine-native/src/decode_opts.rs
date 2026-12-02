@@ -32,6 +32,8 @@ pub struct DecodeSettings {
     pub ftol_jt9: u32,
     pub ftol_msk144: u32,
     pub ftol_q65: u32,
+    /// «Non decodificare a radio scollegata» (voce di Aurora `NoDecodeWithoutRadio`, spenta di fabbrica): vedi [`crate::radio_gate`].
+    pub no_decode_without_radio: bool,
 }
 
 impl DecodeSettings {
@@ -48,6 +50,7 @@ impl DecodeSettings {
         ftol_jt9: 50,
         ftol_msk144: 50,
         ftol_q65: 50,
+        no_decode_without_radio: false,
     };
 
     /// I valori portati nei campi che WSJT-X ammette: profondita' 1-3, «Aggressive» al piu' 10, F Tol da 1 a 1000 Hz (da 20 a 500 in MSK144,

@@ -55,6 +55,9 @@ pub struct StationStatus {
     /// Hound: in questi minuti si riceve un Fox UltraFOX/SuperFox (l'etichetta diventa «Super Hound», come in WSJT-X).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub super_hound: bool,
+    /// «Non decodificare a radio scollegata» acceso e CAT scollegato da almeno due periodi: i periodi non si decodificano (la pagina lo dice).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub decode_paused_no_radio: bool,
     /// Com'e' andata l'ultima trasmissione passo per passo (i pallini della scheda Trasmissione).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_chain: Option<TxChain>,

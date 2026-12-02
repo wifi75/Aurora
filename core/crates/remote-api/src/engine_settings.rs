@@ -140,6 +140,8 @@ pub const EXTRA_KEYS: &[&str] = &[
     "Ftol_JT9",
     "Ftol_MSK144",
     "Ftol_Q65",
+    // «Non decodificare a radio scollegata» (voce di Aurora, spenta di fabbrica): vedi `engine_native::radio_gate`
+    "NoDecodeWithoutRadio",
     // «gia' lavorato ma non confermato = nuovo» per paese e griglia (scheda Colori): voci di Aurora, non di JTDX (issue #17 e #37)
     "newDXCCUnconfirmed",
     "newGridUnconfirmed",
@@ -154,8 +156,9 @@ pub const EXTRA_KEYS: &[&str] = &[
 /// - `JT65AP`: «Enable AP» di JT65 (`mainwindow_settings.cpp:621`, falso di fabbrica);
 /// - `JT65Aggressive`: «Aggressive decoding level» (Settings → Advanced, `Configuration.cpp:3721`, 4 di fabbrica, da 0 a 10);
 /// - `SingleDecode`: «Single decode» (Settings → General, `Configuration.cpp:3900`, falso di fabbrica);
-/// - `Ftol_*`: F Tol per modo (`mainwindow_settings.cpp:370-395`, 50 Hz di fabbrica in tutti e quattro, letto anche nel binario).
-pub const DECODE_KEYS: &[&str] = &["DecodeDepth", "IncludeAveraging", "IncludeCorrelation", "AutoClearAvg", "JT65AP", "JT65Aggressive", "SingleDecode", "Ftol_JT65", "Ftol_JT9", "Ftol_MSK144", "Ftol_Q65"];
+/// - `Ftol_*`: F Tol per modo (`mainwindow_settings.cpp:370-395`, 50 Hz di fabbrica in tutti e quattro, letto anche nel binario);
+/// - `NoDecodeWithoutRadio`: voce di Aurora, niente decodifica con il CAT configurato e scollegato da due periodi (spenta di fabbrica).
+pub const DECODE_KEYS: &[&str] = &["DecodeDepth", "IncludeAveraging", "IncludeCorrelation", "AutoClearAvg", "JT65AP", "JT65Aggressive", "SingleDecode", "Ftol_JT65", "Ftol_JT9", "Ftol_MSK144", "Ftol_Q65", "NoDecodeWithoutRadio"];
 
 /// I valori della tendina «F Tol» di WSJT-X: `switch_mode` per tutti i modi (`mainwindow.cpp:12296`), MSK144 la sua (`mainwindow.cpp:12114`).
 pub const FTOL_VALUES: &[u32] = &[1, 2, 5, 10, 20, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
@@ -177,6 +180,8 @@ pub struct DecodeOptions {
     pub ftol_jt9: u32,
     pub ftol_msk144: u32,
     pub ftol_q65: u32,
+    /// «Non decodificare a radio scollegata».
+    pub no_decode_without_radio: bool,
 }
 
 impl Default for DecodeOptions {
@@ -193,6 +198,7 @@ impl Default for DecodeOptions {
             ftol_jt9: 50,
             ftol_msk144: 50,
             ftol_q65: 50,
+            no_decode_without_radio: false,
         }
     }
 }
@@ -825,6 +831,7 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("Ftol_JT9", "50"),
         ("Ftol_MSK144", "50"),
         ("Ftol_Q65", "50"),
+        ("NoDecodeWithoutRadio", "false"),
         // regione IARU (`ALL`, `R1`, `R2`, `R3`) e generazione dei messaggi per i nominativi composti di tipo 2: valori di fabbrica di JTDX (`read_settings`: `ALL` e `type_2_msg_3_full`)
         ("Region", "ALL"),
         ("Type2MsgGen", "type_2_msg_3_full"),
@@ -1035,7 +1042,7 @@ fn validate_wsjtx3(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
         }
         "BandHopList" if value.len() > 400 || value.chars().any(char::is_control) => bad("elenco troppo lungo o non valido"),
         "OTPUrl" | "BandHopList" => Some(Ok(())),
-        "IncludeAveraging" | "IncludeCorrelation" | "AutoClearAvg" | "JT65AP" | "SingleDecode" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "IncludeAveraging" | "IncludeCorrelation" | "AutoClearAvg" | "JT65AP" | "SingleDecode" | "NoDecodeWithoutRadio" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "DecodeDepth" => if matches!(value, "1" | "2" | "3") { Some(Ok(())) } else { bad("1 (Fast), 2 (Normal) o 3 (Deep)") },
         "JT65Aggressive" => if value.parse::<u8>().is_ok_and(|n| n <= 10) { Some(Ok(())) } else { bad("da 0 a 10") },
         "Ftol_MSK144" => if value.parse::<u32>().is_ok_and(|n| FTOL_MSK144_VALUES.contains(&n)) { Some(Ok(())) } else { bad("uno dei valori di F Tol di MSK144 (20-500 Hz)") },
@@ -1061,6 +1068,7 @@ pub fn interpret_decode(values: &BTreeMap<String, String>) -> DecodeOptions {
         ftol_jt9: ftol("Ftol_JT9", FTOL_VALUES, base.ftol_jt9),
         ftol_msk144: ftol("Ftol_MSK144", FTOL_MSK144_VALUES, base.ftol_msk144),
         ftol_q65: ftol("Ftol_Q65", FTOL_VALUES, base.ftol_q65),
+        no_decode_without_radio: flag("NoDecodeWithoutRadio", base.no_decode_without_radio),
     }
 }
 
@@ -1829,6 +1837,7 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
             ("Ftol_JT9", "20"),
             ("Ftol_MSK144", "200"),
             ("Ftol_Q65", "10"),
+            ("NoDecodeWithoutRadio", "true"),
         ]);
         store.update(&changes).expect("voci valide");
         let want = DecodeOptions {
@@ -1843,6 +1852,7 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
             ftol_jt9: 20,
             ftol_msk144: 200,
             ftol_q65: 10,
+            no_decode_without_radio: true,
         };
         assert_eq!(store.reports().decode, want);
         // riaperto dal file: gli stessi valori

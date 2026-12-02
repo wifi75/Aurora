@@ -16,6 +16,7 @@ mod mskrt;
 pub use ft8::filters::GridCheck;
 pub mod features;
 pub mod decode_opts;
+pub mod radio_gate;
 mod parity;
 mod persist;
 mod resample;
@@ -252,6 +253,7 @@ pub fn publish_status(events: broadcast::Sender<Event>, live: LiveConfig) {
                     tx_chain: live.controls.tx_chain(),
                     fox_verification: live.controls.fox_verification(),
                     super_hound: live.controls.switch_on("hound") && live.controls.ultrafox_recent(now_unix_ms()),
+                    decode_paused_no_radio: decode_opts::current().no_decode_without_radio && live.controls.radio_gate.paused(),
                     ..StationStatus::default()
                 };
                 // lo stato della Fox quando cambia e comunque ogni 2 s (una pagina appena aperta lo riceve subito);
@@ -574,6 +576,7 @@ pub fn start_with_save(
                 // decoder multithread (`nagain`, `mainwindow_slots.cpp:249`): tutta la banda; la ridecodifica stretta `nagainfil` (+-25 Hz, OSD 5) l'interfaccia
                 // di WSJT-X non la chiede mai. Dopo, come in WSJT-X, il ritardo medio si aggiorna con i suoi messaggi
                 if l.controls.redecode.swap(false, Ordering::Relaxed)
+                    && !no_radio_pause(l, mode)
                     && let Some((start, slot_mode, samples)) = &last_slot
                     && *slot_mode == mode
                 {
@@ -614,6 +617,7 @@ pub fn start_with_save(
                 if let Some(l) = live.as_ref()
                     && l.controls.is_monitoring()
                     && !l.controls.transmitting.load(Ordering::Relaxed)
+                    && !no_radio_pause(l, mode)
                 {
                     let his = driver.as_ref().and_then(|d| d.dx_call()).unwrap_or_default();
                     let o = msk144_options(Some(l.controls.rx_df.load(Ordering::Relaxed) as f32), &l.de_call, &his, l.controls.switch_on("swl"));
@@ -658,6 +662,7 @@ pub fn start_with_save(
                         && let Some(l) = live.as_ref()
                         && l.controls.is_monitoring()
                         && !l.controls.transmitting.load(Ordering::Relaxed)
+                        && !no_radio_pause(l, mode)
                     {
                         let mut quick = period_options(&ft8_options, &l.controls, &l.de_call, slot.start_unix_ms);
                         quick.passes = 1;
@@ -708,7 +713,10 @@ pub fn start_with_save(
                 // con Monitora spento il periodo passa senza essere decodificato; cosi' anche il periodo in cui si e' trasmesso, se «Full duplex» e' spento
                 let had_tx = tx_periods.had_tx(slot.start_unix_ms);
                 let full_duplex = live.as_ref().is_some_and(|l| l.controls.full_duplex.load(Ordering::Relaxed));
-                if live.as_ref().is_some_and(|l| !l.controls.is_monitoring() || (had_tx && !full_duplex)) {
+                // «Non decodificare a radio scollegata» (spenta di fabbrica): CAT configurato e scollegato da almeno due periodi, il periodo
+                // passa come con Monitora spento (la sequenza va avanti senza messaggi, la trasmissione non cambia)
+                let no_radio = live.as_ref().is_some_and(|l| no_radio_pause(l, mode));
+                if live.as_ref().is_some_and(|l| no_radio || !l.controls.is_monitoring() || (had_tx && !full_duplex)) {
                     if let (Some(d), Some(l)) = (driver.as_mut(), live.as_ref()) {
                         let dial = l.dial_hz.load(Ordering::Relaxed);
                         let band = (l.band_of)(dial).unwrap_or_default();
@@ -1144,6 +1152,21 @@ fn ap_options(controls: &rig::NativeControls, de_call: &str) -> Option<ft8::ap::
     ap.tx_freq_hz = Some(controls.tx_df.load(Ordering::Relaxed) as f32);
     ap.hiscall = dx;
     Some(ap)
+}
+
+/// «Non decodificare a radio scollegata»: decide per il periodo (vedi [`radio_gate`]) e scrive nel registro quando la decodifica si ferma o riparte.
+fn no_radio_pause(l: &LiveConfig, mode: Mode) -> bool {
+    let gate = &l.controls.radio_gate;
+    let was = gate.last_decision();
+    let skip = gate.decide(decode_opts::current().no_decode_without_radio, now_unix_ms(), mode.period_ms() as u64);
+    if skip != was {
+        if skip {
+            tracing::info!("motore proprio: radio non collegata da due periodi, decodifica ferma (opzione «Non decodificare a radio scollegata»)");
+        } else {
+            tracing::info!("motore proprio: decodifica ripresa");
+        }
+    }
+    skip
 }
 
 fn as_decoded(freq_hz: f32, dt_s: f32, snr_db: i32, text: String) -> ft8::decode::Decoded {
