@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- SSTV: le righe senza sincronismo vengono ricostruite seguendo il ritmo di riga invece di restare nere (#145). Quando un impulso di sincronismo e' coperto da evanescenza o da un disturbo, anche per piu' righe di fila, la riga si legge dove la mette il ritmo dei sincronismi buoni (con la deriva dell'orologio misurata); la percentuale «Sync» conta solo gli impulsi trovati davvero, il silenzio di un'interruzione resta nero e il solo rumore non apre immagini.
+
 - Installatore: con meno di 300 MB liberi sul disco di destinazione si ferma prima di copiare o rinominare qualsiasi file (pacchetti 4078208A e 660FB40A: con 129 e 149 MB liberi la copia restava ferma per decine di minuti e il programma vecchio era gia' stato tolto). Con le finestre spiega quanto spazio c'e', quanto ne serve e che la versione installata non e' stata toccata, con Riprova e Annulla (otto lingue); in modo silenzioso (aggiornamento da Aurora) esce con codice 2, lo scrive in `installazione.log` e manda il rapporto anonimo con causa «spazio». Tra 300 e 500 MB resta solo l'avviso nel registro.
 
 - SSTV: trascinare un'immagine dal Desktop sulla finestra di trasmissione ora funziona su Windows (Tauri sostituiva il gestore dei file trascinati di WebView2 e la pagina non riceveva l'evento `drop`; il copia e incolla gia' funzionava): `disable_drag_drop_handler` sulla finestra principale e sulle finestre staccate (#144).
