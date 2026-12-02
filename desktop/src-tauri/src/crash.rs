@@ -284,7 +284,9 @@ pub fn spawn_watchdog(app: tauri::AppHandle) {
                     // in chiusura: niente minidump ne' rapporti di blocco
                     continue;
                 }
-                if MODAL.load(Ordering::SeqCst) > 0 || BACKGROUND.load(Ordering::SeqCst) {
+                // oltre all'ultimo evento di fuoco si guarda lo stato vero di Windows: dopo ore di schermo bloccato o spento l'evento «in primo piano»
+                // resta quello vecchio, ma la finestra e' rallentata e il suo battito tace (rapporto 0.11.386: «blocco» durato 1803 s con il PC in sospensione)
+                if MODAL.load(Ordering::SeqCst) > 0 || BACKGROUND.load(Ordering::SeqCst) || !platform::own_window_in_front() {
                     // «Salva con nome» aperta (la finestra aspetta l'operatore) o finestra in secondo piano (Windows la rallenta)
                     WINDOW.touch();
                 }
@@ -486,6 +488,22 @@ mod platform {
 
     use super::{DUMP_LOCK, MAX_STDERR_BYTES};
 
+    /// La finestra in primo piano di Windows e' di Aurora? Con lo schermo bloccato o spento, o con un altro programma davanti, no. Chiamate di
+    /// sola lettura, sicure da qualunque thread (non passano dal thread della finestra, che puo' essere proprio quello fermo).
+    pub fn own_window_in_front() -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+        // SAFETY: nessun puntatore se non quello alla variabile locale `pid`.
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.is_null() {
+                return false;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            pid == GetCurrentProcessId()
+        }
+    }
+
     /// Ora locale come `AAAAMMGG-HHMMSS`.
     pub fn timestamp() -> String {
         // SAFETY: `GetLocalTime` riempie la struttura passata, inizializzata a zero.
@@ -683,6 +701,9 @@ mod platform {
 mod platform {
     use std::path::Path;
 
+    pub fn own_window_in_front() -> bool {
+        true
+    }
     pub fn timestamp() -> String {
         format!(
             "{}",
