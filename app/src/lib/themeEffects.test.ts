@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THEME_EFFECTS, fpsOk, fxVisible, hardwarePowerful, inWinterPeriod, readThemeEffects } from './themeEffects';
+import { DEFAULT_THEME_EFFECTS, fpsOk, fxVisible, hardwarePowerful, inWinterPeriod, readThemeEffects, THEME_EFFECTS_KEY } from './themeEffects';
 
 describe('inWinterPeriod', () => {
   it('starts on 1 December and ends on 6 January, both included', () => {
@@ -49,5 +49,14 @@ describe('readThemeEffects', () => {
     expect(DEFAULT_THEME_EFFECTS).toEqual({ snow: 'off', lights: 'off' });
     const s = { getItem: () => JSON.stringify({ snow: 'off', lights: 'boh' }) };
     expect(readThemeEffects(s)).toEqual({ snow: 'off', lights: 'off' });
+  });
+
+  it('a choice saved with the old key is ignored: everybody starts with the effects off', () => {
+    const store: Record<string, string> = { 'aurora-theme-effects': JSON.stringify({ snow: 'on', lights: 'on' }) };
+    const s = { getItem: (k: string) => store[k] ?? null };
+    expect(THEME_EFFECTS_KEY).not.toBe('aurora-theme-effects');
+    expect(readThemeEffects(s)).toEqual({ snow: 'off', lights: 'off' });
+    store[THEME_EFFECTS_KEY] = JSON.stringify({ snow: 'on', lights: 'off' });
+    expect(readThemeEffects(s)).toEqual({ snow: 'on', lights: 'off' });
   });
 });

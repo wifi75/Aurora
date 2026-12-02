@@ -15,7 +15,8 @@ export interface ThemeEffects {
   lights: FxMode;
 }
 
-export const THEME_EFFECTS_KEY = 'aurora-theme-effects';
+// chiave nuova (dicembre 2026): le scelte salvate con la chiave vecchia non valgono piu', cosi' tutti ripartono con gli effetti spenti
+export const THEME_EFFECTS_KEY = 'aurora-theme-effects-v2';
 export const DEFAULT_THEME_EFFECTS: ThemeEffects = { snow: 'off', lights: 'off' };
 /** Sotto questa media di fotogrammi al secondo il PC si considera lento per l'«Automatico». */
 export const MIN_FPS = 45;
