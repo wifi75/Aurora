@@ -804,6 +804,7 @@ export function NativeNotifications({ part = 'all' }: { part?: 'all' | 'colors' 
         <Cells min={14}>
           <Check label={t('not2.rowTint')} hint={t('tip.not2.rowTint')} checked={view.rowTint} onChange={(v) => setView({ rowTint: v })} />
           {view.rowTint ? <Check label={t('not2.rowTintFull')} hint={t('tip.not2.rowTintFull')} checked={view.rowTintFull} onChange={(v) => setView({ rowTintFull: v })} /> : null}
+          <Check label={t('not2.qsoAll')} hint={t('tip.not2.qsoAll')} checked={view.qsoAllMessages} onChange={(v) => setView({ qsoAllMessages: v })} />
           <Check label={t('not2.diffBg')} hint={t('tip.not2.diffBg')} checked={view.differentBackground} onChange={(v) => setView({ differentBackground: v })} />
           <Cell>
             <label className="set-check">

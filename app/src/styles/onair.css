@@ -6625,6 +6625,10 @@ html[data-theme='light'] .update-strip--error { color: #a3161b; }
 .decode-list .decode-row--pin-report { box-shadow: inset 0 -2px 0 #d9731a, inset 5px 0 0 #d9731a; }
 .decode-list .decode-row--pin-roger { box-shadow: inset 0 -2px 0 #1e8a46, inset 5px 0 0 #1e8a46; }
 .decode-list .decode-row--pin-end { box-shadow: inset 0 -2px 0 #2a6fd6, inset 5px 0 0 #2a6fd6; }
+/* «Mostra tutti i messaggi della stazione in QSO»: l'evidenziazione sta sulla riga piu' recente della stazione, dove si trova, senza restare ferma in cima */
+.decode-list .decode-row--pin.decode-row--pin-inline {
+  position: static;
+}
 
 /* come conferma la stazione: L E D (LoTW, eQSL, diretta) e il QSL manager */
 .qsl-badges {

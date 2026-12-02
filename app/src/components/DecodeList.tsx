@@ -486,20 +486,25 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // a ogni sua risposta cambia colore: rapporto, R+rapporto, chiusura (RRR, RR73, 73)
   const hisLast = calling ? qsoRows.filter((d) => d.id >= 0 && isCallToMe(d.text, myCall)).reduce<DecodedMessage | null>((a, b) => (!a || b.time_ms >= a.time_ms ? b : a), null) : null;
   const hisWord = hisLast ? (hisLast.text.trim().split(/\s+/).pop() ?? '').toUpperCase() : '';
+  // «Mostra tutti i messaggi della stazione in QSO» (come WSJT-X, spento di fabbrica): niente riga ferma in cima; tutte le righe del QSO
+  // restano dove arrivano e l'evidenziazione (giallo, poi il colore dello stadio) va sulla riga piu' recente della stazione
+  const qsoAll = view.qsoAllMessages;
+  const hisNewest = calling ? qsoRows.filter((d) => d.id >= 0).reduce<DecodedMessage | null>((a, b) => (!a || b.time_ms >= a.time_ms ? b : a), null) : null;
+  const marked = qsoAll ? (calling ? (hisLast ?? hisNewest ?? pin) : null) : pin;
   const stage = !hisLast ? 'call' : /^(RRR|RR73|73)$/.test(hisWord) ? 'end' : /^R[+-]\d+$/.test(hisWord) ? 'roger' : /^[+-]\d+$/.test(hisWord) ? 'report' : 'reply';
   // le stazioni in coda restano ferme subito sotto quella che sto chiamando, nell'ordine della coda: quando la prima va a log esce dalla
   // coda e le altre salgono di un posto
   const queued = queueCalls
     .map((c) => decodes.find((d) => d.id === queueRow.get(c)))
-    .filter((d): d is DecodedMessage => !!d && d !== pin && !inQso(d));
+    .filter((d): d is DecodedMessage => !!d && d !== marked && !inQso(d));
   // in cima resta la riga ferma del QSO; delle altre righe del QSO resta in lista solo la sua ultima risposta a me (una basta),
   // altrimenti quando l'ultimo messaggio e' il mio non si capisce piu' se e cosa ha risposto (richiesta del proprietario)
   // le mie trasmissioni del QSO restano invece tutte al loro posto, man mano che partono: prima comparivano solo a QSO finito, quando
   // il DX si liberava (segnalazione #42, 2026-11-13)
-  const restArrival = (pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
+  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
   // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
   const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
-  const top = pin ? [pin, ...queued] : queued;
+  const top = pin && !qsoAll ? [pin, ...queued] : queued;
   // l'etichetta piu' recente di ogni stazione che ho chiamato (per la mia riga Tx)
   const lastTagOf = new Map<string, DecodedMessage['tag']>();
   for (const d of decodes) {
@@ -531,14 +536,14 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
       txGroupOf.set(d, g);
     }
   }
-  const txRepeat = (d: DecodedMessage) => (d.id < 0 ? (txGroupOf.get(d)?.count ?? 1) : 1);
-  const shown = (d: DecodedMessage) => d.id >= 0 || d === pin || txGroupOf.get(d)?.newest === d;
+  const txRepeat = (d: DecodedMessage) => (d.id < 0 && !(qsoAll && inQso(d)) ? (txGroupOf.get(d)?.count ?? 1) : 1);
+  const shown = (d: DecodedMessage) => d.id >= 0 || d === marked || (qsoAll && inQso(d)) || txGroupOf.get(d)?.newest === d;
   // «Inverti colore» cambia solo i colori; l'ordine lo decide «piu' recente in fondo» (prima il colore invertito spostava anche lo scorrimento)
   const allRows = (atBottom ? [...[...rest].reverse(), ...[...top].reverse()] : [...top, ...rest]).filter(shown);
   // all'apertura della pagina si disegnano subito le righe che si vedono e le altre un attimo dopo: con 200 righe la Stazione
   // impiegava quasi un secondo a comparire tornando dal Contest (2026-11-09)
   const rows = firstPaint ? (atBottom ? allRows.slice(-FIRST_ROWS) : allRows.slice(0, FIRST_ROWS)) : allRows;
-  const pinClass = ` decode-row--pin decode-row--pin-${stage}`;
+  const pinClass = ` decode-row--pin decode-row--pin-${stage}${qsoAll ? ' decode-row--pin-inline' : ''}`;
   // a griglia: le stesse colonne nei titoli (una tabella fissa in alto) e in ogni riga (una griglia CSS); la colonna elastica prende lo
   // spazio che avanza, come nel titolo, cosi' le linee verticali dei titoli e delle righe coincidono
   const gridStyle = grid
@@ -749,7 +754,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
           <button
             type="button"
             title={rowTitle(own ? t('tip.row.tx') : inQueue ? t('tip.row.queued') : answered ? t('tip.row.answered') : toMe ? t('tip.row.me') : wanted ? t('tip.row.wanted') : picked ? t('tip.row.picked') : worked ? t('tip.row.worked') : undefined, !own && !!talker && !!onQueue ? t('tip.row.queue') : undefined)}
-            className={`decode-row${own ? ' decode-row--tx' : ''}${toMe ? ' decode-row--me' : ''}${answered ? ' decode-row--answered' : ''}${wanted ? ' decode-row--wanted' : ''}${picked ? ' decode-row--picked' : ''}${workedClass}${unconfirmed ? ' decode-row--unconfirmed' : ''}${myBackground}${named ? ' decode-row--dx' : ''}${selected === d.id ? ' decode-row--selected' : ''}${inQueue ? ' decode-row--queued decode-row--queue-pin' : ''}${fox ? ' decode-row--fox' : ''}${view.rowTint && accent ? ` decode-row--tint${view.rowTintFull ? ' decode-row--tint-full' : ''}` : ''}${hlClass}${d === pin ? pinClass : ''}`}
+            className={`decode-row${own ? ' decode-row--tx' : ''}${toMe ? ' decode-row--me' : ''}${answered ? ' decode-row--answered' : ''}${wanted ? ' decode-row--wanted' : ''}${picked ? ' decode-row--picked' : ''}${workedClass}${unconfirmed ? ' decode-row--unconfirmed' : ''}${myBackground}${named ? ' decode-row--dx' : ''}${selected === d.id ? ' decode-row--selected' : ''}${inQueue ? ' decode-row--queued decode-row--queue-pin' : ''}${fox ? ' decode-row--fox' : ''}${view.rowTint && accent ? ` decode-row--tint${view.rowTintFull ? ' decode-row--tint-full' : ''}` : ''}${hlClass}${d === marked ? pinClass : ''}`}
             style={Object.keys(rowStyle).length > 0 ? (rowStyle as CSSProperties) : undefined}
             onClick={() => (tapReply && !own ? tapOnce(d.id) : setSelected(d.id))}
             onDoubleClick={() => (tapReply ? undefined : own || !prefs.doubleClickReply ? setSelected(d.id) : onReply(d.id))}

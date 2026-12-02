@@ -656,6 +656,69 @@ describe('DecodeList a griglia (Finestra RX)', () => {
     expect(screen.getAllByText(/R70V RR73/)).toHaveLength(1);
   });
 
+  // richiesta #146: «Mostra tutti i messaggi della stazione in QSO» (spenta di fabbrica), come in WSJT-X
+  describe('QSO rows with and without "show all messages of the station" (#146)', () => {
+    const qso = [
+      decode({ id: -3, time_ms: 45_075_000, snr: 0, text: 'BB2BB AA1AA 73' }),
+      decode({ id: 2, time_ms: 45_060_000, text: 'AA1AA BB2BB RR73' }),
+      decode({ id: -2, time_ms: 45_045_000, snr: 0, text: 'BB2BB AA1AA R-12' }),
+      decode({ id: 1, time_ms: 45_030_000, text: 'AA1AA BB2BB -10' }),
+      decode({ id: 5, time_ms: 45_030_000, text: 'CQ CC3CC JO31' }),
+      decode({ id: -1, time_ms: 45_015_000, snr: 0, text: 'BB2BB AA1AA FN42' }),
+    ];
+    const texts = (container: HTMLElement) => [...container.querySelectorAll('.decode-row')].map((r) => r.querySelector('.decode-text')?.textContent ?? '');
+    afterEach(() => useNotifyView.getState().reset());
+
+    it('is off by default and keeps the fixed row of today: his last reply only, all my transmissions', () => {
+      expect(useNotifyView.getState().view.qsoAllMessages).toBe(false);
+      const { container } = render(<DecodeList decodes={qso} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
+      const list = texts(container);
+      expect(container.querySelectorAll('.decode-row--pin')).toHaveLength(1);
+      expect(container.querySelector('.decode-row--pin-inline')).toBeNull();
+      // la riga ferma e' il messaggio piu' recente del QSO (qui il mio 73); di lui resta solo la sua ultima risposta
+      expect(container.querySelector('.decode-row--pin')?.textContent).toMatch(/BB2BB AA1AA 73/);
+      expect(list.some((x) => /AA1AA BB2BB RR73/.test(x))).toBe(true);
+      expect(list.filter((x) => /BB2BB AA1AA/.test(x))).toHaveLength(3);
+      expect(list.some((x) => /AA1AA BB2BB -10/.test(x))).toBe(false);
+    });
+
+    it('with the option on keeps every row of the station and of mine where it arrives, with the highlight on his latest row', () => {
+      useNotifyView.getState().set({ qsoAllMessages: true });
+      const { container } = render(<DecodeList decodes={qso} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
+      const list = texts(container);
+      expect(list).toHaveLength(6);
+      expect(list.some((x) => /AA1AA BB2BB -10/.test(x))).toBe(true);
+      expect(list.filter((x) => /BB2BB AA1AA/.test(x))).toHaveLength(3);
+      // niente riga ferma in cima: la prima riga e' la mia ultima trasmissione
+      expect(list[0]).toMatch(/BB2BB AA1AA 73/);
+      const pins = container.querySelectorAll('.decode-row--pin');
+      expect(pins).toHaveLength(1);
+      expect(pins[0]).toHaveClass('decode-row--pin-inline', 'decode-row--pin-end');
+      expect(pins[0]?.textContent).toMatch(/AA1AA BB2BB RR73/);
+    });
+
+    it('with the option on shows equal consecutive transmissions of the QSO one by one, without the ×N', () => {
+      useNotifyView.getState().set({ qsoAllMessages: true });
+      const rows = [
+        decode({ id: -3, time_ms: 45_045_000, snr: 0, text: 'BB2BB AA1AA R-12' }),
+        decode({ id: -2, time_ms: 45_030_000, snr: 0, text: 'BB2BB AA1AA R-12' }),
+        decode({ id: -1, time_ms: 45_015_000, snr: 0, text: 'BB2BB AA1AA FN42' }),
+      ];
+      const { container } = render(<DecodeList decodes={rows} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
+      expect(texts(container)).toHaveLength(3);
+      expect(container.querySelector('.tx-rep')).toBeNull();
+      // sempre una sola riga evidenziata: gialla perche' non ha ancora risposto
+      expect(container.querySelectorAll('.decode-row--pin-call')).toHaveLength(1);
+    });
+
+    it('shows my transmissions as Tx rows in a list like the RX window (no distance, own columns)', () => {
+      useNotifyView.getState().set({ qsoAllMessages: true });
+      const { container } = render(<DecodeList decodes={qso} myCall="AA1AA" dxCall="BB2BB" noDistance columnsKey="test.issue146.rx" onReply={() => {}} />);
+      expect(container.querySelectorAll('.decode-row--tx')).toHaveLength(3);
+      expect(container.querySelectorAll('.decode-row--tx .c-snr')[0]?.textContent).toBe('Tx');
+    });
+  });
+
   it('draws a bold separator with the UTC time between periods, or the thin one on request (#38)', () => {
     const decodes = [decode({ id: 1, time_ms: 45_030_000 }), decode({ id: 2, time_ms: 45_015_000, text: 'CQ BB2BB FN42' })];
     usePrefs.getState().set({ insertBlank: true, gapStyle: 'bold' });

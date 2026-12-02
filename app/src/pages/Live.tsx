@@ -76,6 +76,8 @@ import { applyCqPrefs, useCqPrefs } from '../lib/cqPrefs';
 import { useStation, useStatusPick } from '../state/station';
 import { toast, useToasts } from '../lib/toast';
 import { txAudioWarning } from '../lib/txAudio';
+import { rxWindowRows } from '../lib/rxWindowRows';
+import { useNotifyView } from '../lib/notifyView';
 import { afterMark, markNow, NO_MARK, type ClearMark } from '../lib/windowClear';
 
 
@@ -102,6 +104,7 @@ const MOON_ON_KEY = 'aurora.eme.moonCard';
 export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const t = useT();
   const EDIT_LAYOUT = useEditLayout((s) => s.on);
+  const notifyView = useNotifyView((s) => s.view);
   // pannello Log a linguette «Log | Mappa»: la scelta si ricorda; con «Log» la mappa non esiste proprio (niente timer, niente disegno)
   // la finestra RX sta sempre in alto, sotto il log o la mappa; accesa di fabbrica come «Rx Frequency» di WSJT-X (segnalazione #42): si spegne
   // dal pulsante RX e la scelta si ricorda
@@ -550,7 +553,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     return (
       <div className="log-rx">
         <DecodeList
-          decodes={afterMark(withOwnTx(decodes.filter((d) => (rxHz !== null && Math.abs(d.freq_hz - rxHz) <= rxWindowHz(status?.mode)) || (me !== '' && d.text.toUpperCase().split(/\s+/)[0]?.replace(/[<>]/g, '') === me)), txLog), rxMark)}
+          decodes={afterMark(withOwnTx(rxWindowRows(decodes, { rxHz, windowHz: rxWindowHz(status?.mode), myCall: me, dxCall: status?.dx_call, allOfDx: notifyView.qsoAllMessages }), txLog), rxMark)}
           myGrid={status?.de_grid}
           myCall={status?.de_call}
           dxCall={status?.dx_call}
