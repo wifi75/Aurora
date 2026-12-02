@@ -2,9 +2,11 @@
 
 ## Non rilasciato
 
-- Nuova opzione «Mostra tutti i messaggi della stazione in QSO» (#146), spenta di fabbrica, in Impostazioni › Aspetto e avvisi › Evidenziazioni e colori › «Aspetto dei messaggi»: come in WSJT-X, durante un QSO tutte le righe della stazione e tutte le mie trasmissioni restano in lista, riga per riga, in Attivita' di banda e nella Finestra RX (qui anche i messaggi della stazione fuori dalla finestra di frequenza), senza la riga ferma in cima; l'evidenziazione gialla (e il cambio di colore a ogni risposta) va sulla riga piu' recente della stazione, dove si trova, e le trasmissioni uguali di fila del QSO non si raggruppano in «×N». Spenta resta la vista di sempre. Prove nuove (`DecodeList.test.tsx`, `rxWindowRows.test.ts`), Guida e testi in tutte le lingue.
+## 0.11.389 - 2026-12-02
+
 - Nuova opzione «Mostra tutti i messaggi della stazione in QSO» (#146), spenta di fabbrica, in Impostazioni › Aspetto e avvisi › Evidenziazioni e colori › «Aspetto dei messaggi»: come in WSJT-X, durante un QSO tutte le righe della stazione e tutte le mie trasmissioni restano in lista, riga per riga, in Attivita' di banda e nella Finestra RX (qui anche i messaggi della stazione fuori dalla finestra di frequenza), senza la riga ferma in cima; l'evidenziazione gialla (e il cambio di colore a ogni risposta) va sulla riga piu' recente della stazione, dove si trova, e le trasmissioni uguali di fila del QSO non si raggruppano in «×N». Spenta resta la vista di sempre. Prove nuove (`DecodeList.test.tsx`, `rxWindowRows.test.ts`), Guida e testi in tutte le lingue.
 - Pagina Stazione con lo schermo basso (1920x1080 con la barra di Windows, #147): la Trasmissione non scorre piu' dentro la scheda con la rotellina e la Cascata non taglia piu' la scala delle frequenze. Il contenuto si compatta a gradini in base all'altezza vera della scheda (messaggi, pulsanti QSO e riga del DX piu' bassi; barra della cascata su una riga) e vale anche per le disposizioni gia' salvate; la disposizione di partenza da' piu' righe a Trasmissione e Cascata. Prova nuova.
+- Menu «RADIO» di CAT4OM: si apre sotto il pulsante anche con la scala dell'interfaccia diversa da 100 %.
 
 ## 0.11.388 - 2026-12-02
 
