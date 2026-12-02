@@ -99,6 +99,9 @@ struct Rx {
     groups: Vec<Option<GroupVals>>,
     image: RgbImage,
     missed: u32,
+    /// Primo gruppo letto sul ritmo di riga senza sincronismo da piu' righe (#145): diventa buono quando il sincronismo ricompare; se
+    /// non ricompare (fine della trasmissione) le righe da qui in poi non entrano nell'immagine salvata.
+    guess_from: Option<u32>,
     phase_known: bool,
     /// Partita dal periodo delle righe, senza VIS: finche' i sincronismi trovati sono pochi puo' essere rumore.
     auto_sync: bool,
@@ -360,6 +363,7 @@ impl Decoder {
             retune: None,
             image: RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] },
             missed: 0,
+            guess_from: None,
             phase_known: !forced,
             auto_sync: false,
         }
@@ -522,14 +526,21 @@ impl Decoder {
                 break;
             }
             measure_sync(rx, g);
-            // senza sincronismo da qualche riga non c'e' segnale da leggere: la riga resta nera (non si disegna il rumore) ma la posizione
-            // avanza con l'orologio, cosi' al ritorno del segnale le righe vanno dove devono
+            if rx.missed == 0 {
+                rx.guess_from = None;
+            }
+            // senza sincronismo da qualche riga la riga si legge comunque dove la mette il ritmo di riga (retta dei sincronismi buoni, con la
+            // deriva misurata), se nella riga c'e' segnale: un impulso coperto da evanescenza o disturbo non lascia la riga nera (#145). Senza
+            // segnale (silenzio) la riga resta nera; la posizione avanza comunque con l'orologio, cosi' al ritorno le righe vanno al loro posto
             if rx.missed >= 4 {
-                rx.next_group += 1;
-                if rx.lost_for(rx.max_lost_s()) {
-                    break;
+                if !has_signal(rx, g) {
+                    rx.next_group += 1;
+                    if rx.lost_for(rx.max_lost_s()) {
+                        break;
+                    }
+                    continue;
                 }
-                continue;
+                rx.guess_from.get_or_insert(g);
             }
             if let Some(o) = rx.offsets.get_mut(g as usize) {
                 *o = Some(rx.offset);
@@ -540,6 +551,9 @@ impl Decoder {
             first_row = Some(first_row.map_or(r0, |f: u32| f.min(r0)));
             last_row = last_row.max(r0 + n);
             rx.next_group += 1;
+            if rx.lost_for(rx.max_lost_s()) {
+                break;
+            }
         }
         if let Some(first) = first_row {
             events.push(DecoderEvent::Rows { first, count: last_row - first });
@@ -557,6 +571,12 @@ impl Decoder {
         self.vis.reset();
         self.sync.reset();
         let groups = rx.spec.groups();
+        // le righe lette sul ritmo di riga dopo l'ultimo sincronismo non sono state confermate: era la coda senza segnale
+        if let Some(from) = rx.guess_from.take() {
+            for g in rx.groups.iter_mut().skip(from as usize) {
+                *g = None;
+            }
+        }
         // le righe dopo l'ultima letta davvero (il tratto senza segnale che precede la chiusura) non fanno parte dell'immagine: ne' per la parte
         // minima da salvare, ne' per l'altezza, ne' per dire che e' completa
         let done = rx.groups.iter().rposition(Option::is_some).map_or(0, |last| last as u32 + 1).min(rx.next_group.min(groups));
@@ -604,6 +624,22 @@ impl Rx {
     fn lost_for(&self, seconds: f64) -> bool {
         self.missed >= 4 && f64::from(self.missed) * self.spec.group_seconds() >= seconds
     }
+}
+
+/// Nel tratto del gruppo `g` (posizione prevista dalla retta) c'e' segnale: ampiezza media dei prodotti almeno un decimo (-10 dB) di
+/// quella dei sincronismi buoni. Il silenzio di un'interruzione non si disegna.
+fn has_signal(rx: &Rx, g: u32) -> bool {
+    if rx.sync_mag <= 0.0 {
+        return false;
+    }
+    let (a, b) = rx.fit;
+    let start = (a + b * f64::from(g) - rx.spec.sync_offset() * f64::from(RATE)).max(0.0) as usize;
+    let end = ((start as f64 + b) as usize).min(rx.buf.len());
+    if end <= start {
+        return false;
+    }
+    let mag = rx.buf[start..end].iter().map(|p| p[0].hypot(p[1])).sum::<f32>() / (end - start) as f32;
+    mag >= 0.1 * rx.sync_mag
 }
 
 /// Cerca il sincronismo del gruppo `g` vicino alla posizione prevista e aggiorna la retta.
