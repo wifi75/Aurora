@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.390',
-    released: '2026-12-02T22:00:00Z',
+    released: '2026-12-02T19:56:28Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.390',
-    released: '2026-12-02T22:00:00Z',
+    released: '2026-12-02T19:56:28Z',
     kind: 'new',
     title: [
       'Attività di banda: pausa dei filtri e due preset',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.390',
-    released: '2026-12-02T22:00:00Z',
+    released: '2026-12-02T19:56:28Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
