@@ -16,7 +16,7 @@ export interface ThemeEffects {
 }
 
 export const THEME_EFFECTS_KEY = 'aurora-theme-effects';
-export const DEFAULT_THEME_EFFECTS: ThemeEffects = { snow: 'auto', lights: 'off' };
+export const DEFAULT_THEME_EFFECTS: ThemeEffects = { snow: 'off', lights: 'off' };
 /** Sotto questa media di fotogrammi al secondo il PC si considera lento per l'«Automatico». */
 export const MIN_FPS = 45;
 

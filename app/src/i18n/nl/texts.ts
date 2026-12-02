@@ -697,7 +697,7 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1ke1o23cl3v": "In het grote beeld: “[[sstv.clean.original]]” of “[[sstv.clean.cleaned]]” met dezelfde twee schuifregelaars als bij de ontvangst; het onderschrift met roepnaam, modus, metingen, tijd en synckwaliteit; het vinkje “[[sstv.rx.smooth]]” (zachte vergroting in plaats van scherpe pixels, alleen voor deze weergave).",
   "t.1kebnr02zh2": "stelt de starttijd van het QSO in (met % schrijft het de starttijd in die opmaak)",
   "t.1keqpjlzqfg": "mode van de laatste QSO met deze roepnaam",
-  "t.1kf8m7xqngs": "Standaard staat alleen de [[fx.snow]] op «[[fx.auto]]»; het [[fx.lights]] staat op «[[fx.off]]». Druk om het aan te zetten op «[[fx.on]]» naast «[[fx.lights]]» (of «[[fx.auto]]» om het alleen in de winterperiode te hebben).",
+  "t.11ma856sj9": "Standaard staan de [[fx.snow]] en het [[fx.lights]] op «[[fx.off]]». Druk om een effect aan te zetten op «[[fx.on]]» ernaast (of «[[fx.auto]]» om het alleen in de winterperiode te hebben).",
   "t.1kfgmmasif8": "Knoppen onderaan: [[sw.testCat]], [[sw.testPtt]], [[sw.close]], [[sw.save]]",
   "t.1kfjy4emkdy": "Twee meldingen vallen meer op dan de andere: het kaartje voor een nieuw DXCC, dat rechtsboven knippert, en de balk met de zoeklijst, bovenaan de pagina.",
   "t.1kib551fpw0": "De bovenrand van het paneel (een dunne lijn) kun je slepen om de hoogte te veranderen (van drie rijen tot de helft van de kolom); de hoogte wordt onthouden.",

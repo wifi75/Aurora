@@ -234,12 +234,12 @@ export const GUIDE_ASPETTO: readonly GuideSection[] = [
         '«[[fx.auto]]» mostra o efeito sozinho de 1 de dezembro a 6 de janeiro (inclusive), segundo a data do PC, e só se o PC for potente: pelo menos 6 processadores, 4 GB de memória e uma animação fluida nos primeiros segundos. Se o PC se revelar lento o efeito fica desligado.',
       ],
       [
-        'Di fabbrica c’è solo la [[fx.snow]] su «[[fx.auto]]»; le [[fx.lights]] sono su «[[fx.off]]». Per accenderle premi «[[fx.on]]» accanto a «[[fx.lights]]» (o «[[fx.auto]]» per averle solo nel periodo invernale).',
-        'By default only the [[fx.snow]] is on “[[fx.auto]]”; the [[fx.lights]] are “[[fx.off]]”. To turn them on press “[[fx.on]]” next to “[[fx.lights]]” (or “[[fx.auto]]” to have them only in the winter period).',
-        'Ab Werk steht nur der [[fx.snow]] auf „[[fx.auto]]“; die [[fx.lights]] steht auf „[[fx.off]]“. Zum Einschalten „[[fx.on]]“ neben „[[fx.lights]]“ drücken (oder „[[fx.auto]]“, um sie nur in der Winterzeit zu haben).',
-        'Par défaut seule la [[fx.snow]] est sur « [[fx.auto]] » ; la [[fx.lights]] est sur « [[fx.off]] ». Pour l’allumer, appuie sur « [[fx.on]] » à côté de « [[fx.lights]] » (ou « [[fx.auto]] » pour l’avoir seulement en hiver).',
-        'De fábrica solo la [[fx.snow]] está en «[[fx.auto]]»; la [[fx.lights]] está en «[[fx.off]]». Para encenderla pulsa «[[fx.on]]» junto a «[[fx.lights]]» (o «[[fx.auto]]» para tenerla solo en el periodo de invierno).',
-        'De origem só a [[fx.snow]] está em «[[fx.auto]]»; o [[fx.lights]] está em «[[fx.off]]». Para o ligar carrega em «[[fx.on]]» junto a «[[fx.lights]]» (ou «[[fx.auto]]» para o ter só no período de inverno).',
+        'Di fabbrica la [[fx.snow]] e le [[fx.lights]] sono su «[[fx.off]]». Per accenderle premi «[[fx.on]]» accanto all’effetto (o «[[fx.auto]]» per averlo solo nel periodo invernale).',
+        'By default the [[fx.snow]] and the [[fx.lights]] are “[[fx.off]]”. To turn one on press “[[fx.on]]” next to it (or “[[fx.auto]]” to have it only in the winter period).',
+        'Ab Werk stehen [[fx.snow]] und [[fx.lights]] auf „[[fx.off]]“. Zum Einschalten „[[fx.on]]“ neben dem Effekt drücken (oder „[[fx.auto]]“, um ihn nur in der Winterzeit zu haben).',
+        'Par défaut la [[fx.snow]] et la [[fx.lights]] sont sur « [[fx.off]] ». Pour allumer un effet, appuie sur « [[fx.on]] » à côté de lui (ou « [[fx.auto]] » pour l’avoir seulement en hiver).',
+        'De fábrica la [[fx.snow]] y la [[fx.lights]] están en «[[fx.off]]». Para encender un efecto pulsa «[[fx.on]]» junto a él (o «[[fx.auto]]» para tenerlo solo en el periodo de invierno).',
+        'De origem a [[fx.snow]] e o [[fx.lights]] estão em «[[fx.off]]». Para ligar um efeito carrega em «[[fx.on]]» junto a ele (ou «[[fx.auto]]» para o ter só no período de inverno).',
       ],
       [
         '«[[fx.on]]» mostra l’effetto in qualunque data, anche su un PC lento; «[[fx.off]]» lo toglie sempre. Con il movimento ridotto di Windows gli effetti restano fermi: pochi fiocchi immobili e lampadine accese fisse.',

@@ -44,9 +44,9 @@ describe('power', () => {
 });
 
 describe('readThemeEffects', () => {
-  it('defaults: snow auto, lights off; bad values fall back', () => {
+  it('defaults: snow off, lights off; bad values fall back', () => {
     expect(readThemeEffects(null)).toEqual(DEFAULT_THEME_EFFECTS);
-    expect(DEFAULT_THEME_EFFECTS).toEqual({ snow: 'auto', lights: 'off' });
+    expect(DEFAULT_THEME_EFFECTS).toEqual({ snow: 'off', lights: 'off' });
     const s = { getItem: () => JSON.stringify({ snow: 'off', lights: 'boh' }) };
     expect(readThemeEffects(s)).toEqual({ snow: 'off', lights: 'off' });
   });
