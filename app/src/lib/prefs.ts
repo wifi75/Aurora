@@ -48,8 +48,6 @@ export interface Prefs {
   contestOrder: 'valore' | 'ora';
   /** Pagina Contest: nelle decodifiche solo chi chiama CQ (o QRZ) e chi chiama me (spento di base). */
   contestOnlyCq: boolean;
-  /** Indirizzo di chi aiuta, per «Manda per email» del pacchetto per l'assistenza (vuoto di fabbrica). */
-  supportEmail: string;
   /** SSTV, «Ingrandimento morbido»: l'immagine ingrandita nel visore sfumata invece che a pixel netti (spento di base). */
   sstvSmooth: boolean;
   /** «Non toccare i volumi di Windows»: niente cursori del volume di registrazione ne' AUTO ne' «Lvl TX = volume di Windows» (spento di base). */
@@ -62,7 +60,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultPrefs(): Prefs {
-  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, supportEmail: '', sstvSmooth: false, keepWindowsVolume: false };
+  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false };
 }
 
 export function readPrefs(storage: ReadableStorage): Prefs {
@@ -84,7 +82,6 @@ export function readPrefs(storage: ReadableStorage): Prefs {
     if (parsed.gapStyle === 'bold' || parsed.gapStyle === 'thin') prefs.gapStyle = parsed.gapStyle;
     if (parsed.contestOrder === 'valore' || parsed.contestOrder === 'ora') prefs.contestOrder = parsed.contestOrder;
     if (typeof parsed.dxpedDays === 'number' && Number.isFinite(parsed.dxpedDays)) prefs.dxpedDays = Math.min(90, Math.max(0, Math.round(parsed.dxpedDays)));
-  if (typeof parsed.supportEmail === 'string') prefs.supportEmail = parsed.supportEmail.trim().slice(0, 200);
   if (typeof parsed.log4omCount === 'number' && Number.isFinite(parsed.log4omCount)) prefs.log4omCount = Math.min(200, Math.max(1, Math.round(parsed.log4omCount)));
   } catch {
     return defaultPrefs();

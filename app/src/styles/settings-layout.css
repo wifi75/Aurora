@@ -1828,18 +1828,6 @@
   border-color: transparent;
 }
 
-.about-support-email {
-  display: grid;
-  gap: 0.2rem;
-  flex: 1 1 16rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.about-support-email input {
-  width: 100%;
-}
-
 .about-support .about-support-ready {
   font-weight: 600;
 }
