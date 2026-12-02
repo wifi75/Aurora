@@ -1871,3 +1871,29 @@ html:root:root[data-bozza] .stats-card { padding: 0 14px 12px !important; overfl
 html:root:root[data-bozza] :is(.stats-card > .panel-title:first-child, .stats-card > summary:first-child) { margin: 0 -14px 8px !important; border-radius: 9px 9px 0 0 !important; }
 html:root:root[data-bozza] .wefax-page .wefax-card > .wefax-card-title,
 html:root:root[data-bozza] .wefax-page .wefax-history > .sstv-hist-head { border-radius: 9px 9px 0 0 !important; }
+
+/* #147: con lo schermo basso (per esempio 1920x1080 con la barra di Windows) le righe della pagina a blocchi sono poche e le schede Trasmissione e
+   Cascata non contenevano tutto: la Trasmissione scorreva dentro se' (rotellina) e la Cascata tagliava la scala delle frequenze. Il contenuto
+   ora si compatta a gradini in base all'altezza vera della scheda (query sul corpo della scheda, quindi vale anche per le disposizioni salvate). */
+.dock-panel--tx.grid-panel > .dock-body { container: txbody / size; }
+.dock-panel--waterfall.grid-panel > .dock-body { container: wfbody / size; }
+@container txbody (max-height: 375px) {
+  .dock-panel--tx .tx-dx { min-height: 34px !important; }
+  .dock-panel--tx.grid-panel .tx-panel--combo .tx-list { grid-template-rows: repeat(6, 20px) !important; margin-top: 4px !important; margin-bottom: 3px !important; }
+  .dock-panel--tx .tx-panel--combo .qso-grid .chip { height: 18px !important; min-height: 18px !important; }
+  .dock-panel--tx .tx-panel--combo .qso-cols { gap: 2px !important; }
+  .dock-panel--tx .tx-note { font-size: 10px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-levels { margin-top: 2px !important; }
+}
+@container txbody (max-height: 320px) {
+  .dock-panel--tx .tx-dx { min-height: 28px !important; }
+  .dock-panel--tx.grid-panel .tx-panel--combo .tx-list { grid-template-rows: repeat(6, 17px) !important; margin-top: 3px !important; margin-bottom: 2px !important; gap: 2px !important; }
+  .dock-panel--tx .tx-panel--combo .qso-grid .chip { height: 16px !important; min-height: 16px !important; }
+  .dock-panel--tx .tx-note { display: none; }
+  .dock-panel--tx .tx-block { margin-top: 0 !important; margin-bottom: 2px !important; }
+}
+@container wfbody (max-height: 190px) {
+  .live-board .dock-panel--waterfall .wf-toolbar { flex-wrap: nowrap !important; overflow-x: auto !important; }
+  .dock-panel--waterfall .waterfall--bar .wf-main { min-height: 16px !important; }
+  .dock-panel--waterfall .waterfall--bar .wf-spectrum { flex-basis: 20px !important; min-height: 20px !important; }
+}

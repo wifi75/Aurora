@@ -14,17 +14,18 @@ const KEY = 'aurora-board';
 
 /** Come stavano prima: attivita' di banda, log, cluster e comandi in alto; cascata, trasmissione, QSO e CQ in basso. */
 export function defaultBoard(): Record<BoardId, Cell> {
-  // la disposizione sistemata dal proprietario (fase di progetto chiusa)
+  // la disposizione sistemata dal proprietario (fase di progetto chiusa); #147: Trasmissione e Cascata un po' piu' alte (a 1080p con la barra di
+  // Windows le righe sono 35 px e il contenuto non ci stava), a spese di Cluster, Attivita' di banda e Log
   return {
-    all: { x: 0, y: 0, w: 3.25, h: 19.25 },
-    log: { x: 3.25, y: 0, w: 2.75, h: 19.25 },
-    cluster: { x: 6, y: 0, w: 3.5, h: 13.5 },
-    dxmap: { x: 9.5, y: 0, w: 2.5, h: 9.5 },
+    all: { x: 0, y: 0, w: 3.25, h: 18.5 },
+    log: { x: 3.25, y: 0, w: 2.75, h: 18.5 },
+    cluster: { x: 6, y: 0, w: 3.5, h: 12.5 },
+    dxmap: { x: 9.5, y: 0, w: 2.5, h: 8.25 },
     // i Comandi in una finestra a se', sotto Bande aperte (richiesta del proprietario 2026-11-07)
-    cmds: { x: 9.5, y: 9.5, w: 2.5, h: 4 },
-    waterfall: { x: 0, y: 19.25, w: 6, h: 4.75 },
-    tx: { x: 6, y: 13.5, w: 2.75, h: 10.5 },
-    cq: { x: 8.75, y: 13.5, w: 3.25, h: 10.5 },
+    cmds: { x: 9.5, y: 8.25, w: 2.5, h: 4.25 },
+    waterfall: { x: 0, y: 18.5, w: 6, h: 5.5 },
+    tx: { x: 6, y: 12.5, w: 2.75, h: 11.5 },
+    cq: { x: 8.75, y: 12.5, w: 3.25, h: 11.5 },
   };
 }
 

@@ -8,10 +8,10 @@ describe('fillGaps', () => {
     const { log, cluster, ...rest } = all;
     const out = fillGaps(rest, [log!, cluster!]);
     // Attivita' di banda prende il posto del Log
-    expect(out.all).toEqual({ x: 0, y: 0, w: 6, h: 19.25 });
+    expect(out.all).toEqual({ x: 0, y: 0, w: 6, h: 18.5 });
     // Bande aperte e Comandi si allargano a sinistra al posto del DX Cluster
-    expect(out.dxmap).toEqual({ x: 6, y: 0, w: 6, h: 9.5 });
-    expect(out.cmds).toEqual({ x: 6, y: 9.5, w: 6, h: 4 });
+    expect(out.dxmap).toEqual({ x: 6, y: 0, w: 6, h: 8.25 });
+    expect(out.cmds).toEqual({ x: 6, y: 8.25, w: 6, h: 4.25 });
     // le altre restano dove sono
     expect(out.tx).toEqual(all.tx);
     expect(out.cq).toEqual(all.cq);
