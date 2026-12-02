@@ -99,7 +99,7 @@ export function makeFlakes(count: number) {
   return Array.from({ length: count }, (_, i) => {
     const r = (n: number) => ((Math.sin((i + 1) * n) + 1) / 2) % 1;
     const x = ((i + 0.15 + r(12.9898) * 0.7) / count) * 100;
-    return { x: Math.min(99, Math.max(0.5, x)), y: Math.round(r(78.233) * 80) + 5, dur: 5 + r(3.17) * 5, delay: -r(5.71) * 10, size: 2 + r(9.3) * 3, dx: Math.round((r(4.1) - 0.5) * 16) };
+    return { x: Math.min(99, Math.max(0.5, x)), y: Math.round(r(78.233) * 80) + 5, dur: 5 + r(3.17) * 5, delay: -r(5.71) * 10, size: 4 + r(9.3) * 5, dx: Math.round((r(4.1) - 0.5) * 16) };
   });
 }
 

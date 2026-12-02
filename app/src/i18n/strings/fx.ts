@@ -15,12 +15,12 @@ export const fxStrings = {
   'fx.on': ['Acceso', 'On', 'An', 'Activé', 'Encendido', 'Ligado'],
   'fx.off': ['Spento', 'Off', 'Aus', 'Désactivé', 'Apagado', 'Desligado'],
   'tip.fx.snow': [
-    'Fiocchi piccoli che cadono piano su tutta la barra in alto, senza coprire le lettere del nome. Di fabbrica Automatico.',
-    'Small flakes falling slowly across the whole top bar, without covering the letters of the name. Automatic by default.',
-    'Kleine Flocken, die langsam über die ganze obere Leiste fallen, ohne die Buchstaben des Namens zu verdecken. Ab Werk Automatisch.',
-    'De petits flocons qui tombent lentement sur toute la barre du haut, sans masquer les lettres du nom. Automatique par défaut.',
-    'Pequeños copos que caen despacio por toda la barra superior, sin tapar las letras del nombre. De fábrica Automático.',
-    'Pequenos flocos a cair devagar por toda a barra superior, sem tapar as letras do nome. De origem Automático.',
+    'Fiocchi che cadono piano su tutta la barra in alto, senza coprire le lettere del nome. Di fabbrica Automatico.',
+    'Snowflakes falling slowly across the whole top bar, without covering the letters of the name. Automatic by default.',
+    'Schneeflocken, die langsam über die ganze obere Leiste fallen, ohne die Buchstaben des Namens zu verdecken. Ab Werk Automatisch.',
+    'Des flocons qui tombent lentement sur toute la barre du haut, sans masquer les lettres du nom. Automatique par défaut.',
+    'Copos que caen despacio por toda la barra superior, sin tapar las letras del nombre. De fábrica Automático.',
+    'Flocos a cair devagar por toda a barra superior, sem tapar as letras do nome. De origem Automático.',
   ],
   'tip.fx.lights': [
     'Un filo di lampadine colorate che si accendono piano lungo il bordo alto della finestra. Di fabbrica Spento.',
