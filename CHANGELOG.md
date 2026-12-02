@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Assistenza solo da GitHub, non per email: nella scheda Assistenza delle Impostazioni spariscono il campo «Email per l'assistenza» e il pulsante «Manda per email» (e la preferenza `supportEmail`); in cima al riquadro due passi chiari (1: «Prepara il pacchetto per l'assistenza», 2: apri una segnalazione su GitHub e trascina lo zip nel messaggio, alle email non si risponde) e il nuovo pulsante «Apri una segnalazione su GitHub», che c'e' anche quando il pacchetto non si puo' preparare (telefono), con la nota di non mandare pacchetti per email. Guida (sezione «Chiedere assistenza (solo su GitHub)», pagine di Impostazioni, Problemi comuni) e traduzioni olandese e russa riscritte di conseguenza.
+
 ## 0.11.387 - 2026-12-02
 
 - Falsi «blocco del programma» con il PC in sospensione, lo schermo bloccato o un altro programma davanti: il controllo guarda anche la finestra in primo piano di Windows, oltre all'ultimo evento di fuoco, che dopo ore restava quello vecchio e faceva segnalare blocchi che finivano da soli.

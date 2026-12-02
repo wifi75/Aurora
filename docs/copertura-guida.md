@@ -805,8 +805,7 @@ Modalità «PC lento»: verificata nel codice (cartelle `app/src`, `core`, `desk
 | Nota sulle password che non entrano nella copia | IAA › Assistenza › riquadro Copia delle impostazioni | s-acc-support |
 | Pulsante «Prepara il pacchetto per l'assistenza» | IAA › Assistenza › riquadro Assistenza | s-acc-support (e support, esistente) |
 | Pulsante «Apri la cartella» (dopo aver preparato il pacchetto) | IAA › Assistenza › riquadro Assistenza | s-acc-support |
-| Campo «Email per l'assistenza» | IAA › Assistenza › riquadro Assistenza | s-acc-support |
-| Pulsante «Manda per email» (apre Gmail nel browser) | IAA › Assistenza › riquadro Assistenza | s-acc-support |
+| Pulsante «Apri una segnalazione su GitHub» (apre la pagina nuova segnalazione nel browser) | IAA › Assistenza › riquadro Assistenza | s-acc-support |
 | Avviso «Il pacchetto contiene… nessuna password» e messaggi d'errore | IAA › Assistenza › riquadro Assistenza | s-acc-support |
 | Pulsante «Apri la cartella dei crash» (solo se il PC ha la cartella) | IAA › Assistenza › riquadro Rapporti dei crash | s-acc-support |
 | Pulsante «Verifica adesso» | IAA › Assistenza › riquadro Verifica tutto | s-acc-support |
