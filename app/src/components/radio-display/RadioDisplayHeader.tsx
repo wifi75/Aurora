@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getCat } from '../../api/client';
 import { SetupCta } from '../SetupCta';
 import { RigSwitch } from './RigSwitch';
+import { Cat4omRadioSwitch } from './Cat4omRadioSwitch';
 import { useTuning } from './RadioExtras';
 
 /**
@@ -32,6 +33,7 @@ export function RadioDisplayHeader({ solo = false }: { solo?: boolean } = {}) {
   return (
     <div className="rd-with-rig">
       <RigSwitch style={pref.style} />
+      <Cat4omRadioSwitch style={pref.style} />
       <RadioDisplayHeaderInner solo={solo} />
     </div>
   );

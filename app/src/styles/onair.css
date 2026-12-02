@@ -7439,6 +7439,17 @@ html[data-theme='light'] .update-strip.update-strip--ready { color: #062a00; bac
   font: inherit; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
 .rd-rigsw-btn:hover { border-color: var(--rs-on); }
 .rd-rigsw-btn--on { background: var(--rs-on); border-color: var(--rs-on); color: var(--rs-on-ink); }
+/* Cat4OM: menu a tendina delle radio del gruppo, stesso blocchetto e stessi colori (issue #142) */
+.rd-radiosw { position: relative; }
+.rd-radiosw-btn { width: auto; max-width: 9rem; padding: 0 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-radiosw-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.rd-radiosw-menu { position: fixed; z-index: 1000; margin: 0; padding: 0.2rem; list-style: none; min-width: 9rem; border: 1px solid var(--rs-line); border-radius: 6px;
+  background: var(--rs-bg); color: var(--rs-ink); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.rd-radiosw-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0.25rem 0.5rem; border: 0; border-radius: 3px; background: transparent;
+  color: inherit; font: inherit; font-size: 0.78rem; font-weight: 600; text-align: left; cursor: pointer; }
+.rd-radiosw-item small { font-size: 0.62rem; font-weight: 400; opacity: 0.8; }
+.rd-radiosw-item:hover { background: color-mix(in srgb, var(--rs-on) 22%, transparent); }
+.rd-radiosw-item--on { background: var(--rs-on); color: var(--rs-on-ink); }
 .rd-rigsw--fluorescent { --rs-bg: #06141a; --rs-line: #1d4a52; --rs-ink: #5ff6e6; --rs-on: #5ff6e6; --rs-on-ink: #032024; }
 .rd-rigsw--amber { --rs-bg: #140b02; --rs-line: #5a3a0c; --rs-ink: #ffb340; --rs-on: #ffb340; --rs-on-ink: #241300; }
 .rd-rigsw--led, .rd-rigsw--ledline { --rs-bg: #120404; --rs-line: #5a1414; --rs-ink: #ff4a3a; --rs-on: #ff4a3a; --rs-on-ink: #200404; }
