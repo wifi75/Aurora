@@ -16,12 +16,12 @@ describe('flakeCount', () => {
 });
 
 describe('makeFlakes', () => {
-  it('e deterministica e tiene le misure in 2-5 px dentro la barra', () => {
+  it('e deterministica e tiene le misure in 4-9 px dentro la barra', () => {
     const a = makeFlakes(60);
     expect(makeFlakes(60)).toEqual(a);
     for (const f of a) {
-      expect(f.size).toBeGreaterThanOrEqual(2);
-      expect(f.size).toBeLessThanOrEqual(5);
+      expect(f.size).toBeGreaterThanOrEqual(4);
+      expect(f.size).toBeLessThanOrEqual(9);
       expect(f.x).toBeGreaterThan(0);
       expect(f.x).toBeLessThan(100);
     }
