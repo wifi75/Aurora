@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'Rotore: errore della porta seriale spiegato',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'HRDLOG.NET: invii che non scadono più',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'Etichette delle liste più leggibili',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'Mappe: carta politica chiara e Mappa DX',
@@ -107,7 +107,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'Niente falsi blocchi con un altro programma davanti',
@@ -128,7 +128,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.387',
-    released: '2026-12-02T12:00:00Z',
+    released: '2026-12-02T10:33:19Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
