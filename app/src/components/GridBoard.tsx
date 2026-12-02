@@ -11,7 +11,7 @@ export interface Cell {
 export const COLS = 12;
 /** Righe della finestra intera: la griglia segue la finestra in larghezza e in altezza, cosi' i blocchi la riempiono sempre. */
 export const ROWS = 24;
-/** Fin dove una finestra puo' scendere: oltre le 24 righe visibili la pagina scorre. */
+/** Fin dove una finestra puo' scendere: oltre le 24 righe le righe si stringono per far stare tutto (la pagina scorre solo con righe al minimo). */
 export const MAX_ROWS = 60;
 const GAP = 6;
 /** Quanto vicino (px) un bordo deve arrivare a un altro per agganciarsi. */
@@ -101,6 +101,109 @@ export function swapCells(cells: Record<string, Cell>, a: SwapUnit, b: SwapUnit)
   return next;
 }
 
+/** Una maniglia tra due gruppi di blocchi che si toccano lungo una linea (verticale: allarga e stringe; orizzontale: alza e abbassa). */
+export interface Divider {
+  key: string;
+  axis: 'x' | 'y';
+  /** La linea di confine in celle (colonne per `x`, righe per `y`). */
+  line: number;
+  /** Da dove a dove corre la maniglia lungo la linea, in celle. */
+  from: number;
+  to: number;
+  /** I blocchi prima della linea (a sinistra o sopra) e dopo (a destra o sotto). */
+  before: string[];
+  after: string[];
+}
+
+/** Le righe minime di un blocco quando si sposta un divisore orizzontale (come il minimo di `arrange`). */
+export const MIN_ROWS = 3;
+/** Le colonne minime di un blocco quando si sposta un divisore verticale. */
+export const MIN_COLS = 2;
+
+/**
+ * Le maniglie per ridimensionare: una per ogni tratto di confine dove i blocchi da una parte e quelli dall'altra cominciano e finiscono
+ * alla stessa misura (anche piu' blocchi per parte). `x`: confini verticali (si allarga a destra e a sinistra); `y`: confini orizzontali
+ * (si alza e si abbassa, per esempio Cascata sotto Attivita' di banda e Log). Dove le misure non tornano la maniglia non c'e', perche'
+ * spostando una finestra finirebbe sotto un'altra. I blocchi legati (RX e Log) non hanno maniglia tra loro: il loro rapporto e' fisso.
+ */
+export function findDividers(cells: Record<string, Cell>, axis: 'x' | 'y', linked: Record<string, string> = {}): Divider[] {
+  const out: Divider[] = [];
+  const list = Object.entries(cells);
+  // coordinate lungo l'asse del confine (pos, size) e lungo la linea (cross, crossSize)
+  const pos = (c: Cell) => (axis === 'x' ? c.x : c.y);
+  const size = (c: Cell) => (axis === 'x' ? c.w : c.h);
+  const cross = (c: Cell) => (axis === 'x' ? c.y : c.x);
+  const crossSize = (c: Cell) => (axis === 'x' ? c.h : c.w);
+  const lines = [...new Set(list.map(([, c]) => Math.round((pos(c) + size(c)) * 100) / 100))];
+  for (const line of lines) {
+    const touch = list
+      .map(([id, c]) => ({ id, c, side: Math.abs(pos(c) + size(c) - line) < 0.01 ? 'b' : Math.abs(pos(c) - line) < 0.01 ? 'a' : null }))
+      .filter((t): t is { id: string; c: Cell; side: 'b' | 'a' } => t.side !== null)
+      .sort((p, q) => cross(p.c) - cross(q.c));
+    // gruppi di blocchi che si toccano lungo la linea (da una parte o dall'altra)
+    let group: typeof touch = [];
+    let end = -Infinity;
+    const flush = () => {
+      const before = group.filter((t) => t.side === 'b');
+      const after = group.filter((t) => t.side === 'a');
+      if (before.length === 0 || after.length === 0) return;
+      // blocchi legati tra loro (RX sopra il Log): il confine interno non si sposta
+      if (before.some((b) => after.some((a) => linked[b.id] === a.id || linked[a.id] === b.id))) return;
+      const span = (g: typeof touch) => [Math.min(...g.map((t) => cross(t.c))), Math.max(...g.map((t) => cross(t.c) + crossSize(t.c)))] as const;
+      const [bs, be] = span(before);
+      const [as, ae] = span(after);
+      if (Math.abs(bs - as) < 0.01 && Math.abs(be - ae) < 0.01) {
+        out.push({ key: `${axis}${line}|${bs}`, axis, line, from: bs, to: be, before: before.map((t) => t.id), after: after.map((t) => t.id) });
+      }
+    };
+    for (const t of touch) {
+      if (group.length > 0 && cross(t.c) > end + 0.01) {
+        flush();
+        group = [];
+        end = -Infinity;
+      }
+      group.push(t);
+      end = Math.max(end, cross(t.c) + crossSize(t.c));
+    }
+    flush();
+  }
+  return out;
+}
+
+/** Sposta il divisore di `d` celle (positivo: a destra o in basso); i blocchi prima si allungano, quelli dopo si accorciano. */
+export function moveDivider(cells: Record<string, Cell>, dv: Divider, d: number): Record<string, Cell> {
+  const next = { ...cells };
+  for (const id of dv.before) {
+    const c = cells[id]!;
+    next[id] = dv.axis === 'x' ? { ...c, w: c.w + d } : { ...c, h: c.h + d };
+  }
+  for (const id of dv.after) {
+    const c = cells[id]!;
+    next[id] = dv.axis === 'x' ? { ...c, x: c.x + d, w: c.w - d } : { ...c, y: c.y + d, h: c.h - d };
+  }
+  return next;
+}
+
+/** Quanto puo' spostarsi il divisore (celle, negativo verso sinistra o l'alto) lasciando a ogni blocco la misura minima. */
+export function dividerRange(cells: Record<string, Cell>, dv: Divider): [number, number] {
+  const min = dv.axis === 'x' ? MIN_COLS : MIN_ROWS;
+  const sz = (id: string) => (dv.axis === 'x' ? cells[id]!.w : cells[id]!.h);
+  return [min - Math.min(...dv.before.map(sz)), Math.min(...dv.after.map(sz)) - min];
+}
+
+/** Altezza minima di una riga (px): sotto, la pagina scorre. */
+export const MIN_ROW_PX = 14;
+
+/** Le righe in cui si divide l'altezza della pagina: almeno 24, di piu' se un blocco arriva piu' in basso (le righe si stringono e la pagina non scorre). */
+export function boardRows(cells: Record<string, Cell>): number {
+  return Math.max(ROWS, Object.values(cells).reduce((m, c) => Math.max(m, c.y + c.h), 0));
+}
+
+/** L'altezza di una riga in px: l'altezza disponibile divisa per le righe, meno gli spazi (mai meno di 14 px: sotto, la pagina scorre). */
+export function rowHeight(height: number, rows: number): number {
+  return Math.max(MIN_ROW_PX, (height - GAP * (rows + 1)) / rows);
+}
+
 interface Props {
   cells: Record<string, Cell>;
   onChange(cells: Record<string, Cell>): void;
@@ -152,8 +255,15 @@ export function GridBoard({ cells, onChange, render, locked = false, free = fals
   const colW = (width - GAP * (COLS + 1)) / COLS;
   // altezza di una riga: la finestra divisa in ROWS righe (mai meno di 14 px, oltre si scorre)
   const shown = live ?? cells;
-  // la riga e' sempre 1/24 della finestra: una finestra puo' allungarsi oltre il fondo e la pagina scorre (le altre non cambiano misura)
-  const ROW = Math.max(14, (height - GAP * (ROWS + 1)) / ROWS);
+  // la riga e' 1/24 della finestra; se la disposizione salvata arriva piu' in basso le righe si stringono (misurate sulla disposizione salvata,
+  // non su quella che si trascina) e la pagina combacia con la finestra senza scorrere
+  const ROW = rowHeight(height, boardRows(cells));
+  // la pagina scorre solo se le righe sono arrivate al minimo (finestra molto bassa): altrimenti combacia con la finestra e la rotellina sopra una scheda
+  // non fa muovere tutte le schede di qualche pixel (arrotondamenti dello zoom: l altezza intera contro quella frazionaria)
+  const scrolls = (height - GAP * (boardRows(cells) + 1)) / boardRows(cells) < MIN_ROW_PX;
+  useEffect(() => {
+    box.current?.parentElement?.classList.toggle('live-board--scroll', scrolls);
+  }, [scrolls]);
 
   const track = (id: string, mode: 'move' | 'size') => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
@@ -283,64 +393,22 @@ export function GridBoard({ cells, onChange, render, locked = false, free = fals
     window.addEventListener('pointerup', stop);
   };
 
-  /**
-   * Le maniglie per allargare: una per ogni tratto di confine verticale dove i blocchi a sinistra e quelli a destra cominciano e finiscono
-   * alla stessa altezza (anche piu' blocchi per parte, per esempio DX Cluster a sinistra e Bande aperte + Comandi a destra). Trascinandola
-   * si allargano o si stringono insieme tutti quelli di una parte e tutti quelli dell'altra; dove le altezze non tornano la maniglia non c'e',
-   * perche' allargando una finestra finirebbe sotto un'altra (richiesta del proprietario 2026-11-08).
-   */
-  const dividers: Array<{ key: string; line: number; top: number; bottom: number; left: string[]; right: string[] }> = [];
-  {
-    const list = Object.entries(shown);
-    const lines = [...new Set(list.map(([, c]) => Math.round((c.x + c.w) * 100) / 100))];
-    for (const line of lines) {
-      const touch = list
-        .map(([id, c]) => ({ id, c, side: Math.abs(c.x + c.w - line) < 0.01 ? 'l' : Math.abs(c.x - line) < 0.01 ? 'r' : null }))
-        .filter((t): t is { id: string; c: Cell; side: 'l' | 'r' } => t.side !== null)
-        .sort((a, b) => a.c.y - b.c.y);
-      // gruppi di blocchi che si toccano in verticale lungo la linea (da una parte o dall'altra)
-      let group: typeof touch = [];
-      let end = -Infinity;
-      const flush = () => {
-        const left = group.filter((t) => t.side === 'l');
-        const right = group.filter((t) => t.side === 'r');
-        if (left.length === 0 || right.length === 0) return;
-        const span = (g: typeof touch) => [Math.min(...g.map((t) => t.c.y)), Math.max(...g.map((t) => t.c.y + t.c.h))] as const;
-        const [lt, lb] = span(left);
-        const [rt, rb] = span(right);
-        if (Math.abs(lt - rt) < 0.01 && Math.abs(lb - rb) < 0.01) {
-          dividers.push({ key: `${line}|${lt}`, line, top: lt, bottom: lb, left: left.map((t) => t.id), right: right.map((t) => t.id) });
-        }
-      };
-      for (const t of touch) {
-        if (group.length > 0 && t.c.y > end + 0.01) {
-          flush();
-          group = [];
-          end = -Infinity;
-        }
-        group.push(t);
-        end = Math.max(end, t.c.y + t.c.h);
-      }
-      flush();
-    }
-  }
-  const trackDivider = (lefts: string[], rights: string[]) => (e: ReactPointerEvent<HTMLElement>) => {
+  const dividers = findDividers(shown, 'x', linked).concat(findDividers(shown, 'y', linked));
+  const trackDivider = (dv: Divider) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
     const start = cells;
-    if (![...lefts, ...rights].every((id) => start[id])) return;
-    const startX = e.clientX;
+    if (![...dv.before, ...dv.after].every((id) => start[id])) return;
+    const startPos = dv.axis === 'x' ? e.clientX : e.clientY;
     let next: Record<string, Cell> = cells;
-    // ogni blocco resta largo almeno 2 colonne
-    const minLeft = Math.min(...lefts.map((id) => start[id]!.w));
-    const minRight = Math.min(...rights.map((id) => start[id]!.w));
+    // ogni blocco resta largo almeno 2 colonne e alto almeno 3 righe
+    const [lo, hi] = dividerRange(start, dv);
+    const step = dv.axis === 'x' ? colW + GAP : ROW + GAP;
     const move = (ev: PointerEvent) => {
-      const raw = (ev.clientX - startX) / (colW + GAP);
-      // a quarti di colonna
-      const d = Math.max(2 - minLeft, Math.min(minRight - 2, Math.round(raw * 4) / 4));
-      next = { ...start };
-      for (const id of lefts) next[id] = { ...start[id]!, w: start[id]!.w + d };
-      for (const id of rights) next[id] = { ...start[id]!, x: start[id]!.x + d, w: start[id]!.w - d };
+      const raw = ((dv.axis === 'x' ? ev.clientX : ev.clientY) - startPos) / step;
+      // a quarti di colonna o di riga
+      const d = Math.max(lo, Math.min(hi, Math.round(raw * 4) / 4));
+      next = moveDivider(start, dv, d);
       setLive(next);
     };
     const stop = () => {
@@ -377,15 +445,19 @@ export function GridBoard({ cells, onChange, render, locked = false, free = fals
           {locked ? null : <div className="grid-resize" onPointerDown={track(id, 'size')} aria-hidden="true" />}
         </div>
       ))}
-      {locked && swap
+      {swap
         ? dividers.map((dv) => (
             <div
               key={dv.key}
-              className="grid-divider"
+              className={`grid-divider grid-divider--${dv.axis === 'x' ? 'v' : 'h'}`}
               // una sola maniglia per tutto il tratto: muove insieme i blocchi delle due parti
-              style={{ left: GAP + dv.line * (colW + GAP) - GAP / 2 - 3, top: GAP + dv.top * (ROW + GAP), height: (dv.bottom - dv.top) * (ROW + GAP) - GAP }}
-              onPointerDown={trackDivider(dv.left, dv.right)}
-              title="↔"
+              style={
+                dv.axis === 'x'
+                  ? { left: GAP + dv.line * (colW + GAP) - GAP / 2 - 3, top: GAP + dv.from * (ROW + GAP), height: (dv.to - dv.from) * (ROW + GAP) - GAP }
+                  : { top: GAP + dv.line * (ROW + GAP) - GAP / 2 - 5, left: GAP + dv.from * (colW + GAP), width: (dv.to - dv.from) * (colW + GAP) - GAP }
+              }
+              onPointerDown={trackDivider(dv)}
+              title={dv.axis === 'x' ? '↔' : '↕'}
               aria-hidden="true"
             />
           ))

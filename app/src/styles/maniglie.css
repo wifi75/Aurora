@@ -53,6 +53,14 @@ html:root:root :is(.digi-split, .digi-wf-grip, .digi-band-grip, .wf-splitter, .l
   max-width: 100%;
 }
 
+/* divisore orizzontale tra le finestre: la lineetta e' orizzontale */
+html:root:root .grid-divider.grid-divider--h::before {
+  width: var(--grip-len);
+  height: var(--grip-thick);
+  max-height: none;
+  max-width: 100%;
+}
+
 /* al passaggio e durante il trascinamento */
 html:root:root :is(.digi-wingrip, .digi-wf-wgrip, .digi-radargrip, .digi-macrogrip, .digi-log-grip, .live-bottom-split, .dock-splitter, .grid-divider, .solo-divider,
   .digi-split, .digi-wf-grip, .digi-band-grip, .wf-splitter, .live-bottom-resizer, .dock-resize, .radar-hgrip):is(:hover, :active)::before,

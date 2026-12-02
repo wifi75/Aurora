@@ -545,6 +545,9 @@ html[data-theme='light'] .cq-chip:hover { background: rgba(0, 0, 0, .1); }
 /* niente tremolio: la barra di scorrimento non compare e scompare cambiando le larghezze, e non c'e' mai scorrimento laterale */
 .live-board { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .live-board::-webkit-scrollbar { display: none; }
+/* #147: la pagina a blocchi combacia con la finestra e non scorre (la rotellina sopra una scheda non la muove); scorre solo con le righe al minimo */
+.live-board { overflow-y: hidden; }
+.live-board.live-board--scroll { overflow-y: auto; }
 .dock-panel--tx.grid-panel .tx-panel--combo .tx-split { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .dock-panel--tx.grid-panel .tx-panel--combo .tx-split::-webkit-scrollbar { display: none; }
 
@@ -698,6 +701,8 @@ html[data-bozza] .qso-grid .chip[data-ctl='enable_tx'].glass--on .chip-led, html
 .grid-divider { width: 10px; margin-left: -2px; }
 .grid-divider::after { left: 3px; width: 4px; height: 44px; margin-top: -22px; background: rgba(142, 123, 255, 0.7) !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .grid-divider:hover::after, .grid-board--moving .grid-divider::after { background: #6a54ff !important; height: 64px; margin-top: -32px; }
+/* divisore orizzontale (Cascata sotto Attivita' di banda e Log, Trasmissione e QSO sotto il resto): alta 10 px, corre lungo tutto il confine */
+.grid-divider.grid-divider--h { width: auto; height: 10px; margin-left: 0; cursor: row-resize; }
 
 /* i pulsanti in alto e il display della radio allineati ai bordi delle finestre (6 px dal bordo, come tra le finestre) */
 .live .live-top { padding-left: 6px !important; padding-right: 6px !important; box-sizing: border-box; }
