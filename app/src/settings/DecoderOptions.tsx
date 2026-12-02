@@ -30,6 +30,7 @@ export const DECODER_ROWS: readonly { row: SettingRow; label: Key }[] = [
   { row: { key: 'DecodeDepth', kind: 'choice', options: DEPTH_OPTIONS }, label: 'dec.depth' },
   { row: { key: 'SingleDecode', kind: 'bool' }, label: 'dec.singleDecode' },
   { row: { key: 'SlowPcMode', kind: 'choice', options: SLOW_PC_OPTIONS }, label: 'dec.slowPc' },
+  { row: { key: 'NoDecodeWithoutRadio', kind: 'bool' }, label: 'dec.noRadio' },
   { row: { key: 'IncludeAveraging', kind: 'bool' }, label: 'dec.includeAveraging' },
   { row: { key: 'AutoClearAvg', kind: 'bool' }, label: 'dec.autoClearAvg' },
   { row: { key: 'Ftol_Q65', kind: 'choice', options: hz(FTOL_VALUES) }, label: 'dec.ftolQ65' },
@@ -44,7 +45,7 @@ export const DECODER_ROWS: readonly { row: SettingRow; label: Key }[] = [
 /** Quali opzioni stanno in ogni pagina dei modi: FT8 e FT4, JT65 e JT9, VHF ed EME (Q65 e MSK144). */
 export type DecoderPart = 'all' | 'ft8' | 'jt' | 'vhf';
 export const DECODER_PARTS: Readonly<Record<Exclude<DecoderPart, 'all'>, readonly string[]>> = {
-  ft8: ['DecodeDepth', 'SingleDecode', 'SlowPcMode'],
+  ft8: ['DecodeDepth', 'SingleDecode', 'SlowPcMode', 'NoDecodeWithoutRadio'],
   jt: ['JT65AP', 'IncludeCorrelation', 'JT65Aggressive', 'Ftol_JT65', 'Ftol_JT9'],
   vhf: ['IncludeAveraging', 'AutoClearAvg', 'Ftol_Q65', 'Ftol_MSK144'],
 };

@@ -166,7 +166,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   // le opzioni del DX Cluster (rotella): le stesse della pagina PSK · RTTY · CW
   const [clusterOptions, setClusterOptions] = useClusterOptions();
   const view = useStationView();
-  const status = useStatusPick(['de_call', 'de_grid', 'dial_hz', 'dx_call', 'dx_grid', 'mode', 'own_continent', 'rx_df', 'transmitting', 'tx_df', 'tx_enabled']);
+  const status = useStatusPick(['de_call', 'de_grid', 'dial_hz', 'dx_call', 'dx_grid', 'mode', 'own_continent', 'rx_df', 'transmitting', 'tx_df', 'tx_enabled', 'decode_paused_no_radio']);
   // all'inizio di ogni trasmissione con la frequenza Tx fuori da 200-2700 Hz un avviso rosso: molte radio li' tagliano la potenza
   const transmittingNow = status?.transmitting ?? false;
   useEffect(() => {
@@ -627,6 +627,12 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   );
   const blockExtra = (id: BoardId): ReactNode => (id === 'all' ? (
     <>
+    {/* «Non decodificare a radio scollegata»: perche' non arrivano messaggi */}
+    {status?.decode_paused_no_radio ? (
+      <span className="dock-mini dock-mini--warn" role="status" title={t('jxh.NoDecodeWithoutRadio')}>
+        {t('dec.noRadio.paused')}
+      </span>
+    ) : null}
     <button type="button" className={tagPills || tagFilterOn ? 'dock-mini dock-mini--on' : 'dock-mini'} aria-pressed={tagPills} aria-expanded={tagPills} title={t('tip.bfl.toggle')} onPointerDown={(e) => e.stopPropagation()} onClick={() => setTagPills(!tagPills)}>
       {t('bfl.button')}{tagFilterOn ? ` ${filters.tags.length}` : ''}
     </button>

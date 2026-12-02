@@ -7482,6 +7482,9 @@ html[data-theme='light'] .dock-mini--on { color: #ffffff; }
 .auto-switch--dry { color: #2b1700; background: #ffb340; font-weight: 700; }
 /* Attivita' di banda: pulsantino «Filtro» accanto a «RX» e fila di pillole delle novita' */
 .dock-mini.dock-mini--next { margin-left: 0.3rem; }
+/* «Radio non collegata: decodifica ferma»: avviso, non un pulsante (sfondo tinto col colore di pericolo, testo del tema) */
+.dock-mini.dock-mini--warn { cursor: default; display: inline-flex; align-items: center; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: var(--danger); background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.dock-mini.dock-mini--warn:hover { border-color: var(--danger); }
 .activity-with-pills { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .activity-with-pills > :last-child { flex: 1 1 auto; min-height: 0; }
 .bfl-pills { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem 0.35rem; border-bottom: 1px solid var(--line, #2a3a55); flex: 0 0 auto; }

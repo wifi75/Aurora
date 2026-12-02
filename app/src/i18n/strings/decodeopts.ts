@@ -19,6 +19,24 @@ export const decodeOptStrings = {
   'dec.slowPc.auto': ['Automatico', 'Automatic', 'Automatisch', 'Automatique', 'Automático', 'Automático'],
   'dec.slowPc.always': ['Sempre', 'Always', 'Immer', 'Toujours', 'Siempre', 'Sempre'],
   'dec.slowPc.never': ['Mai', 'Never', 'Nie', 'Jamais', 'Nunca', 'Nunca'],
+  // «Non decodificare a radio scollegata» (voce di Aurora `NoDecodeWithoutRadio`) e la riga in Attivita' di banda quando la decodifica e' ferma
+  'dec.noRadio': ['Non decodificare con la radio scollegata', 'Do not decode while the radio is disconnected', 'Nicht dekodieren, wenn das Funkgerät getrennt ist', 'Ne pas décoder quand la radio est déconnectée', 'No decodificar con la radio desconectada', 'Não descodificar com o rádio desligado'],
+  'dec.noRadio.paused': [
+    'Radio non collegata: decodifica ferma (opzione accesa in Impostazioni)',
+    'Radio not connected: decoding stopped (option on in Settings)',
+    'Funkgerät nicht verbunden: Dekodierung gestoppt (Option in den Einstellungen an)',
+    'Radio non connectée : décodage arrêté (option activée dans les Réglages)',
+    'Radio no conectada: decodificación detenida (opción activada en Ajustes)',
+    'Rádio não ligado: descodificação parada (opção ligada nas Definições)',
+  ],
+  'jxh.NoDecodeWithoutRadio': [
+    'Con la radio spenta ma la sua scheda audio ancora accesa (USB Audio CODEC) Aurora decodifica il rumore e ogni tanto compare un falso messaggio. Accesa: se il CAT è scollegato da almeno due periodi i periodi non si decodificano (trasmissione, sequenza e cascata non cambiano); alla riconnessione la decodifica riparte subito. Con CAT «Nessuna» non fa nulla. Spenta di fabbrica.',
+    'With the radio off but its sound card still on (USB Audio CODEC) Aurora decodes the noise and now and then a false message appears. On: if the CAT has been disconnected for at least two periods, periods are not decoded (transmission, sequence and waterfall do not change); on reconnection decoding restarts at once. With CAT «None» it does nothing. Off by default.',
+    'Bei ausgeschaltetem Funkgerät, aber noch aktiver Soundkarte (USB Audio CODEC) dekodiert Aurora das Rauschen und ab und zu erscheint eine falsche Meldung. An: Ist die CAT seit mindestens zwei Perioden getrennt, werden die Perioden nicht dekodiert (Senden, Ablauf und Wasserfall bleiben gleich); bei erneuter Verbindung startet die Dekodierung sofort. Mit CAT «Keine» passiert nichts. Standardmäßig aus.',
+    'Avec la radio éteinte mais sa carte son encore active (USB Audio CODEC), Aurora décode le bruit et de temps en temps un faux message apparaît. Activée : si le CAT est déconnecté depuis au moins deux périodes, les périodes ne sont pas décodées (émission, séquence et cascade ne changent pas) ; à la reconnexion le décodage repart aussitôt. Avec le CAT «Aucun» elle ne fait rien. Désactivée par défaut.',
+    'Con la radio apagada pero su tarjeta de sonido aún activa (USB Audio CODEC), Aurora decodifica el ruido y de vez en cuando aparece un mensaje falso. Activada: si el CAT lleva desconectado al menos dos periodos, los periodos no se decodifican (transmisión, secuencia y cascada no cambian); al reconectar la decodificación vuelve enseguida. Con CAT «Ninguno» no hace nada. Apagada de serie.',
+    'Com o rádio desligado mas a sua placa de som ainda ativa (USB Audio CODEC), o Aurora descodifica o ruído e de vez em quando aparece uma mensagem falsa. Ligada: se o CAT estiver desligado há pelo menos dois períodos, os períodos não são descodificados (transmissão, sequência e cascata não mudam); ao voltar a ligar a descodificação recomeça logo. Com CAT «Nenhum» não faz nada. Desligada de origem.',
+  ],
   // pulsanti rapidi accanto al modo (come le voci del menu Decode di WSJT-X)
   'dec.short.IncludeAveraging': ['Media', 'Avg', 'Mittel', 'Moy.', 'Prom.', 'Média'],
   'dec.short.AutoClearAvg': ['Auto ⟲', 'Auto ⟲', 'Auto ⟲', 'Auto ⟲', 'Auto ⟲', 'Auto ⟲'],

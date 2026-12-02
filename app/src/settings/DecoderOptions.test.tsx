@@ -41,6 +41,7 @@ const WSJTX: Record<string, string> = {
   Ftol_JT9: '50',
   Ftol_MSK144: '50',
   Ftol_Q65: '50',
+  NoDecodeWithoutRadio: 'false',
 };
 
 function doc(values: Record<string, string> = {}): EngineSettings {
@@ -63,7 +64,7 @@ describe('decoder options (Filters tab, «Decoding»)', () => {
     render(<NativeDecodeOptions />);
     expect(await screen.findByLabelText(it_('dec.depth'))).toHaveValue('3');
     expect([...(screen.getByLabelText(it_('dec.depth')) as HTMLSelectElement).options].map((o) => o.value)).toEqual(['1', '2', '3']);
-    for (const label of ['dec.singleDecode', 'dec.includeAveraging', 'dec.autoClearAvg', 'dec.jt65Ap', 'dec.correlation'] as const) {
+    for (const label of ['dec.singleDecode', 'dec.noRadio', 'dec.includeAveraging', 'dec.autoClearAvg', 'dec.jt65Ap', 'dec.correlation'] as const) {
       expect(screen.getByLabelText(it_(label))).not.toBeChecked();
       expect(screen.getByLabelText(it_(label))).toBeEnabled();
     }
