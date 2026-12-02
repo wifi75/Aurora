@@ -1,4 +1,4 @@
-import { applyAdjust, expandTokens, placeImage, type Composition, type Fill, type Layer, type ShapeLayer, type TextLayer, type TokenContext } from './sstv';
+import { applyAdjust, expandTokens, placeImage, type Composition, type Fill, type ImageLayer, type Layer, type ShapeLayer, type TextLayer, type TokenContext } from './sstv';
 
 /** Sorgente disegnabile della foto di sfondo (ImageBitmap o canvas gia' ridotto). */
 export type BgSource = ImageBitmap | HTMLCanvasElement | HTMLImageElement;
@@ -196,8 +196,18 @@ export interface LayerBox {
 
 export function layerBox(ctx: CanvasRenderingContext2D, l: Layer, W: number, H: number, tokens: TokenContext): LayerBox {
   if (l.kind === 'shape') return { cx: l.x * W, cy: l.y * H, w: l.w * W, h: l.h * H, ox: 0, oy: 0 };
+  if (l.kind === 'image') {
+    const g = imageSize(l, W, H);
+    return { cx: l.x * W, cy: l.y * H, w: g.w + 2 * g.frame, h: g.h + 2 * g.frame, ox: 0, oy: 0 };
+  }
   const r = textSelectionRect(layoutText(ctx, l, expandTokens(l.text, tokens), H), l);
   return { cx: l.x * W, cy: l.y * H, w: r.x1 - r.x0, h: r.y1 - r.y0, ox: (r.x0 + r.x1) / 2, oy: (r.y0 + r.y1) / 2 };
+}
+
+/** Misure in pixel del riquadro della foto ricevuta: la foto e lo spessore della cornice (0 se spenta). */
+export function imageSize(l: ImageLayer, W: number, H: number): { w: number; h: number; frame: number } {
+  const w = l.w * W;
+  return { w, h: w / (l.aspect > 0 ? l.aspect : 1), frame: l.frame ? Math.max(1, l.frameWidth * H) : 0 };
 }
 
 /** Punto (lx, ly) del riquadro, preso dal suo centro nel riferimento ruotato, in pixel dell'immagine. */
@@ -250,6 +260,21 @@ function drawText(ctx: CanvasRenderingContext2D, l: TextLayer, W: number, H: num
   ctx.restore();
 }
 
+function drawImageLayer(ctx: CanvasRenderingContext2D, l: ImageLayer, W: number, H: number, src: BgSource): void {
+  const g = imageSize(l, W, H);
+  ctx.save();
+  ctx.translate(l.x * W, l.y * H);
+  ctx.rotate((l.rotation * Math.PI) / 180);
+  ctx.drawImage(src, -g.w / 2, -g.h / 2, g.w, g.h);
+  if (g.frame > 0) {
+    ctx.strokeStyle = l.frameColor;
+    ctx.lineWidth = g.frame;
+    // la cornice sta tutta fuori dalla foto: non ne copre nemmeno un pixel
+    ctx.strokeRect(-g.w / 2 - g.frame / 2, -g.h / 2 - g.frame / 2, g.w + g.frame, g.h + g.frame);
+  }
+  ctx.restore();
+}
+
 const BARS = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
 
 function drawShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, W: number, H: number): void {
@@ -296,7 +321,7 @@ function drawShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, W: number, H: n
 }
 
 /** Disegna la composizione intera sul canvas (alla risoluzione del modo): e' anche l'immagine che si trasmette. */
-export function renderComposition(ctx: CanvasRenderingContext2D, comp: Composition, bg: BgSource | null, tokens: TokenContext): void {
+export function renderComposition(ctx: CanvasRenderingContext2D, comp: Composition, bg: BgSource | null, tokens: TokenContext, received: BgSource | null = null): void {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   const b = comp.background;
@@ -319,7 +344,9 @@ export function renderComposition(ctx: CanvasRenderingContext2D, comp: Compositi
   for (const l of comp.layers) {
     if (l.hidden) continue;
     if (l.kind === 'text') drawText(ctx, l, W, H, tokens);
-    else drawShape(ctx, l, W, H);
+    else if (l.kind === 'image') {
+      if (received) drawImageLayer(ctx, l, W, H, received);
+    } else drawShape(ctx, l, W, H);
   }
   ctx.restore();
 }

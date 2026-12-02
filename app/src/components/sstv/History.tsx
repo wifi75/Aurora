@@ -75,7 +75,7 @@ function ScrollStrip({ children, label }: { children: ReactNode; label: string }
 }
 
 /** Le due cronologie sotto l'area principale: ricevute (ultime 200) e trasmesse (ultime 20), in schede. */
-export function History({ images, modes, onChanged, onReuse }: { images: SstvImageEntry[]; modes: SstvModeInfo[]; onChanged: () => void; onReuse: (entry: SstvImageEntry) => void }) {
+export function History({ images, modes, onChanged, onReuse, onReplyPicture }: { images: SstvImageEntry[]; modes: SstvModeInfo[]; onChanged: () => void; onReuse: (entry: SstvImageEntry) => void; onReplyPicture?: (entry: SstvImageEntry) => void }) {
   const t = useT();
   const [open, setOpen] = useState<SstvImageEntry | null>(null);
   // selezione per cancellare: una colonna alla volta, piu' immagini insieme
@@ -206,13 +206,21 @@ export function History({ images, modes, onChanged, onReuse }: { images: SstvIma
             onReuse(open);
             setOpen(null);
           }}
+          onReplyPicture={
+            onReplyPicture
+              ? () => {
+                  onReplyPicture(open);
+                  setOpen(null);
+                }
+              : null
+          }
         />
       ) : null}
     </section>
   );
 }
 
-function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onPrev, onNext }: { onPrev: (() => void) | null; onNext: (() => void) | null; entry: SstvImageEntry; modeName: string; when: string; onClose: () => void; onDeleted: () => void; onReuse: () => void }) {
+function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyPicture, onPrev, onNext }: { onPrev: (() => void) | null; onNext: (() => void) | null; entry: SstvImageEntry; modeName: string; when: string; onClose: () => void; onDeleted: () => void; onReuse: () => void; onReplyPicture: (() => void) | null }) {
   const t = useT();
   const [smooth, setSmooth] = useState(false);
   // la pulizia dal rumore la decide l'operatore: «Originale» o «Pulita»; l'originale resta sempre com'e'
@@ -314,6 +322,11 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onPrev, 
             <button type="button" className="glass sstv-btn sstv-btn--primary" onClick={onReuse}>
               {entry.direction === 'tx' ? t('sstv.img.useBg') : t('sstv.img.reply')}
             </button>
+            {entry.direction !== 'tx' && onReplyPicture ? (
+              <button type="button" className="glass sstv-btn" title={t('sstv.img.replyPic.tip')} onClick={onReplyPicture}>
+                {t('sstv.img.replyPic')}
+              </button>
+            ) : null}
             <button type="button" className="glass sstv-btn" onClick={save}>
               {t('sstv.img.save')}
             </button>

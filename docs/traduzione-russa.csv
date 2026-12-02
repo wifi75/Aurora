@@ -4276,6 +4276,8 @@ sstv.img.save,Save,Сохранить
 sstv.img.delete,Delete,Удалить
 sstv.img.deleteConfirm,Delete this picture?,Удалить это изображение?
 sstv.img.reply,Reply,Ответить
+sstv.img.replyPic,Reply with their picture,Ответить его фото
+sstv.img.replyPic.tip,Opens the composer with this received picture as a box on top of your image: move and resize it so the other station sees how you receive it,"Открывает редактор с этим принятым фото в рамке поверх вашего изображения: перемещайте и меняйте размер, чтобы другая станция увидела, как вы её принимаете"
 sstv.img.useBg,Use as background,Использовать как фон
 sstv.img.close,Close,Закрыть
 sstv.img.partial,partial,частично
@@ -4326,11 +4328,16 @@ sstv.add.text,+ Text,+ Текст
 sstv.add.rect,+ Rectangle,+ Прямоугольник
 sstv.add.ellipse,+ Ellipse,+ Эллипс
 sstv.add.frame,+ Frame,+ Рамка
+sstv.add.picture,+ Received picture,+ Принятое фото
+sstv.add.picture.tip,"Puts the received picture (the latest one) as a framed box on top of the image to send; if there is one already, it replaces it","Помещает принятое фото (последнее) в рамке поверх передаваемого изображения; если оно уже есть, заменяет его"
 sstv.add.bars,+ Colour bars,+ Цветные полосы
 sstv.layer.text,Text,Текст
 sstv.layer.rect,Rectangle,Прямоугольник
 sstv.layer.ellipse,Ellipse,Эллипс
 sstv.layer.frame,Frame,Кадр
+sstv.layer.image,Received picture,Принятое фото
+sstv.p.picFrame,Frame around the picture,Рамка вокруг фото
+sstv.p.picHint,"Drag the picture on the preview to move it; the dot at the bottom right enlarges or shrinks it (the proportions stay), the one on top rotates it. Del removes it.","Перетащите фото в окне просмотра, чтобы переместить; точка справа внизу увеличивает или уменьшает его (пропорции сохраняются), верхняя вращает. Del удаляет."
 sstv.layer.bars,Colour bars,Цветные полосы
 sstv.layer.up,Up,Вверх
 sstv.layer.down,Down,Вниз
@@ -6186,6 +6193,7 @@ dec.slowPc,Slow PC,Слабый ПК
 dec.slowPc.auto,Automatic,Авто
 dec.slowPc.always,Always,Всегда
 dec.slowPc.never,Never,Никогда
+dec.noRadio.paused,Radio not connected: decoding stopped (option on in Settings),Радио не подключено: декодирование остановлено (опция включена в Настройках)
 dec.short.IncludeAveraging,Avg,Сред.
 dec.short.AutoClearAvg,Auto ⟲,Авто ⟲
 dec.short.JT65AP,AP,AP
@@ -7800,6 +7808,7 @@ t.bqie0bvg5f,"“[[sstv.sel.start]]” (grey if the strip is empty): choose seve
 t.x0priuos7h,"A click on a thumbnail (outside selection) opens the big image. With the ← and → keyboard arrows, or with the buttons at the sides ([[sstv.img.prev]] and [[sstv.img.next]]), you go to the previous and next one of the same strip; Esc or “[[sstv.img.close]]” close.",Щелчок по миниатюре (вне режима выбора) открывает большое изображение. Стрелками клавиатуры ← и → или кнопками по бокам ([[sstv.img.prev]] и [[sstv.img.next]]) Вы переходите к предыдущему и следующему из той же ленты; Esc или «[[sstv.img.close]]» закрывают.
 t.1ke1o23cl3v,"In the big image: “[[sstv.clean.original]]” or “[[sstv.clean.cleaned]]” with the same two sliders as reception; the caption with callsign, mode, measurements, time and sync quality; the “[[sstv.rx.smooth]]” tick (soft enlargement instead of sharp pixels, for this view only).","В большом изображении: «[[sstv.clean.original]]» или «[[sstv.clean.cleaned]]» с теми же двумя ползунками, что и при приёме; подпись с позывным, режимом, измерениями, временем и качеством синхронизации; флажок «[[sstv.rx.smooth]]» (мягкое увеличение вместо чётких пикселей, только для этого просмотра)."
 t.neot2ye04o,“[[sstv.img.reply]]” (in the received ones): takes the image into the composer as background and puts the station’s callsign as the other station. “[[sstv.img.useBg]]” (in the transmitted ones): reuses your image as background.,«[[sstv.img.reply]]» (у принятых): переносит изображение в редактор как фон и ставит позывной станции как другую станцию. «[[sstv.img.useBg]]» (у переданных): использует Ваше изображение как фон повторно.
+t.18rpgs8733u,"“[[sstv.img.replyPic]]” (in the received ones): opens the composer with the received picture as a box on top of your image, with a grey frame, at the bottom right; your background photo and texts stay. In the “[[sstv.layers]]” tab the “[[sstv.layer.image]]” layer is dragged on the preview to move it, the dot at the bottom right enlarges or shrinks it without distorting it, and below the list you adjust width, frame (thickness and colour) and rotation. “[[sstv.add.picture]]” puts it back (or replaces it) with the latest received picture; “[[sstv.layer.del]]” removes it. This way the other station sees how you receive their picture. The box is not saved in the templates, because it depends on the latest image received.","«[[sstv.img.replyPic]]» (у принятых): открывает редактор с принятым фото в рамке поверх вашего изображения, с серой окантовкой, справа внизу; ваше фоновое фото и тексты остаются. На вкладке «[[sstv.layers]]» слой «[[sstv.layer.image]]» перетаскивается в окне просмотра, точка справа внизу увеличивает или уменьшает его без искажений, а под списком настраиваются ширина, окантовка (толщина и цвет) и поворот. «[[sstv.add.picture]]» возвращает его (или заменяет) последним принятым фото; «[[sstv.layer.del]]» убирает. Так другая станция видит, как вы принимаете её фото. Рамка не сохраняется в шаблонах, потому что зависит от последнего принятого изображения."
 t.ey2z02kur,"“[[sstv.img.save]]”: saves to disk the file you see (if you chose Cleaned, the cleaned one). “[[sstv.img.delete]]”: deletes the image after the question “[[sstv.img.deleteConfirm]]”.","«[[sstv.img.save]]»: сохраняет на диск тот файл, который Вы видите (если выбрано Cleaned — очищенный). «[[sstv.img.delete]]»: удаляет изображение после вопроса «[[sstv.img.deleteConfirm]]»."
 t.v2cpuo4ip1,SSTV: the “[[sstv.view.tx]]” tab (the composer),SSTV: вкладка «[[sstv.view.tx]]» (редактор)
 t.14i4dulyhvr,"You prepare the image as in a small graphics program: a background photo and on top texts and shapes (the “layers”), then you transmit. On the left is a panel with tabs ([[sstv.tab.photo]], [[sstv.tab.adjust]], [[sstv.layers]], [[sstv.tpl.title]]), one at a time, as tall as the preview; on the right the preview, with the same resolution the other station will get (on a narrow screen the preview goes above the panel). The tab you chose is remembered.","Изображение готовится как в небольшой графической программе: фоновая фотография, поверх неё тексты и фигуры («слои»), затем передача. Слева панель с вкладками ([[sstv.tab.photo]], [[sstv.tab.adjust]], [[sstv.layers]], [[sstv.tpl.title]]), по одной, такой же высоты, как предпросмотр; справа предпросмотр с тем же разрешением, какое получит корреспондент (на узком экране предпросмотр находится над панелью). Выбранная вкладка запоминается."

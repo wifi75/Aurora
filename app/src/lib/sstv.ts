@@ -51,7 +51,44 @@ export interface ShapeLayer {
   hidden: boolean;
 }
 
-export type Layer = TextLayer | ShapeLayer;
+/**
+ * La foto ricevuta rimandata all'altra stazione («immagine nell'immagine»). Dalla foto si tiene solo il rapporto fra i lati: i pixel
+ * stanno nel compositore (non si salvano nei modelli, perche' dipendono dall'ultima immagine arrivata).
+ */
+export interface ImageLayer {
+  id: string;
+  kind: 'image';
+  /** Centro del riquadro, 0-1 dell'immagine. */
+  x: number;
+  y: number;
+  /** Larghezza come frazione della larghezza dell'immagine; l'altezza segue le proporzioni della foto. */
+  w: number;
+  /** Larghezza diviso altezza della foto ricevuta. */
+  aspect: number;
+  rotation: number;
+  /** Cornice attorno alla foto (fuori dal bordo). */
+  frame: boolean;
+  frameColor: string;
+  /** Spessore della cornice come frazione dell'altezza dell'immagine. */
+  frameWidth: number;
+  hidden: boolean;
+}
+
+export type Layer = TextLayer | ShapeLayer | ImageLayer;
+
+/** Punto di partenza del riquadro: un quarto della larghezza, in basso a destra, con cornice grigia. */
+export function imageLayer(aspect: number, canvasAspect = 1.25, over: Partial<ImageLayer> = {}): ImageLayer {
+  const a = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
+  const w = 0.27;
+  return { id: newId(), kind: 'image', w, aspect: a, rotation: 0, frame: true, frameColor: '#9e9e9e', frameWidth: 0.012, hidden: false, ...placeCorner(w, a, canvasAspect), ...over };
+}
+
+/** Centro del riquadro appoggiato in basso a destra con un piccolo margine (canvasAspect = larghezza / altezza dell'immagine di trasmissione). */
+function placeCorner(w: number, aspect: number, canvasAspect: number): { x: number; y: number } {
+  const h = (w * canvasAspect) / aspect; // altezza del riquadro in frazione dell'altezza dell'immagine
+  const m = 0.03;
+  return { x: Math.max(0.05, 1 - m - w / 2), y: Math.max(0.05, 1 - m - h / 2) };
+}
 
 export interface Adjust {
   brightness: number;
@@ -336,7 +373,7 @@ export function duplicateLayer(layers: readonly Layer[], id: string): Layer[] {
   return [...layers.slice(0, i + 1), copy, ...layers.slice(i + 1)];
 }
 
-export function updateLayer(layers: readonly Layer[], id: string, patch: Partial<TextLayer> | Partial<ShapeLayer>): Layer[] {
+export function updateLayer(layers: readonly Layer[], id: string, patch: Partial<TextLayer> | Partial<ShapeLayer> | Partial<ImageLayer>): Layer[] {
   return layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l));
 }
 

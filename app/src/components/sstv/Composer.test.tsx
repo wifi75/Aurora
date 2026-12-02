@@ -14,13 +14,15 @@ vi.mock('../../api/client', () => ({
 }));
 // jsdom non disegna: la foto "caricata" e' una tela finta e le misure dei livelli coprono tutta l'immagine (ogni clic prende il livello in cima)
 vi.mock('../../lib/sstvRender', () => ({
-  boxPoint: () => ({ x: 160, y: 128 }),
+  boxPoint: vi.fn(() => ({ x: 160, y: 128 })),
   fontString: () => '32px sans-serif',
-  layerBox: () => ({ cx: 160, cy: 128, w: 10000, h: 10000 }),
+  layerBox: vi.fn(() => ({ cx: 160, cy: 128, w: 10000, h: 10000 })),
   loadImageFile: vi.fn(() => Promise.resolve(document.createElement('canvas'))),
   renderComposition: vi.fn(),
 }));
-import { Composer } from './Composer';
+import { boxPoint, layerBox, renderComposition } from '../../lib/sstvRender';
+import type { Composition, ImageLayer } from '../../lib/sstv';
+import { Composer, type IncomingImage } from './Composer';
 
 const SNAP: SstvSnapshot = {
   rx: { listening: true, receiving: false, mode: null, width: 320, height: 256, rows: 0, sync: 0, offset_hz: 0, level_db: -40, last_image: null },
@@ -31,10 +33,10 @@ const SNAP: SstvSnapshot = {
   modes: [{ id: 'm1', name: 'Martin 1', width: 320, height: 256, vis: 44, seconds: 114, color: 'rgb' }],
 };
 
-function composer() {
+function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null> } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Composer snap={SNAP} incoming={null} onChanged={() => undefined} />
+      <Composer snap={SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} />
     </QueryClientProvider>,
   );
 }
@@ -46,6 +48,8 @@ const selectedTab = () => screen.getAllByRole('tab').find((t) => t.getAttribute(
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(layerBox).mockImplementation(() => ({ cx: 160, cy: 128, w: 10000, h: 10000, ox: 0, oy: 0 }));
+  vi.mocked(boxPoint).mockImplementation(() => ({ x: 160, y: 128 }));
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeContext() as never);
   HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 320, height: 256, right: 320, bottom: 256, x: 0, y: 0, toJSON: () => ({}) });
@@ -115,5 +119,95 @@ describe('Composer, pannello a schede', () => {
       fireEvent.drop(board as Element, { dataTransfer: { files: [file], items: [] } });
     });
     await waitFor(() => expect(selectedTab()).toBe('Foto'));
+  });
+});
+
+// l'ultima composizione disegnata e la foto ricevuta passata al disegno
+const lastRender = () => {
+  const call = vi.mocked(renderComposition).mock.calls.at(-1);
+  return { comp: call?.[1] as Composition, received: call?.[4] };
+};
+const imageOf = (c: Composition) => c.layers.find((l): l is ImageLayer => l.kind === 'image');
+
+describe('Composer, la foto ricevuta nel riquadro', () => {
+  const incoming: IncomingImage = { blob: new Blob(['x']), call: 'IU3ABC', seq: 1, asPicture: true };
+
+  it('puts the received picture on the image as a framed layer, keeping the other layers, and draws it in the final render', async () => {
+    composer({ incoming });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    const { comp, received } = lastRender();
+    const pic = imageOf(comp);
+    expect(received).toBeInstanceOf(HTMLCanvasElement);
+    expect(pic?.frame).toBe(true);
+    expect(pic?.x).toBeGreaterThan(0.5);
+    expect(pic?.y).toBeGreaterThan(0.5);
+    expect(comp.layers.some((l) => l.kind === 'text')).toBe(true);
+    expect(selectedTab()).toBe('Livelli');
+    expect(within(screen.getByRole('tabpanel')).getByText('Foto ricevuta', { selector: 'h3' })).toBeInTheDocument();
+  });
+
+  it('moves the picture by dragging it and resizes it with the handle keeping its proportions', async () => {
+    composer({ incoming });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    // riquadro 100x80 al centro: la maniglia di ridimensionamento sta all'angolo in basso a destra, quella di rotazione sopra
+    vi.mocked(layerBox).mockImplementation(() => ({ cx: 160, cy: 128, w: 100, h: 80, ox: 0, oy: 0 }));
+    vi.mocked(boxPoint).mockImplementation((_b, _d, lx, ly) => ({ x: 160 + lx, y: 128 + ly }));
+    const overlay = screen.getByLabelText(/Un clic su un livello|Click a layer|livello/i, { selector: 'canvas' });
+    const before = imageOf(lastRender().comp);
+    expect(before).toBeDefined();
+    // spostamento: si afferra dentro il riquadro e si trascina di 32 px a destra e 25,6 in basso
+    fireEvent.pointerDown(overlay, { button: 0, clientX: 150, clientY: 120, pointerId: 1 });
+    fireEvent.pointerMove(overlay, { clientX: 182, clientY: 145.6, pointerId: 1 });
+    fireEvent.pointerUp(overlay, { pointerId: 1 });
+    const moved = imageOf(lastRender().comp);
+    expect((moved?.x ?? 0) - (before?.x ?? 0)).toBeCloseTo(0.1, 2);
+    expect((moved?.y ?? 0) - (before?.y ?? 0)).toBeCloseTo(0.1, 2);
+    // ridimensionamento: il raggio dal centro passa da r0 a 100 px, la larghezza cresce in proporzione e l'aspetto non cambia
+    const r0 = Math.hypot(50, 40);
+    fireEvent.pointerDown(overlay, { button: 0, clientX: 210, clientY: 168, pointerId: 2 });
+    fireEvent.pointerMove(overlay, { clientX: 160 + 100 * (50 / r0), clientY: 128 + 100 * (40 / r0), pointerId: 2 });
+    fireEvent.pointerUp(overlay, { pointerId: 2 });
+    const grown = imageOf(lastRender().comp);
+    expect((grown?.w ?? 0) / (moved?.w ?? 1)).toBeCloseTo(100 / r0, 1);
+    expect(grown?.aspect).toBe(moved?.aspect);
+    expect(grown?.x).toBe(moved?.x);
+  });
+
+  it('removes the picture from the layer list and brings it back from the Livelli tab, keeping only one', async () => {
+    const lastReceived = vi.fn(() => Promise.resolve(new Blob(['y'])));
+    composer({ incoming, lastReceived });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    const panel = screen.getByRole('tabpanel');
+    const row = within(panel).getAllByRole('listitem').find((li) => li.textContent?.includes('Foto ricevuta'));
+    expect(row).toBeDefined();
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Elimina' }));
+    expect(imageOf(lastRender().comp)).toBeUndefined();
+    fireEvent.click(within(panel).getByRole('button', { name: '+ Foto ricevuta' }));
+    fireEvent.click(within(panel).getByRole('button', { name: '+ Foto ricevuta' }));
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    expect(lastRender().comp.layers.filter((l) => l.kind === 'image')).toHaveLength(1);
+  });
+
+  it('offers the latest received picture without having used the reply button, and stays off when there is none', async () => {
+    const { unmount } = composer();
+    fireEvent.click(tab('Livelli'));
+    expect(within(screen.getByRole('tabpanel')).getByRole('button', { name: '+ Foto ricevuta' })).toBeDisabled();
+    unmount();
+    composer({ lastReceived: () => Promise.resolve(new Blob(['z'])) });
+    fireEvent.click(tab('Livelli'));
+    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: '+ Foto ricevuta' }));
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+  });
+
+  it('does not save the received picture inside a template', async () => {
+    composer({ incoming });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    vi.spyOn(window, 'prompt').mockReturnValue('Prova');
+    fireEvent.click(tab('Modelli'));
+    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Salva come modello' }));
+    const saved = JSON.parse(localStorage.getItem('aurora.sstv.templates') ?? '[]') as { composition: Composition }[];
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.composition.layers.some((l) => l.kind === 'image')).toBe(false);
+    expect(saved[0]?.composition.layers.some((l) => l.kind === 'text')).toBe(true);
   });
 });

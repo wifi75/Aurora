@@ -111,6 +111,21 @@ function SstvBody({ solo }: { solo: boolean }) {
     });
   };
 
+  // «Rispondi con la sua foto»: la foto ricevuta va nel compositore come riquadro sopra l'immagine da trasmettere
+  const replyWithPicture = (entry: SstvImageEntry) => {
+    void getSstvImageBlob(entry.id).then((blob) => {
+      seq.current += 1;
+      setIncoming({ blob, call: entry.call ?? null, seq: seq.current, asPicture: true });
+      setView('tx');
+    });
+  };
+  // l'ultima immagine ricevuta (non trasmessa) per «+ Foto ricevuta» nel compositore
+  const imageList = images.data;
+  const lastReceived = useCallback(async () => {
+    const last = (imageList ?? []).filter((i) => i.direction !== 'tx').sort((a, b) => b.time_ms - a.time_ms)[0];
+    return last ? getSstvImageBlob(last.id).catch(() => null) : null;
+  }, [imageList]);
+
   const data = snap.data;
   const rx = data?.rx;
   const sending = data?.tx.state === 'sending';
@@ -203,12 +218,12 @@ function SstvBody({ solo }: { solo: boolean }) {
           </div>
           {/* il compositore resta montato: il lavoro non si perde passando a Ricevi */}
           <div hidden={view !== 'tx'}>
-            <Composer snap={data} incoming={incoming} onChanged={refresh} sendRequest={sendRequest} />
+            <Composer snap={data} incoming={incoming} onChanged={refresh} sendRequest={sendRequest} lastReceived={lastReceived} />
           </div>
           </div>
           {/* le immagini ricevute e trasmesse stanno sotto: tutto resta in una pagina; le impostazioni sono nelle Impostazioni (rotella) */}
           <aside className="sstv-side-col">
-            <History images={images.data ?? []} modes={data.modes} onChanged={refreshImages} onReuse={reuse} />
+            <History images={images.data ?? []} modes={data.modes} onChanged={refreshImages} onReuse={reuse} onReplyPicture={replyWithPicture} />
           </aside>
         </div>
       ) : null}

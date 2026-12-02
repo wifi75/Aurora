@@ -7,6 +7,7 @@ import {
   duplicateLayer,
   emptyComposition,
   FONTS,
+  imageLayer,
   formatDuration,
   modeLabel,
   historyPush,
@@ -28,6 +29,7 @@ import {
   type Background,
   type Composition,
   type Fill,
+  type ImageLayer,
   type Layer,
   type SavedTemplate,
   type ShapeLayer,
@@ -64,6 +66,8 @@ export interface IncomingImage {
   call?: string | null;
   /** Cresce a ogni richiesta, anche con la stessa immagine. */
   seq: number;
+  /** «Rispondi con la sua foto»: l'immagine non diventa lo sfondo ma un riquadro (con cornice) sopra l'immagine da trasmettere. */
+  asPicture?: boolean;
 }
 
 type Drag =
@@ -81,7 +85,7 @@ function loadTemplates(): SavedTemplate[] {
 }
 
 /** Il compositore: foto di sfondo inquadrata, livelli di testo e forme, modelli, anteprima alla risoluzione del modo, «Trasmetti». */
-export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number }) {
+export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived }: { snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null> }) {
   const t = useT();
   const station = useStatusPick(['de_call', 'de_grid', 'dx_call', 'report']);
   // il modo di trasmissione segue quello della ricezione (scelto o dell'ultima immagine in arrivo); si puo' sempre cambiare a mano
@@ -105,6 +109,8 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
     }
   }, [tab]);
   const [bg, setBg] = useState<HTMLCanvasElement | null>(null);
+  // l'ultima foto ricevuta portata qui con «Rispondi con la sua foto» (i pixel non stanno nella composizione, che e' solo numeri)
+  const [rxPic, setRxPic] = useState<HTMLCanvasElement | null>(null);
   const [call, setCall] = useState('');
   const [problem, setProblem] = useState('');
   const [dropping, setDropping] = useState(false);
@@ -154,8 +160,8 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
     if (!c || !ctx) return;
     if (c.width !== W) c.width = W;
     if (c.height !== H) c.height = H;
-    renderComposition(ctx, comp, bg, tokens);
-  }, [comp, bg, tokens, W, H, fontsTick]);
+    renderComposition(ctx, comp, bg, tokens, rxPic);
+  }, [comp, bg, rxPic, tokens, W, H, fontsTick]);
 
   // maniglie della selezione su un canvas a parte, alla risoluzione dello schermo (nitide)
   const drawOverlay = useCallback(() => {
@@ -247,12 +253,43 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
     [t],
   );
 
+  /** Porta una foto ricevuta nel riquadro sopra l'immagine da trasmettere (uno solo: una nuova sostituisce la vecchia), pronta da spostare e ridimensionare. */
+  const takeReceived = useCallback(
+    async (file: Blob) => {
+      const img = await loadImageFile(file);
+      if (!img) {
+        setProblem(t('sstv.bg.badFile'));
+        return null;
+      }
+      setProblem('');
+      setRxPic(img);
+      const layer = imageLayer(img.width / Math.max(1, img.height), W / H);
+      setHist((h) => historyPush(h, { ...h.present, layers: [...h.present.layers.filter((l) => l.kind !== 'image'), layer] }));
+      setSelected(layer.id);
+      setTab('layers');
+      return img;
+    },
+    [t, W, H],
+  );
+  // «Aggiungi la foto ricevuta» dalla scheda Livelli: quella gia' portata qui o, se non c'e', l'ultima arrivata
+  const addReceived = async () => {
+    if (rxPic) {
+      const layer = imageLayer(rxPic.width / Math.max(1, rxPic.height), W / H);
+      add(layer);
+      return;
+    }
+    const blob = await lastReceived?.();
+    if (blob) await takeReceived(blob);
+  };
+
   // «Rispondi» / «Usa come sfondo» dalla cronologia
   useEffect(() => {
     if (!incoming) return;
-    void takeFile(incoming.blob);
+    if (incoming.asPicture) void takeReceived(incoming.blob);
+    else void takeFile(incoming.blob);
     if (incoming.call) setCall(incoming.call);
-  }, [incoming, takeFile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- si agisce una volta per richiesta (seq), come per lo sfondo
+  }, [incoming]);
 
   // incolla una foto (Ctrl+V) quando il compositore e' in vista
   useEffect(() => {
@@ -329,7 +366,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
         return;
       }
       if (near(res)) {
-        const base = sel.kind === 'text' ? sel.size : 0;
+        const base = sel.kind === 'text' ? sel.size : sel.kind === 'image' ? sel.w : 0;
         drag.current = { kind: 'resize', id: sel.id, before, cx: box.cx, cy: box.cy, base, startDist: Math.max(1, Math.hypot(p.x - box.cx, p.y - box.cy)), w0: sel.kind === 'shape' ? sel.w : 0, h0: sel.kind === 'shape' ? sel.h : 0 };
         return;
       }
@@ -369,6 +406,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
       const k = Math.max(0.05, Math.hypot(p.x - d.cx, p.y - d.cy) / d.startDist);
       const l = comp.layers.find((x) => x.id === d.id);
       if (l?.kind === 'text') setLive({ ...comp, layers: updateLayer(comp.layers, d.id, { size: Math.max(0.02, Math.min(1, d.base * k)) }) });
+      else if (l?.kind === 'image') setLive({ ...comp, layers: updateLayer(comp.layers, d.id, { w: Math.max(0.05, Math.min(1.5, d.base * k)) }) });
       else if (l) setLive({ ...comp, layers: updateLayer(comp.layers, d.id, { w: Math.max(0.02, Math.min(2, d.w0 * k)), h: Math.max(0.02, Math.min(2, d.h0 * k)) }) });
     } else if (d.kind === 'pan' && bg) {
       const dx = (p.x - d.x) / (W / 2);
@@ -409,12 +447,12 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
   }, []);
 
   const sel = comp.layers.find((l) => l.id === selected) ?? null;
-  const patchSel = (patch: Partial<TextLayer> | Partial<ShapeLayer>, key: string) => {
+  const patchSel = (patch: Partial<TextLayer> | Partial<ShapeLayer> | Partial<ImageLayer>, key: string) => {
     if (sel) commit({ ...comp, layers: updateLayer(comp.layers, sel.id, patch) }, `${sel.id}:${key}`);
   };
   const patchBg = (patch: Partial<Background>, key: string) => commit({ ...comp, background: { ...comp.background, ...patch } }, `bg:${key}`);
   const add = (l: Layer) => {
-    commit({ ...comp, layers: [...comp.layers, l] });
+    commit({ ...comp, layers: [...(l.kind === 'image' ? comp.layers.filter((x) => x.kind !== 'image') : comp.layers), l] });
     setSelected(l.id);
   };
 
@@ -453,7 +491,9 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
       const url = small.toDataURL('image/jpeg', 0.85);
       if (url.length < 1_500_000) background = url;
     }
-    const next = [...templates.filter((x) => x.name !== name), { name, composition: comp, background }];
+    // la foto ricevuta dipende dall'ultima immagine arrivata: non entra nei modelli (il riquadro si rimette da «+ Foto ricevuta»)
+    const saved = { ...comp, layers: comp.layers.filter((l) => l.kind !== 'image') };
+    const next = [...templates.filter((x) => x.name !== name), { name, composition: saved, background }];
     try {
       browserStorage()?.setItem(TEMPLATES_KEY, JSON.stringify(next));
     } catch {
@@ -486,7 +526,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
     setTemplates(next);
   };
 
-  const layerName = (l: Layer): string => (l.kind === 'text' ? l.text.split('\n')[0] || t('sstv.layer.text') : t(`sstv.layer.${l.shape === 'rect' ? 'rect' : l.shape}` as Key));
+  const layerName = (l: Layer): string => (l.kind === 'image' ? t('sstv.layer.image') : l.kind === 'text' ? l.text.split('\n')[0] || t('sstv.layer.text') : t(`sstv.layer.${l.shape === 'rect' ? 'rect' : l.shape}` as Key));
 
   keys.current = { sending, canTransmit: snap.can_transmit, transmit, onChanged };
   return (
@@ -631,6 +671,9 @@ export function Composer({ snap, incoming, onChanged, sendRequest }: { snap: Sst
                   <div className="sstv-add">
                     <button type="button" className="glass sstv-btn" onClick={() => add(textLayer('{MYCALL}'))}>
                       {t('sstv.add.text')}
+                    </button>
+                    <button type="button" className="glass sstv-btn" title={t('sstv.add.picture.tip')} disabled={!rxPic && !lastReceived} onClick={() => void addReceived()}>
+                      {t('sstv.add.picture')}
                     </button>
                     <button type="button" className="glass sstv-btn" onClick={() => add(shapeLayer('rect', { fill: { kind: 'solid', color: '#000000' }, opacity: 0.55, stroke: 0 }))}>
                       {t('sstv.add.rect')}
@@ -811,8 +854,28 @@ function FillField({ fill, onChange }: { fill: Fill; onChange: (f: Fill) => void
   );
 }
 
-function LayerInspector({ layer, patch }: { layer: Layer; patch: (p: Partial<TextLayer> | Partial<ShapeLayer>, key: string) => void }) {
+function LayerInspector({ layer, patch }: { layer: Layer; patch: (p: Partial<TextLayer> | Partial<ShapeLayer> | Partial<ImageLayer>, key: string) => void }) {
   const t = useT();
+  if (layer.kind === 'image') {
+    return (
+      <div className="sstv-inspector">
+        <h3>{t('sstv.layer.image')}</h3>
+        <Slider label={t('sstv.p.width')} value={Math.round(layer.w * 100)} min={5} max={100} step={1} show={`${Math.round(layer.w * 100)} %`} onChange={(v) => patch({ w: v / 100 }, 'w')} />
+        <label className="sstv-check">
+          <input type="checkbox" checked={layer.frame} onChange={(e) => patch({ frame: e.target.checked }, 'frame')} />
+          {t('sstv.p.picFrame')}
+        </label>
+        {layer.frame ? (
+          <>
+            <Slider label={t('sstv.p.width')} value={Math.round(layer.frameWidth * 1000)} min={2} max={60} step={1} show={`${Math.round(layer.frameWidth * 1000) / 10} %`} onChange={(v) => patch({ frameWidth: v / 1000 }, 'frameWidth')} />
+            <ColorField label={t('sstv.p.color')} value={layer.frameColor} onChange={(frameColor) => patch({ frameColor }, 'frameColor')} />
+          </>
+        ) : null}
+        <Slider label={t('sstv.p.rotation')} value={layer.rotation} min={-180} max={180} step={1} show={`${layer.rotation}°`} onChange={(rotation) => patch({ rotation }, 'rotation')} />
+        <p className="sstv-hint">{t('sstv.p.picHint')}</p>
+      </div>
+    );
+  }
   if (layer.kind === 'text') {
     return (
       <div className="sstv-inspector">

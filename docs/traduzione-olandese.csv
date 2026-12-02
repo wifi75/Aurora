@@ -4276,6 +4276,8 @@ sstv.img.save,Save,Opslaan
 sstv.img.delete,Delete,Verwijderen
 sstv.img.deleteConfirm,Delete this picture?,Dit beeld verwijderen?
 sstv.img.reply,Reply,Antwoorden
+sstv.img.replyPic,Reply with their picture,Antwoorden met zijn foto
+sstv.img.replyPic.tip,Opens the composer with this received picture as a box on top of your image: move and resize it so the other station sees how you receive it,"Opent de editor met deze ontvangen foto als vak boven je beeld: verplaats en vergroot of verklein hem, zodat het andere station ziet hoe je hem ontvangt"
 sstv.img.useBg,Use as background,Gebruiken als achtergrond
 sstv.img.close,Close,Sluiten
 sstv.img.partial,partial,gedeeltelijk
@@ -4326,11 +4328,16 @@ sstv.add.text,+ Text,+ Tekst
 sstv.add.rect,+ Rectangle,+ Rechthoek
 sstv.add.ellipse,+ Ellipse,+ Ellips
 sstv.add.frame,+ Frame,+ Kader
+sstv.add.picture,+ Received picture,+ Ontvangen foto
+sstv.add.picture.tip,"Puts the received picture (the latest one) as a framed box on top of the image to send; if there is one already, it replaces it","Zet de ontvangen foto (de laatste) als vak met lijst boven het te zenden beeld; als er al een is, vervangt hij die"
 sstv.add.bars,+ Colour bars,+ Kleurbalken
 sstv.layer.text,Text,Tekst
 sstv.layer.rect,Rectangle,Rechthoek
 sstv.layer.ellipse,Ellipse,Ellips
 sstv.layer.frame,Frame,Kader
+sstv.layer.image,Received picture,Ontvangen foto
+sstv.p.picFrame,Frame around the picture,Lijst rond de foto
+sstv.p.picHint,"Drag the picture on the preview to move it; the dot at the bottom right enlarges or shrinks it (the proportions stay), the one on top rotates it. Del removes it.","Sleep de foto in het voorbeeld om hem te verplaatsen; de stip rechtsonder vergroot of verkleint hem (de verhoudingen blijven), die bovenaan draait hem. Del verwijdert hem."
 sstv.layer.bars,Colour bars,Kleurbalken
 sstv.layer.up,Up,Omhoog
 sstv.layer.down,Down,Omlaag
@@ -6186,6 +6193,7 @@ dec.slowPc,Slow PC,Trage pc
 dec.slowPc.auto,Automatic,Automatisch
 dec.slowPc.always,Always,Altijd
 dec.slowPc.never,Never,Nooit
+dec.noRadio.paused,Radio not connected: decoding stopped (option on in Settings),Radio niet verbonden: decoderen gestopt (optie aan in Instellingen)
 dec.short.IncludeAveraging,Avg,Gem.
 dec.short.AutoClearAvg,Auto ⟲,Auto ⟲
 dec.short.JT65AP,AP,AP
@@ -7800,6 +7808,7 @@ t.bqie0bvg5f,"“[[sstv.sel.start]]” (grey if the strip is empty): choose seve
 t.x0priuos7h,"A click on a thumbnail (outside selection) opens the big image. With the ← and → keyboard arrows, or with the buttons at the sides ([[sstv.img.prev]] and [[sstv.img.next]]), you go to the previous and next one of the same strip; Esc or “[[sstv.img.close]]” close.","Een klik op een miniatuur (buiten de selectie) opent het grote beeld. Met de pijltjestoetsen ← en →, of met de knoppen aan de zijkanten ([[sstv.img.prev]] en [[sstv.img.next]]), ga je naar het vorige en het volgende van dezelfde strook; Esc of “[[sstv.img.close]]” sluiten."
 t.1ke1o23cl3v,"In the big image: “[[sstv.clean.original]]” or “[[sstv.clean.cleaned]]” with the same two sliders as reception; the caption with callsign, mode, measurements, time and sync quality; the “[[sstv.rx.smooth]]” tick (soft enlargement instead of sharp pixels, for this view only).","In het grote beeld: “[[sstv.clean.original]]” of “[[sstv.clean.cleaned]]” met dezelfde twee schuifregelaars als bij de ontvangst; het onderschrift met roepnaam, modus, metingen, tijd en synckwaliteit; het vinkje “[[sstv.rx.smooth]]” (zachte vergroting in plaats van scherpe pixels, alleen voor deze weergave)."
 t.neot2ye04o,“[[sstv.img.reply]]” (in the received ones): takes the image into the composer as background and puts the station’s callsign as the other station. “[[sstv.img.useBg]]” (in the transmitted ones): reuses your image as background.,“[[sstv.img.reply]]” (bij de ontvangen beelden): neemt het beeld als achtergrond mee naar de editor en zet de roepnaam van het station als het andere station. “[[sstv.img.useBg]]” (bij de verzonden beelden): gebruikt je beeld opnieuw als achtergrond.
+t.18rpgs8733u,"“[[sstv.img.replyPic]]” (in the received ones): opens the composer with the received picture as a box on top of your image, with a grey frame, at the bottom right; your background photo and texts stay. In the “[[sstv.layers]]” tab the “[[sstv.layer.image]]” layer is dragged on the preview to move it, the dot at the bottom right enlarges or shrinks it without distorting it, and below the list you adjust width, frame (thickness and colour) and rotation. “[[sstv.add.picture]]” puts it back (or replaces it) with the latest received picture; “[[sstv.layer.del]]” removes it. This way the other station sees how you receive their picture. The box is not saved in the templates, because it depends on the latest image received.","“[[sstv.img.replyPic]]” (bij de ontvangen beelden): opent de editor met de ontvangen foto als vak boven je beeld, met een grijze lijst, rechtsonder; je achtergrondfoto en teksten blijven. In het tabblad “[[sstv.layers]]” sleep je de laag “[[sstv.layer.image]]” in het voorbeeld om hem te verplaatsen, de stip rechtsonder vergroot of verkleint hem zonder vervorming, en onder de lijst stel je breedte, lijst (dikte en kleur) en draaiing in. “[[sstv.add.picture]]” zet hem terug (of vervangt hem) met de laatst ontvangen foto; “[[sstv.layer.del]]” verwijdert hem. Zo ziet het andere station hoe jij zijn foto ontvangt. Het vak wordt niet in de opgeslagen sjablonen bewaard, omdat het afhangt van het laatst ontvangen beeld."
 t.ey2z02kur,"“[[sstv.img.save]]”: saves to disk the file you see (if you chose Cleaned, the cleaned one). “[[sstv.img.delete]]”: deletes the image after the question “[[sstv.img.deleteConfirm]]”.","“[[sstv.img.save]]”: slaat het bestand dat je ziet op schijf op (als je Opgeschoond hebt gekozen, het opgeschoonde). “[[sstv.img.delete]]”: wist het beeld na de vraag “[[sstv.img.deleteConfirm]]”."
 t.v2cpuo4ip1,SSTV: the “[[sstv.view.tx]]” tab (the composer),SSTV: het tabblad “[[sstv.view.tx]]” (de editor)
 t.14i4dulyhvr,"You prepare the image as in a small graphics program: a background photo and on top texts and shapes (the “layers”), then you transmit. On the left is a panel with tabs ([[sstv.tab.photo]], [[sstv.tab.adjust]], [[sstv.layers]], [[sstv.tpl.title]]), one at a time, as tall as the preview; on the right the preview, with the same resolution the other station will get (on a narrow screen the preview goes above the panel). The tab you chose is remembered.","Je maakt het beeld voor zoals in een klein tekenprogramma: een achtergrondfoto en daarboven teksten en vormen (de „lagen”), daarna zend je. Links staat een paneel met tabbladen ([[sstv.tab.photo]], [[sstv.tab.adjust]], [[sstv.layers]], [[sstv.tpl.title]]), één tegelijk, even hoog als het voorbeeld; rechts het voorbeeld, met dezelfde resolutie die het tegenstation krijgt (op een smal scherm staat het voorbeeld boven het paneel). Het gekozen tabblad wordt onthouden."
