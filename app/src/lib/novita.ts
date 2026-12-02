@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'new',
     title: [
       'CAT4OM: menu «RADIO» per cambiare radio',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'new',
     title: [
       'Non decodificare con la radio scollegata',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'changed',
     title: [
       'Assistenza solo su GitHub',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'changed',
     title: [
       'Effetti di Natale spenti di fabbrica',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'fixed',
     title: [
       'SSTV: trascinamento dal Desktop e righe ricostruite',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'fixed',
     title: [
       'Installatore: controllo dello spazio libero',
@@ -171,7 +171,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.388',
-    released: '2026-12-02T18:00:00Z',
+    released: '2026-12-02T13:14:30Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
