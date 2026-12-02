@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.387 - 2026-12-02
+
 - Falsi «blocco del programma» con il PC in sospensione, lo schermo bloccato o un altro programma davanti: il controllo guarda anche la finestra in primo piano di Windows, oltre all'ultimo evento di fuoco, che dopo ore restava quello vecchio e faceva segnalare blocchi che finivano da soli.
 - Invio a HRDLOG.NET: il server risponde in tempi molto diversi (da 0,5 a quasi 30 secondi) e con l'attesa di 20 secondi molti invii scadevano e restavano in coda; ora Aurora aspetta fino a 45 secondi. Un errore di connessione dice cosa e' successo (connessione chiusa o interrotta dal server, rifiutata, tempo scaduto) invece del solo «server non raggiungibile»; vale anche per eQSL e per gli altri invii diretti.
 - Tinta piena delle righe: la riga fissa del QSO in corso (la stazione che sto chiamando: gialla chiara, arancio, verde o azzurra secondo la sua ultima risposta, con il colore proprio) non ha piu' l'etichetta trasparente con il testo bianco, illeggibile sul suo sfondo chiaro; li' l'etichetta resta una pillola piena con il suo colore (per esempio il viola del nuovo DXCC banda) e il testo a contrasto, in tema chiaro e scuro. Il messaggio che nomina il DX torna a prendere la tinta del suo tipo (il contorno giallo e' solo un contorno).
