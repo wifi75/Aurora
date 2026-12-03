@@ -642,7 +642,9 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
         const km = !noDistance && prefs.showDistance && mine ? (own ? (theirs ? distanceKm(mine, theirs) : null) : distanceOf(mine, d.text)) : null;
         const azimuth = !noDistance && prefs.showAzimuth && mine ? (own ? (theirs ? Math.round(bearingDeg(mine, theirs)) % 360 : null) : bearingOf(mine, d.text)) : null;
         const code = prefs.showFlag ? flagCode(country) : null;
-        const gap = prefs.insertBlank && previousTime !== null && previousTime !== d.time_ms;
+        // con un ordine per paese, dB, Hz... le righe dello stesso periodo non sono vicine: le intestazioni di periodo comparivano a ogni
+        // riga, mescolate (08:50:45, 08:50:15, 08:50:45...; #150 di F1DSZ). Restano con l'ordine di arrivo o per ora
+        const gap = prefs.insertBlank && (!sorting || sort?.col === 'time') && previousTime !== null && previousTime !== d.time_ms;
         previousTime = d.time_ms;
         // «Evidenzia i messaggi con il nominativo DX»: spento, la stazione chiamata non si distingue dagli altri messaggi
         const named = view.highlightDxCall && dxCall && namesCall(d.text, dxCall);

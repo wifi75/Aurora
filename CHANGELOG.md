@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Attivita' di banda: con un ordine per colonna diverso dall'ora (paese, dB, Hz, messaggio) non si disegnano piu' le intestazioni di periodo, che comparivano a ogni riga con le ore mescolate (#150). Con l'ordine di arrivo o per ora restano.
 - Linux: trascinare un'immagine dal Desktop sulla finestra non chiude piu' il programma (#144). Lo spegnimento del gestore dei file trascinati di Tauri, messo nella 0.11.388 per Windows, ora vale solo su Windows.
 
 ## 0.11.391 - 2026-12-03

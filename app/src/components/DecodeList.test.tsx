@@ -745,6 +745,24 @@ describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di ban
   };
   afterEach(() => localStorage.removeItem(`${KEY}.sort`));
 
+  it('con un ordine per una colonna che non e l ora non disegna le intestazioni di periodo, che si mescolavano (#150)', () => {
+    const mixed = [
+      decode({ id: 1, time_ms: 45_045_000, text: 'CQ F4MRA JN23', country: 'France' }),
+      decode({ id: 2, time_ms: 45_015_000, text: 'CQ G5HDP IO82', country: 'England' }),
+      decode({ id: 3, time_ms: 45_045_000, text: 'CQ G5HDP IO82', country: 'England' }),
+      decode({ id: 4, time_ms: 45_015_000, text: 'CQ E78Y JN84', country: 'Bosnia-Herzegovina' }),
+    ];
+    usePrefs.getState().set({ insertBlank: true, gapStyle: 'bold' });
+    localStorage.setItem(`${KEY}.sort`, JSON.stringify({ col: 'country', dir: 'asc' }));
+    const { container, unmount } = render(<DecodeList decodes={mixed} onReply={() => {}} columnsKey={KEY} allColumns />);
+    expect(container.querySelectorAll('.decode-gap')).toHaveLength(0);
+    unmount();
+    // ordinata per ora le intestazioni restano, una per cambio di periodo
+    localStorage.setItem(`${KEY}.sort`, JSON.stringify({ col: 'time', dir: 'desc' }));
+    const byTime = render(<DecodeList decodes={mixed} onReply={() => {}} columnsKey={KEY} allColumns />);
+    expect(byTime.container.querySelectorAll('.decode-gap')).toHaveLength(1);
+  });
+
   it('di fabbrica l ordine e quello di arrivo; il clic sul titolo ordina e poi torna com era', () => {
     render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns />);
     const arrival = order();
