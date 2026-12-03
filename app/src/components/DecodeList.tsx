@@ -311,7 +311,8 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     const observer = new ResizeObserver(write);
     observer.observe(head);
     return () => observer.disconnect();
-  }, [grid, listEl]);
+    // `sorting`: la riga dell'ordine attivo (#150) cambia l'altezza dei titoli, si rimisura anche senza ResizeObserver
+  }, [grid, listEl, sorting]);
   // a scorrere puo' essere la lista o il riquadro del pannello che la contiene: si ascoltano entrambi (in cattura, perche' lo
   // scorrimento non risale), e si riporta in cima quello che si e' mosso
   useEffect(() => {
