@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.391',
-    released: '2026-12-03T12:00:00Z',
+    released: '2026-12-03T08:00:13Z',
     kind: 'fixed',
     title: [
       'Schede che non tornano indietro al rilascio',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.391',
-    released: '2026-12-03T12:00:00Z',
+    released: '2026-12-03T08:00:13Z',
     kind: 'fixed',
     title: [
       'Radio senza CAT: avviso sul PTT più chiaro',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.391',
-    released: '2026-12-03T12:00:00Z',
+    released: '2026-12-03T08:00:13Z',
     kind: 'changed',
     title: [
       'Effetti di Natale spenti per tutti',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.391',
-    released: '2026-12-03T12:00:00Z',
+    released: '2026-12-03T08:00:13Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
