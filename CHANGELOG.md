@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Satelliti: AO-91 (ripetitore FM 145,960/435,250 MHz, tono 67 Hz) nell'elenco integrato, non serve piu' scriverlo in `satelliti-utente.json` (#155).
+
 ## 0.11.394 - 2026-12-03
 
 - Impostazioni: il riquadro si dimensiona in percentuale dello schermo e non esce piu' dal bordo su Linux, il pulsante Salva resta sempre visibile (#144).

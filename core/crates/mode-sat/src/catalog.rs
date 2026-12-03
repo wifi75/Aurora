@@ -118,6 +118,12 @@ pub fn default_catalog() -> Vec<SatInfo> {
             notes: "SaudiSat-1C. FM repeater: arm it with a 74.4 Hz tone for a few seconds, then 67 Hz.".into(),
         },
         SatInfo {
+            norad: 43017,
+            name: "AO-91".into(),
+            transponders: vec![tp("Ripetitore FM", "FM", (145.960, 145.960), (435.250, 435.250), false, Some(67.0))],
+            notes: "Fox-1B (RadFxSat). FM repeater with a 67 Hz tone; the battery is weak, so it usually works only in sunlight.".into(),
+        },
+        SatInfo {
             norad: 24278,
             name: "FO-29".into(),
             transponders: vec![tp("Lineare invertente", "USB/CW", (145.900, 146.000), (435.800, 435.900), true, None)],
@@ -223,6 +229,14 @@ mod tests {
         assert!(!t.is_linear());
         assert!((t.up_for_down(437.8e6) - 145.990e6).abs() < 1.0);
         assert_eq!(t.tone_hz, Some(67.0));
+    }
+
+    #[test]
+    fn ao_91_e_nell_elenco_con_il_suo_ripetitore_fm() {
+        let ao91 = default_catalog().into_iter().find(|s| s.norad == 43017);
+        let tp = ao91.as_ref().and_then(|s| s.transponders.first());
+        assert_eq!(ao91.as_ref().map(|s| s.name.as_str()), Some("AO-91"));
+        assert_eq!(tp.map(|t| t.mode.as_str()), Some("FM"));
     }
 
     #[test]
