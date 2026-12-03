@@ -25,3 +25,13 @@ describe('piano di banda di Olivia e Contestia', () => {
     }
   });
 });
+
+describe("piano di banda dell'SSTV", () => {
+  it('ha le frequenze della ISS (145,800 e 437,550 MHz) accanto a quelle di chiamata, senza toglierle', () => {
+    const righe = bandPlanRows('SSTV');
+    expect(righe.find((r) => r.hz === 145_800_000)).toMatchObject({ band: '2m', preferred: false });
+    expect(righe.find((r) => r.hz === 437_550_000)).toMatchObject({ band: '70cm', preferred: false });
+    expect(righe.find((r) => r.hz === 144_500_000)?.preferred).toBe(true);
+    expect(righe.find((r) => r.hz === 433_400_000)?.preferred).toBe(true);
+  });
+});

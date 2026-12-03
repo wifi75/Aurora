@@ -86,7 +86,10 @@ const SSTV: readonly Row[] = [
   ['10m', 28_680_000, 'ALL', true],
   ['6m', 50_510_000, 'ALL', true],
   ['2m', 144_500_000, 'ALL', true],
+  // ISS (eventi SSTV): scendente FM in 2 m e alternativa in 70 cm; la radio va in FM, non in USB
+  ['2m', 145_800_000, 'ALL', false],
   ['70cm', 433_400_000, 'ALL', true],
+  ['70cm', 437_550_000, 'ALL', false],
   ['23cm', 1_296_500_000, 'ALL', true],
 ];
 
