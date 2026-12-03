@@ -342,13 +342,23 @@ fn open_main_with_retry(app: &AppHandle, url: &str) -> Result<(), Box<dyn Error>
     Err(last.unwrap_or_else(|| "finestra principale non aperta".into()))
 }
 
+/// Le immagini trascinate dal Desktop devono arrivare alla pagina (SSTV, #144). Su Windows Tauri sostituisce il gestore dei file di WebView2 e le pagine non
+/// ricevono piu' l'evento HTML5 `drop`: lo si spegne. Su Linux no: li' il gestore di Tauri funziona e spegnerlo faceva chiudere il programma al rilascio del file.
+fn file_trascinati<'a, R: tauri::Runtime, M: tauri::Manager<R>>(builder: WebviewWindowBuilder<'a, R, M>) -> WebviewWindowBuilder<'a, R, M> {
+    #[cfg(windows)]
+    {
+        builder.disable_drag_drop_handler()
+    }
+    #[cfg(not(windows))]
+    {
+        builder
+    }
+}
+
 fn open_window(app: &AppHandle, url: &str, visible: bool) -> Result<(), Box<dyn Error>> {
     let parsed: tauri::Url = url.parse()?;
     // si crea nascosta, si rimette la dimensione dell'ultima volta e solo dopo si mostra (niente salti)
-    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed))
-        // su Windows Tauri sostituisce il gestore dei file trascinati di WebView2 e le pagine non ricevono piu' l'evento HTML5 `drop`: senza questa riga
-        // trascinare un'immagine dal Desktop sulla finestra dell'SSTV non faceva niente (il copia e incolla funzionava, #144)
-        .disable_drag_drop_handler()
+    let window = file_trascinati(WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed)))
         // il titolo della finestra con nome completo, versione e autore (prima c'era solo «Aurora» e la firma stava nella barra in fondo)
         .title(main_title())
         .inner_size(1360.0, 860.0)
@@ -414,9 +424,7 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
     // la misura del pannello staccato (pixel della pagina): la finestra nasce grande uguale, mai a tutto schermo
     let asked = |key: &str| url.query_pairs().find(|(k, _)| k == key).and_then(|(_, v)| v.parse::<f64>().ok()).filter(|v| (50.0..=4000.0).contains(v));
     let panel_size = (!settings).then(|| asked("w").zip(asked("h"))).flatten();
-    let built = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
-        // come la finestra principale: le immagini trascinate arrivano alla pagina (SSTV)
-        .disable_drag_drop_handler()
+    let built = file_trascinati(WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url)))
         .title(if settings { "Aurora - Impostazioni" } else { title })
         .decorations(!frameless)
         .shadow(true)

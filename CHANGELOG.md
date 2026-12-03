@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Linux: trascinare un'immagine dal Desktop sulla finestra non chiude piu' il programma (#144). Lo spegnimento del gestore dei file trascinati di Tauri, messo nella 0.11.388 per Windows, ora vale solo su Windows.
+
 ## 0.11.391 - 2026-12-03
 
 - Pagina Stazione con schede staccate o nascoste e «Sposta e ridimensiona le finestre» acceso (#147): la scheda ridimensionata o spostata non torna piu' com'era al rilascio (le misure si salvavano nella disposizione di sempre invece che in quella mostrata).
