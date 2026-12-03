@@ -86,6 +86,15 @@ export function readBoard(storage: Pick<Storage, 'getItem'> | null): Record<Boar
   }
 }
 
+/**
+ * Dove si salvano le misure cambiate trascinando: nella disposizione a parte per l'insieme di schede staccate o nascoste (`awayKey`)
+ * quando c'e', perche' e' quella che la pagina mostra, anche con «Sposta e ridimensiona le finestre» acceso; altrimenti nella disposizione di sempre.
+ * Prima, in fase di progetto, si scriveva in quella di sempre mentre si mostrava l'altra e al rilascio la scheda tornava com'era (#147).
+ */
+export function boardSaveTarget(awayKey: string): 'away' | 'base' {
+  return awayKey ? 'away' : 'base';
+}
+
 interface BoardState {
   cells: Record<BoardId, Cell>;
   set(cells: Record<string, Cell>): void;

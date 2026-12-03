@@ -16,7 +16,7 @@ import { DiagnosisBar } from '../components/DiagnosisBar';
 import { GridBoard, type Cell } from '../components/GridBoard';
 import { DetachButton } from '../components/DetachButton';
 import { detachedItems, useGroups } from '../lib/detached';
-import { useBoard, type BoardId } from '../lib/boardLayout';
+import { boardSaveTarget, useBoard, type BoardId } from '../lib/boardLayout';
 import { BandsOpen } from '../components/BandsOpen';
 import type { ItemId } from '../lib/detached';
 import { useEditLayout } from '../lib/bottomLayout';
@@ -770,7 +770,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
             linked={RX_WITH_LOG}
             onChange={(raw) => {
               const next = withoutMoon(withoutRx(raw));
-              return awayKey && !EDIT_LAYOUT ? saveAwayCells(next) : useBoard.getState().set({ ...boardCells, ...next });
+              return boardSaveTarget(awayKey) === 'away' ? saveAwayCells(next) : useBoard.getState().set({ ...boardCells, ...next });
             }}
             render={(id, grip) => id === 'moon' ? (
               <section className="dock-panel dock-panel--moon grid-panel" data-panel="moon">

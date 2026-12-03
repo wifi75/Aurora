@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { ROWS } from '../components/GridBoard';
-import { defaultBoard } from './boardLayout';
+import { boardSaveTarget, defaultBoard } from './boardLayout';
+
+describe('dove si salvano le misure trascinate (#147)', () => {
+  it('con schede staccate o nascoste si salva nella disposizione mostrata, anche in fase di progetto', () => {
+    expect(boardSaveTarget('rx')).toBe('away');
+    expect(boardSaveTarget('cq,dxmap')).toBe('away');
+  });
+  it('senza schede staccate si salva nella disposizione di sempre', () => {
+    expect(boardSaveTarget('')).toBe('base');
+  });
+});
 
 describe('disposizione di partenza', () => {
   const cells = Object.entries(defaultBoard());
