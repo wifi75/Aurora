@@ -2,9 +2,11 @@
 
 ## Non rilasciato
 
-- Pagina Stazione con schede staccate o nascoste e «Sposta e ridimensiona le finestre» acceso (#147): la scheda ridimensionata o spostata non torna piu' com'era al rilascio (le misure si salvavano nella disposizione di sempre invece che in quella mostrata).
+## 0.11.391 - 2026-12-03
 
+- Pagina Stazione con schede staccate o nascoste e «Sposta e ridimensiona le finestre» acceso (#147): la scheda ridimensionata o spostata non torna piu' com'era al rilascio (le misure si salvavano nella disposizione di sempre invece che in quella mostrata).
 - CAT «Nessuno» (radio senza CAT, #149): l'avviso sul PTT con RTS/DTR non e' piu' in grigio e, dopo il clic su «Imposta solo PTT (Hamlib · Dummy)», dice cosa scegliere ora (porta COM e RTS o DTR nel riquadro PTT).
+- Effetti di Natale spenti per tutti: neve e luci a filo partono spente anche per chi aveva salvato una scelta con le versioni precedenti (chiave di archivio nuova); chi li vuole li riaccende in Impostazioni › Aspetto › Effetti a tema.
 
 ## 0.11.390 - 2026-12-02
 
