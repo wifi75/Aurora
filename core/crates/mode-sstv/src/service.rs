@@ -61,11 +61,33 @@ pub struct SstvSettings {
     pub fsk_id: bool,
     /// Senza VIS il modo si riconosce dal periodo delle righe (come il modo automatico di MMSSTV).
     pub auto_sync: bool,
+    /// Pulsanti del tono di accesso al ripetitore nella pagina SSTV (il tono parte solo con quei pulsanti, mai da solo).
+    pub repeater_tone: bool,
+    /// Frequenza del tono di accesso (Hz).
+    pub repeater_tone_hz: f32,
+    /// Durata del tono di accesso (secondi).
+    pub repeater_tone_s: f32,
 }
 
 impl Default for SstvSettings {
     fn default() -> Self {
-        SstvSettings { default_mode: SstvMode::Martin1, auto_save: true, save_tx: true, auto_receive: false, lock_mode: None, folder: String::new(), tx_folder: String::new(), rx_offset_hz: 0.0, tx_offset_hz: 0.0, slant_ppm: 0.0, fsk_id: true, auto_sync: true }
+        SstvSettings {
+            default_mode: SstvMode::Martin1,
+            auto_save: true,
+            save_tx: true,
+            auto_receive: false,
+            lock_mode: None,
+            folder: String::new(),
+            tx_folder: String::new(),
+            rx_offset_hz: 0.0,
+            tx_offset_hz: 0.0,
+            slant_ppm: 0.0,
+            fsk_id: true,
+            auto_sync: true,
+            repeater_tone: false,
+            repeater_tone_hz: crate::repeater::DEFAULT_HZ,
+            repeater_tone_s: crate::repeater::DEFAULT_SECONDS,
+        }
     }
 }
 
@@ -77,7 +99,7 @@ impl SstvSettings {
         if !self.slant_ppm.is_finite() || self.slant_ppm.abs() > 5000.0 {
             return Err(SstvError::BadImage("correzione dell'orologio oltre 5000 ppm".into()));
         }
-        Ok(())
+        crate::repeater::check(self.repeater_tone_hz, self.repeater_tone_s)
     }
 
     fn decoder(&self) -> DecoderConfig {
@@ -538,16 +560,61 @@ impl SstvService {
 
     /// Trasmette un'immagine (PNG o JPEG, portata alla risoluzione del modo se serve). `call`: il corrispondente, per la cronologia;
     /// `station`: il nominativo della stazione, mandato in FSK dopo l'immagine se l'FSK ID e' acceso.
-    pub fn transmit(&self, mode: SstvMode, bytes: &[u8], call: Option<String>, station: Option<&str>) -> Result<TxStatus, SstvError> {
-        let port = lock(&self.inner.port).clone().ok_or(SstvError::NoTransmitter)?;
-        if self.inner.tx_active.load(Ordering::SeqCst) || port.is_busy() {
-            return Err(SstvError::Busy);
-        }
+    /// Con `access_tone` (pulsante «Tono + immagine») prima dell'immagine va il tono di accesso al ripetitore delle impostazioni; vale
+    /// solo con l'opzione accesa, altrimenti la richiesta si rifiuta.
+    pub fn transmit(&self, mode: SstvMode, bytes: &[u8], call: Option<String>, station: Option<&str>, access_tone: bool) -> Result<TxStatus, SstvError> {
+        let port = self.free_port()?;
         let spec = mode.spec();
         let img = fit_cover(&decode_image(bytes)?, spec.width, spec.height);
         let settings = self.settings();
         let fsk_id = station.filter(|_| settings.fsk_id).and_then(crate::fskid::clean_call);
-        let wave = encode_with_id(mode, &img, RATE, settings.tx_offset_hz, fsk_id.as_deref())?;
+        let mut wave = encode_with_id(mode, &img, RATE, settings.tx_offset_hz, fsk_id.as_deref())?;
+        if access_tone {
+            if !settings.repeater_tone {
+                return Err(SstvError::BadImage("tono di accesso al ripetitore spento nelle impostazioni".into()));
+            }
+            wave = crate::repeater::with_access_tone(settings.repeater_tone_hz, settings.repeater_tone_s, RATE, &wave)?;
+        }
+        let total = self.start_wave(&port, wave, Some(mode))?;
+        tracing::info!(
+            "SSTV: trasmissione {} ({total:.0} s){}{}",
+            spec.name,
+            if access_tone { format!(", tono di accesso {:.0} Hz per {} s", settings.repeater_tone_hz, settings.repeater_tone_s) } else { String::new() },
+            fsk_id.as_deref().map(|c| format!(", FSK ID {c}")).unwrap_or_default()
+        );
+        if settings.save_tx
+            && let Err(e) = lock(&self.inner.store).add("tx", mode, &img, EntryExtra { complete: true, call, ..EntryExtra::default() })
+        {
+            tracing::warn!("SSTV: immagine trasmessa non salvata: {e}");
+        }
+        Ok(lock(&self.inner.tx).clone())
+    }
+
+    /// Trasmette il solo tono di accesso al ripetitore (pulsante «Solo tono»), con frequenza e durata delle impostazioni. Rifiutato con
+    /// l'opzione spenta. Stessa catena, stesso PTT e stesso Stop delle immagini; nulla va nella cronologia.
+    pub fn transmit_tone(&self) -> Result<TxStatus, SstvError> {
+        let settings = self.settings();
+        if !settings.repeater_tone {
+            return Err(SstvError::BadImage("tono di accesso al ripetitore spento nelle impostazioni".into()));
+        }
+        let port = self.free_port()?;
+        let wave = crate::repeater::access_tone(settings.repeater_tone_hz, settings.repeater_tone_s, RATE)?;
+        self.start_wave(&port, wave, None)?;
+        tracing::info!("SSTV: tono di accesso {:.0} Hz per {} s", settings.repeater_tone_hz, settings.repeater_tone_s);
+        Ok(lock(&self.inner.tx).clone())
+    }
+
+    /// La catena di trasmissione, se c'e' e non sta gia' trasmettendo.
+    fn free_port(&self) -> Result<Arc<dyn SstvTxPort>, SstvError> {
+        let port = lock(&self.inner.port).clone().ok_or(SstvError::NoTransmitter)?;
+        if self.inner.tx_active.load(Ordering::SeqCst) || port.is_busy() {
+            return Err(SstvError::Busy);
+        }
+        Ok(port)
+    }
+
+    /// Manda l'onda alla catena, segna lo stato «sending» e avvia il controllo della fine. Ritorna la durata in secondi.
+    fn start_wave(&self, port: &Arc<dyn SstvTxPort>, wave: Vec<f32>, mode: Option<SstvMode>) -> Result<f32, SstvError> {
         let total = wave.len() as f32 / RATE as f32;
         self.inner.tx_active.store(true, Ordering::SeqCst);
         self.inner.tx_abort.store(false, Ordering::SeqCst);
@@ -557,20 +624,15 @@ impl SstvService {
             self.inner.tx_active.store(false, Ordering::SeqCst);
             return Err(SstvError::Tx(e));
         }
-        tracing::info!("SSTV: trasmissione {} ({total:.0} s){}", spec.name, fsk_id.as_deref().map(|c| format!(", FSK ID {c}")).unwrap_or_default());
-        if settings.save_tx
-            && let Err(e) = lock(&self.inner.store).add("tx", mode, &img, EntryExtra { complete: true, call, ..EntryExtra::default() })
-        {
-            tracing::warn!("SSTV: immagine trasmessa non salvata: {e}");
-        }
-        *lock(&self.inner.tx) = TxStatus { state: "sending".into(), mode: Some(mode), progress: 0.0, elapsed_s: 0.0, total_s: total, message: None };
+        *lock(&self.inner.tx) = TxStatus { state: "sending".into(), mode, progress: 0.0, elapsed_s: 0.0, total_s: total, message: None };
         self.inner.tx_event();
         let inner = Arc::clone(&self.inner);
+        let port = Arc::clone(port);
         let spawned = std::thread::Builder::new().name("aurora-sstv-tx".into()).spawn(move || tx_monitor(&inner, &port, total));
         if let Err(e) = spawned {
             tracing::error!("SSTV: controllo della trasmissione non avviato: {e}");
         }
-        Ok(lock(&self.inner.tx).clone())
+        Ok(total)
     }
 
     /// Ferma la trasmissione SSTV in corso (audio e PTT).
@@ -963,5 +1025,129 @@ mod cartelle_tests {
         assert!(svc.tx_photo("note.txt").is_err());
         let _ = std::fs::remove_dir_all(&data);
         let _ = std::fs::remove_dir_all(&photos);
+    }
+
+    /// Catena di trasmissione finta: tiene l'onda e resta «occupata» per il tempo dato.
+    #[derive(Default)]
+    struct FakePort {
+        wave: Mutex<Vec<f32>>,
+        busy_until: Mutex<Option<Instant>>,
+        halted: AtomicBool,
+    }
+
+    impl SstvTxPort for FakePort {
+        fn start(&self, wave: Vec<f32>) -> Result<(), String> {
+            let secs = wave.len() as f64 / f64::from(RATE);
+            *lock(&self.wave) = wave;
+            *lock(&self.busy_until) = Some(Instant::now() + Duration::from_secs_f64(secs));
+            Ok(())
+        }
+        fn halt(&self) {
+            self.halted.store(true, Ordering::SeqCst);
+            *lock(&self.busy_until) = None;
+        }
+        fn is_busy(&self) -> bool {
+            lock(&self.busy_until).is_some_and(|t| Instant::now() < t)
+        }
+    }
+
+    fn png_of(mode: SstvMode) -> Vec<u8> {
+        let spec = mode.spec();
+        let img = RgbImage { width: spec.width, height: spec.height, data: (0..spec.width * spec.height * 3).map(|i| (i % 253) as u8).collect() };
+        encode_png(&img).expect("png")
+    }
+
+    fn wait_end(svc: &SstvService) -> String {
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(20) {
+            let state = svc.snapshot().tx.state;
+            if state != "sending" {
+                return state;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        "sending".into()
+    }
+
+    #[test]
+    fn il_tono_di_accesso_parte_solo_con_l_opzione_accesa() {
+        let data = temp("tono-spento");
+        let svc = SstvService::open(&data);
+        let port = Arc::new(FakePort::default());
+        svc.set_tx_port(port.clone());
+        assert!(!svc.settings().repeater_tone, "di fabbrica spento");
+        assert!(svc.transmit_tone().is_err());
+        assert!(svc.transmit(SstvMode::Robot36, &png_of(SstvMode::Robot36), None, None, true).is_err());
+        assert!(lock(&port.wave).is_empty(), "nulla deve partire");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn tono_e_immagine_il_tono_precede_l_immagine_intatta() {
+        let data = temp("tono-immagine");
+        let svc = SstvService::open(&data);
+        let port = Arc::new(FakePort::default());
+        svc.set_tx_port(port.clone());
+        let s = SstvSettings { repeater_tone: true, repeater_tone_hz: 1750.0, repeater_tone_s: 0.5, save_tx: false, fsk_id: false, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        let status = svc.transmit(SstvMode::Robot36, &png_of(SstvMode::Robot36), None, None, true).expect("partita");
+        let wave = lock(&port.wave).clone();
+        let tone = crate::repeater::access_tone(1750.0, 0.5, RATE).expect("tono");
+        let gap = (crate::repeater::GAP_SECONDS * f64::from(RATE)).round() as usize;
+        let spec = SstvMode::Robot36.spec();
+        let img = fit_cover(&decode_image(&png_of(SstvMode::Robot36)).expect("immagine"), spec.width, spec.height);
+        let image = encode_with_id(SstvMode::Robot36, &img, RATE, 0.0, None).expect("codifica");
+        assert_eq!(wave.len(), tone.len() + gap + image.len());
+        assert_eq!(&wave[..tone.len()], tone.as_slice());
+        assert_eq!(&wave[tone.len() + gap..], image.as_slice());
+        // la durata comprende il tono: altrimenti la fine verrebbe presa per un errore
+        assert!((status.total_s - wave.len() as f32 / RATE as f32).abs() < 1e-3);
+        svc.abort_tx();
+        assert!(port.halted.load(Ordering::SeqCst));
+        assert_eq!(wait_end(&svc), "aborted");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn solo_tono_finisce_bene_e_si_ferma_con_stop() {
+        let data = temp("solo-tono");
+        let svc = SstvService::open(&data);
+        let port = Arc::new(FakePort::default());
+        svc.set_tx_port(port.clone());
+        let s = SstvSettings { repeater_tone: true, repeater_tone_hz: 1000.0, repeater_tone_s: 0.5, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        let status = svc.transmit_tone().expect("partito");
+        assert_eq!(status.state, "sending");
+        assert_eq!(status.mode, None);
+        assert_eq!(lock(&port.wave).len(), RATE as usize / 2);
+        // mentre trasmette un secondo comando si rifiuta
+        assert_eq!(svc.transmit_tone().unwrap_err(), SstvError::Busy);
+        assert_eq!(wait_end(&svc), "done");
+        assert!(svc.images().iter().all(|e| e.direction != "tx"), "il tono non va nella cronologia");
+        let s = SstvSettings { repeater_tone_s: 3.0, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        svc.transmit_tone().expect("partito");
+        svc.abort_tx();
+        assert_eq!(wait_end(&svc), "aborted");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn frequenza_e_durata_del_tono_fuori_intervallo_si_rifiutano() {
+        let data = temp("tono-limiti");
+        let svc = SstvService::open(&data);
+        for (hz, s) in [(150.0, 3.0), (3500.0, 3.0), (1750.0, 0.2), (1750.0, 12.0)] {
+            let bad = SstvSettings { repeater_tone: true, repeater_tone_hz: hz, repeater_tone_s: s, ..svc.settings() };
+            assert!(svc.apply_settings(bad).is_err(), "{hz} Hz {s} s");
+        }
+        assert_eq!(svc.settings().repeater_tone_hz, 1750.0);
+        assert_eq!(svc.settings().repeater_tone_s, 3.0);
+        // un file scritto a mano con valori assurdi non fa partire un tono lungo
+        let port = Arc::new(FakePort::default());
+        svc.set_tx_port(port.clone());
+        *lock(&svc.inner.settings) = SstvSettings { repeater_tone: true, repeater_tone_s: 600.0, ..svc.settings() };
+        assert!(svc.transmit_tone().is_err());
+        assert!(lock(&port.wave).is_empty());
+        let _ = std::fs::remove_dir_all(&data);
     }
 }

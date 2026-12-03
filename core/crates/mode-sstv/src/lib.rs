@@ -8,6 +8,7 @@
 //! - [`encoder`]: immagine RGB -> audio con VIS;
 //! - [`decoder`]: audio a 12 kHz -> VIS (o periodo delle righe), modo, righe e immagine finita, poi l'FSK ID;
 //! - [`fskid`]: il nominativo in FSK dopo l'immagine, nel formato di MMSSTV (Makoto Mori JE3HHT, LGPL, `terze-parti/mmsstv`);
+//! - [`repeater`]: il tono di accesso al ripetitore prima dell'immagine;
 //! - [`service`]: ricezione dall'ingresso audio, trasmissione, archivio delle immagini in `sstv/`.
 
 pub mod color;
@@ -18,6 +19,7 @@ pub mod encoder;
 pub mod fskid;
 pub mod image_io;
 pub mod modes;
+pub mod repeater;
 pub mod resample;
 pub mod service;
 pub mod store;

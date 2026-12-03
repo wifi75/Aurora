@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Ampiezza di picco dell'onda (la catena di trasmissione regola poi il livello).
-const AMPLITUDE: f64 = 0.95;
+pub(crate) const AMPLITUDE: f64 = 0.95;
 
 struct Synth {
     rate: f64,

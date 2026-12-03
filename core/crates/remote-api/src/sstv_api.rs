@@ -254,11 +254,15 @@ pub(crate) struct TxQuery {
     /// Il corrispondente, per la cronologia.
     #[serde(default)]
     call: Option<String>,
+    /// Con `true` prima dell'immagine va il tono di accesso al ripetitore (frequenza e durata dalle impostazioni SSTV, opzione accesa).
+    #[serde(default)]
+    tone: bool,
 }
 
 /// Trasmette un'immagine (corpo: PNG o JPEG; `?mode=PD120&call=IU3ABC`). Se non e' alla risoluzione del modo la si adatta; con l'FSK ID
-/// acceso (impostazioni SSTV) dopo l'immagine va il nominativo della stazione in FSK, nel formato di MMSSTV.
-#[utoipa::path(post, path = "/api/v1/sstv/tx", responses((status = 200, description = "Trasmissione partita: stato `tx`"), (status = 400, description = "Immagine o modo non validi (bad_image, unknown_mode)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione o catena non pronta (busy, no_transmitter)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
+/// acceso (impostazioni SSTV) dopo l'immagine va il nominativo della stazione in FSK, nel formato di MMSSTV. Con `&tone=true` prima
+/// dell'immagine va il tono di accesso al ripetitore delle impostazioni (rifiutato se l'opzione e' spenta).
+#[utoipa::path(post, path = "/api/v1/sstv/tx", responses((status = 200, description = "Trasmissione partita: stato `tx`"), (status = 400, description = "Immagine o modo non validi, o tono di accesso spento (bad_image, unknown_mode)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione o catena non pronta (busy, no_transmitter)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
 pub(crate) async fn sstv_tx(State(state): State<AppState>, _: Authed, headers: HeaderMap, Query(q): Query<TxQuery>, body: Bytes) -> Result<Json<Value>, ApiError> {
     let svc = service(&state)?;
     check_tx_allowed(&state, &headers)?;
@@ -266,7 +270,17 @@ pub(crate) async fn sstv_tx(State(state): State<AppState>, _: Authed, headers: H
     let call = q.call.filter(|c| c.len() <= 16 && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '/'));
     // il nominativo della stazione per l'FSK ID: lo stesso che va nei QSO a log
     let station = state.log_station.as_ref().map(|s| s().call).filter(|c| !c.trim().is_empty());
-    let status = blocking(move || svc.transmit(mode, &body, call, station.as_deref())).await?.map_err(api_error)?;
+    let status = blocking(move || svc.transmit(mode, &body, call, station.as_deref(), q.tone)).await?.map_err(api_error)?;
+    Ok(Json(json!({ "tx": status })))
+}
+
+/// Trasmette il solo tono di accesso al ripetitore, con frequenza e durata delle impostazioni SSTV (opzione accesa). Si ferma come
+/// un'immagine con `POST /api/v1/sstv/tx/abort`.
+#[utoipa::path(post, path = "/api/v1/sstv/tx/tone", responses((status = 200, description = "Tono partito: stato `tx`"), (status = 400, description = "Opzione spenta o valori fuori intervallo (bad_image)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione o catena non pronta (busy, no_transmitter)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
+pub(crate) async fn sstv_tx_tone(State(state): State<AppState>, _: Authed, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
+    let svc = service(&state)?;
+    check_tx_allowed(&state, &headers)?;
+    let status = blocking(move || svc.transmit_tone()).await?.map_err(api_error)?;
     Ok(Json(json!({ "tx": status })))
 }
 
