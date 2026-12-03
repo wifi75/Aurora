@@ -51,6 +51,11 @@ pub struct FakeState {
     vfo_info_switches: AtomicBool,
     /// `v` risponde `RPRT -11` (la radio non dice su quale VFO e': IC-756PRO con Hamlib).
     vfo_read_unavailable: AtomicBool,
+    /// Kenwood con Hamlib (TS-570): `vfo` e' il VFO che Hamlib crede in uso (`current_vfo`), `radio_vfo` quello vero della radio. `f` legge
+    /// `FA`/`FB` secondo quello creduto, solo `v` (`IF;`) lo riallinea a quello vero (`kenwood_get_freq`, `rig_get_vfo` di Hamlib 4.7.2).
+    kenwood_vfos: AtomicBool,
+    radio_vfo: Mutex<String>,
+    vfo_freqs: Mutex<[u64; 2]>,
     /// Ritardo di ogni risposta in ms (una seriale lenta).
     delay_ms: AtomicU64,
     /// Codice `RPRT` con cui `X` (modo del VFO di trasmissione) risponde (0 = accettato).
@@ -120,6 +125,9 @@ impl FakeRigctld {
             current_band: AtomicU8::new(0),
             vfo_info_switches: AtomicBool::new(false),
             vfo_read_unavailable: AtomicBool::new(false),
+            kenwood_vfos: AtomicBool::new(false),
+            radio_vfo: Mutex::new("VFOA".into()),
+            vfo_freqs: Mutex::new([freq, freq]),
             delay_ms: AtomicU64::new(0),
             x_fail_code: AtomicI32::new(0),
             refused_modes: Mutex::new(Vec::new()),
@@ -343,6 +351,26 @@ impl FakeRigctld {
         self.state.vfo_info_switches.store(on, Ordering::SeqCst);
     }
 
+    /// La radio finta si comporta come una Kenwood con Hamlib: VFO A e VFO B con frequenze proprie, e `f` legge il VFO che Hamlib crede in uso.
+    pub fn enable_kenwood_vfos(&self, freq_a: u64, freq_b: u64) {
+        if let Ok(mut f) = self.state.vfo_freqs.lock() {
+            *f = [freq_a, freq_b];
+        }
+        self.state.kenwood_vfos.store(true, Ordering::SeqCst);
+    }
+
+    /// Il tasto A/B premuto sulla radio: cambia il VFO vero, non quello che Hamlib crede in uso.
+    pub fn press_vfo_on_radio(&self, name: &str) {
+        if let Ok(mut v) = self.state.radio_vfo.lock() {
+            *v = name.to_string();
+        }
+    }
+
+    /// Il VFO vero della radio (non quello creduto da Hamlib).
+    pub fn radio_vfo(&self) -> String {
+        self.state.radio_vfo.lock().map(|v| v.clone()).unwrap_or_default()
+    }
+
     /// Il testo che la radio finta risponde a `v` (anche una riga che non e' un VFO, come una risposta rimasta in coda).
     pub fn set_vfo_text(&self, text: &str) {
         if let Ok(mut v) = self.state.vfo.lock() {
@@ -418,6 +446,10 @@ fn serve(stream: TcpStream, state: &FakeState) {
                 "f" if state.dual_bands.load(Ordering::SeqCst) => {
                     let band = usize::from(state.current_band.load(Ordering::SeqCst));
                     format!("{}\n", state.band_freqs.lock().map(|b| b[band]).unwrap_or(0))
+                }
+                "f" if state.kenwood_vfos.load(Ordering::SeqCst) => {
+                    let b = state.vfo.lock().is_ok_and(|v| v.as_str() == "VFOB");
+                    format!("{}\n", state.vfo_freqs.lock().map(|f| f[usize::from(b)]).unwrap_or(0))
                 }
                 "f" => format!("{}\n", state.freq.load(Ordering::SeqCst)),
                 "m" => format!("{}\n2400\n", state.mode.lock().map(|m| m.clone()).unwrap_or_default()),
@@ -547,10 +579,21 @@ fn serve(stream: TcpStream, state: &FakeState) {
                 "+w" => civ_reply(state, arg, None),
                 "+W" => civ_reply(state, arg, Some(arg2.parse::<usize>().unwrap_or(0))),
                 "v" if state.vfo_read_unavailable.load(Ordering::SeqCst) => "RPRT -11\n".into(),
+                "v" if state.kenwood_vfos.load(Ordering::SeqCst) => {
+                    let real = state.radio_vfo.lock().map(|v| v.clone()).unwrap_or_default();
+                    if let Ok(mut v) = state.vfo.lock() {
+                        *v = real.clone();
+                    }
+                    format!("{real}
+")
+                }
                 "v" => format!("{}
 ", state.vfo.lock().map(|v| v.clone()).unwrap_or_default()),
                 "V" => {
                     if let Ok(mut v) = state.vfo.lock() {
+                        *v = arg.to_string();
+                    }
+                    if let Ok(mut v) = state.radio_vfo.lock() {
                         *v = arg.to_string();
                     }
                     match arg {

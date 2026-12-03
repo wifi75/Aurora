@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Kenwood TS-570D/TS-570S con Hamlib: il passaggio da VFO A a VFO B (e ritorno) fatto sulla radio ora si vede in Aurora (#151). Hamlib legge la frequenza del VFO che crede in uso e lo riallinea solo quando gli si chiede il VFO: prima di ogni lettura della frequenza Aurora chiede il VFO in uso (`v`, sola lettura con `IF;`), senza mai cambiarlo. Gli altri modelli non cambiano.
 - SSTV: nell'elenco delle frequenze compaiono anche quelle della ISS per gli eventi SSTV, 145.800 MHz (2 m) e 437.550 MHz (70 cm), accanto a quelle di chiamata gia' presenti (#144). La radio va messa in FM a mano.
 - Attivita' di banda: con un ordine per colonna diverso dall'ora (paese, dB, Hz, messaggio) non si disegnano piu' le intestazioni di periodo, che comparivano a ogni riga con le ore mescolate (#150). Con l'ordine di arrivo o per ora restano.
 - Attivita' di banda: quando la lista e' ordinata per una colonna, sopra i titoli compare sempre un pulsante «Ordine: Paese ▲ ✕» che con un clic rimette l'ordine di arrivo (#150). Prima la freccia stava solo sul titolo, che in una finestra stretta poteva restare fuori vista; il suggerimento ricorda che con un ordine per colonna «piu' recente in fondo» non vale.

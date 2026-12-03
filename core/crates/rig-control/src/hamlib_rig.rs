@@ -220,6 +220,9 @@ struct Inner {
     ptt_blocked_until: Mutex<Option<Instant>>,
     quick: Mutex<Vec<Instant>>,
     ptt_readable: AtomicBool,
+    /// Prima di ogni lettura della frequenza si chiede alla radio su che VFO e' (`v`): solo per i modelli in [`reads_vfo_before_freq`], si
+    /// spegne se la radio risponde «non disponibile».
+    follow_radio_vfo: AtomicBool,
     /// Il primo collegamento di questa sessione e' gia' avvenuto (per dire «all'avvio» o «dopo la riconnessione» nel registro).
     opened_once: AtomicBool,
     /// Qualcuno (lo spegnimento del PTT che non riesce) chiede di riaprire il CAT: lo fa il thread del collegamento, mai chi chiama.
@@ -471,6 +474,14 @@ pub fn mode_satisfies(requested: &str, current: &str) -> bool {
 /// Il VFO attivo e' il B (o il «Sub»)?
 fn vfo_is_b(vfo: &str) -> bool {
     matches!(vfo.trim().to_uppercase().as_str(), "VFOB" | "B" | "SUB")
+}
+
+/// Kenwood TS-570D (2004) e TS-570S (2016) con Hamlib 4.7.2: `f` legge `FA;` o `FB;` secondo il VFO che Hamlib *crede* in uso
+/// (`kenwood_get_freq` usa `current_vfo`), e quel valore cambia solo con `V` o con `v` (`rig_get_vfo` lo riscrive dopo `kenwood_get_vfo_if`,
+/// che manda solo `IF;` e legge il VFO dalla risposta). Il tasto A/B premuto sulla radio quindi non si vedeva (#151). Su questi modelli `v`
+/// e' una sola lettura e non tocca la radio, percio' la si chiede prima di ogni `f`; sugli altri modelli no (IC-756PRO: #67).
+fn reads_vfo_before_freq(model: u32) -> bool {
+    matches!(model, 2004 | 2016)
 }
 
 /// Ogni quanto si legge il misuratore in ricezione e in trasmissione.
@@ -905,7 +916,16 @@ impl Inner {
         let epoch = self.epoch.load(Ordering::SeqCst);
         let client = link.client();
         let (mut freq, mut mode, mut passband) = (None, None, None);
+        let mut radio_vfo = None;
         if !self.transmitting() {
+            if self.follow_radio_vfo.load(Ordering::SeqCst) {
+                // solo lettura: Hamlib riallinea il VFO in uso, e la `f` seguente legge quello giusto (#151)
+                match client.vfo() {
+                    Ok(v) => radio_vfo = Some(v),
+                    Err(e) if crate::meters::is_unsupported(&e) => self.follow_radio_vfo.store(false, Ordering::SeqCst),
+                    Err(e) => tracing::debug!("VFO in uso non letto: {}", e.0),
+                }
+            }
             let started = Instant::now();
             let f = client.frequency()?;
             self.note_rx_read(f, started);
@@ -953,6 +973,9 @@ impl Inner {
         // seriale), cosi' i 16 valori del display si rinfrescano in circa tre letture invece di sei
         let extras = if self.config.read_extras && freq.is_some() {
             self.extras.lock().ok().map(|mut poll| {
+                if radio_vfo.is_some() {
+                    poll.cache.vfo.clone_from(&radio_vfo);
+                }
                 poll.read(client, extras_per_read(&self.config));
                 poll.cache.clone()
             })
@@ -974,6 +997,8 @@ impl Inner {
                     }
                     if let Some(x) = extras {
                         s.extras = x;
+                    } else if radio_vfo.is_some() {
+                        s.extras.vfo.clone_from(&radio_vfo);
                     }
                 }
                 if let Some(p) = ptt {
@@ -1391,6 +1416,7 @@ pub struct HamlibRig {
 impl HamlibRig {
     /// Avvia il supervisore: la connessione avviene in un thread, lo stato racconta come va.
     pub fn start(config: RigConfig, connector: Connector, timing: Timing) -> HamlibRig {
+        let follow_vfo = reads_vfo_before_freq(config.model);
         let inner = Arc::new(Inner {
             powered_on: AtomicBool::new(false),
             pktusb_fallback: AtomicBool::new(false),
@@ -1426,6 +1452,7 @@ impl HamlibRig {
             ptt_blocked_until: Mutex::new(None),
             quick: Mutex::new(Vec::new()),
             ptt_readable: AtomicBool::new(true),
+            follow_radio_vfo: AtomicBool::new(follow_vfo),
             opened_once: AtomicBool::new(false),
             reconnect_wanted: AtomicBool::new(false),
             reconnect_asked_at: Mutex::new(None),
@@ -2883,6 +2910,48 @@ mod tests {
         assert!(bad.is_empty(), "comandi del VFO nella lettura periodica: {bad:?}");
         assert_eq!(fake.vfo(), "VFOA");
         assert_eq!(rig.status().split, None);
+    }
+
+    #[test]
+    fn ts570_follows_the_vfo_changed_on_the_radio() {
+        // #151: TS-570S con Hamlib, il tasto A/B sulla radio. `f` legge il VFO che Hamlib crede in uso; solo `v` lo riallinea
+        let fake = FakeRigctld::start(14_074_000);
+        fake.enable_kenwood_vfos(14_074_000, 7_074_000);
+        let config = RigConfig { model: 2016, ..RigConfig::default() };
+        let rig = start_with(&fake, config, Timing { poll: Duration::from_millis(1), ..fast() });
+        wait_until("VFO A", || rig.status().frequency_hz == Some(14_074_000));
+        fake.press_vfo_on_radio("VFOB");
+        wait_until("VFO B seguito", || rig.status().frequency_hz == Some(7_074_000));
+        assert_eq!(rig.status().extras.vfo.as_deref(), Some("VFOB"));
+        fake.press_vfo_on_radio("VFOA");
+        wait_until("di nuovo VFO A", || rig.status().frequency_hz == Some(14_074_000));
+        let bad: Vec<String> =
+            fake.commands().into_iter().filter(|c| vfo_touching(c) && c != "v").collect();
+        assert!(bad.is_empty(), "la lettura periodica non deve cambiare VFO o split: {bad:?}");
+        assert_eq!(fake.radio_vfo(), "VFOA");
+    }
+
+    #[test]
+    fn other_models_do_not_read_the_vfo_in_the_polling() {
+        // gli altri modelli restano come prima (#67): niente `v` nella lettura periodica senza i dati in piu'
+        let fake = FakeRigctld::start(14_074_000);
+        fake.enable_kenwood_vfos(14_074_000, 7_074_000);
+        let rig = start_with(&fake, RigConfig::default(), Timing { poll: Duration::from_millis(1), ..fast() });
+        wait_until("letture", || fake.commands().iter().filter(|c| c.as_str() == "f").count() >= 10);
+        fake.press_vfo_on_radio("VFOB");
+        wait_until("altre letture", || fake.commands().iter().filter(|c| c.as_str() == "f").count() >= 30);
+        assert!(!fake.commands().iter().any(|c| c == "v"));
+        assert_eq!(rig.status().frequency_hz, Some(14_074_000));
+    }
+
+    #[test]
+    fn ts570_stops_reading_the_vfo_if_unavailable() {
+        let fake = FakeRigctld::start(14_074_000);
+        fake.set_vfo_read_unavailable(true);
+        let config = RigConfig { model: 2016, ..RigConfig::default() };
+        let _rig = start_with(&fake, config, Timing { poll: Duration::from_millis(1), ..fast() });
+        wait_until("letture", || fake.commands().iter().filter(|c| c.as_str() == "f").count() >= 20);
+        assert_eq!(fake.count("v"), 1, "dopo «non disponibile» non si richiede: {:?}", fake.commands());
     }
 
     #[test]
