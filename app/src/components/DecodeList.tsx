@@ -278,6 +278,11 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     setSort(next);
     if (columnsKey !== undefined) saveSort(browserStorage(), columnsKey, next);
   };
+  // come il terzo clic sul titolo: di nuovo l'ordine di arrivo
+  const resetSort = () => {
+    setSort(null);
+    if (columnsKey !== undefined) saveSort(browserStorage(), columnsKey, null);
+  };
   // con un ordine scelto le righe seguono la colonna dall'alto: «piu' recente in fondo» non vale (ne' per l'ordine ne' per lo scorrimento,
   // altrimenti a ogni periodo la lista saltava in fondo, lontano dalla riga del QSO e dalla coda che restano in cima)
   const sorting = sortable && sort !== null;
@@ -575,6 +580,14 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     <section className={`decode-list${prefs.showDt ? '' : ' decode-list--no-dt'}${view.invert ? ' decode-list--invert' : ''}${atBottom ? ' decode-list--bottom' : ''}${grid ? ' decode-list--cols' : ''}`} aria-label={t('decode.aria')} title={t('tip.panel.all')} ref={setListEl} style={gridStyle}>
       {grid ? (
         <table ref={cols.tableRef} className="dl-head mv-grid" style={{ ...cols.tableStyle, width: cols.tableStyle.width ?? '100%' }}>
+          {sorting && sort ? (
+            // #150: la freccia sul titolo puo' restare fuori vista (finestra stretta): l'ordine attivo si vede sempre qui e si toglie in un clic
+            <caption className="dl-sort-bar">
+              <button type="button" className="dl-sort-chip" title={`${t('rxw.sort.reset')}${newestAtBottom ? `\n${t('rxw.sort.resetBottom')}` : ''}`} onClick={resetSort} aria-label={`${t('rxw.sort.label')}: ${head(sort.col).label}. ${t('rxw.sort.reset')}`}>
+                {t('rxw.sort.label')}: {head(sort.col).label} {sort.dir === 'asc' ? '▲' : '▼'} <span aria-hidden="true">✕</span>
+              </button>
+            </caption>
+          ) : null}
           <MovableColGroup cols={cols} />
           <thead onContextMenu={cols.openMenu}>
             <tr>

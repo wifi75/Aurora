@@ -177,6 +177,11 @@ html[data-theme='light'] {
 
 /* ordine per colonna in Attivita' di banda: freccia nel titolo, il titolo ordinabile e' cliccabile */
 .decode-list--cols > .dl-head th[aria-sort] { cursor: pointer; }
+/* #150: l'ordine per colonna attivo, sempre in vista a sinistra anche se la lista scorre di lato */
+.dl-head > .dl-sort-bar { caption-side: top; text-align: left; padding: 0.15em 0.3em; background: var(--panel); }
+.dl-sort-chip { position: sticky; left: 0.3em; display: inline-flex; align-items: center; gap: 0.3em; padding: 0.05em 0.5em; font: inherit; font-size: 0.9em; line-height: 1.3; white-space: nowrap; color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; cursor: pointer; }
+.dl-sort-chip:hover { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+.dl-sort-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cl-sort { margin-left: .3em; font-size: .75em; opacity: .85; }
 /* anno dell'ultimo QSO accanto alla stazione gia' lavorata */
 .last-qso-year { margin-right: .4em; padding: 0 .35em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font-size: .78em; opacity: .75; }

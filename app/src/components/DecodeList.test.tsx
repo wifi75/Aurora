@@ -792,6 +792,24 @@ describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di ban
     expect(container.querySelector('.decode-list--bottom')).toBeNull();
   });
 
+  it('con un ordine per colonna compare un pulsante fuori dai titoli che con un clic rimette l ordine di arrivo (#150)', () => {
+    const { container } = render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} allColumns newestAtBottom />);
+    const arrival = order();
+    expect(container.querySelector('.dl-sort-chip')).toBeNull();
+    click('snr');
+    const chip = container.querySelector('.dl-sort-chip') as HTMLButtonElement;
+    expect(chip).not.toBeNull();
+    expect(chip.closest('th')).toBeNull();
+    expect(chip.textContent).toContain('dB');
+    expect(chip.textContent).toContain('▲');
+    expect(chip.title).not.toBe('');
+    fireEvent.click(chip);
+    expect(container.querySelector('.dl-sort-chip')).toBeNull();
+    expect(container.querySelector('.decode-list--bottom')).not.toBeNull();
+    expect(localStorage.getItem(`${KEY}.sort`)).toBeNull();
+    expect(order()).toEqual(arrival);
+  });
+
   it('senza allColumns (Finestra RX) i titoli non ordinano', () => {
     render(<DecodeList decodes={rows} onReply={() => {}} columnsKey={KEY} />);
     expect(document.querySelector('.dl-head th[data-col="snr"]')).not.toHaveAttribute('aria-sort');

@@ -295,6 +295,9 @@ rxw.col.msg,Message,Сообщение
 rxw.col.country,Country,Страна
 rxw.col.tag,Tag,Метка
 rxw.col.tagTip,"What is new about the station (new country, zone, grid…), queue position or FOX.","Что нового у станции (новая страна, зона, локатор…), позиция в очереди или FOX."
+rxw.sort.label,Sort,Сортировка
+rxw.sort.reset,The list is sorted by this column. Click: back to the order in which messages arrive.,Список отсортирован по этому столбцу. Щелчок: вернуться к порядку поступления сообщений.
+rxw.sort.resetBottom,"While sorted by a column, «newest at bottom» does not apply and the list does not follow new messages.","При сортировке по столбцу «новые внизу» не действует, и список не следует за новыми сообщениями."
 rxw.col.dtTip,"Time offset of the signal, in seconds, against your clock.","Сдвиг сигнала по времени относительно ваших часов, в секундах."
 tip.rxw.toggle,"RX window: who transmits where the waterfall Rx marker is (±50 Hz), messages addressed to you and your transmissions. Put the Rx marker on the DX to follow only its QSO.","Окно приёма: кто передаёт там, где маркер Rx на водопаде (±50 Гц), сообщения вам и ваши передачи. Поставьте маркер Rx на DX, чтобы следить только за его QSO."
 panel.all,Band activity,Активность диапазона

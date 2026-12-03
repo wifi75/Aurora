@@ -295,6 +295,9 @@ rxw.col.msg,Message,Bericht
 rxw.col.country,Country,Land
 rxw.col.tag,Tag,Label
 rxw.col.tagTip,"What is new about the station (new country, zone, grid…), queue position or FOX.","Wat nieuw is aan het station (nieuw land, zone, locator…), plaats in de wachtrij of FOX."
+rxw.sort.label,Sort,Sortering
+rxw.sort.reset,The list is sorted by this column. Click: back to the order in which messages arrive.,De lijst is gesorteerd op deze kolom. Klik: terug naar de volgorde van binnenkomst.
+rxw.sort.resetBottom,"While sorted by a column, «newest at bottom» does not apply and the list does not follow new messages.",Met een sortering op kolom geldt «nieuwste onderaan» niet en volgt de lijst nieuwe berichten niet.
 rxw.col.dtTip,"Time offset of the signal, in seconds, against your clock.","Tijdsverschil van het signaal, in seconden, ten opzichte van je klok."
 tip.rxw.toggle,"RX window: who transmits where the waterfall Rx marker is (±50 Hz), messages addressed to you and your transmissions. Put the Rx marker on the DX to follow only its QSO.","RX-venster: wie zendt waar de Rx-markering van de waterval staat (±50 Hz), berichten aan jou gericht en je eigen uitzendingen. Zet de Rx-markering op de DX om alleen zijn QSO te volgen."
 panel.all,Band activity,Bandactiviteit
