@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- SSTV: tono di accesso al ripetitore (#144). Nuova opzione in Impostazioni › SSTV › Trasmissione › Ripetitore, spenta di fabbrica: frequenza 300-3000 Hz (di fabbrica 1750) e durata 0,5-10 s (di fabbrica 3). Con l'opzione accesa la pagina SSTV mostra accanto a «Trasmetti» i pulsanti «Tono + immagine» (tono, 0,1 s di silenzio, poi l'immagine con intestazione e VIS completi) e «Solo tono». Il tono e' una sinusoide allo stesso livello dell'immagine con salita e discesa di 15 ms (niente click), passa dalla stessa catena di trasmissione (PTT, tempo massimo, Stop/Esc) e parte solo da quei pulsanti: F1 e le macro restano senza tono. API: `POST /sstv/tx?...&tone=true` e `POST /sstv/tx/tone`.
+
 ## 0.11.392 - 2026-12-03
 
 - Lettura dell'altro VFO (con «Leggi anche gli altri dati della radio»): con la radio sul VFO B si legge il VFO A, non piu' di nuovo il B. Dopo la lettura Aurora riporta la radio sul VFO di prima solo se l'ha spostata la lettura stessa: un tasto A/B premuto sulla radio in quel momento non viene piu' annullato.
