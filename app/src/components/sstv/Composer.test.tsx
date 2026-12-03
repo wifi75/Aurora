@@ -11,6 +11,7 @@ vi.mock('../../api/client', () => ({
   sstvTxPhotoUrl: vi.fn((n: string) => `/photo/${n}`),
   sstvAbort: vi.fn(() => Promise.resolve()),
   sstvTransmit: vi.fn(() => Promise.resolve()),
+  sstvTransmitTone: vi.fn(() => Promise.resolve()),
 }));
 // jsdom non disegna: la foto "caricata" e' una tela finta e le misure dei livelli coprono tutta l'immagine (ogni clic prende il livello in cima)
 vi.mock('../../lib/sstvRender', () => ({
@@ -20,6 +21,7 @@ vi.mock('../../lib/sstvRender', () => ({
   loadImageFile: vi.fn(() => Promise.resolve(document.createElement('canvas'))),
   renderComposition: vi.fn(),
 }));
+import { sstvTransmit, sstvTransmitTone } from '../../api/client';
 import { boxPoint, layerBox, renderComposition } from '../../lib/sstvRender';
 import type { Composition, ImageLayer } from '../../lib/sstv';
 import { Composer, type IncomingImage } from './Composer';
@@ -33,10 +35,10 @@ const SNAP: SstvSnapshot = {
   modes: [{ id: 'm1', name: 'Martin 1', width: 320, height: 256, vis: 44, seconds: 114, color: 'rgb' }],
 };
 
-function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null> } = {}) {
+function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null>; snap?: SstvSnapshot } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Composer snap={SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} />
+      <Composer snap={props.snap ?? SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} />
     </QueryClientProvider>,
   );
 }
@@ -209,5 +211,48 @@ describe('Composer, la foto ricevuta nel riquadro', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0]?.composition.layers.some((l) => l.kind === 'image')).toBe(false);
     expect(saved[0]?.composition.layers.some((l) => l.kind === 'text')).toBe(true);
+  });
+});
+
+describe('Composer, tono di accesso al ripetitore', () => {
+  const withTone: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, repeater_tone: true, repeater_tone_hz: 1750, repeater_tone_s: 3 } };
+
+  beforeEach(() => {
+    vi.mocked(sstvTransmit).mockClear();
+    vi.mocked(sstvTransmitTone).mockClear();
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb: BlobCallback) {
+      cb(new Blob(['png'], { type: 'image/png' }));
+    });
+  });
+
+  it('has no tone buttons with the option off (factory)', () => {
+    composer();
+    expect(screen.getByRole('button', { name: /Trasmetti/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tono + immagine' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Solo tono' })).toBeNull();
+  });
+
+  it('sends the tone before the picture only from its button, and the tone alone from «Solo tono»', async () => {
+    composer({ snap: withTone });
+    const both = screen.getByRole('button', { name: 'Tono + immagine' });
+    expect(both).toHaveAttribute('title', expect.stringContaining('1750 Hz'));
+    fireEvent.click(screen.getByRole('button', { name: /Trasmetti/ }));
+    await waitFor(() => expect(sstvTransmit).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(sstvTransmit).mock.calls[0]?.[3]).toBe(false);
+    fireEvent.click(both);
+    await waitFor(() => expect(sstvTransmit).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(sstvTransmit).mock.calls[1]?.[3]).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Solo tono' }));
+    await waitFor(() => expect(sstvTransmitTone).toHaveBeenCalledTimes(1));
+  });
+
+  it('disables the tone buttons when transmitting is not possible and hides them while sending', () => {
+    const { unmount } = composer({ snap: { ...withTone, can_transmit: false } });
+    expect(screen.getByRole('button', { name: 'Tono + immagine' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Solo tono' })).toBeDisabled();
+    unmount();
+    composer({ snap: { ...withTone, tx: { ...withTone.tx, state: 'sending' } } });
+    expect(screen.queryByRole('button', { name: 'Solo tono' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Ferma/ })).toBeInTheDocument();
   });
 });

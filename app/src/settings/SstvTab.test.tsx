@@ -145,12 +145,39 @@ describe('settings search', () => {
   });
 });
 
+describe('SstvTab, tono di accesso al ripetitore', () => {
+  it('shows the repeater options on the Transmission page, off at the factory, with the fields locked until turned on', async () => {
+    const { draft, setDraftOf } = sharedDraft();
+    render(
+      <SessionDraft.Provider value={draft}>
+        <SstvTab part="tx" />
+      </SessionDraft.Provider>,
+    );
+    const check = await screen.findByLabelText('Tono di accesso al ripetitore');
+    expect(screen.getByText('Ripetitore')).toBeInTheDocument();
+    expect(check).not.toBeChecked();
+    expect(screen.getByLabelText('Frequenza del tono (Hz)')).toHaveValue(1750);
+    expect(screen.getByLabelText('Frequenza del tono (Hz)')).toBeDisabled();
+    expect(screen.getByLabelText('Durata del tono (s)')).toHaveValue(3);
+    fireEvent.click(check);
+    expect(setDraftOf).toHaveBeenCalledWith(SSTV_DRAFT, expect.objectContaining({ repeater_tone: true, repeater_tone_hz: '1750', repeater_tone_s: '3' }));
+  });
+});
+
 describe('sstvDraftToSettings', () => {
-  const base: SstvDraft = { ...SNAP.settings, rx_offset_hz: '0', tx_offset_hz: '0', slant_ppm: '0' };
+  const base: SstvDraft = { ...SNAP.settings, rx_offset_hz: '0', tx_offset_hz: '0', slant_ppm: '0', repeater_tone_hz: '1750', repeater_tone_s: '3' };
   it('turns the typed numbers into settings and refuses the ones out of range', () => {
-    expect(sstvDraftToSettings({ ...base, rx_offset_hz: '-20', slant_ppm: '150' })).toEqual({ ...SNAP.settings, rx_offset_hz: -20, slant_ppm: 150 });
+    expect(sstvDraftToSettings({ ...base, rx_offset_hz: '-20', slant_ppm: '150' })).toEqual({ ...SNAP.settings, rx_offset_hz: -20, slant_ppm: 150, repeater_tone_hz: 1750, repeater_tone_s: 3 });
     expect(sstvDraftToSettings({ ...base, rx_offset_hz: '-' })).toBeNull();
     expect(sstvDraftToSettings({ ...base, tx_offset_hz: '201' })).toBeNull();
     expect(sstvDraftToSettings({ ...base, slant_ppm: '1.5' })).toBeNull();
+  });
+
+  it('accepts the access tone inside 300-3000 Hz and 0.5-10 s (decimals too) and refuses the rest', () => {
+    expect(sstvDraftToSettings({ ...base, repeater_tone_hz: '1000', repeater_tone_s: '2,5' })).toMatchObject({ repeater_tone_hz: 1000, repeater_tone_s: 2.5 });
+    const bad: [string, string][] = [['150', '3'], ['3001', '3'], ['', '3'], ['1750', '0.4'], ['1750', '11'], ['1750', 'x']];
+    for (const [hz, s] of bad) {
+      expect(sstvDraftToSettings({ ...base, repeater_tone_hz: hz, repeater_tone_s: s })).toBeNull();
+    }
   });
 });

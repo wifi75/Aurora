@@ -1812,6 +1812,12 @@ export interface SstvSettings {
   fsk_id?: boolean;
   /** Modo riconosciuto anche senza VIS, dal periodo delle righe. Assente con un motore vecchio. */
   auto_sync?: boolean;
+  /** Pulsanti del tono di accesso al ripetitore nella pagina SSTV (di fabbrica spenti). Assente con un motore vecchio. */
+  repeater_tone?: boolean;
+  /** Frequenza del tono di accesso (Hz, 300-3000, di fabbrica 1750). */
+  repeater_tone_hz?: number;
+  /** Durata del tono di accesso (secondi, 0,5-10, di fabbrica 3). */
+  repeater_tone_s?: number;
 }
 
 export interface SstvRxStatus {
@@ -1962,11 +1968,18 @@ export async function deleteSstvImage(id: string): Promise<void> {
   await request(`/sstv/images/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-/** Trasmette l'immagine composta (PNG alla risoluzione del modo). */
-export async function sstvTransmit(mode: string, png: Blob, call?: string | null): Promise<SstvTxStatus> {
+/** Trasmette l'immagine composta (PNG alla risoluzione del modo); con `tone` prima va il tono di accesso al ripetitore. */
+export async function sstvTransmit(mode: string, png: Blob, call?: string | null, tone = false): Promise<SstvTxStatus> {
   const q = new URLSearchParams({ mode });
   if (call) q.set('call', call);
+  if (tone) q.set('tone', 'true');
   const res = await request(`/sstv/tx?${q.toString()}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
+  return ((await res.json()) as { tx: SstvTxStatus }).tx;
+}
+
+/** Trasmette il solo tono di accesso al ripetitore delle impostazioni SSTV. */
+export async function sstvTransmitTone(): Promise<SstvTxStatus> {
+  const res = await request('/sstv/tx/tone', { method: 'POST' });
   return ((await res.json()) as { tx: SstvTxStatus }).tx;
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, type SstvSnapshot } from '../../api/client';
+import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, type SstvSnapshot } from '../../api/client';
 import { useT, type Key } from '../../i18n';
 import {
   angleFrom,
@@ -458,18 +458,24 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
 
   // trasmissione
   const sending = snap.tx.state === 'sending';
-  const transmit = () => {
+  const txFailed = (e: unknown) => {
+    const code = e instanceof ApiError ? e.code : '';
+    setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
+  };
+  // `tone`: prima dell'immagine il tono di accesso al ripetitore, solo dal pulsante «Tono + immagine» (F1 e le macro restano senza)
+  const transmit = (tone = false) => {
     setProblem('');
     canvas.current?.toBlob((blob) => {
       if (!blob || !mode) return;
-      sstvTransmit(mode.id, blob, theirCall || null)
-        .then(onChanged)
-        .catch((e: unknown) => {
-          const code = e instanceof ApiError ? e.code : '';
-          setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
-        });
+      sstvTransmit(mode.id, blob, theirCall || null, tone).then(onChanged).catch(txFailed);
     }, 'image/png');
   };
+  const transmitTone = () => {
+    setProblem('');
+    sstvTransmitTone().then(onChanged).catch(txFailed);
+  };
+  const repeater = snap.settings.repeater_tone === true;
+  const toneArgs = { hz: Math.round(snap.settings.repeater_tone_hz ?? 1750), s: String(snap.settings.repeater_tone_s ?? 3) };
   // il pulsante TX della pagina di ricezione chiede di trasmettere l'immagine preparata qui: parte da sola, senza premere ancora «Trasmetti»
   const lastRequest = useRef(sendRequest ?? 0);
   useEffect(() => {
@@ -537,9 +543,21 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
             {t('sstv.tx.stop')} <kbd>Esc</kbd>
           </button>
         ) : (
-          <button type="button" className="glass sstv-btn sstv-btn--primary sstv-btn--big sstv-toolbar-tx" title={t('sstv.tx.sendTip')} disabled={!snap.can_transmit} onClick={transmit}>
-            {t('sstv.tx.send')} <kbd>F1</kbd>
-          </button>
+          <>
+            <button type="button" className="glass sstv-btn sstv-btn--primary sstv-btn--big sstv-toolbar-tx" title={t('sstv.tx.sendTip')} disabled={!snap.can_transmit} onClick={() => transmit()}>
+              {t('sstv.tx.send')} <kbd>F1</kbd>
+            </button>
+            {repeater ? (
+              <>
+                <button type="button" className="glass sstv-btn" title={t('sstv.tx.toneSendTip', toneArgs)} disabled={!snap.can_transmit} onClick={() => transmit(true)}>
+                  {t('sstv.tx.toneSend')}
+                </button>
+                <button type="button" className="glass sstv-btn" title={t('sstv.tx.toneOnlyTip', toneArgs)} disabled={!snap.can_transmit} onClick={transmitTone}>
+                  {t('sstv.tx.toneOnly')}
+                </button>
+              </>
+            ) : null}
+          </>
         )}
         {!sending && snap.tx.state === 'done' ? <span className="sstv-ok sstv-toolbar-state">{t('sstv.tx.done')}</span> : null}
         {!sending && snap.tx.state === 'aborted' ? <span className="sstv-warn sstv-toolbar-state">{t('sstv.tx.aborted')}</span> : null}

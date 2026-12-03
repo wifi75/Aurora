@@ -15,14 +15,37 @@ export type SstvPart = 'rx' | 'tx' | 'images';
 export const SSTV_DRAFT = 'sstv';
 
 /** Le correzioni numeriche restano testo finche' si scrive (cosi' si puo' battere «-»); il resto e' come nel core. */
-export interface SstvDraft extends Omit<SstvSettings, 'rx_offset_hz' | 'tx_offset_hz' | 'slant_ppm'> {
+export interface SstvDraft extends Omit<SstvSettings, 'rx_offset_hz' | 'tx_offset_hz' | 'slant_ppm' | 'repeater_tone_hz' | 'repeater_tone_s'> {
   rx_offset_hz: string;
   tx_offset_hz: string;
   slant_ppm: string;
+  repeater_tone_hz: string;
+  repeater_tone_s: string;
 }
 
+/** Intervalli del tono di accesso al ripetitore (come nel core). */
+export const TONE_HZ = { min: 300, max: 3000 } as const;
+export const TONE_S = { min: 0.5, max: 10 } as const;
+
 function toDraft(s: SstvSettings): SstvDraft {
-  return { ...s, tx_folder: s.tx_folder ?? '', fsk_id: s.fsk_id ?? true, auto_sync: s.auto_sync ?? true, rx_offset_hz: String(s.rx_offset_hz), tx_offset_hz: String(s.tx_offset_hz), slant_ppm: String(s.slant_ppm) };
+  return {
+    ...s,
+    tx_folder: s.tx_folder ?? '',
+    fsk_id: s.fsk_id ?? true,
+    auto_sync: s.auto_sync ?? true,
+    repeater_tone: s.repeater_tone ?? false,
+    rx_offset_hz: String(s.rx_offset_hz),
+    tx_offset_hz: String(s.tx_offset_hz),
+    slant_ppm: String(s.slant_ppm),
+    repeater_tone_hz: String(s.repeater_tone_hz ?? 1750),
+    repeater_tone_s: String(s.repeater_tone_s ?? 3),
+  };
+}
+
+/** Un numero (anche con la virgola) fra `min` e `max`, o `null`. */
+function between(v: string, min: number, max: number): number | null {
+  const n = Number(v.trim().replace(',', '.'));
+  return v.trim() !== '' && Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
 /** Un intero fra -lim e +lim, o `null`. */
@@ -36,8 +59,10 @@ export function sstvDraftToSettings(d: SstvDraft): SstvSettings | null {
   const rx = whole(d.rx_offset_hz, 200);
   const tx = whole(d.tx_offset_hz, 200);
   const slant = whole(d.slant_ppm, 5000);
-  if (rx === null || tx === null || slant === null) return null;
-  return { ...d, rx_offset_hz: rx, tx_offset_hz: tx, slant_ppm: slant };
+  const toneHz = between(d.repeater_tone_hz, TONE_HZ.min, TONE_HZ.max);
+  const toneS = between(d.repeater_tone_s, TONE_S.min, TONE_S.max);
+  if (rx === null || tx === null || slant === null || toneHz === null || toneS === null) return null;
+  return { ...d, rx_offset_hz: rx, tx_offset_hz: tx, slant_ppm: slant, repeater_tone_hz: toneHz, repeater_tone_s: toneS };
 }
 
 /**
@@ -111,6 +136,17 @@ function SstvForm({ snap, part }: { snap: SstvSnapshot; part: SstvPart }) {
             </Field>
             {/* il nominativo e' quello della stazione (Impostazioni › Stazione), lo stesso che va nei QSO a log */}
             <Check label={t('sstv.set.fskId')} hint={t('sstv.set.fskIdHint')} checked={shown.fsk_id !== false} onChange={(v) => set({ fsk_id: v })} />
+          </Cells>
+        </Group>
+        <Group title={t('sstv.set.grpRepeater')} span={2}>
+          <Cells min={18}>
+            <Check label={t('sstv.set.repeaterTone')} hint={t('sstv.set.repeaterToneHint')} checked={shown.repeater_tone === true} onChange={(v) => set({ repeater_tone: v })} />
+            <Field label={t('sstv.set.repeaterHz')} hint={t('sstv.set.repeaterHzHint')} changed={ch('repeater_tone_hz')}>
+              <input type="number" min={TONE_HZ.min} max={TONE_HZ.max} step={1} value={shown.repeater_tone_hz} disabled={!shown.repeater_tone} onChange={(e) => set({ repeater_tone_hz: e.target.value })} />
+            </Field>
+            <Field label={t('sstv.set.repeaterSeconds')} hint={t('sstv.set.repeaterSecondsHint')} changed={ch('repeater_tone_s')}>
+              <input type="number" min={TONE_S.min} max={TONE_S.max} step={0.5} value={shown.repeater_tone_s} disabled={!shown.repeater_tone} onChange={(e) => set({ repeater_tone_s: e.target.value })} />
+            </Field>
           </Cells>
           {status}
         </Group>
