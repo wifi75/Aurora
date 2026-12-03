@@ -408,7 +408,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
       ) : null}
       {/* «Nessuno» non manda nessun PTT: chi vuole solo RTS o DTR senza CAT (come «Rig: None» di JTDX) usa Hamlib con il modello Dummy */}
       {config.backend === 'none' ? (
-        <Message kind="muted">
+        <Message>
           {t('cat.pttonly.hint')}{' '}
           <button
             type="button"
@@ -416,6 +416,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
             onClick={() => {
               const dummy = modelList.find((m) => m.id === 1);
               set({ backend: 'hamlib', model: 1, rig_name: dummy ? modelLabel(dummy) : 'Hamlib Dummy', ptt: config.ptt === 'dtr' ? 'dtr' : 'rts' });
+              setNote(t('cat.pttonly.done'));
             }}
           >
             {t('cat.pttonly.set')}

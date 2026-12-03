@@ -639,6 +639,14 @@ export const catStrings = {
     'Con «Ninguno» Aurora no envía ningún comando PTT. Para usar solo el PTT en RTS o DTR del puerto COM, sin CAT (como «Rig: None» de JTDX), hace falta Hamlib con el modelo «Dummy».',
     'Com «Nenhum» o Aurora não envia nenhum comando PTT. Para usar só o PTT em RTS ou DTR da porta COM, sem CAT (como «Rig: None» do JTDX), é preciso o Hamlib com o modelo «Dummy».',
   ],
+  'cat.pttonly.done': [
+    'Fatto: ora scegli la porta COM della radio e, nel riquadro PTT, RTS o DTR.',
+    'Done: now choose the radio COM port and, in the PTT box, RTS or DTR.',
+    'Erledigt: jetzt den COM-Port der Funke und im Feld PTT RTS oder DTR wählen.',
+    'Fait : choisis maintenant le port COM de la radio et, dans le cadre PTT, RTS ou DTR.',
+    'Hecho: ahora elige el puerto COM de la radio y, en el recuadro PTT, RTS o DTR.',
+    'Feito: escolhe agora a porta COM do rádio e, no quadro PTT, RTS ou DTR.',
+  ],
   'cat.pttonly.set': ['Imposta solo PTT (Hamlib · Dummy)', 'Set PTT only (Hamlib · Dummy)', 'Nur PTT einstellen (Hamlib · Dummy)', 'Régler PTT seul (Hamlib · Dummy)', 'Configurar solo PTT (Hamlib · Dummy)', 'Configurar só PTT (Hamlib · Dummy)'],
   'cat.warn.icomBaud': [
     'Icom con PTT dal CAT: di solito la velocità USB è 115200; l’importante è che sia uguale a quella del menu della radio (alcuni modelli, come l’IC-7300 MK2, funzionano meglio con 19200 fisso e non con «Auto»). Se il collegamento funziona, ignora questo avviso.',

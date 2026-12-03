@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- CAT «Nessuno» (radio senza CAT, #149): l'avviso sul PTT con RTS/DTR non e' piu' in grigio e, dopo il clic su «Imposta solo PTT (Hamlib · Dummy)», dice cosa scegliere ora (porta COM e RTS o DTR nel riquadro PTT).
+
 ## 0.11.390 - 2026-12-02
 
 - Effetti di Natale: tutti ripartono con neve e luci spente. La scelta salvata dalle versioni prima della 0.11.388 (anche «Automatico» o «Acceso» provati per curiosita') non vale piu' (chiave nuova `aurora-theme-effects-v2`); chi li vuole li riaccende in Impostazioni › Aspetto › Effetti a tema.

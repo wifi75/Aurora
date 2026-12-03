@@ -158,6 +158,16 @@ describe('CatTab', () => {
     expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ backend: 'hamlib', model: 2, port: '127.0.0.1:4532', share_enabled: false });
   });
 
+  it('without CAT, one button sets Hamlib Dummy for PTT only and says what to choose next', async () => {
+    vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, backend: 'none' } });
+    render(<CatTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Imposta solo PTT (Hamlib · Dummy)' }));
+    expect(await screen.findByText(/scegli la porta COM della radio/)).toBeInTheDocument();
+    // la porta manca ancora: Applica resta spento finche' non la si sceglie
+    expect(screen.getByRole('button', { name: 'Applica' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Imposta solo PTT (Hamlib · Dummy)' })).toBeNull();
+  });
+
   it('keeps the network address already written when using a rigctld that is already running', async () => {
     vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 3073, port: '192.168.1.5:4533' } });
     render(<CatTab />);
