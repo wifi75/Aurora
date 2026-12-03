@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.393',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T13:35:16Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.393',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T13:35:16Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
