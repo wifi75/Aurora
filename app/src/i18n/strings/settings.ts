@@ -448,6 +448,22 @@ export const settingsStrings = {
     'El doble clic en un mensaje pone esa estación como DX y, en el momento justo, Aurora la llama solo. Apagado, el doble clic solo selecciona. Requiere la transmisión abierta.',
     'O duplo clique numa mensagem faz dessa estação o DX e, no momento certo, a Aurora chama-a sozinho. Desligado, o duplo clique só seleciona. Exige a transmissão aberta.',
   ],
+  'gen.singleReply': [
+    'Un solo clic: rispondi alla stazione',
+    'Single click: answer the station',
+    'Einfacher Klick: Station anrufen',
+    'Un seul clic : répondre à la station',
+    'Un solo clic: responder a la estación',
+    'Um só clique: responder à estação',
+  ],
+  'tip.gen.singleReply': [
+    'Per chi fa fatica a fare il doppio clic: un solo clic su un messaggio mette quella stazione come DX e Aurora la chiama. Spento di fabbrica. Con questa opzione il doppio clic non serve più. Serve la trasmissione aperta.',
+    'For anyone who finds a double click hard: a single click on a message makes that station the DX and Aurora calls it. Off by default. With this option the double click is not needed. Needs transmission open.',
+    'Für alle, denen ein Doppelklick schwerfällt: Ein einfacher Klick auf eine Nachricht macht die Station zum DX und Aurora ruft sie an. Standardmäßig aus. Mit dieser Option ist der Doppelklick nicht nötig. Senden muss freigegeben sein.',
+    "Pour ceux qui ont du mal à double-cliquer : un seul clic sur un message fait de cette station le DX et Aurora l'appelle. Désactivé par défaut. Avec cette option le double-clic n'est plus nécessaire. Demande l'émission ouverte.",
+    'Para quien tiene dificultad con el doble clic: un solo clic en un mensaje pone esa estación como DX y Aurora la llama. Apagado de fábrica. Con esta opción no hace falta el doble clic. Requiere la transmisión abierta.',
+    'Para quem tem dificuldade com o duplo clique: um só clique numa mensagem faz dessa estação o DX e a Aurora chama-a. Desligado de fábrica. Com esta opção o duplo clique não é preciso. Exige a transmissão aberta.',
+  ],
   'gen.confirmUnseen': [
     'Chiedi conferma prima di chiamare una stazione che non vedi nell’elenco',
     'Ask for confirmation before calling a station you do not see in the list',

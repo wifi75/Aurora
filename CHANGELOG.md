@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+- Impostazioni: il riquadro si dimensiona in percentuale dello schermo e non esce piu' dal bordo su Linux, il pulsante Salva resta sempre visibile (#144).
+- «Un solo clic: rispondi alla stazione» (Impostazioni › Modi › FT8 · FT4 › Schermo, spento di fabbrica): per chi non riesce a fare il doppio clic (#154).
+- Mappa DX: opzione «Puntini piccoli» (spenta di fabbrica) per non coprire i quadrati della griglia (#153).
+- SSTV: il pulsante delle Impostazioni accanto a «Componi e trasmetti» ora ha la scritta e il bordo in tinta (#144).
+
 ## 0.11.393 - 2026-12-03
 
 - SSTV: tono di accesso al ripetitore (#144). Nuova opzione in Impostazioni › SSTV › Trasmissione › Ripetitore, spenta di fabbrica: frequenza 300-3000 Hz (di fabbrica 1750) e durata 0,5-10 s (di fabbrica 3). Con l'opzione accesa la pagina SSTV mostra accanto a «Trasmetti» i pulsanti «Tono + immagine» (tono, 0,1 s di silenzio, poi l'immagine con intestazione e VIS completi) e «Solo tono». Il tono e' una sinusoide allo stesso livello dell'immagine con salita e discesa di 15 ms (niente click), passa dalla stessa catena di trasmissione (PTT, tempo massimo, Stop/Esc) e parte solo da quei pulsanti: F1 e le macro restano senza tono. API: `POST /sstv/tx?...&tone=true` e `POST /sstv/tx/tone`.

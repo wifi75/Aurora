@@ -98,6 +98,8 @@ export interface DxMapSettings {
   arcs: boolean;
   /** Puntini colorati delle stazioni sopra i quadrati. */
   dots: boolean;
+  /** Puntini piu' piccoli (raggio 3 invece di 5,5), per non coprire i quadrati; spento di fabbrica. */
+  smallDots?: boolean;
   /** Propagazione: mappa di calore e quadratini di chi ci ha ricevuto (PSK Reporter). */
   heat: boolean;
   /** Linee da noi a chi ci ha ricevuto. */
@@ -379,7 +381,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
           L.polyline(shiftPath(path, dx), { interactive: false, className: `dxmap-arc${settings.arcsAnimated ? ' dxmap-arc--anim' : ''}`, color, weight: 1.6, opacity: 0.75 * fade }).addTo(group);
         }
         const far = home ? ` · ${distanceKm(home, pos)} km · ${bearingDeg(home, pos)}°` : '';
-        const dot = L.circleMarker([pos.lat, pos.lon + dx], { radius: 5.5, color: '#0b1322', weight: 1.5, fillColor: color, fillOpacity: fade, opacity: fade, bubblingMouseEvents: false });
+        const dot = L.circleMarker([pos.lat, pos.lon + dx], { radius: settings.smallDots ? 3 : 5.5, color: '#0b1322', weight: 1.5, fillColor: color, fillOpacity: fade, opacity: fade, bubblingMouseEvents: false });
         if (pickRef.current) {
           // pannello Log: il nominativo sempre scritto, nel colore della novita'; clic = chiamala
           dot
@@ -405,7 +407,7 @@ export function DxMap({ settings, stations, links, spots, live, squares, homeGri
       }
     }
     replace('stations', group);
-  }, [stations, settings.arcs, settings.arcsAnimated, settings.decayMin, settings.dots, settings.callLabels, home?.lat, home?.lon, colorsVersion]);
+  }, [stations, settings.arcs, settings.arcsAnimated, settings.decayMin, settings.dots, settings.smallDots, settings.callLabels, home?.lat, home?.lon, colorsVersion]);
 
   // in trasmissione: linea rossa da noi alla stazione chiamata (richiesta di Luc: si vede dove sta il corrispondente)
   useEffect(() => {

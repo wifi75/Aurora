@@ -189,8 +189,9 @@ function SstvBody({ solo }: { solo: boolean }) {
         </div>
         {/* la rotella di sempre: apre le Impostazioni sulle schede dell'SSTV (finestra a parte, cosi' la pagina e l'ascolto restano) */}
         {REMOTE_HOST ? null : (
-          <button type="button" className="solo-btn icon-btn icon-btn--sm sstv-gear" title={t('sstv.set.title')} aria-label={t('sstv.set.title')} onClick={() => openSettingsWindow('sstv')}>
+          <button type="button" className="solo-btn sstv-gear" title={t('sstv.set.title')} onClick={() => openSettingsWindow('sstv')}>
             <Icon name="gear" />
+            <span>{t('sstv.set.title')}</span>
           </button>
         )}
         {solo ? null : <DetachButton item="sstv" />}

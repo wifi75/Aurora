@@ -261,6 +261,7 @@ export function ListBehaviorChecks() {
     <>
       <Check label={t('gen.escStop')} hint={t('tip.gen.escStop')} checked={prefs.escStop} onChange={(v) => set({ escStop: v })} />
       <Check label={t('gen.dblReply')} hint={t('tip.gen.dblReply')} checked={prefs.doubleClickReply} onChange={(v) => set({ doubleClickReply: v })} />
+      <Check label={t('gen.singleReply')} hint={t('tip.gen.singleReply')} checked={prefs.singleClickReply} onChange={(v) => set({ singleClickReply: v })} />
       <Check label={t('gen.confirmUnseen')} hint={t('tip.gen.confirmUnseen')} checked={prefs.confirmUnseenCall} onChange={(v) => set({ confirmUnseenCall: v })} />
       <Check label={t('gen.confirmList')} hint={t('tip.gen.confirmList')} checked={prefs.confirmListCall} onChange={(v) => set({ confirmListCall: v })} />
       <Check label={t('pref.cmdTune')} hint={t('tip.pref.cmdTune')} checked={prefs.cmdTune} onChange={(v) => set({ cmdTune: v })} />

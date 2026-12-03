@@ -695,6 +695,8 @@ gen.log4omCount,QSOs shown in the Log window,"QSO, показываемые в �
 tip.gen.log4omCount,How many of the latest Log4OM2 QSOs the Log window shows (1 to 200). The log is read-only: Aurora never changes it.,Сколько последних QSO из Log4OM2 показывает окно журнала (от 1 до 200). Журнал только для чтения: Aurora его никогда не меняет.
 gen.dblReply,Double click: answer the station,Двойной щелчок: ответить станции
 tip.gen.dblReply,"Double-clicking a message makes that station the DX and, at the right moment, Aurora calls it by itself. Off, a double click only selects. Needs transmission open.","Двойной щелчок по сообщению делает эту станцию DX, и в нужный момент Aurora вызывает её сама. Выключено — двойной щелчок только выделяет. Требуется включённая передача."
+gen.singleReply,Single click: answer the station,Один щелчок: ответить станции
+tip.gen.singleReply,For anyone who finds a double click hard: a single click on a message makes that station the DX and Aurora calls it. Off by default. With this option the double click is not needed. Needs transmission open.,"Для тех, кому трудно делать двойной щелчок: один щелчок по сообщению делает эту станцию DX, и Aurora вызывает её. По умолчанию выключено. С этой опцией двойной щелчок не нужен. Нужна открытая передача."
 gen.confirmUnseen,Ask for confirmation before calling a station you do not see in the list,"Запрашивать подтверждение перед вызовом станции, которой нет в списке"
 tip.gen.confirmUnseen,"If the station is not among those received in the last 15 minutes, Aurora asks before calling it. Avoids calls started by a wrong click.","Если станции нет среди принятых за последние 15 минут, Aurora спрашивает перед вызовом. Защищает от вызовов по ошибочному щелчку."
 callUnseen.text,Do you want to call {call}? You have never read it in the list of stations received in the last few minutes.,Вызвать {call}? Эта станция не встречалась в списке принятых за последние минуты.
@@ -2160,6 +2162,8 @@ dxmap.linkColor,Color,Цвет
 dxmap.linkMeColor,To me,Ко мне
 dxmap.linkWidth,Width,Толщина
 dxmap.antSpeed,Speed,Скорость
+dxmap.smallDots,Small dots,Маленькие точки
+dxmap.smallDots.tip,"Smaller station dots, so they do not cover the grid squares. Off by default.","Меньшие точки станций, чтобы не закрывать квадраты сетки. По умолчанию выключено."
 dxmap.dots,Station dots,Точки станций
 dxmap.legend,Color legend,Легенда цветов
 dxmap.code.qso,QSO: worked square (from the log),QSO: проведённый квадрат (из журнала)

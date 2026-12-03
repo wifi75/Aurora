@@ -36,6 +36,7 @@ const DEFAULTS: DxMapSettings = {
   arcs: true,
   links: true,
   dots: false,
+  smallDots: false,
   linkColor: '#d4ff2a',
   linkMeColor: '#ffb300',
   linkWidth: 1.6,
@@ -416,6 +417,10 @@ function DxMapBody({ solo, bare, inPanel = false }: { solo: boolean; bare: boole
           <label className="toggle">
             <input type="checkbox" checked={settings.dots} onChange={(e) => change({ dots: e.target.checked })} />
             {t('dxmap.dots')}
+          </label>
+          <label className="toggle" title={t('dxmap.smallDots.tip')}>
+            <input type="checkbox" checked={!!settings.smallDots} onChange={(e) => change({ smallDots: e.target.checked })} />
+            {t('dxmap.smallDots')}
           </label>
           <span className="dxmap-group">
             {t('dxmap.links')}:

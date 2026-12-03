@@ -695,6 +695,8 @@ gen.log4omCount,QSOs shown in the Log window,QSO’s getoond in het logboekvenst
 tip.gen.log4omCount,How many of the latest Log4OM2 QSOs the Log window shows (1 to 200). The log is read-only: Aurora never changes it.,Hoeveel van de laatste Log4OM2-QSO’s het logboekvenster toont (1 tot 200). Het logboek is alleen-lezen: Aurora wijzigt het nooit.
 gen.dblReply,Double click: answer the station,Dubbelklik: het station beantwoorden
 tip.gen.dblReply,"Double-clicking a message makes that station the DX and, at the right moment, Aurora calls it by itself. Off, a double click only selects. Needs transmission open.","Dubbelklikken op een bericht maakt dat station de DX en op het juiste moment roept Aurora het zelf op. Uit, selecteert een dubbelklik alleen. Vereist geopend zenden."
+gen.singleReply,Single click: answer the station,Eén klik: het station beantwoorden
+tip.gen.singleReply,For anyone who finds a double click hard: a single click on a message makes that station the DX and Aurora calls it. Off by default. With this option the double click is not needed. Needs transmission open.,Voor wie dubbelklikken moeilijk vindt: één klik op een bericht maakt dat station de DX en Aurora roept het op. Standaard uit. Met deze optie is dubbelklikken niet nodig. Vereist geopende zending.
 gen.confirmUnseen,Ask for confirmation before calling a station you do not see in the list,Vraag om bevestiging voordat je een station oproept dat je niet in de lijst ziet
 tip.gen.confirmUnseen,"If the station is not among those received in the last 15 minutes, Aurora asks before calling it. Avoids calls started by a wrong click.","Staat het station niet tussen de stations die in de afgelopen 15 minuten zijn ontvangen, dan vraagt Aurora om bevestiging voordat het wordt opgeroepen. Voorkomt oproepen door een verkeerde klik."
 callUnseen.text,Do you want to call {call}? You have never read it in the list of stations received in the last few minutes.,Wil je {call} oproepen? Je hebt het station nooit gelezen in de lijst van de afgelopen minuten ontvangen stations.
@@ -2160,6 +2162,8 @@ dxmap.linkColor,Color,Kleur
 dxmap.linkMeColor,To me,Naar mij
 dxmap.linkWidth,Width,Breedte
 dxmap.antSpeed,Speed,Snelheid
+dxmap.smallDots,Small dots,Kleine punten
+dxmap.smallDots.tip,"Smaller station dots, so they do not cover the grid squares. Off by default.","Kleinere stationspunten, zodat ze de rastervierkanten niet bedekken. Standaard uit."
 dxmap.dots,Station dots,Stationspunten
 dxmap.legend,Color legend,Kleurenlegenda
 dxmap.code.qso,QSO: worked square (from the log),QSO: gewerkt vak (uit het logboek)

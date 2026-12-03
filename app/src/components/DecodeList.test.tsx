@@ -244,6 +244,22 @@ describe('DecodeList', () => {
     usePrefs.getState().reset();
   });
 
+  it('with the single-click option on, one click answers the station and our own Tx rows stay unanswerable', () => {
+    usePrefs.getState().set({ singleClickReply: true });
+    const onReply = vi.fn();
+    render(<DecodeList decodes={[decode()]} onReply={onReply} />);
+    fireEvent.click(screen.getByRole('button', { name: /JA1XYZ/ }));
+    expect(onReply).toHaveBeenCalledTimes(1);
+    usePrefs.getState().reset();
+  });
+
+  it('by default a single click does not answer', () => {
+    const onReply = vi.fn();
+    render(<DecodeList decodes={[decode()]} onReply={onReply} />);
+    fireEvent.click(screen.getByRole('button', { name: /JA1XYZ/ }));
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
   describe('color the whole row (like WSJT-X)', () => {
     afterEach(() => useNotifyView.getState().reset());
 

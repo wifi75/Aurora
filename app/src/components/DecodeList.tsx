@@ -772,8 +772,8 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
             title={rowTitle(own ? t('tip.row.tx') : inQueue ? t('tip.row.queued') : answered ? t('tip.row.answered') : toMe ? t('tip.row.me') : wanted ? t('tip.row.wanted') : picked ? t('tip.row.picked') : worked ? t('tip.row.worked') : undefined, !own && !!talker && !!onQueue ? t('tip.row.queue') : undefined)}
             className={`decode-row${own ? ' decode-row--tx' : ''}${toMe ? ' decode-row--me' : ''}${answered ? ' decode-row--answered' : ''}${wanted ? ' decode-row--wanted' : ''}${picked ? ' decode-row--picked' : ''}${workedClass}${unconfirmed ? ' decode-row--unconfirmed' : ''}${myBackground}${named ? ' decode-row--dx' : ''}${selected === d.id ? ' decode-row--selected' : ''}${inQueue ? ' decode-row--queued decode-row--queue-pin' : ''}${fox ? ' decode-row--fox' : ''}${view.rowTint && accent ? ` decode-row--tint${view.rowTintFull ? ' decode-row--tint-full' : ''}` : ''}${hlClass}${d === marked ? pinClass : ''}`}
             style={Object.keys(rowStyle).length > 0 ? (rowStyle as CSSProperties) : undefined}
-            onClick={() => (tapReply && !own ? tapOnce(d.id) : setSelected(d.id))}
-            onDoubleClick={() => (tapReply ? undefined : own || !prefs.doubleClickReply ? setSelected(d.id) : onReply(d.id))}
+            onClick={() => ((tapReply || prefs.singleClickReply) && !own ? tapOnce(d.id) : setSelected(d.id))}
+            onDoubleClick={() => (tapReply || prefs.singleClickReply ? undefined : own || !prefs.doubleClickReply ? setSelected(d.id) : onReply(d.id))}
             onContextMenu={(e) => {
               // tasto destro sul nominativo (in grassetto o evidenziato): il menu con «Apri su QRZ.com» e, se si puo', «Metti in coda»
               const callEl = (e.target as HTMLElement).closest('.decode-sender, mark.dx-call:not(.dx-grid)');
