@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.392',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T11:06:52Z',
     kind: 'fixed',
     title: [
       'Attività di banda: ordine per colonna sempre in vista',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.392',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T11:06:52Z',
     kind: 'fixed',
     title: [
       'Cambio di VFO fatto sulla radio',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.392',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T11:06:52Z',
     kind: 'new',
     title: [
       'SSTV: frequenze della ISS',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.392',
-    released: '2026-12-03T18:00:00Z',
+    released: '2026-12-03T11:06:52Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
