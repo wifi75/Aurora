@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.394',
-    released: '2026-12-03T22:00:00Z',
+    released: '2026-12-03T22:25:32Z',
     kind: 'new',
     title: [
       'Un solo clic per rispondere alla stazione',
@@ -44,7 +44,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.394',
-    released: '2026-12-03T22:00:00Z',
+    released: '2026-12-03T22:25:32Z',
     kind: 'new',
     title: [
       'Mappa DX: puntini piccoli',
@@ -65,7 +65,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.394',
-    released: '2026-12-03T22:00:00Z',
+    released: '2026-12-03T22:25:32Z',
     kind: 'fixed',
     title: [
       'Impostazioni sempre dentro lo schermo',
@@ -86,7 +86,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.394',
-    released: '2026-12-03T22:00:00Z',
+    released: '2026-12-03T22:25:32Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
