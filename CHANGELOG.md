@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.393 - 2026-12-03
+
 - SSTV: tono di accesso al ripetitore (#144). Nuova opzione in Impostazioni › SSTV › Trasmissione › Ripetitore, spenta di fabbrica: frequenza 300-3000 Hz (di fabbrica 1750) e durata 0,5-10 s (di fabbrica 3). Con l'opzione accesa la pagina SSTV mostra accanto a «Trasmetti» i pulsanti «Tono + immagine» (tono, 0,1 s di silenzio, poi l'immagine con intestazione e VIS completi) e «Solo tono». Il tono e' una sinusoide allo stesso livello dell'immagine con salita e discesa di 15 ms (niente click), passa dalla stessa catena di trasmissione (PTT, tempo massimo, Stop/Esc) e parte solo da quei pulsanti: F1 e le macro restano senza tono. API: `POST /sstv/tx?...&tone=true` e `POST /sstv/tx/tone`.
 
 ## 0.11.392 - 2026-12-03
