@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.394 - 2026-12-03
+
 - Impostazioni: il riquadro si dimensiona in percentuale dello schermo e non esce piu' dal bordo su Linux, il pulsante Salva resta sempre visibile (#144).
 - «Un solo clic: rispondi alla stazione» (Impostazioni › Modi › FT8 · FT4 › Schermo, spento di fabbrica): per chi non riesce a fare il doppio clic (#154).
 - Mappa DX: opzione «Puntini piccoli» (spenta di fabbrica) per non coprire i quadrati della griglia (#153).
