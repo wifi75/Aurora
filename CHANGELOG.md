@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Lettura dell'altro VFO (con «Leggi anche gli altri dati della radio»): con la radio sul VFO B si legge il VFO A, non piu' di nuovo il B. Dopo la lettura Aurora riporta la radio sul VFO di prima solo se l'ha spostata la lettura stessa: un tasto A/B premuto sulla radio in quel momento non viene piu' annullato.
 - Kenwood TS-570D/TS-570S con Hamlib: il passaggio da VFO A a VFO B (e ritorno) fatto sulla radio ora si vede in Aurora (#151). Hamlib legge la frequenza del VFO che crede in uso e lo riallinea solo quando gli si chiede il VFO: prima di ogni lettura della frequenza Aurora chiede il VFO in uso (`v`, sola lettura con `IF;`), senza mai cambiarlo. Gli altri modelli non cambiano.
 - SSTV: nell'elenco delle frequenze compaiono anche quelle della ISS per gli eventi SSTV, 145.800 MHz (2 m) e 437.550 MHz (70 cm), accanto a quelle di chiamata gia' presenti (#144). La radio va messa in FM a mano.
 - Attivita' di banda: con un ordine per colonna diverso dall'ora (paese, dB, Hz, messaggio) non si disegnano piu' le intestazioni di periodo, che comparivano a ogni riga con le ore mescolate (#150). Con l'ordine di arrivo o per ora restano.

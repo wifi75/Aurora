@@ -151,6 +151,8 @@ pub struct ExtrasPoll {
     turn: usize,
     unsupported: u32,
     fails: [u8; 16],
+    /// Se `get_vfo_info` sposta il VFO della radio: `Some(false)` dopo una lettura che l'ha lasciata dov'era (da li' non si riporta mai indietro).
+    vfo_info_moves: Option<bool>,
     pub cache: RigExtras,
 }
 
@@ -172,7 +174,12 @@ impl ExtrasPoll {
                 continue;
             }
             done += 1;
-            match read_item(client, item, &mut self.cache) {
+            let result = if item == Item::VfoB {
+                read_vfo_b(client, &mut self.cache, &mut self.vfo_info_moves)
+            } else {
+                read_item(client, item, &mut self.cache)
+            };
+            match result {
                 Ok(()) => self.fails[item as usize] = 0,
                 Err(e) => {
                     let n = &mut self.fails[item as usize];
@@ -185,6 +192,51 @@ impl ExtrasPoll {
             }
         }
     }
+}
+
+/// L'altro VFO (B se la radio e' sul A, A se e' sul B), con `get_vfo_info`.
+///
+/// Hamlib legge l'altro VFO passando a quel VFO e poi tornando indietro, e per tornare deve sapere su quale VFO era (`v`).
+/// Le Icom piu' vecchie (IC-756PRO) rispondono «funzione non disponibile» a `v`: Hamlib non sa dove tornare e la radio resta sul
+/// VFO B senza che nessuno l'abbia chiesto (pacchetto di assistenza del 2026-11-17). Senza `v` quindi l'altro VFO non si legge con
+/// `get_vfo_info`: resta, dove c'e', la frequenza dello split (`get_vfo_info` manca anche su molte Yaesu, FT-2000).
+///
+/// Si riporta la radio indietro solo se dopo la lettura sta proprio sul VFO letto (l'ha spostata la lettura) e solo finche' non si e'
+/// visto che la lettura la lascia ferma (`moves`): un VFO diverso, o un cambio su una radio che non si sposta, e' un tasto premuto
+/// dall'utente e non si tocca.
+fn read_vfo_b(client: &RigctldClient, out: &mut RigExtras, moves: &mut Option<bool>) -> Result<(), RigError> {
+    let before = client.vfo();
+    let read = match &before {
+        Ok(was) => {
+            let other = other_vfo(was).unwrap_or("VFOB");
+            let read = client.vfo_info(other);
+            match client.vfo() {
+                Ok(now) if now == *was => *moves = Some(false),
+                Ok(now) if now.eq_ignore_ascii_case(other) && *moves != Some(false) => {
+                    *moves = Some(true);
+                    if let Err(e) = client.set_vfo(was) {
+                        tracing::warn!("la lettura dell'altro VFO ha lasciato la radio su {now} e non l'ho riportata su {was}: {}", e.0);
+                    }
+                }
+                Ok(now) => tracing::debug!("VFO cambiato durante la lettura dell'altro VFO ({was} -> {now}): lo ha cambiato l'utente, resta li'"),
+                Err(_) => {}
+            }
+            read
+        }
+        // lo stesso errore di `v` (di solito -11): la voce si segna come non disponibile e non si ritenta
+        // (il testo finisce con quello di `v`: da li' `is_unsupported` legge il codice)
+        Err(e) => Err(RigError(format!("VFO B non letto, la radio non dice su quale VFO e' e Hamlib non saprebbe tornare indietro; {}", e.0))),
+    };
+    let (hz, mode) = match read {
+        Ok(v) => v,
+        Err(e) => match client.split_frequency() {
+            Ok(hz) if hz > 0 => (hz, client.split_mode().unwrap_or_default()),
+            _ => return Err(e),
+        },
+    };
+    out.vfo_b_hz = Some(hz);
+    out.vfo_b_mode = Some(mode).filter(|m| !m.is_empty());
+    Ok(())
 }
 
 fn read_item(client: &RigctldClient, item: Item, out: &mut RigExtras) -> Result<(), RigError> {
@@ -204,38 +256,7 @@ fn read_item(client: &RigctldClient, item: Item, out: &mut RigExtras) -> Result<
         Item::Rit => out.rit_hz = Some(client.offset(false)?),
         Item::Xit => out.xit_hz = Some(client.offset(true)?),
         Item::Vfo => out.vfo = Some(client.vfo()?),
-        Item::VfoB => {
-            // Hamlib legge l'altro VFO passando a quel VFO e poi tornando indietro, e per tornare deve sapere su quale VFO era (`v`).
-            // Le Icom piu' vecchie (IC-756PRO) rispondono «funzione non disponibile» a `v`: Hamlib non sa dove tornare e la radio resta sul
-            // VFO B senza che nessuno l'abbia chiesto (pacchetto di assistenza del 2026-11-17: la prima lettura del VFO B, 183 ms di
-            // traffico sulla seriale, era l'unico comando di Aurora che toccava il VFO). Senza `v` quindi il VFO B non si legge con
-            // `get_vfo_info`: resta, dove c'e', la frequenza dello split (`get_vfo_info` manca anche su molte Yaesu, FT-2000).
-            let before = client.vfo();
-            let read = match &before {
-                Ok(was) => {
-                    let read = client.vfo_info("VFOB");
-                    // dove la radio dice su che VFO sta: se dopo la lettura e' cambiato, la si riporta li'
-                    if client.vfo().ok().as_deref().is_some_and(|now| now != was.as_str())
-                        && let Err(e) = client.set_vfo(was)
-                    {
-                        tracing::warn!("la lettura del VFO B ha lasciato la radio su un altro VFO e non l'ho riportata su {was}: {}", e.0);
-                    }
-                    read
-                }
-                // lo stesso errore di `v` (di solito -11): la voce si segna come non disponibile e non si ritenta
-                // (il testo finisce con quello di `v`: da li' `is_unsupported` legge il codice)
-                Err(e) => Err(RigError(format!("VFO B non letto, la radio non dice su quale VFO e' e Hamlib non saprebbe tornare indietro; {}", e.0))),
-            };
-            let (hz, mode) = match read {
-                Ok(v) => v,
-                Err(e) => match client.split_frequency() {
-                    Ok(hz) if hz > 0 => (hz, client.split_mode().unwrap_or_default()),
-                    _ => return Err(e),
-                },
-            };
-            out.vfo_b_hz = Some(hz);
-            out.vfo_b_mode = Some(mode).filter(|m| !m.is_empty());
-        }
+        Item::VfoB => read_vfo_b(client, out, &mut None)?,
     }
     Ok(())
 }
@@ -597,6 +618,58 @@ mod tests {
         assert_eq!(poll.cache.vfo.as_deref(), Some("VFOB"));
         poll.apply(&client, ExtraItem::Vfo).expect("vfo");
         assert_eq!(fake.vfo(), "VFOA");
+    }
+
+    #[test]
+    fn on_the_vfo_b_the_other_vfo_read_is_the_a() {
+        let (fake, client, _poll) = setup();
+        fake.set_vfo_text("VFOB");
+        fake.clear_commands();
+        let mut out = RigExtras::default();
+        read_item(&client, Item::VfoB, &mut out).expect("altro VFO");
+        let c = fake.commands();
+        assert!(c.iter().any(|x| x.contains("get_vfo_info VFOA")) && !c.iter().any(|x| x.contains("get_vfo_info VFOB")), "{c:?}");
+        assert!(!c.iter().any(|x| x.starts_with("V ")), "{c:?}");
+        assert_eq!(fake.vfo(), "VFOB");
+    }
+
+    #[test]
+    fn a_vfo_pressed_by_the_user_to_a_third_value_is_never_undone() {
+        // durante la lettura l'utente passa alla memoria: non e' il VFO letto da `get_vfo_info`, quindi non e' stata la lettura
+        let (fake, client, _poll) = setup();
+        fake.set_vfo_info_switches(true);
+        fake.press_vfo_during_vfo_info("Mem");
+        fake.clear_commands();
+        let mut out = RigExtras::default();
+        read_item(&client, Item::VfoB, &mut out).expect("vfo b");
+        assert!(!fake.commands().iter().any(|c| c.starts_with("V ")), "{:?}", fake.commands());
+        assert_eq!(fake.vfo(), "Mem");
+    }
+
+    #[test]
+    fn once_the_read_is_seen_not_to_move_the_vfo_a_change_is_the_users() {
+        // la prima lettura lascia la radio dov'era: da li' un cambio durante la lettura e' un tasto premuto, e non si riporta indietro
+        let (fake, client, mut poll) = setup();
+        let mut moves = None;
+        let mut out = RigExtras::default();
+        read_vfo_b(&client, &mut out, &mut moves).expect("prima lettura");
+        assert_eq!(moves, Some(false));
+        fake.press_vfo_during_vfo_info("VFOB");
+        fake.clear_commands();
+        read_vfo_b(&client, &mut out, &mut moves).expect("seconda lettura");
+        assert!(!fake.commands().iter().any(|c| c.starts_with("V ")), "{:?}", fake.commands());
+        assert_eq!(fake.vfo(), "VFOB");
+        // e cosi' anche nel giro delle letture
+        fake.set_vfo_text("VFOA");
+        for _ in 0..40 {
+            poll.read(&client, 4);
+        }
+        fake.press_vfo_during_vfo_info("VFOB");
+        fake.clear_commands();
+        for _ in 0..40 {
+            poll.read(&client, 4);
+        }
+        assert!(!fake.commands().iter().any(|c| c.starts_with("V ")), "{:?}", fake.commands());
     }
 
     #[test]

@@ -51,6 +51,8 @@ pub struct FakeState {
     vfo_info_switches: AtomicBool,
     /// `v` risponde `RPRT -11` (la radio non dice su quale VFO e': IC-756PRO con Hamlib).
     vfo_read_unavailable: AtomicBool,
+    /// Un tasto VFO premuto sulla radio proprio durante il prossimo `get_vfo_info` (una volta sola).
+    press_during_vfo_info: Mutex<Option<String>>,
     /// Kenwood con Hamlib (TS-570): `vfo` e' il VFO che Hamlib crede in uso (`current_vfo`), `radio_vfo` quello vero della radio. `f` legge
     /// `FA`/`FB` secondo quello creduto, solo `v` (`IF;`) lo riallinea a quello vero (`kenwood_get_freq`, `rig_get_vfo` di Hamlib 4.7.2).
     kenwood_vfos: AtomicBool,
@@ -125,6 +127,7 @@ impl FakeRigctld {
             current_band: AtomicU8::new(0),
             vfo_info_switches: AtomicBool::new(false),
             vfo_read_unavailable: AtomicBool::new(false),
+            press_during_vfo_info: Mutex::new(None),
             kenwood_vfos: AtomicBool::new(false),
             radio_vfo: Mutex::new("VFOA".into()),
             vfo_freqs: Mutex::new([freq, freq]),
@@ -349,6 +352,13 @@ impl FakeRigctld {
 
     pub fn set_vfo_info_switches(&self, on: bool) {
         self.state.vfo_info_switches.store(on, Ordering::SeqCst);
+    }
+
+    /// L'utente preme il tasto del VFO `name` sulla radio mentre Aurora legge l'altro VFO (`get_vfo_info`): vale per la prossima lettura.
+    pub fn press_vfo_during_vfo_info(&self, name: &str) {
+        if let Ok(mut p) = self.state.press_during_vfo_info.lock() {
+            *p = Some(name.to_string());
+        }
     }
 
     /// La radio finta si comporta come una Kenwood con Hamlib: VFO A e VFO B con frequenze proprie, e `f` legge il VFO che Hamlib crede in uso.
@@ -609,6 +619,14 @@ fn serve(stream: TcpStream, state: &FakeState) {
                         && let Ok(mut v) = state.vfo.lock()
                     {
                         *v = arg.to_string();
+                    }
+                    if let Some(pressed) = state.press_during_vfo_info.lock().ok().and_then(|mut p| p.take()) {
+                        if let Ok(mut v) = state.vfo.lock() {
+                            v.clone_from(&pressed);
+                        }
+                        if let Ok(mut v) = state.radio_vfo.lock() {
+                            *v = pressed;
+                        }
                     }
                     format!(
                         "get_vfo_info: {arg}\nVFO: {arg}\nFreq: {}\nMode: {}\nWidth: 2400\nRPRT 0\n",
