@@ -12,11 +12,11 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicU32, AtomicU8, Ordering},
-        mpsc, Arc, Mutex, MutexGuard,
+        Arc, Mutex, MutexGuard,
     },
 };
 
-use audio_spectrum::{AudioChunk, InputChannel};
+use audio_spectrum::InputChannel;
 use aurora_core::{Event, SpectrumRow};
 use engine_native::{SaveMode, SaveSettings};
 use remote_api::{
@@ -40,7 +40,7 @@ pub trait Backend: Send + Sync {
     fn input_devices(&self) -> Vec<AudioDevice>;
     fn output_devices(&self) -> Vec<AudioDevice>;
     /// Apre l'ingresso (`None` = predefinito del sistema) e manda l'audio a `tap`.
-    fn open_input(&self, hint: Option<&str>, channel: Arc<AtomicU8>, tap: mpsc::Sender<AudioChunk>) -> Result<Box<dyn InputStream>, String>;
+    fn open_input(&self, hint: Option<&str>, channel: Arc<AtomicU8>, tap: audio_spectrum::queue::AudioSender) -> Result<Box<dyn InputStream>, String>;
     /// Apre l'uscita (`None` = predefinita del sistema) e ne da' il nome vero.
     fn open_output(&self, hint: Option<&str>, gain: Arc<AtomicU32>, channel: Arc<AtomicU8>) -> Result<(Box<dyn AudioSink>, String), String>;
 }
@@ -224,7 +224,7 @@ impl Backend for CpalBackend {
         list
     }
 
-    fn open_input(&self, hint: Option<&str>, channel: Arc<AtomicU8>, tap: mpsc::Sender<AudioChunk>) -> Result<Box<dyn InputStream>, String> {
+    fn open_input(&self, hint: Option<&str>, channel: Arc<AtomicU8>, tap: audio_spectrum::queue::AudioSender) -> Result<Box<dyn InputStream>, String> {
         if let Some(kind) = NetAudio::ALL.into_iter().find(|k| is_tci_device(hint, k.input_name())) {
             let cat = self.net_cat(kind).ok_or(kind.needs_cat(true))?;
             // lo stesso ingresso del TCI: blocchi mono alla frequenza del server, portati a 12 kHz dal decodificatore
@@ -344,7 +344,7 @@ pub type EngineStarter = Box<dyn FnOnce(Arc<SaveSettings>) + Send>;
 
 pub struct AudioManager {
     backend: Arc<dyn Backend>,
-    tap: mpsc::Sender<AudioChunk>,
+    tap: audio_spectrum::queue::AudioSender,
     in_channel: Arc<AtomicU8>,
     out_channel: Arc<AtomicU8>,
     gain: Arc<AtomicU32>,
@@ -371,7 +371,7 @@ impl AudioManager {
     /// Prepara il gestore con i valori iniziali (non apre ancora niente: vedi `open_initial_input` e `build_output`).
     pub fn new(
         backend: Arc<dyn Backend>,
-        tap: mpsc::Sender<AudioChunk>,
+        tap: audio_spectrum::queue::AudioSender,
         initial: AudioValues,
         env_input: Option<String>,
         env_output: Option<String>,
@@ -785,7 +785,7 @@ mod tests {
         let (rows, _) = broadcast::channel(4);
         let (events, _) = broadcast::channel(4);
         let backend = CpalBackend { rows, events, cat: None };
-        let (tap, _) = mpsc::channel();
+        let (tap, _rx) = audio_spectrum::queue::channel(1.0);
         let refused = backend.open_input(Some("Cat4OM (audio in rete)"), Arc::new(AtomicU8::new(0)), tap).err();
         assert_eq!(refused.as_deref(), Some("ingresso Cat4OM: scegli prima Cat4OM in Impostazioni › Stazione › Radio"));
         let refused = backend.open_output(Some("Cat4OM (audio in rete)"), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU8::new(0))).err();
@@ -856,7 +856,7 @@ mod tests {
         fn output_devices(&self) -> Vec<AudioDevice> {
             vec![AudioDevice { name: "Altoparlanti USB".into(), channels: 2, is_default: true }]
         }
-        fn open_input(&self, hint: Option<&str>, _: Arc<AtomicU8>, _: mpsc::Sender<AudioChunk>) -> Result<Box<dyn InputStream>, String> {
+        fn open_input(&self, hint: Option<&str>, _: Arc<AtomicU8>, _: audio_spectrum::queue::AudioSender) -> Result<Box<dyn InputStream>, String> {
             lock(&self.opened).push(format!("in:{}", hint.unwrap_or("default")));
             if hint.is_some_and(|h| lock(&self.broken).contains(h.trim_end_matches('!'))) {
                 return Err(format!("ingresso audio non aperto: {}", hint.unwrap_or("")));
@@ -894,7 +894,7 @@ mod tests {
             lock(&backend.broken).insert((*b).to_string());
         }
         let hooked = Arc::new(Mutex::new(Vec::new()));
-        let (tx, _rx) = mpsc::channel();
+        let (tx, _rx) = audio_spectrum::queue::channel(1.0);
         let hook_log = Arc::clone(&hooked);
         let manager = AudioManager::new(backend.clone(), tx, initial, env_in.map(str::to_string), env_out.map(str::to_string), &dir, Arc::new(move |n| lock(&hook_log).push(n.to_string())));
         let engine_starts = Arc::new(AtomicUsize::new(0));

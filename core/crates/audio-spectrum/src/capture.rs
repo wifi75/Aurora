@@ -1,6 +1,6 @@
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
         mpsc, Arc,
     },
     thread::JoinHandle,
@@ -13,6 +13,7 @@ use tokio::sync::broadcast;
 
 use aurora_core::audio_format::{buffer_candidates, channels_in_use, stream_candidates, StreamChoice, StreamRange};
 
+use crate::queue::AudioSender;
 use crate::{channel::pick_channel, AnalyzerError, InputChannel, LevelMeter, SpectrumAnalyzer, F_MAX_HZ};
 
 /// 1, 10, 100, 1000...
@@ -284,7 +285,7 @@ pub fn run_capture_tapped(
     device_hint: Option<&str>,
     rows: broadcast::Sender<SpectrumRow>,
     events: broadcast::Sender<Event>,
-    tap: Option<mpsc::Sender<AudioChunk>>,
+    tap: Option<AudioSender>,
 ) -> Result<CaptureHandle, CaptureError> {
     run_capture_with(device_hint, Arc::new(AtomicU8::new(InputChannel::Mono.code())), rows, events, tap)
 }
@@ -299,7 +300,7 @@ pub fn run_capture_with(
     channel: Arc<AtomicU8>,
     rows: broadcast::Sender<SpectrumRow>,
     events: broadcast::Sender<Event>,
-    tap: Option<mpsc::Sender<AudioChunk>>,
+    tap: Option<AudioSender>,
 ) -> Result<CaptureHandle, CaptureError> {
     // la scelta del dispositivo e la lettura dei suoi formati si fanno in un thread nuovo, con COM pulito: sul thread di chi chiama (un thread del
     // pool, o uno che ha gia' iniziato COM in un altro modo) WASAPI poteva rispondere «impossibile modificare il modo thread» (0x80010106) e l'ingresso
@@ -340,11 +341,11 @@ pub fn run_capture_with(
                 let what = describe_format(rate, channels, format, frames);
                 let detail = format!("ingresso {kind}, {rate} Hz, {channels} canali, {format:?}");
                 let built = build_input(&device, format, config, &channel, input_error_handler(Arc::clone(&lost_thread), detail))
-                    .and_then(|(stream, chunks, free)| stream.play().map(|()| (stream, chunks, free)).map_err(|e| e.to_string()));
+                    .and_then(|(stream, chunks, free, dropped)| stream.play().map(|()| (stream, chunks, free, dropped)).map_err(|e| e.to_string()));
                 match built {
-                    Ok((stream, chunks, free)) => {
+                    Ok((stream, chunks, free, dropped)) => {
                         tracing::info!("ingresso audio \"{name}\" aperto: {what}");
-                        open = Some(OpenInput { stream, chunks, free, rate, analyzer, meter });
+                        open = Some(OpenInput { stream, chunks, free, dropped, rate, analyzer, meter });
                         break 'plan;
                     }
                     Err(e) => {
@@ -354,7 +355,7 @@ pub fn run_capture_with(
                 }
             }
         }
-        let Some(OpenInput { stream, chunks: chunks_rx, free: free_tx, rate, mut analyzer, mut meter }) = open else {
+        let Some(OpenInput { stream, chunks: chunks_rx, free: free_tx, dropped, rate, mut analyzer, mut meter }) = open else {
             let _ = ready_tx.send(Err(CaptureError::Stream(format!("{name}: {}", failures.join("; ")))));
             return;
         };
@@ -362,7 +363,14 @@ pub fn run_capture_with(
 
         let mut seq = 0u64;
         let mut last_chunk = std::time::Instant::now();
+        let mut last_drop_warn: Option<std::time::Instant> = None;
         while !stop_thread.load(Ordering::SeqCst) {
+            let dropped_now = dropped.load(Ordering::Relaxed);
+            if dropped_now > 0 && last_drop_warn.is_none_or(|t| t.elapsed() >= Duration::from_secs(30)) {
+                dropped.store(0, Ordering::Relaxed);
+                last_drop_warn = Some(std::time::Instant::now());
+                tracing::warn!("audio dalla scheda verso la cascata: il thread della cascata resta indietro, buttati {dropped_now} blocchi nuovi (coda piena, {CHUNKS_MAX} blocchi)");
+            }
             match chunks_rx.recv_timeout(Duration::from_millis(100)) {
                 Ok(chunk) => {
                     last_chunk = std::time::Instant::now();
@@ -423,6 +431,8 @@ struct OpenInput {
     chunks: mpsc::Receiver<Vec<f32>>,
     /// I buffer usati tornano al thread audio.
     free: mpsc::Sender<Vec<f32>>,
+    /// Blocchi buttati perche' la coda verso la cascata era piena (si azzera a ogni avviso).
+    dropped: Arc<AtomicU64>,
     rate: u32,
     analyzer: SpectrumAnalyzer,
     meter: LevelMeter,
@@ -511,17 +521,24 @@ fn input_error_handler(lost: Arc<AtomicBool>, detail: String) -> impl FnMut(cpal
     }
 }
 
+/// Tetto della coda fra il thread della scheda e quello della cascata, in blocchi: con i blocchi da 10 ms circa 40 s di audio. Prima la coda
+/// non aveva limite: se il thread della cascata restava indietro o si fermava, ogni blocco restava in memoria (rapporto del 2026-12-04, 2 processori,
+/// ingresso a 44,1 kHz: circa 10 MB al minuto, oltre 20 GB in un giorno).
+pub(crate) const CHUNKS_MAX: usize = 4096;
+
 /// Manda al resto di Aurora un blocco arrivato dalla scheda: sceglie il canale e riusa un buffer gia' allocato (nel thread audio niente
-/// allocazioni a ogni blocco: rallentano e fanno perdere campioni).
-fn deliver(data: &[f32], channels: usize, channel: &AtomicU8, free: &mpsc::Receiver<Vec<f32>>, tx: &mpsc::Sender<Vec<f32>>) {
+/// allocazioni a ogni blocco: rallentano e fanno perdere campioni). Con la coda piena il blocco si butta e si conta (mai attese nel thread audio).
+fn deliver(data: &[f32], channels: usize, channel: &AtomicU8, free: &mpsc::Receiver<Vec<f32>>, tx: &mpsc::SyncSender<Vec<f32>>, dropped: &AtomicU64) {
     let mut mono = free.try_recv().unwrap_or_default();
     mono.clear();
     pick_channel(data, channels, InputChannel::load(channel), &mut mono);
-    let _ = tx.send(mono);
+    if let Err(mpsc::TrySendError::Full(_)) = tx.try_send(mono) {
+        dropped.fetch_add(1, Ordering::Relaxed);
+    }
 }
 
-/// Il flusso appena costruito, il canale da cui leggere i blocchi e quello per restituire i buffer usati.
-type BuiltInput = (InputStream, mpsc::Receiver<Vec<f32>>, mpsc::Sender<Vec<f32>>);
+/// Il flusso appena costruito, il canale da cui leggere i blocchi, quello per restituire i buffer usati e il contatore dei blocchi buttati.
+type BuiltInput = (InputStream, mpsc::Receiver<Vec<f32>>, mpsc::Sender<Vec<f32>>, Arc<AtomicU64>);
 
 /// Costruisce il flusso con questo formato (ancora fermo: lo avvia chi chiama) e da' il canale da cui leggere i blocchi e quello per restituire i buffer.
 fn build_input(
@@ -532,18 +549,20 @@ fn build_input(
     on_error: impl FnMut(cpal::Error) + Send + 'static,
 ) -> Result<BuiltInput, String> {
     let channels = usize::from(config.channels).max(1);
-    let (tx, chunks_rx) = mpsc::channel::<Vec<f32>>();
+    let (tx, chunks_rx) = mpsc::sync_channel::<Vec<f32>>(CHUNKS_MAX);
     let (free_tx, free) = mpsc::channel::<Vec<f32>>();
+    let dropped = Arc::new(AtomicU64::new(0));
+    let dropped_cb = Arc::clone(&dropped);
     let channel = Arc::clone(channel);
     let mut floats: Vec<f32> = Vec::new();
     let built = match format {
-        cpal::SampleFormat::F32 => device.build_input_stream(config, move |data: &[f32], _| deliver(data, channels, &channel, &free, &tx), on_error, None),
+        cpal::SampleFormat::F32 => device.build_input_stream(config, move |data: &[f32], _| deliver(data, channels, &channel, &free, &tx, &dropped_cb), on_error, None),
         cpal::SampleFormat::I16 => device.build_input_stream(
             config,
             move |data: &[i16], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| f32::from(s) / 32768.0));
-                deliver(&floats, channels, &channel, &free, &tx);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
             },
             on_error,
             None,
@@ -555,7 +574,7 @@ fn build_input(
             move |data: &[cpal::I24], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| <f32 as cpal::Sample>::from_sample(s)));
-                deliver(&floats, channels, &channel, &free, &tx);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
             },
             on_error,
             None,
@@ -565,14 +584,14 @@ fn build_input(
             move |data: &[i32], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| <f32 as cpal::Sample>::from_sample(s)));
-                deliver(&floats, channels, &channel, &free, &tx);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
             },
             on_error,
             None,
         ),
         other => return Err(format!("formato campioni non gestito: {other:?}")),
     };
-    built.map(|stream| (stream, chunks_rx, free_tx)).map_err(|e| e.to_string())
+    built.map(|stream| (stream, chunks_rx, free_tx, dropped)).map_err(|e| e.to_string())
 }
 
 fn publish_level(events: &broadcast::Sender<Event>, level: AudioLevel) {
@@ -605,6 +624,25 @@ mod tests {
         let hits: Vec<u64> = (1..=1000).filter(|n| is_power_of_ten(*n)).collect();
         assert_eq!(hits, vec![1, 10, 100, 1000]);
         assert!(!is_power_of_ten(0) && !is_power_of_ten(20) && !is_power_of_ten(101));
+    }
+
+    #[test]
+    fn with_the_waterfall_thread_stuck_the_card_queue_stops_growing() {
+        use super::*;
+        // thread della cascata fermo: la scheda continua a dare blocchi stereo da 448 campioni (44,1 kHz) per oltre un minuto
+        let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(CHUNKS_MAX);
+        let (_free_tx, free) = mpsc::channel::<Vec<f32>>();
+        let dropped = AtomicU64::new(0);
+        let channel = AtomicU8::new(InputChannel::Mono.code());
+        let stereo = vec![0.1f32; 448 * 2];
+        let sent = 2 * CHUNKS_MAX;
+        for _ in 0..sent {
+            deliver(&stereo, 2, &channel, &free, &tx, &dropped);
+        }
+        // in coda restano al massimo CHUNKS_MAX blocchi mono, gli altri sono contati come buttati
+        let queued = rx.try_iter().count();
+        assert_eq!(queued, CHUNKS_MAX);
+        assert_eq!(dropped.load(Ordering::Relaxed) as usize, sent - CHUNKS_MAX);
     }
 }
 

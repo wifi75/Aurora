@@ -52,7 +52,7 @@ fn now_ms() -> u64 {
 }
 
 /// Prepara l'ingresso TCI: ritorna il controllo e il ricevitore da dare alla radio (`CatService::set_tci_rx_audio`).
-pub fn run_tci_feed(rows: broadcast::Sender<SpectrumRow>, events: broadcast::Sender<Event>, tap: Option<mpsc::Sender<AudioChunk>>) -> (TciFeedHandle, TciRxSink) {
+pub fn run_tci_feed(rows: broadcast::Sender<SpectrumRow>, events: broadcast::Sender<Event>, tap: Option<crate::queue::AudioSender>) -> (TciFeedHandle, TciRxSink) {
     let (chunks_tx, chunks_rx) = mpsc::channel::<(Vec<f32>, u32, u64)>();
     // il ricevitore e' chiamato dal thread del collegamento TCI: solo una copia e un invio, niente calcoli
     let sender = Mutex::new(chunks_tx);
@@ -125,6 +125,7 @@ pub fn run_tci_feed(rows: broadcast::Sender<SpectrumRow>, events: broadcast::Sen
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::queue::ChunkSource;
 
     #[test]
     fn tci_blocks_reach_the_decoder_and_the_waterfall() {
@@ -137,7 +138,7 @@ mod tests {
     fn blocks_reach_the_decoder_and_the_waterfall(rate: u32) {
         let (rows, mut rows_rx) = broadcast::channel(256);
         let (events, _) = broadcast::channel(64);
-        let (tap_tx, tap_rx) = mpsc::channel();
+        let (tap_tx, tap_rx) = crate::queue::channel(30.0);
         let (mut handle, sink) = run_tci_feed(rows, events, Some(tap_tx));
         // due secondi di tono a 1500 Hz (la FFT della cascata e' di 1,365 s) in blocchi da 2048 campioni a 48 kHz, come li manda ExpertSDR
         let tone: Vec<f32> = (0..2 * rate as usize).map(|i| (2.0 * std::f32::consts::PI * 1500.0 * i as f32 / rate as f32).sin() * 0.5).collect();

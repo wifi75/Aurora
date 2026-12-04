@@ -44,6 +44,8 @@ struct Shared {
     state: Mutex<State>,
     ready: Condvar,
     max_secs: f64,
+    /// Il tratto della coda, per l'avviso nel registro («verso il motore», ...).
+    label: &'static str,
 }
 
 impl Shared {
@@ -56,8 +58,13 @@ fn secs_of(chunk: &AudioChunk) -> f64 {
     if chunk.rate == 0 { 0.0 } else { chunk.samples.len() as f64 / f64::from(chunk.rate) }
 }
 
-/// Crea la coda: `max_secs` e' il tetto in secondi di audio.
+/// Crea la coda verso il motore: `max_secs` e' il tetto in secondi di audio.
 pub fn channel(max_secs: f64) -> (AudioSender, AudioReceiver) {
+    channel_named(max_secs, "verso il motore")
+}
+
+/// Come [`channel`], con il nome del tratto che compare nell'avviso quando si buttano blocchi.
+pub fn channel_named(max_secs: f64, label: &'static str) -> (AudioSender, AudioReceiver) {
     let shared = Arc::new(Shared {
         state: Mutex::new(State {
             chunks: VecDeque::new(),
@@ -70,6 +77,7 @@ pub fn channel(max_secs: f64) -> (AudioSender, AudioReceiver) {
         }),
         ready: Condvar::new(),
         max_secs,
+        label,
     });
     (AudioSender { shared: Arc::clone(&shared) }, AudioReceiver { shared })
 }
@@ -100,7 +108,8 @@ impl AudioSender {
         }
         if st.dropped_chunks > 0 && st.last_warn.is_none_or(|t| t.elapsed() >= WARN_EVERY) {
             tracing::warn!(
-                "audio verso il motore: il motore resta indietro, buttati {} blocchi vecchi ({:.1} s di audio) per non superare {:.0} s in coda",
+                "audio {}: chi legge resta indietro, buttati {} blocchi vecchi ({:.1} s di audio) per non superare {:.0} s in coda",
+                self.shared.label,
                 st.dropped_chunks,
                 st.dropped_secs,
                 self.shared.max_secs
