@@ -35,11 +35,13 @@ pub struct Options {
     pub smin: f32,
     /// Quanti candidati al massimo si provano.
     pub max_candidates: usize,
+    /// Si cercano solo trame che cominciano da questo campione (a 12 kHz) in poi: per chi ascolta di continuo e ha gia' visto il resto.
+    pub search_start: usize,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { f_min: 200.0, f_max: 3000.0, smin: 4.6, max_candidates: 200 }
+        Options { f_min: 200.0, f_max: 3000.0, smin: 4.6, max_candidates: 200, search_start: 0 }
     }
 }
 
@@ -131,7 +133,8 @@ fn search(c0: &[Complex32], csync: &[Complex32], opts: &Options) -> Vec<Candidat
     let mut s = vec![0f32; NFFT / 2 + 1];
     let mut sm = vec![0f32; NFFT / 2 + 1];
     let guard = (40.0 / df) as usize;
-    let mut i0 = 0;
+    let mut i0 = (opts.search_start / 2).min(last + 1);
+    i0 -= i0 % STEP;
     while i0 <= last {
         for k in 0..need {
             buf[k] = csync[k].conj() * c0[i0 + k];
