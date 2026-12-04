@@ -162,6 +162,8 @@ function useCloseTip(open: boolean, anchor: React.RefObject<HTMLElement | null>,
 
 /** Attesa prima della ricerca: passando veloci sulla tabella non parte niente. */
 export const TIP_DELAY_MS = 350;
+/** Dopo che il mouse lascia il nominativo il riquadro resta ancora un poco: negli elenchi che scorrono il mouse esce dalla riga quasi subito e non si faceva in tempo a leggerlo (#157). */
+export const TIP_HOLD_MS = 1500;
 
 /**
  * Un nominativo con il suo riquadro al passaggio del mouse: bandiera, paese e continente (da `cty.dat`) e, se le ricerche sono accese,
@@ -221,7 +223,9 @@ function CallsignTipInner({ call, lotwDate, grid, children }: { call: string; lo
   };
   const leave = () => {
     if (timer.current) clearTimeout(timer.current);
-    setOpen(false);
+    // non ancora aperto: niente da tenere; aperto: resta ancora un po' (rientrando nel nominativo il tempo riparte)
+    if (open) timer.current = setTimeout(() => setOpen(false), TIP_HOLD_MS);
+    else setOpen(false);
   };
   return (
     <span ref={anchor} className="calltip-anchor" onMouseEnter={enter} onMouseLeave={leave} onFocus={() => undefined}>

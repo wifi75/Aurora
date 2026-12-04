@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Il riquadro del nominativo (passando il mouse nelle liste) resta visibile 1,5 s dopo che il mouse esce dalla riga, invece di sparire subito: negli elenchi che scorrono non si faceva in tempo a leggerlo (#157).
+- Livello dell'audio in ingresso: dopo un errore di lettura il cursore e AUTO si riprovano ogni 30 s, invece di sparire fino al riavvio (#156).
 - Satelliti: AO-91 (ripetitore FM 145,960/435,250 MHz, tono 67 Hz) nell'elenco integrato, non serve piu' scriverlo in `satelliti-utente.json` (#155).
 - Satelliti: la correzione Doppler funziona anche con la radio collegata tramite Cat4OM (ricezione sempre; trasmissione sul secondo VFO se la radio dichiara split o un secondo VFO scrivibile), con Hamlib nulla cambia (#155).
 

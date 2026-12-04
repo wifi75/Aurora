@@ -5,7 +5,7 @@ vi.mock('../api/client', () => ({ getCallsign: vi.fn() }));
 import { getCallsign } from '../api/client';
 var myGrid = '';
 vi.mock('../state/station', () => ({ useStatusPick: () => (myGrid ? { de_grid: myGrid } : null) }));
-import { CallsignTip, TIP_DELAY_MS, callsignCacheSize, clearCallsignCache, knownCallsign, lookupCallsign } from './CallsignTip';
+import { CallsignTip, TIP_DELAY_MS, TIP_HOLD_MS, callsignCacheSize, clearCallsignCache, knownCallsign, lookupCallsign } from './CallsignTip';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -39,6 +39,11 @@ describe('CallsignTip', () => {
     expect(tip).toHaveTextContent('Padova');
     expect(tip.querySelector('.fi-it')).not.toBeNull();
     fireEvent.mouseLeave(anchor);
+    // resta ancora un poco per darsi il tempo di leggere, poi si chiude
+    expect(screen.getByTestId('calltip')).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(TIP_HOLD_MS + 10);
+    });
     expect(screen.queryByTestId('calltip')).toBeNull();
     fireEvent.mouseEnter(anchor);
     await act(async () => {
