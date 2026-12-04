@@ -103,7 +103,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 - 🟢 Verificato il 2026-11-30: #129 (modo scritto nella radio, 0.11.366), #132 (DIG con FT8/FT4 e riga CW, 0.11.374) e #115 (CQ speciali, Attivatore e Doppioni POTA) sono GIA' FATTE e PUBBLICATE, issue chiuse con risposta: le righe piu' sotto che dicono «NON fatta» sono vecchie.
 
-- 🟡 #139 barnburner6503 (Yan, Linux): ha trovato da solo i campi call/nome/RST nel pannello Log. Dice che la cascata dei modi digitali e' troppo larga anche con la radio a 3 kHz e vorrebbe uno zoom come ×2 di fldigi. Idea: zoom ×1/×2/×4 nel menu della cascata della pagina Digimodi (finestra di frequenza piu' stretta centrata sul cursore RX, rotella per zoomare, ×1 di fabbrica, ricordato); oggi c'e' solo «Cascata larga (0-5 kHz)». Da decidere.
+- ✅ #139 barnburner6503 (Yan, Linux): zoom ×1/×2/×4 della cascata dei modi digitali fatto (menu dalla 0.11.382, rotella dopo la 0.11.394); resta da rispondergli a release pubblicata.
 
 - 🟡 #133/#134 (2026-11-30), CORREZIONE dopo aver letto i sorgenti di WSJT-X 3.3.0-beta6: «nascondi i gia' collegati» ESISTE gia' in Aurora (Impostazioni › Modi › FT8 · FT4 › Filtri della lista: «Nascondi i CQ di stazioni gia' collegate su questa banda» + «nascondi anche i loro scambi»; per modo: Aspetto e avvisi › Evidenziazioni e colori › «per modo»). Risposto a hanksky (Henry) con il percorso. WSJT-X ha in piu' solo «lavorata oggi o ieri» (nascondi e ignora) e la lista da ignorare: da allineare dopo (decisione del proprietario: solo cio' che fa WSJT-X, il resto — ordinamento per colonna, anno dell'ultimo QSO, le tre scelte di Les — a dopo). Les (#134) resta in attesa delle due risposte (banda/modo, anno).
 
