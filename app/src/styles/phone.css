@@ -23,7 +23,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   min-width: 0;
   padding: 0 0.6rem;
   background: var(--phone-bar);
@@ -35,6 +35,8 @@
 }
 
 .phone-freq {
+  /* la frequenza non si stringe mai: i pulsanti accanto (TX, banda, modo) cedono spazio, non la coprono */
+  flex: none;
   font-size: 1.35rem;
   color: var(--phone-freq);
 }
@@ -76,6 +78,7 @@
 
 /* le tendine banda e modo: piccole come la pillola, ma l'area di tocco e' alta 44 px grazie al padding del contenitore */
 .phone-sel {
+  flex: none;
   display: flex;
   align-items: center;
   min-height: 2.75rem;
@@ -607,14 +610,14 @@
   margin-top: auto;
 }
 
-/* attivita' di banda sul telefono: al massimo 10 righe in vista, le altre si scorrono col dito */
+/* attivita' di banda sul telefono: al massimo 5 righe in vista, le altre si scorrono col dito */
 .phone-list .decode-row {
   min-height: 2.6rem;
   height: 2.6rem;
 }
 
 .phone-list .decode-list {
-  max-height: calc(10 * 2.6rem);
+  max-height: calc(5 * 2.6rem);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -1084,4 +1087,30 @@ body:has(.phone-live) .toaster {
 
 .phone-list .decode-list .decode-row--me {
   overflow: hidden;
+}
+
+/* schermi stretti (360 punti): la barra in alto stringe i margini e la frequenza, cosi' il contatore del periodo non finisce sotto il pulsante Aggiorna */
+@media (max-width: 380px) {
+  .phone-top {
+    gap: 0.15rem;
+    padding: 0 0.4rem;
+  }
+
+  .phone-freq {
+    font-size: 1.2rem;
+  }
+
+  .phone-secs {
+    flex: none;
+    font-size: 0.7rem;
+  }
+
+  .phone-sel select {
+    padding-right: 0.85rem;
+  }
+
+  .phone-refresh,
+  .phone-theme {
+    margin-left: 0;
+  }
 }

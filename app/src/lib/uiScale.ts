@@ -17,6 +17,8 @@ const MAX = 1.6;
  */
 export function autoScale(width: number): number {
   if (!Number.isFinite(width) || width <= 0) return 1;
+  // telefono (sotto i 768 punti): la pagina e' gia' quella compatta, pensata per la sua larghezza, e rimpicciolirla la rende illeggibile
+  if (width < 768) return 1;
   if (width < 1100) return 0.65;
   if (width < 1250) return 0.75;
   if (width < 1400) return 0.8;
