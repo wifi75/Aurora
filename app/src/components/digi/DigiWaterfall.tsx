@@ -57,12 +57,14 @@ interface Props {
   pileup?: boolean;
   /** Nasconde la scala in Hz sopra la cascata (la pagina WEFAX non ne ha bisogno): l'altezza `height` resta quella totale, compresa la scala. */
   hideScale?: boolean;
+  /** Rotella sulla cascata: +1 = avanti (piu' zoom), -1 = indietro. Assente: la rotella non fa nulla. */
+  onZoom?(dir: 1 | -1): void;
 }
 
 const SCALE_H = 22;
 
 /** La cascata della pagina dei modi testuali: scala in Hz in alto, righe che scorrono, bandierine e clic per sintonizzare. */
-export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandHz = 0, shadeHz = 0, split = false, hairlines = false, dialHz = 0, transmitting, height = 150, onRow, onPick, onHeight, widthPx = null, onWidth, labels = [], showWords = true, notches = [], onNotches, extraRx = [], onExtraMove, onMenu, pileup = true, hideScale = false }: Props) {
+export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandHz = 0, shadeHz = 0, split = false, hairlines = false, dialHz = 0, transmitting, height = 150, onRow, onPick, onHeight, widthPx = null, onWidth, labels = [], showWords = true, notches = [], onNotches, extraRx = [], onExtraMove, onMenu, pileup = true, hideScale = false, onZoom }: Props) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLCanvasElement>(null);
@@ -82,6 +84,21 @@ export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandH
     const timer = window.setTimeout(() => setOver(null), 700);
     return () => window.clearTimeout(timer);
   }, [over]);
+  const zoomCb = useRef(onZoom);
+  zoomCb.current = onZoom;
+  useEffect(() => {
+    const el = flow.current;
+    if (!el) return;
+    // ascoltatore non passivo: la rotella sulla cascata zooma e non fa scorrere la pagina
+    const onWheel = (e: WheelEvent) => {
+      const z = zoomCb.current;
+      if (!z || e.deltaY === 0) return;
+      e.preventDefault();
+      z(e.deltaY < 0 ? 1 : -1);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
   const view = useRef({ minHz, maxHz });
   view.current = { minHz, maxHz };
   const rowCb = useRef(onRow);

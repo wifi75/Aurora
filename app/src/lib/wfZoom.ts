@@ -14,6 +14,12 @@ export function nextZoom(zoom: WfZoom): WfZoom {
   return WF_ZOOMS[(WF_ZOOMS.indexOf(zoom) + 1) % WF_ZOOMS.length] ?? 1;
 }
 
+/** Un passo di rotella: `dir` 1 = piu' zoom (×1 → ×2 → ×4), -1 = meno; agli estremi resta dov'e' (la rotella non gira in tondo). */
+export function stepZoom(zoom: WfZoom, dir: 1 | -1): WfZoom {
+  const i = Math.min(WF_ZOOMS.length - 1, Math.max(0, WF_ZOOMS.indexOf(zoom) + dir));
+  return WF_ZOOMS[i] ?? 1;
+}
+
 /**
  * Il tratto di audio mostrato con lo zoom: largo `(max - min) / zoom`, sempre dentro `[min, max]`. Resta dov'e' (`prevLo` e' il suo inizio di
  * prima) finche' la frequenza di ricezione `rxHz` sta nel suo 80% centrale; se esce, o se non c'era, si ricentra su `rxHz`. Cosi' la cascata

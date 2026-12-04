@@ -15,7 +15,7 @@ import { RotorCard, useRotorCardVisible } from '../components/rotor/RotorCard';
 import { usePublishRotorDx } from '../lib/rotorDx';
 import { DigiLog, type LogMarks, type Qso } from '../components/digi/DigiLog';
 import { applyAvailability, MODI_IN_ARRIVO } from '../lib/menuModi';
-import { nextZoom, normalizeZoom, useZoomWindow } from '../lib/wfZoom';
+import { nextZoom, normalizeZoom, stepZoom, useZoomWindow } from '../lib/wfZoom';
 import { SsbContestView } from '../components/digi/SsbContestView';
 import { ContestWorkspace } from '../components/digi/ContestWorkspace';
 import { composeReceived, composeSent, readSection } from '../lib/contestSection';
@@ -2555,7 +2555,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           setExtras(next);
         } else client.setQueryData(['digi-extra-rx'], next);
       }}
-      onMenu={(hz, x, y) => setWfMenu({ x, y, hz })}
+      onMenu={(hz, x, y) => setWfMenu({ x, y, hz })} onZoom={(dir) => { const next = stepZoom(wfZoom, dir); if (next !== wfZoom) setView({ wfZoom: next }); }}
     />
   );
 

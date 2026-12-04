@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextZoom, normalizeZoom, zoomWindow } from './wfZoom';
+import { nextZoom, normalizeZoom, stepZoom, zoomWindow } from './wfZoom';
 
 describe('wfZoom', () => {
   it('×1 is the whole stretch and an unknown level is ×1', () => {
@@ -11,6 +11,14 @@ describe('wfZoom', () => {
 
   it('cycles ×1, ×2, ×4 and back', () => {
     expect([1, 2, 4].map((z) => nextZoom(z as 1 | 2 | 4))).toEqual([2, 4, 1]);
+  });
+
+  it('the wheel steps one level and stops at the ends', () => {
+    expect(stepZoom(1, 1)).toBe(2);
+    expect(stepZoom(2, 1)).toBe(4);
+    expect(stepZoom(4, 1)).toBe(4);
+    expect(stepZoom(4, -1)).toBe(2);
+    expect(stepZoom(1, -1)).toBe(1);
   });
 
   it('centres the window on the RX frequency and keeps it inside the stretch', () => {
