@@ -72,3 +72,14 @@
 .mcal-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: var(--text-muted); font-size: 0.75rem; }
 .mcal-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .mcal-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 3px; }
+
+/* coordinate della Luna e sequenza RX/TX */
+.moon-coords { display: flex; flex-direction: column; gap: 0.15rem; }
+.moon-coords-title { color: var(--text-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.moon-seq { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.35rem 0.45rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.moon-seq-state { display: inline-flex; align-items: baseline; gap: 0.5rem; padding: 0.15rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-raised); color: var(--text); font-size: 0.74rem; }
+.moon-seq-state strong { font-size: 0.9rem; letter-spacing: 0.04em; }
+.moon-seq-state--tx { border-color: var(--danger); color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--panel-raised)); }
+.moon-seq-meta { display: flex; align-items: flex-end; gap: 0.6rem; flex-wrap: wrap; min-width: 0; }
+.moon-seq-meta .moon-f { min-width: 6.5rem; }
+.moon-seq-clock { font-variant-numeric: tabular-nums; font-family: var(--font-data, inherit); color: var(--text); }
