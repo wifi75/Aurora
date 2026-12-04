@@ -38,6 +38,8 @@ import { BandSignals } from '../components/digi/BandSignals';
 import { RadarList } from '../components/digi/RadarList';
 import { RbnList } from '../components/digi/RbnList';
 import { rbnLabels, useRbnSpots } from '../lib/rbnSpots';
+import { JTTY_SETS, JTTY_STYLES, currentStyle, readJttyOptions, writeJttyOptions, type JttyStyle } from '../lib/jttyMacros';
+import { byPriority, chatPrefix, labelCentreHz, updateLabels, type JttyLabel } from '../lib/jttyCalls';
 import { ExtraRxWindow } from '../components/digi/ExtraRxWindow';
 import { PopupMenu } from '../components/PopupMenu';
 import { addNotch } from '../lib/digiNotches';
@@ -640,7 +642,26 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   // Reverse Beacon Network: chi sentono i ricevitori RBN nel tratto della cascata e Aurora non ha decodificato
   const radarCalls = useMemo(() => new Set(radar.map((r) => r.call.toUpperCase())), [radar]);
   const rbnSpots = useRbnSpots(radarMode && views.rbn !== false, status?.dial_hz ?? 0, s.mode === 'cw' ? 'CW' : 'RTTY', WF_MIN, views.wideWaterfall ? WF_MAX_WIDE : WF_MAX_NARROW, radarCalls);
-  const wfLabels = useMemo(() => [...bandLabels, ...rbnLabels(rbnSpots, status?.dial_hz ?? 0)], [bandLabels, rbnSpots, status?.dial_hz]);
+  // JTTY: opzioni del modo, prefisso MyCall (una volta per giro) ed etichette dei nominativi dei messaggi ricevuti
+  const [jttyOpts, setJttyOpts] = useState(() => readJttyOptions(browserStorage()));
+  const jttyOptsRef = useRef(jttyOpts);
+  jttyOptsRef.current = jttyOpts;
+  const chatArmed = useRef(true);
+  const jttyLines = snap.rx.jtty_lines;
+  const jttyLabels = useMemo(() => {
+    if (!jttyLines || jttyLines.length === 0) return [] as JttyLabel[];
+    const mine = status?.de_call ?? '';
+    const nowS = Date.now() / 1000;
+    return byPriority(jttyLines.reduce<JttyLabel[]>((acc, l) => updateLabels(acc, l.text, l.complete, l.freq_hz, nowS - l.age_s, mine, false), []));
+  }, [jttyLines, status?.de_call]);
+  const wfLabels = useMemo(
+    () => [
+      ...bandLabels,
+      ...rbnLabels(rbnSpots, status?.dial_hz ?? 0),
+      ...jttyLabels.map((l) => ({ hz: labelCentreHz(l.freqHz), text: l.call, cq: l.kind === 'cq', sure: true, color: l.kind === 'me' ? 1 : l.kind === 'own' ? 2 : undefined, jttyCall: l.call })),
+    ],
+    [bandLabels, rbnSpots, status?.dial_hz, jttyLabels],
+  );
   const toggleRadar = () => (s.mode === 'cw' ? save({ band_cw: s.band_cw === false }) : save({ band_rtty: s.band_rtty === false }));
 
   // <MODEMACROS:modo>: le macro di un altro modo senza cambiare modo
@@ -913,6 +934,19 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     if (views.defaultRst) setSavedField({ rsts: rst, rstr: rst });
   };
 
+  // JTTY, stile Chat: all'inizio di ogni giro il testo mandato per intero (macro, Ctrl+Invio) parte con «MYCALL: »; il prefisso si da' una volta per giro
+  const jttyChat = (text: string): string => {
+    const l = live.current;
+    if (l.snap.settings.mode !== 'jtty' || !jttyOptsRef.current.chatPrefix || currentStyle(l.snap.settings.mode_macros.jtty) !== 'chat') return text;
+    const r = chatPrefix(text, l.status?.de_call ?? '', chatArmed.current);
+    if (r.used) chatArmed.current = false;
+    return r.text;
+  };
+  // il giro finisce con la trasmissione: il prossimo testo riceve di nuovo il prefisso
+  useEffect(() => {
+    if (snap.tx.state !== 'sending') chatArmed.current = true;
+  }, [snap.tx.state]);
+
   // il testo parte e resta nella finestra di trasmissione, dove si vede a che punto e' arrivato (l'eco nella ricezione arriva dal motore)
   const send = useCallback(
     (body: string, fromBox = false): Promise<boolean> => {
@@ -921,8 +955,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       // dalla finestra parte solo quello che non e' gia' in coda (prima si capiva confrontando il testo con la casella: una macro
       // uguale al testo gia' nella casella, come la stessa macro ripremuta, risultava «dalla casella» e non partiva niente)
       const upper = caps.current ? body.toUpperCase() : body;
-      const message = fromBox ? upper.slice(queued) : upper.trim();
-      if (message.trim() === '') return Promise.resolve(false);
+      const plain = fromBox ? upper.slice(queued) : upper.trim();
+      if (plain.trim() === '') return Promise.resolve(false);
+      const message = fromBox ? plain : jttyChat(plain);
       // una trasmissione mandata per intero (macro, Ctrl+Invio) non e' piu' di Auto: si chiude da sola alla fine, Auto non la tocca
       autoTx.current.owned = false;
       setProblem('');
@@ -947,7 +982,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const macroSeq = useRef(createLatestSequencer());
   const restartTx = useCallback(
     (body: string, open: boolean): Promise<{ ok: boolean; latest: boolean }> => {
-      const message = (caps.current ? body.toUpperCase() : body).trim();
+      const message = jttyChat((caps.current ? body.toUpperCase() : body).trim());
       // la macro prende la trasmissione (anche quella aperta da Auto): parte e si ferma come dice la macro, Auto non chiude sopra di lei
       autoTx.current.owned = false;
       setProblem('');
@@ -1123,6 +1158,24 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   }, [sending, txLive.progress]);
 
   // ---- sintonia: clic sulla cascata (con Snap), Seek, Scan ----
+  // JTTY: l'insieme di macro scelto (Run, S&P, Chat) prende il posto delle macro del modo; il nuovo giro riarma il prefisso
+  const pickJttyStyle = (st: JttyStyle) => {
+    save({ mode_macros: { ...live.current.snap.settings.mode_macros, jtty: JTTY_SETS[st] }, merge_macros: { ...live.current.snap.settings.merge_macros, jtty: true } });
+    chatArmed.current = true;
+  };
+  const setJttyOption = (patch: Partial<typeof jttyOpts>) => {
+    const next = { ...jttyOptsRef.current, ...patch };
+    setJttyOpts(next);
+    writeJttyOptions(browserStorage(), next);
+  };
+  // JTTY: il clic su un'etichetta porta l'ascolto su quel segnale (il tono piu' basso) e imposta DX Call; Maiusc+clic solo la frequenza;
+  // la frequenza di trasmissione segue solo se l'opzione lo chiede
+  const onJttyLabel = (l: { hz: number; jttyCall?: string }, shift: boolean) => {
+    const f = Math.max(200, Math.min(3500, Math.round((l.hz - 1.5 * 31.25) * 10) / 10));
+    save({ rx_freq_hz: f, ...(jttyOptsRef.current.clickSetsTx ? { tx_freq_hz: f } : {}) });
+    if (!shift && l.jttyCall) takeCall(l.jttyCall);
+  };
+
   const pickFreq = (hz: number, viaClick: boolean, ctrl = false, snapIt = viaClick) => {
     // <LOCKRX>: la ricezione resta dov'e'
     if (viaClick && macroState.rxLocked) return;
@@ -2175,6 +2228,15 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
               { label: t('digi.mt63.longInteg'), title: t('digi.mt63.longIntegTip'), checked: s.mt63_long_integ === true, onSelect: () => save({ mt63_long_integ: s.mt63_long_integ !== true }) },
             ]
           : []),
+        // JTTY: insieme di macro e opzioni
+        ...(s.mode === 'jtty'
+          ? [
+              'sep' as const,
+              ...JTTY_STYLES.map((st) => ({ label: t(`digi.jtty.${st}`), title: t(`digi.jtty.${st}Tip`), checked: currentStyle(s.mode_macros.jtty) === st, onSelect: () => pickJttyStyle(st) })),
+              { label: t('digi.jtty.chatPrefix'), title: t('digi.jtty.chatPrefixTip'), checked: jttyOpts.chatPrefix, onSelect: () => setJttyOption({ chatPrefix: !jttyOpts.chatPrefix }) },
+              { label: t('digi.jtty.clickTx'), title: t('digi.jtty.clickTxTip'), checked: jttyOpts.clickSetsTx, onSelect: () => setJttyOption({ clickSetsTx: !jttyOpts.clickSetsTx }) },
+            ]
+          : []),
         // Throb: la variante scelta dal menu
         ...(s.mode === 'throb'
           ? [
@@ -2547,7 +2609,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   );
   /** La cascata; con `cardHeight` (dentro una scheda) prende quell'altezza e niente maniglie di misura: la misura la da' la scheda. */
   const waterfallFor = (cardHeight?: number) => (
-    <DigiWaterfall height={cardHeight ?? wfHeight} onHeight={cardHeight === undefined ? changeWfHeight : undefined} widthPx={cardHeight === undefined ? wfWidth : null} onWidth={cardHeight === undefined ? changeWfWidth : undefined} minHz={wfLoHz} maxHz={wfHiHz} rxHz={rxHz} txHz={lock ? s.tx_freq_hz : null} dialHz={status?.dial_hz ?? 0} bandwidthHz={s.mode === 'rtty' ? s.rtty_shift_hz : s.mode === 'amtor' ? 170 : s.mode === 'mt63' ? mt63Bandwidth(s.mt63) : 0} passbandHz={s.passband_on === true ? passbandWidth(s) : 0} shadeHz={s.mode === 'cw' ? s.cw_bandwidth_hz : 0} split={lock} hairlines={views.hairlines} transmitting={sending} onRow={onRow} onPick={(hz, ctrl, commit = true) => pickFreq(hz, true, ctrl, commit)} labels={views.wfCalls ? wfLabels : []} showWords={views.wfWords !== false} notches={notches} onNotches={setNotches}
+    <DigiWaterfall height={cardHeight ?? wfHeight} onHeight={cardHeight === undefined ? changeWfHeight : undefined} widthPx={cardHeight === undefined ? wfWidth : null} onWidth={cardHeight === undefined ? changeWfWidth : undefined} minHz={wfLoHz} maxHz={wfHiHz} rxHz={rxHz} txHz={lock ? s.tx_freq_hz : null} dialHz={status?.dial_hz ?? 0} bandwidthHz={s.mode === 'rtty' ? s.rtty_shift_hz : s.mode === 'amtor' ? 170 : s.mode === 'mt63' ? mt63Bandwidth(s.mt63) : 0} passbandHz={s.passband_on === true ? passbandWidth(s) : 0} shadeHz={s.mode === 'cw' ? s.cw_bandwidth_hz : 0} split={lock} hairlines={views.hairlines} transmitting={sending} onRow={onRow} onPick={(hz, ctrl, commit = true) => pickFreq(hz, true, ctrl, commit)} labels={views.wfCalls ? wfLabels : []} onLabelCall={onJttyLabel} showWords={views.wfWords !== false} notches={notches} onNotches={setNotches}
       extraRx={extras}
       onExtraMove={(id, hz, commit) => {
         const next = extras.map((x) => (x.id === id ? { ...x, freq_hz: hz } : x));
@@ -2580,6 +2642,15 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       <div className={`digi-topline${ssbContest ? ' digi-topline--ssb' : ''}${ssbContest || textContest !== null ? ' digi-topline--contest' : ''}`}>
       {views.controlBar ? (
         <div className={`digi-macrowrap${macroW ? ' digi-macrowrap--sized' : ''}`} style={macroW ? { width: macroW } : undefined} ref={macroBox}>
+          {s.mode === 'jtty' ? (
+            <div className="digi-jtty-style" role="group" aria-label={t('digi.jtty.style')}>
+              {JTTY_STYLES.map((st) => (
+                <button key={st} type="button" title={t(`digi.jtty.${st}Tip`)} aria-pressed={currentStyle(s.mode_macros.jtty) === st} onClick={() => pickJttyStyle(st)}>
+                  {t(`digi.jtty.${st}`)}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <ControlBar
             macros={macros}
             extended={views.extended && macroRows !== 1}

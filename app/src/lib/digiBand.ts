@@ -75,6 +75,8 @@ export interface WaterfallLabel {
   history?: string;
   /** Stazione sentita dalla rete RBN e non decodificata da Aurora: etichetta vuota con la scritta «RBN». */
   rbn?: boolean;
+  /** JTTY: il nominativo dell'etichetta; il clic imposta DX Call (Maiusc+clic: solo la frequenza). */
+  jttyCall?: string;
 }
 
 /**

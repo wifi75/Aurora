@@ -371,3 +371,10 @@ html[data-theme='light'] .digi-log-table--completa tbody tr.digi-log-cur td:firs
 .acq-delay-row input { width: 5.5rem; text-align: right; }
 .acq-delay-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .digi-st-menu .digi-st-menu-flush { padding-left: 0.5rem; }
+
+/* JTTY: i pulsanti di stile (Run, S&P, Chat) sopra le macro; colori dai temi, mai fissi */
+.digi-macrowrap:has(> .digi-jtty-style) { flex-direction: column; }
+.digi-jtty-style { display: flex; gap: 4px; padding: 2px 0 4px; }
+.digi-jtty-style button { font-family: var(--font-ui); font-size: 0.8rem; padding: 2px 12px; border: var(--border-width, 1px) solid var(--border); border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; }
+.digi-jtty-style button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.digi-jtty-style button:hover { border-color: var(--accent); }

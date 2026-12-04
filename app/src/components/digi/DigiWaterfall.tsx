@@ -46,6 +46,8 @@ interface Props {
   onWidth?(px: number | null): void;
   /** I nominativi dei segnali di tutta la banda, scritti sopra la loro traccia (`cq`: chiama CQ; `sure`: verificato). */
   labels?: WaterfallLabel[];
+  /** Clic su un'etichetta JTTY (`jttyCall`): la pagina imposta frequenza e DX Call. */
+  onLabelCall?(label: WaterfallLabel, shift: boolean): void;
   /** «Testo sulla cascata»: sotto ogni nominativo le ultime parole del suo canale (di base si'). */
   showWords?: boolean;
   /** Le finestre RX in piu': un indicatore numerato per ognuna, che si trascina. */
@@ -64,7 +66,7 @@ interface Props {
 const SCALE_H = 22;
 
 /** La cascata della pagina dei modi testuali: scala in Hz in alto, righe che scorrono, bandierine e clic per sintonizzare. */
-export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandHz = 0, shadeHz = 0, split = false, hairlines = false, dialHz = 0, transmitting, height = 150, onRow, onPick, onHeight, widthPx = null, onWidth, labels = [], showWords = true, notches = [], onNotches, extraRx = [], onExtraMove, onMenu, pileup = true, hideScale = false, onZoom }: Props) {
+export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandHz = 0, shadeHz = 0, split = false, hairlines = false, dialHz = 0, transmitting, height = 150, onRow, onPick, onHeight, widthPx = null, onWidth, labels = [], onLabelCall, showWords = true, notches = [], onNotches, extraRx = [], onExtraMove, onMenu, pileup = true, hideScale = false, onZoom }: Props) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLCanvasElement>(null);
@@ -403,6 +405,10 @@ ${l.history}` : l.text;
             <span key={`${l.text}-${Math.round(l.hz)}`} className={`digi-wf-label${l.quiet ? ' digi-wf-label--quiet' : ''}${l.rbn ? ' digi-wf-label--rbn' : ''}`} style={{ left: x, top: SCALE_H + (low ? (showWords ? 52 : 42) : 22) }} title={tip} onPointerDown={(e) => {
               if (e.button !== 0) return;
               e.stopPropagation();
+              if (l.jttyCall !== undefined && onLabelCall) {
+                onLabelCall(l, e.shiftKey);
+                return;
+              }
               onPick(Math.round(l.hz * 10) / 10, e.shiftKey, true);
             }}>
               <span className={`digi-wf-call${l.cq ? ' digi-wf-call--cq' : ''}${l.sure ? '' : ' digi-wf-call--maybe'}${l.color !== undefined ? ` digi-wf-call--station radar-c${l.color}` : ''}`}>{l.rbn ? <span className="digi-wf-rbn">RBN</span> : null}{l.text}</span>

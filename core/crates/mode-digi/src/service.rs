@@ -481,8 +481,8 @@ pub struct DigiSettings {
     pub mt63_long_integ: bool,
 }
 
-fn mac(name: &str, label: &str, text: &str, color: u32) -> DigiMacro {
-    DigiMacro { name: name.into(), label: label.into(), text: text.into(), color: Some(color) }
+fn mac(name: &str, label: &str, text: &str, color: impl Into<Option<u32>>) -> DigiMacro {
+    DigiMacro { name: name.into(), label: label.into(), text: text.into(), color: color.into() }
 }
 
 /// Le macro di base: prima riga AutoCQ · CQ · Call 3 · Call | Info · Brag · Bye · Clear | TX · RX · « · »;
@@ -527,6 +527,21 @@ fn default_mode_macros() -> std::collections::BTreeMap<String, Vec<DigiMacro>> {
         "rtty".to_string(),
         vec![mac("F10", "BAUD45", "<BAUDRATE:45.45>", CIANO), mac("F11", "BAUD 50", "<BAUDRATE:50>", CIANO), mac("F12", "BAUD 75", "<BAUDRATE:75>", CIANO)],
     );
+    // JTTY: l'insieme «Run» (l'app offre anche S&P e Chat); i testi sono quelli di `app/src/lib/jttyMacros.ts`
+    m.insert(
+        "jtty".to_string(),
+        vec![
+            mac("F1", "CQ", "<TX>CQ <MYCALL> CQ<RX>", None),
+            mac("F2", "Reply", "<TX><CALL> <MYCALL> <RSTS><RX>", None),
+            mac("F3", "Rpt TU", "<TX><CALL> R <RSTS> TU<RX>", None),
+            mac("F4", "TU CQ", "<TX>TU <MYCALL> CQ<RX>", None),
+            mac("F5", "AGN?", "<TX><CALL> AGN?<RX>", None),
+            mac("F6", "MyCall", "<TX><MYCALL><RX>", None),
+            mac("F7", "Info", "<TX>NAME <MYNAME> QTH <MYQTH> LOC <MYWWLOC><RX>", None),
+            mac("F8", "73", "<TX><CALL> 73 DE <MYCALL> SK<RX>", None),
+        ],
+    );
+
     m
 }
 
