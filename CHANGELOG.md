@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Scheda EME (Moon Tracking): nella scheda Luna ora anche le coordinate della Luna (geocentriche RA, DEC, GHA e topocentriche RA, DEC, LHA), la sequenza RX/TX con timer sul ciclo di due minuti (Est trasmette nel primo minuto, Ovest nel secondo, scelta automatica dalla longitudine del DX o a mano) e, con il locatore del DX, il suo sorgere e tramonto della Luna, il Doppler reciproco e l'offset di polarizzazione spaziale. Solo lettura: la radio non viene toccata.
 - Finestra Impostazioni separata (Linux): la riga centrale non spinge piu' fuori dalla finestra il piede con Salva; pulsante Impostazioni della pagina SSTV staccato dalle schede e con bordo leggibile (#144).
 - Il riquadro del nominativo (passando il mouse nelle liste) resta visibile 1,5 s dopo che il mouse esce dalla riga, invece di sparire subito: negli elenchi che scorrono non si faceva in tempo a leggerlo (#157).
 - Livello dell'audio in ingresso: dopo un errore di lettura il cursore e AUTO si riprovano ogni 30 s, invece di sparire fino al riavvio (#156).
