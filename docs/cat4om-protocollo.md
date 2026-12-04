@@ -329,6 +329,14 @@ Ritentare le radio scollegate: `reconnectDisconnectedRadios` (master, senza `rad
 
 ---
 
+### 5.11 Satelliti (correzione Doppler) in Aurora
+Ricezione: `setFrequency {frequency}` sul VFO attivo, al piu' una volta al secondo (giro del Doppler) e solo se cambia; nessun
+`setMode` ne' `setSplit` a ogni giro. Trasmissione con lo split vero (`SetSplit`, secondo VFO, `SetFrequency` non `activeOnly`):
+`setSplit {enabled:true, txVfo}` una volta, poi `setFrequency {frequency, vfo: txVfo}` e `setMode {mode, vfo: txVfo}`; senza questi
+requisiti errore chiaro e solo ricezione. Il numero del collegamento cambia a ogni `welcome` (riconnessione): i rifiuti ricordati si
+azzerano. La manopola si riconosce solo dopo l'eco della scrittura (uno `stateUpdate` con la frequenza scritta, entro 50 Hz):
+uno stato con la frequenza vecchia arrivato prima della lettura della radio non conta; senza eco per 3 s la lettura vale comunque.
+
 ## 6. Push, keepalive, riconnessione
 
 ### 6.1 `stateUpdate`

@@ -3,6 +3,7 @@
 ## Non rilasciato
 
 - Satelliti: AO-91 (ripetitore FM 145,960/435,250 MHz, tono 67 Hz) nell'elenco integrato, non serve piu' scriverlo in `satelliti-utente.json` (#155).
+- Satelliti: la correzione Doppler funziona anche con la radio collegata tramite Cat4OM (ricezione sempre; trasmissione sul secondo VFO se la radio dichiara split o un secondo VFO scrivibile), con Hamlib nulla cambia (#155).
 
 ## 0.11.394 - 2026-12-03
 

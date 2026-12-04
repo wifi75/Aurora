@@ -256,6 +256,16 @@ Cosa supporta: frequenza, modo (modo dati incluso) e PTT; il PTT usa il pulsante
 
 Limiti: **niente misuratori** (S-meter, potenza, ROS, ALC), **niente accensione e spegnimento** della radio, **split limitato** (quello di FT8 e' simulato come con gli altri sistemi; lo split DX usa i comandi di HRD se li offre), nessun comando del motore della radio (preamplificatore, AGC, ecc.). HRD deve essere aperto prima di premere Collega; se non risponde, Aurora lo dice con l'indirizzo provato.
 
+## Satelliti: correzione Doppler
+
+La correzione Doppler della pagina Satelliti funziona con **Hamlib** e con **Cat4OM**; il collegamento si sceglie da solo dal «Sistema di controllo» gia' impostato (nessuna opzione in piu'). Con Hamlib nulla cambia. Con Cat4OM:
+
+- la **ricezione** e' sempre corretta: un solo `setFrequency` sul VFO attivo, al piu' una volta al secondo e solo se la frequenza cambia di almeno 5 Hz, senza riscrivere il modo ne' toccare lo split;
+- la **trasmissione** va sul secondo VFO solo se la radio dichiara a Cat4OM `SetSplit`, un secondo VFO in `availableVfos` e la frequenza scrivibile anche sul VFO non attivo (`commandVfoScopes.SetFrequency` diverso da `activeOnly`); «Trasmissione con due VFO» scrive frequenza e modo direttamente sul secondo VFO (`vfo` nel comando), senza split;
+- senza split o secondo VFO la pagina dice perche' e il Doppler prosegue sulla sola ricezione (la salita resta da impostare a mano);
+- durante la trasmissione Cat4OM accetta solo lo spegnimento del PTT: la ricezione non si scrive e la trasmissione si aggiorna al giro dopo;
+- modo satellite della radio e trame CI-V dirette dell'IC-820H restano solo con Hamlib.
+
 ## Da fare ancora
 
 - **TCI** (SDR Expert Electronics e compatibili): fatto in `rig-control/src/tci.rs` (protocollo e conferme con l'eco letti da WSJT-X 3, ricevitore RX1/RX2, audio nei due sensi); manca la prova dal vivo (`docs/tasks.md`, voce 16).
