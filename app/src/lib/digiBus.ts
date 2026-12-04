@@ -114,7 +114,11 @@ export const RX_GAP_MS = 1500;
 /** In CW il testo definitivo esce una parola alla volta, a pause normali di 1-2 secondi anche dentro la stessa chiamata: andare a capo dopo 1,5 s
  * metteva ogni parola su una riga sua (segnalazione #110, registrazione di ON7KEC: pause di 1,0-1,7 s fra le parole, 5 s fra due chiamate). */
 export const RX_GAP_CW_MS = 5000;
-const rxGap = (mode: string | undefined): number => (mode === 'cw' ? RX_GAP_CW_MS : RX_GAP_MS);
+/** Olivia e Contestia escono un blocco alla volta (3-5 caratteri ogni 2 s in 8/250 e 32/1000, fino a 8 s nelle varianti lente come 64/500):
+ * con 1,5 s ogni blocco finiva su una riga sua, una colonna di 2-4 caratteri (segnalazione #160). */
+export const RX_GAP_OLIVIA_MS = 10000;
+const rxGap = (mode: string | undefined): number =>
+  mode === 'cw' ? RX_GAP_CW_MS : mode === 'olivia' || mode === 'contestia' ? RX_GAP_OLIVIA_MS : RX_GAP_MS;
 let lastRxAt = 0;
 const lastExtraAt = new Map<number, number>();
 

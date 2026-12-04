@@ -48,4 +48,19 @@ describe('ricezione: a capo dopo una pausa', () => {
     expect(getDigiText()).toBe('CQ \nDE ');
     now.mockRestore();
   });
+
+  it('in Olivia i blocchi ogni 2 s restano sulla stessa riga (#160), una pausa di 12 s va a capo', () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(3_000_000);
+    clearDigiText();
+    for (const [k, b] of ['bu', 't n', 'o m', 'ore', '. n'].entries()) {
+      now.mockReturnValue(3_000_000 + k * 2048);
+      emitDigi(ev({ kind: 'rx_text', text: b, mode: 'olivia' }));
+    }
+    expect(getDigiText()).toBe('but no more. n');
+    now.mockReturnValue(3_030_000);
+    emitDigi(ev({ kind: 'rx_text', text: 'CQ', mode: 'contestia' }));
+    expect(getDigiText()).toBe('but no more. n\nCQ');
+    now.mockRestore();
+  });
 });
