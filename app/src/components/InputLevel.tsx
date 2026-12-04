@@ -23,8 +23,9 @@ export function InputLevel({ horizontal = false }: { horizontal?: boolean } = {}
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  // con AUTO acceso il volume cambia da solo: si rilegge piu' spesso
-  const volume = useQuery({ queryKey: ['input-level'], queryFn: getInputLevel, retry: false, refetchInterval: (q) => (q.state.status === 'error' ? false : q.state.data?.auto ? 4000 : 20_000) });
+  // con AUTO acceso il volume cambia da solo: si rilegge piu' spesso. Dopo un errore si riprova ogni 30 s: un solo errore all'avvio (motore
+  // non ancora pronto) non deve togliere per sempre cursore e AUTO dalla barra (#156)
+  const volume = useQuery({ queryKey: ['input-level'], queryFn: getInputLevel, retry: false, refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : q.state.data?.auto ? 4000 : 20_000) });
   const [draft, setDraft] = useState<number | null>(null);
   const [note, setNote] = useState('');
 
