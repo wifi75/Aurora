@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Cascata dei modi digitali: la rotella del mouse sulla cascata cambia lo zoom di un passo (×1 ↔ ×2 ↔ ×4, senza girare in tondo e senza far scorrere la pagina); lo zoom col menu c'era gia' dalla 0.11.382 (#139). `stepZoom` in `lib/wfZoom.ts`, prova nuova; suggerimento e Guida aggiornati in tutte le lingue.
 - Finestra Impostazioni separata (Linux): la riga centrale non spinge piu' fuori dalla finestra il piede con Salva; pulsante Impostazioni della pagina SSTV staccato dalle schede e con bordo leggibile (#144).
 - Il riquadro del nominativo (passando il mouse nelle liste) resta visibile 1,5 s dopo che il mouse esce dalla riga, invece di sparire subito: negli elenchi che scorrono non si faceva in tempo a leggerlo (#157).
 - Livello dell'audio in ingresso: dopo un errore di lettura il cursore e AUTO si riprovano ogni 30 s, invece di sparire fino al riavvio (#156).
