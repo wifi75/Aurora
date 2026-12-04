@@ -1,6 +1,7 @@
 # Changelog
 
 ## Non rilasciato
+- JTTY (WSJT-X 3.3.0), primo passo, NON ancora in elenco per l'utente finale completo: nel crate `jt` (modulo `jtty`) atomi di 34 bit, impacchettatore del testo, CRC-12, codice tail-biting K=10, onda 4-GFSK a 31,25 baud e ricevitore (sincronismo, correlazioni, decodifica a lista), provato sul file di esempio di WSJT-X (5 messaggi su 5); in `mode-digi` il modo `jtty` con ricevitore e trasmettitore a flusso (±50 Hz attorno alla frequenza di ricezione, frequenza = tono piu' basso); nell'app il modo compare tra i modi testuali. Mancano: pulsanti Run / S&P / Chat con le macro, riquadri RX a righe con l'ora, etichette dei nominativi sulla cascata (la logica e' pronta in `app/src/lib/jttyCalls.ts`), la scala di decodifica coerente di WSJT-X e la sottrazione del segnale. Analisi in `docs/analisi-jtty.md`.
 - Riquadro Trasmissione: con Hound acceso, STOP TX e i puntini, il «×» accanto al DX giallo non va piu' a capo (creava un secondo rigo); l'etichetta si stringe invece di spingerlo sotto.
 
 ## 0.11.398 - 2026-12-04
