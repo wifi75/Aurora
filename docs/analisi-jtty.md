@@ -64,4 +64,4 @@ Non esiste un compilatore Fortran su questa macchina: i vettori di riferimento s
 Stato: vedi `docs/ripresa.md` (voce «JTTY»).
 
 ## Stato (2026-12-04)
-Fatti i passi 1-7 (codec, impacchettatore, CRC/TBCC, onda, ricezione, modo nel motore) e, dell'interfaccia, il modo tra i testuali e la logica pura delle etichette e del prefisso MyCall (`app/src/lib/jttyCalls.ts`). Restano: pulsanti Run / S&P / Chat con le macro, riquadri RX a righe, disegno delle etichette sulla cascata, Guida, Novita', crediti nell'interfaccia. Il ricevitore e' una versione semplificata: manca la scala di decodifica coerente a 1/2/4 simboli e la sottrazione del segnale decodificato.
+Fatti tutti i passi del piano: codec, impacchettatore, CRC/TBCC, onda, ricezione, modo nel motore, interfaccia (modo tra i testuali, pulsanti Run / S&P / Chat, prefisso MyCall, righe di ricezione con l'ora, etichette dei nominativi sulla cascata con clic), Guida, crediti e traduzioni. Il ricevitore e' una versione semplificata: manca la scala di decodifica coerente a 1/2/4 simboli e la sottrazione del segnale decodificato. Da provare in onda.
