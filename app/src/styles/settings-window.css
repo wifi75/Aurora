@@ -1,5 +1,5 @@
 /* La finestra delle Impostazioni (pages/SettingsWindow.tsx): prototipo in docs/prototipo-impostazioni.html */
-.sw-window{--sw-line:#1f2d45;--sw-zoom:.86;zoom:var(--sw-zoom);--sw-accent:#8e7bff;display:grid;grid-template-rows:auto 1fr auto;height:calc(calc(100vh / var(--ui-zoom, 1)) / var(--sw-zoom));background:var(--bg, #0b1220);color:inherit}
+.sw-window{--sw-line:#1f2d45;--sw-zoom:.86;zoom:var(--sw-zoom);--sw-accent:#8e7bff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(calc(100vh / var(--ui-zoom, 1)) / var(--sw-zoom));background:var(--bg, #0b1220);color:inherit}
 .sw-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--sw-line)}
 .sw-top small{opacity:.65;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
 .sw-x{margin-left:auto;width:28px;height:28px;border:1px solid var(--sw-line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}

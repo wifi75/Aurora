@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Finestra Impostazioni separata (Linux): la riga centrale non spinge piu' fuori dalla finestra il piede con Salva; pulsante Impostazioni della pagina SSTV staccato dalle schede e con bordo leggibile (#144).
 - Il riquadro del nominativo (passando il mouse nelle liste) resta visibile 1,5 s dopo che il mouse esce dalla riga, invece di sparire subito: negli elenchi che scorrono non si faceva in tempo a leggerlo (#157).
 - Livello dell'audio in ingresso: dopo un errore di lettura il cursore e AUTO si riprovano ogni 30 s, invece di sparire fino al riavvio (#156).
 - Satelliti: AO-91 (ripetitore FM 145,960/435,250 MHz, tono 67 Hz) nell'elenco integrato, non serve piu' scriverlo in `satelliti-utente.json` (#155).
