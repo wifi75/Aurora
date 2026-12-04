@@ -85,7 +85,7 @@ export function DxManualEntry({ call, grid, children }: Props) {
 
   if (!draft) {
     return (
-      <span className="dxe">
+      <span className="dxe dxe--closed">
         <button type="button" className="dxe-open" title={t('tip.dxe.open')} aria-label={t('tip.dxe.open')} onClick={open}>
           {children}
         </button>

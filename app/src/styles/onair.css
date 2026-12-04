@@ -8010,6 +8010,12 @@ html[data-theme='light'] .freq-picker-menu.glass {
 
 /* DX scritto a mano nel riquadro Trasmissione: l'etichetta DX (o il «—») e' un pulsante che apre nominativo e locatore */
 .dxe { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
+/* a riposo il «×» sta sempre accanto all'etichetta gialla (con Hound, STOP TX e i puntini la riga e' stretta: andava a capo e creava un secondo rigo); a capo vale solo con i campi aperti */
+.dxe--closed { flex-wrap: nowrap; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.dxe--closed .dxe-open { flex: 0 1 auto; min-width: 0; }
+.dxe--closed .pill--dx { min-width: 0; max-width: 100%; }
+.dxe--closed .pill-dx-main, .dxe--closed .pill-dx-country { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dxe--closed .dxe-clear { flex: none; }
 .dxe-open { all: unset; cursor: pointer; display: inline-flex; align-items: center; border-radius: 8px; min-width: 0; }
 .dxe-open:hover { outline: 1px dashed var(--border); outline-offset: 2px; }
 /* niente contorno celeste dopo il clic (anche quando il focus torna sul pulsante dopo Invio o Esc): lo voleva togliere il proprietario */
