@@ -8,6 +8,7 @@
 //! - [`jt4`]: JT4 (toni, onda e ricezione);
 //! - [`fst4`]: FST4 e FST4W (toni, onda GFSK e ricezione con i codici LDPC 240,101 e 240,74 di [`fst4ldpc`]);
 //! - [`fano`]: decodificatore sequenziale di Fano di JT9;
+//! - [`jtty`]: JTTY (4-GFSK a 31,25 baud, trame da 1,888 s: atomi sorgente, codice tail-biting, onda e ricezione);
 //! - [`jt9`]: simboli e toni di JT9 in trasmissione;
 //! - [`jt9rx`]: ricezione di JT9 (sincronismo, simboli soft, Fano);
 //! - [`rx`]: ricezione di JT65 (sincronismo, toni, decodifica a decisione soft);
@@ -32,6 +33,7 @@ pub mod jt4;
 pub mod jt65;
 pub mod jt9;
 pub mod jt9rx;
+pub mod jtty;
 pub mod pack;
 pub mod prefixes;
 pub mod msk144;
