@@ -28,6 +28,7 @@ pub enum TxModulator {
     Throb(Box<ThrobStream>),
     Amtor(Box<crate::amtor::AmtorTx>),
     Mt63(Box<Mt63Stream>),
+    Jtty(Box<crate::jtty::JttyTx>),
 }
 
 impl TxModulator {
@@ -72,10 +73,16 @@ impl TxModulator {
         TxModulator::Amtor(Box::new(crate::amtor::tx_12k(freq_hz, AMP, reverse)))
     }
 
+    /// JTTY con il tono piu' basso a `freq_hz`.
+    pub fn jtty(freq_hz: f32) -> Self {
+        TxModulator::Jtty(Box::new(crate::jtty::tx_12k(freq_hz, AMP)))
+    }
+
     /// L'inizio della trasmissione.
     pub fn preamble(&mut self) -> Vec<f32> {
         match self {
             TxModulator::Amtor(m) => m.preamble(),
+            TxModulator::Jtty(m) => m.preamble(),
             TxModulator::Mt63(m) => m.preamble(),
             TxModulator::Throb(m) => m.preamble(),
             TxModulator::Rtty(m) => m.preamble(),
@@ -95,6 +102,7 @@ impl TxModulator {
             TxModulator::Throb(m) => token.chars().flat_map(|c| m.char(byte_of(c))).collect(),
             TxModulator::Amtor(m) => token.chars().flat_map(|c| m.char(byte_of(c))).collect(),
             TxModulator::Mt63(m) => token.chars().flat_map(|c| m.char(byte_of(c))).collect(),
+            TxModulator::Jtty(m) => token.chars().flat_map(|c| m.char(byte_of(c))).collect(),
         }
     }
 
@@ -117,6 +125,7 @@ impl TxModulator {
             TxModulator::Throb(m) => m.idle(),
             TxModulator::Amtor(m) => m.idle(),
             TxModulator::Mt63(m) => m.idle(),
+            TxModulator::Jtty(m) => m.idle(),
         }
     }
 
@@ -130,6 +139,7 @@ impl TxModulator {
             TxModulator::Throb(m) => m.postamble(),
             TxModulator::Amtor(m) => m.postamble(),
             TxModulator::Mt63(m) => m.postamble(),
+            TxModulator::Jtty(m) => m.postamble(),
         }
     }
 

@@ -130,6 +130,8 @@ pub enum DigiMode {
     Amtor,
     /// MT63 (64 portanti, vedi `mt63`): la variante in [`DigiSettings::mt63`]; in LSB lo spettro si rovescia.
     Mt63,
+    /// JTTY di WSJT-X 3.3.0 (4-GFSK a 31,25 baud, trame da 1,888 s, vedi `jtty`): la frequenza e' quella del tono piu' basso; solo USB.
+    Jtty,
 }
 
 impl DigiMode {
@@ -141,7 +143,7 @@ impl DigiMode {
         }
     }
 
-    pub const ALL: [DigiMode; 11] = [
+    pub const ALL: [DigiMode; 12] = [
         DigiMode::Psk31,
         DigiMode::Psk63,
         DigiMode::Rtty,
@@ -153,6 +155,7 @@ impl DigiMode {
         DigiMode::Throb,
         DigiMode::Amtor,
         DigiMode::Mt63,
+        DigiMode::Jtty,
     ];
 
     pub fn id(self) -> &'static str {
@@ -168,6 +171,7 @@ impl DigiMode {
             DigiMode::Throb => "throb",
             DigiMode::Amtor => "amtor",
             DigiMode::Mt63 => "mt63",
+            DigiMode::Jtty => "jtty",
         }
     }
 
@@ -184,6 +188,7 @@ impl DigiMode {
             DigiMode::Throb => "Throb",
             DigiMode::Amtor => "Amtor",
             DigiMode::Mt63 => "MT63",
+            DigiMode::Jtty => "JTTY",
         }
     }
 
@@ -196,7 +201,7 @@ impl DigiMode {
             DigiMode::Psk31 => Some(PskMode::Psk31),
             DigiMode::Psk63 => Some(PskMode::Psk63),
             DigiMode::Qpsk31 => Some(PskMode::Qpsk31),
-            DigiMode::Rtty | DigiMode::Cw | DigiMode::Ssb | DigiMode::Olivia | DigiMode::Contestia | DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63 => None,
+            DigiMode::Rtty | DigiMode::Cw | DigiMode::Ssb | DigiMode::Olivia | DigiMode::Contestia | DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63 | DigiMode::Jtty => None,
         }
     }
 
@@ -813,6 +818,8 @@ impl DigiSettings {
             DigiMode::Amtor => crate::amtor::AFC_LIMIT_HZ as f32,
             // il ricevitore MT63 cerca da solo il segnale fino a 8 portanti sopra e sotto: l'AFC non lo sposta
             DigiMode::Mt63 => 0.0,
+            // JTTY: il ricevitore cerca da solo entro la tolleranza
+            DigiMode::Jtty => crate::jtty::AFC_LIMIT_HZ,
         }
     }
 
@@ -1425,7 +1432,7 @@ impl DigiService {
     /// Il testo da trasmettere diventa audio con il modo e la frequenza scelti; `lsb`: la radio e' in LSB (RTTY: mark e space invertiti).
     /// Olivia e Contestia con toni e banda fuori dalla banda audio danno un'onda vuota.
     pub fn wave_of(text: &str, s: &DigiSettings, lsb: bool) -> Vec<f32> {
-        if s.olivia_settings().is_some() || matches!(s.mode, DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63) {
+        if s.olivia_settings().is_some() || matches!(s.mode, DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63 | DigiMode::Jtty) {
             return live::modulator(s, lsb).map(|mut m| crate::tx_stream::whole(&mut m, text)).unwrap_or_default();
         }
         let bytes: Vec<u8> = text.chars().map(|c| if (c as u32) < 256 { c as u32 as u8 } else { b'?' }).collect();
@@ -1599,6 +1606,8 @@ enum Demod {
     Amtor(Box<crate::amtor::AmtorLink>),
     /// MT63 (ricevitore a 8 kHz dietro il decimatore).
     Mt63(Box<crate::mt63::Mt63Link>),
+    /// JTTY (12 kHz, nessun ricampionamento).
+    Jtty(Box<crate::jtty::JttyLink>),
     /// SSB: nessuna decodifica, solo la frequenza scelta.
     Off(f32),
 }
@@ -1626,6 +1635,9 @@ impl Demod {
         if s.mode == DigiMode::Amtor {
             // in LSB mark e space si scambiano; esce testo solo agganciati ai caratteri (nel rumore niente)
             return Demod::Amtor(Box::new(crate::amtor::AmtorLink::new(s.rx_freq_hz, lsb, s.afc_on)));
+        }
+        if s.mode == DigiMode::Jtty {
+            return Demod::Jtty(Box::new(crate::jtty::JttyLink::new(s.rx_freq_hz)));
         }
         if s.mode == DigiMode::Mt63 {
             // in LSB lo spettro arriva rovesciato; lo squelch e' sempre acceso (aggancio e rapporto del decodificatore)
@@ -1683,6 +1695,7 @@ impl Demod {
             Demod::Throb(d) => d.frequency(),
             Demod::Amtor(d) => d.frequency(),
             Demod::Mt63(d) => d.frequency(),
+            Demod::Jtty(d) => d.frequency(),
             Demod::Off(hz) => *hz,
         }
     }
@@ -1698,6 +1711,7 @@ impl Demod {
             Demod::Throb(d) => Some(d.snr_db()),
             Demod::Amtor(d) => Some(d.snr_db()),
             Demod::Mt63(d) => Some(d.snr_db()),
+            Demod::Jtty(d) => Some(d.snr_db()),
             Demod::Off(_) => None,
         }
     }
@@ -1708,7 +1722,7 @@ impl Demod {
             Demod::Psk(d) => (d.imd_db(), Some(d.metric()), None),
             Demod::Cw(d) => (None, None, Some(d.wpm())),
             Demod::CwFast(h, _) => (None, None, Some(h.fine().wpm())),
-            Demod::Rtty(_) | Demod::Olivia(_) | Demod::Throb(_) | Demod::Amtor(_) | Demod::Mt63(_) | Demod::Off(_) => (None, None, None),
+            Demod::Rtty(_) | Demod::Olivia(_) | Demod::Throb(_) | Demod::Amtor(_) | Demod::Mt63(_) | Demod::Jtty(_) | Demod::Off(_) => (None, None, None),
         }
     }
 
@@ -1733,6 +1747,7 @@ impl Demod {
             Demod::Amtor(d) => d.steer(hz),
             // il ricevitore cerca da solo il segnale entro il suo margine
             Demod::Mt63(_) => {}
+            Demod::Jtty(d) => d.steer(hz),
             Demod::Off(f) => *f = hz,
         }
     }
@@ -1750,6 +1765,8 @@ impl Demod {
             // Amtor: la quota di coppie buone in dB (0 = tutte buone)
             Demod::Amtor(d) => (Some(d.snr_db()), (-3.0, -9.0)),
             Demod::Mt63(d) => (Some(d.snr_db()), (crate::mt63::Mt63Rx::threshold_db(), crate::mt63::Mt63Rx::threshold_db() - 3.0)),
+            // JTTY: il rapporto dell'ultima trama (non se ne usa l'AFC)
+            Demod::Jtty(d) => (Some(d.snr_db()), (-20.0, -25.0)),
             Demod::Off(_) => (None, (0.0, 0.0)),
         }
     }
@@ -1765,6 +1782,7 @@ impl Demod {
             Demod::Throb(d) => d.signal(),
             Demod::Amtor(d) => d.signal(),
             Demod::Mt63(d) => d.signal(),
+            Demod::Jtty(d) => d.signal(),
             Demod::Off(_) => (-90.0, false),
         }
     }
@@ -1799,6 +1817,7 @@ impl Demod {
             Demod::Throb(d) => (d.process(audio), Vec::new()),
             Demod::Amtor(d) => (d.process(audio), Vec::new()),
             Demod::Mt63(d) => (d.process(audio), Vec::new()),
+            Demod::Jtty(d) => (d.process(audio), Vec::new()),
             Demod::Off(_) => (String::new(), Vec::new()),
         }
     }

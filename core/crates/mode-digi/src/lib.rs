@@ -19,6 +19,7 @@
 //! - `cw_noise`: il rumore del ricevitore CW istante per istante (bande laterali e minimo scorrevole);
 //! - `cw_agc`: l'AGC del ricevitore CW comandato dal fondo del rumore (radio che pompa, scrosci larghi);
 //! - [`olivia`], [`olivia_rx`]: Olivia e Contestia (codificatore FEC, trasmettitore e ricevitore);
+//! - [`jtty`]: JTTY di WSJT-X 3.3.0 (tastiera a tastiera in 4-GFSK), ricevitore e trasmettitore a flusso sul crate `jt`;
 //! - [`amtor`]: Amtor FEC (SITOR-B), trasmettitore e ricevitore;
 //! - [`throb`]: Throb e ThrobX (trasmettitore e ricevitore a 8 kHz);
 //! - [`mt63`]: MT63 a 500, 1000 e 2000 Hz con interleaving corto e lungo (trasmettitore e ricevitore a 8 kHz);
@@ -26,6 +27,7 @@
 //! - [`service`]: ascolto dall'ingresso audio, trasmissione, impostazioni e macro.
 
 pub mod amtor;
+pub mod jtty;
 pub mod band;
 pub mod blanker;
 pub mod cw;

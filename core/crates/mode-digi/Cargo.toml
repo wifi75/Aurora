@@ -19,6 +19,8 @@ cc = { version = "1.11.1", optional = true }
 [dependencies]
 aurora-core = { path = "../aurora-core" }
 mode-sstv = { path = "../mode-sstv" }
+# JTTY: codice, onda e ricezione
+jt = { path = "../jt" }
 # il WinKeyer (manipolatore CW esterno) per l'uscita CW
 rig-control = { path = "../rig-control" }
 rustfft = "6.4.1"
