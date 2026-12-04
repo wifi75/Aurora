@@ -1089,8 +1089,8 @@ body:has(.phone-live) .toaster {
   overflow: hidden;
 }
 
-/* schermi stretti (360 punti): la barra in alto stringe i margini e la frequenza, cosi' il contatore del periodo non finisce sotto il pulsante Aggiorna */
-@media (max-width: 380px) {
+/* schermi da telefono (fino a 430 punti): la barra in alto stringe i margini e la frequenza, cosi' il contatore del periodo non finisce sotto il pulsante Aggiorna */
+@media (max-width: 430px) {
   .phone-top {
     gap: 0.15rem;
     padding: 0 0.4rem;
