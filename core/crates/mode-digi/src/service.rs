@@ -853,6 +853,9 @@ pub struct RxStatus {
     /// C'e' un segnale sulla frequenza di ricezione (misura di `presence` con isteresi, indipendente dallo squelch): la macro <TXE>
     /// aspetta che cada prima di trasmettere.
     pub carrier: bool,
+    /// JTTY: i messaggi degli ultimi 60 s con la loro frequenza, per le etichette dei nominativi sulla cascata.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub jtty_lines: Vec<crate::jtty::JttyLine>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -1771,6 +1774,14 @@ impl Demod {
         }
     }
 
+    /// JTTY: le righe recenti con la frequenza (vuote negli altri modi).
+    fn jtty_lines(&self) -> Vec<crate::jtty::JttyLine> {
+        match self {
+            Demod::Jtty(d) => d.lines(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Livello (dB) e squelch aperto.
     fn signal(&self) -> (f32, bool) {
         match self {
@@ -2022,6 +2033,7 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, settings: DigiSettings) {
                 rx.snr_db = demod.snr_db();
                 (rx.imd_db, rx.quality, rx.wpm) = demod.extras();
                 rx.radio_lsb = lsb;
+                rx.jtty_lines = demod.jtty_lines();
             }
             peak_db = -90.0;
             if inner.listening.load(Ordering::Relaxed) {

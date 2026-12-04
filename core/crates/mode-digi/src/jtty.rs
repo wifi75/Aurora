@@ -11,6 +11,7 @@ use jt::jtty::pack::{Profile, pack_text};
 use jt::jtty::rx::{FrameHit, Options, decode_frames};
 use jt::jtty::source::Kind;
 use jt::jtty::wave::{FRAME_SAMPLES, NSPS, gfsk_wave};
+use serde::Serialize;
 
 /// Tolleranza di frequenza di base (Hz) attorno a quella scelta (come «F Tol» di WSJT-X).
 pub const DEFAULT_TOL_HZ: f32 = 50.0;
@@ -22,6 +23,28 @@ const HOP: usize = FRAME_SAMPLES / 2;
 const KEEP: usize = 3 * FRAME_SAMPLES;
 /// Margine prima del punto gia' esaminato (campioni).
 const BACK: usize = 4_000;
+
+/// Una riga di ricezione recente (un messaggio che cresce trama per trama), per le etichette sulla cascata.
+#[derive(Clone, Debug, Serialize)]
+pub struct JttyLine {
+    /// Il testo ricevuto finora.
+    pub text: String,
+    /// La frequenza del tono piu' basso (Hz).
+    pub freq_hz: f32,
+    /// Il bit di fine messaggio e' arrivato.
+    pub complete: bool,
+    /// Secondi dall'ultima trama.
+    pub age_s: f32,
+}
+
+/// Quanto a lungo si ricorda una riga (s).
+const LINE_HOLD_S: f32 = 60.0;
+
+/// L'ora UTC come HHMMSS.
+fn utc_hms() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) % 86_400;
+    format!("{:02}{:02}{:02}", secs / 3600, secs / 60 % 60, secs % 60)
+}
 
 /// Il ricevitore a flusso: ogni mezza trama decodifica l'audio nuovo e restituisce il testo delle trame trovate.
 pub struct JttyLink {
@@ -38,6 +61,7 @@ pub struct JttyLink {
     last_snr: f32,
     last_hit: usize,
     level: f32,
+    lines: VecDeque<(JttyLine, usize)>,
 }
 
 impl JttyLink {
@@ -54,6 +78,7 @@ impl JttyLink {
             last_snr: -30.0,
             last_hit: 0,
             level: -90.0,
+            lines: VecDeque::new(),
         }
     }
 
@@ -101,21 +126,34 @@ impl JttyLink {
     }
 
     fn show(&mut self, h: &FrameHit, abs: i64, out: &mut String) {
-        if let Some((pos, freq, open)) = self.last
-            && open
-            && ((abs - pos - FRAME_SAMPLES as i64).abs() > (FRAME_SAMPLES / 2) as i64 || (freq - h.freq_hz).abs() > 20.0)
-        {
-            while out.ends_with(' ') {
-                out.pop();
+        let mut piece = h.text.clone();
+        if h.atom.kind != Kind::Text5 {
+            piece.push(' ');
+        }
+        let continues = self.last.is_some_and(|(pos, freq, open)| {
+            open && (abs - pos - FRAME_SAMPLES as i64).abs() <= (FRAME_SAMPLES / 2) as i64 && (freq - h.freq_hz).abs() <= 20.0
+        });
+        if !continues {
+            if self.last.is_some_and(|(_, _, open)| open) {
+                while out.ends_with(' ') {
+                    out.pop();
+                }
+                out.push('\n');
             }
-            out.push('\n');
-        }
-        if h.atom.kind == Kind::Text5 {
-            out.push_str(&h.text);
-        } else {
-            out.push_str(&h.text);
+            out.push_str(&utc_hms());
             out.push(' ');
+            self.lines.push_back((JttyLine { text: String::new(), freq_hz: h.freq_hz, complete: false, age_s: 0.0 }, self.total));
+            while self.lines.len() > 24 {
+                self.lines.pop_front();
+            }
         }
+        if let Some((line, at)) = self.lines.back_mut() {
+            line.text.push_str(&piece);
+            line.freq_hz = h.freq_hz;
+            line.complete = h.eom;
+            *at = self.total;
+        }
+        out.push_str(&piece);
         if h.eom {
             while out.ends_with(' ') {
                 out.pop();
@@ -125,6 +163,15 @@ impl JttyLink {
         self.last = Some((abs, h.freq_hz, !h.eom));
         self.last_snr = h.snr_db;
         self.last_hit = self.total;
+    }
+
+    /// Le righe degli ultimi 60 s, dalla piu' vecchia.
+    pub fn lines(&self) -> Vec<JttyLine> {
+        self.lines
+            .iter()
+            .map(|(l, at)| JttyLine { age_s: (self.total - at) as f32 / 12_000.0, ..l.clone() })
+            .filter(|l| l.age_s <= LINE_HOLD_S)
+            .collect()
     }
 
     pub fn frequency(&self) -> f32 {
@@ -284,6 +331,11 @@ mod tests {
         let text = feed(&mut rx, &sil);
         assert!(text.contains("CQ IU3ABC CQ"), "{text:?}");
         assert!(text.ends_with('\n'), "{text:?}");
+        let lines = rx.lines();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].complete && lines[0].text.contains("CQ IU3ABC CQ") && (lines[0].freq_hz - 1500.0).abs() < 3.0, "{lines:?}");
+        // la riga comincia con l'ora UTC (sei cifre)
+        assert!(text.chars().take(6).all(|c| c.is_ascii_digit()), "{text:?}");
     }
 
     #[test]
