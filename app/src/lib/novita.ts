@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.396',
-    released: '2026-12-04T15:00:00Z',
+    released: '2026-12-04T12:57:03Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.396',
-    released: '2026-12-04T15:00:00Z',
+    released: '2026-12-04T12:57:03Z',
     kind: 'changed',
     title: [
       'Zoom della cascata con la rotella',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.396',
-    released: '2026-12-04T15:00:00Z',
+    released: '2026-12-04T12:57:03Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
