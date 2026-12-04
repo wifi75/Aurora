@@ -104,7 +104,7 @@ const MT63_VARIANTS: readonly Mt63Variant[] = ['mt63_500s', 'mt63_500l', 'mt63_1
 const mt63Name = (v: Mt63Variant | undefined): string => (v ?? 'mt63_1000l').replace('mt63_', 'MT63-').toUpperCase();
 /** La banda di una variante di MT63 (Hz). */
 const mt63Bandwidth = (v: Mt63Variant | undefined): number => Number((v ?? 'mt63_1000l').slice(5, -1));
-const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63' };
+const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63', jtty: 'JTTY' };
 /** Secondi fra un CQ automatico e il successivo. */
 const AUTOCQ_DELAY_S = 8;
 const ACQ_DELAY_KEY = 'aurora-digi-acq-delay';
@@ -193,6 +193,7 @@ function modeFromName(name: string): DigiSettings['mode'] | null {
     case 'AMTORFEC':
     case 'SITORB': return 'amtor';
     case 'MT63': return 'mt63';
+    case 'JTTY': return 'jtty';
     case 'RTTY': return 'rtty';
     case 'CW': return 'cw';
     case 'SSB':
@@ -1133,7 +1134,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     const pskHalf = l.snap.settings.mode === 'psk31' || l.snap.settings.mode === 'qpsk31' ? 20 : l.snap.settings.mode === 'psk63' ? 40 : 0;
     // Olivia, Contestia e Throb: il segnale e' largo quanto la banda (Throb: i suoi toni) e la frequenza e' il centro, Snap non aggancia un tono (resta il clic)
     const snapped =
-      snapIt && l.snap.settings.snap_on && avg.current.ready && lastRow.current && !isOliviaMode(l.snap.settings.mode) && l.snap.settings.mode !== 'throb' && l.snap.settings.mode !== 'mt63'
+      snapIt && l.snap.settings.snap_on && avg.current.ready && lastRow.current && !isOliviaMode(l.snap.settings.mode) && l.snap.settings.mode !== 'throb' && l.snap.settings.mode !== 'mt63' && l.snap.settings.mode !== 'jtty'
         ? rttyShift > 0
           ? snapToPair(avg.current.values(), lastRow.current, hz, rttyShift)
           : pskHalf > 0
@@ -3008,6 +3009,8 @@ function passbandWidth(s: DigiSettings): number {
   if (s.mode === 'psk63') return 3 * 62.5;
   if (s.mode === 'throb') return 120;
   if (s.mode === 'amtor') return 370;
+  // JTTY: quattro toni a 31,25 Hz con il margine, come nel core
+  if (s.mode === 'jtty') return 150;
   // MT63: la banda del modo piu' le portanti che il ricevitore cerca ai lati, come nel core
   if (s.mode === 'mt63') return mt63Bandwidth(s.mt63) * 1.3;
   if (s.mode === 'rtty') return s.rtty_shift_hz + 2 * s.rtty_baud;

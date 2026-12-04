@@ -641,6 +641,14 @@ export const digiStrings = {
     'Amtor FEC: no hay umbrales que ajustar, el texto solo sale cuando el receptor está enganchado a los caracteres.',
     'Amtor FEC: não há limiares para ajustar, o texto só sai quando o recetor está enganchado nos caracteres.',
   ],
+  'digi.ms.jttyNote': [
+    'JTTY: ogni trama dura 1,888 s e il testo esce solo quando il ricevitore la decodifica. La frequenza è quella del tono più basso; si cerca entro ±50 Hz dalla frequenza di ricezione. Solo in banda laterale superiore.',
+    'JTTY: each frame lasts 1.888 s and text only comes out once the receiver has decoded it. The frequency is that of the lowest tone; the search covers ±50 Hz around the receive frequency. Upper sideband only.',
+    'JTTY: Jeder Frame dauert 1,888 s, und Text erscheint erst, wenn der Empfänger ihn decodiert hat. Die Frequenz ist die des tiefsten Tons; gesucht wird im Bereich ±50 Hz um die Empfangsfrequenz. Nur oberes Seitenband.',
+    'JTTY : chaque trame dure 1,888 s et le texte ne sort que lorsque le récepteur l’a décodée. La fréquence est celle de la tonalité la plus basse ; la recherche se fait à ±50 Hz de la fréquence de réception. Bande latérale supérieure uniquement.',
+    'JTTY: cada trama dura 1,888 s y el texto solo sale cuando el receptor la ha decodificado. La frecuencia es la del tono más bajo; se busca dentro de ±50 Hz de la frecuencia de recepción. Solo banda lateral superior.',
+    'JTTY: cada trama dura 1,888 s e o texto só sai quando o recetor a descodifica. A frequência é a do tom mais baixo; procura-se dentro de ±50 Hz da frequência de receção. Só banda lateral superior.',
+  ],
   // MT63: variante e integrazione
   'digi.mt63.variant': ['Variante', 'Variant', 'Variante', 'Variante', 'Variante', 'Variante'],
   'digi.mt63.variantTip': [

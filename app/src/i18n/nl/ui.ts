@@ -1794,6 +1794,7 @@ export const NL_UI: Record<string, string> = {
   "digi.mi.wfZoom": "Zoom van het waterval ×{n}",
   "digi.mi.wideWaterfall": "Brede waterval (0-5 kHz)",
   "digi.mode": "Modus",
+  "digi.ms.jttyNote": "JTTY: elk frame duurt 1,888 s en de tekst verschijnt pas als de ontvanger het frame heeft gedecodeerd. De frequentie is die van de laagste toon; er wordt gezocht binnen ±50 Hz van de ontvangstfrequentie. Alleen bovenzijband.",
   "digi.ms.amtorNote": "Amtor FEC: geen drempels in te stellen, er komt pas tekst als de ontvanger op de tekens is gesynchroniseerd.",
   "digi.ms.close": "Sluiten",
   "digi.ms.mt63Note": "MT63: de squelch is vast (hij schrijft alleen als hij op een MT63-signaal is gesynchroniseerd); variant en lange integratie kies je in het menu Modus. De ontvanger zoekt tot 8 draaggolven boven en onder de frequentie.",
