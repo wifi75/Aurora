@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.398 - 2026-12-04
+
 - Riquadro Trasmissione: niente piu' contorno celeste attorno al DX giallo dopo averci cliccato (il focus tornava sul pulsante dopo Invio o Esc).
 - Telefono: la pagina compatta non viene piu' rimpicciolita al 65% dalla dimensione automatica dell'interfaccia (valeva sotto i 1100 punti, quindi anche sul telefono: tutto diventava minuscolo come una versione per PC); Attivita' di banda mostra al massimo 5 righe in vista (le altre si scorrono col dito); la frequenza in alto non finisce piu' sotto la pillola RX/TX e, a 360 punti, il contatore del periodo non copre il pulsante Aggiorna.
 - Linux: le Impostazioni aperte dalle pagine (SSTV, Digimodi, Satelliti, interruttore Auto) si aprono come riquadro dentro la finestra principale e non come finestra a parte senza cornice, dove il piede con Salva restava fuori dalla finestra e alla chiusura (X) restava una schermata vuota (#144). Windows non cambia.
