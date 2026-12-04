@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { bearingDeg } from '../lib/geo';
 import { gridToLatLon } from '../lib/maidenhead';
 import { FldigiImportDialog } from '../components/FldigiImportDialog';
@@ -1168,6 +1168,29 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     setJttyOpts(next);
     writeJttyOptions(browserStorage(), next);
   };
+  // JTTY: i pulsanti di stile stanno sopra la barra delle macro, dentro una colonna a parte (il resto della riga non cambia)
+  const jttyWrap = (bar: ReactNode): ReactNode =>
+    s.mode === 'jtty' ? (
+      <div className="digi-jtty-col">
+
+            <div className="digi-jtty-style" role="group" aria-label={t('digi.jtty.style')}>
+              {JTTY_STYLES.map((st) => (
+                <button key={st} type="button" title={t(`digi.jtty.${st}Tip`)} aria-pressed={currentStyle(s.mode_macros.jtty) === st} onClick={() => pickJttyStyle(st)}>
+                  {t(`digi.jtty.${st}`)}
+                </button>
+              ))}
+            </div>
+          
+        {bar}
+      </div>
+    ) : (
+      bar
+    );
+  // JTTY: senza macro del modo (installazioni precedenti) si parte dall'insieme Run
+  useEffect(() => {
+    if (s.mode === 'jtty' && s.mode_macros.jtty === undefined) pickJttyStyle('run');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.mode, s.mode_macros.jtty]);
   // JTTY: il clic su un'etichetta porta l'ascolto su quel segnale (il tono piu' basso) e imposta DX Call; Maiusc+clic solo la frequenza;
   // la frequenza di trasmissione segue solo se l'opzione lo chiede
   const onJttyLabel = (l: { hz: number; jttyCall?: string }, shift: boolean) => {
@@ -2642,15 +2665,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       <div className={`digi-topline${ssbContest ? ' digi-topline--ssb' : ''}${ssbContest || textContest !== null ? ' digi-topline--contest' : ''}`}>
       {views.controlBar ? (
         <div className={`digi-macrowrap${macroW ? ' digi-macrowrap--sized' : ''}`} style={macroW ? { width: macroW } : undefined} ref={macroBox}>
-          {s.mode === 'jtty' ? (
-            <div className="digi-jtty-style" role="group" aria-label={t('digi.jtty.style')}>
-              {JTTY_STYLES.map((st) => (
-                <button key={st} type="button" title={t(`digi.jtty.${st}Tip`)} aria-pressed={currentStyle(s.mode_macros.jtty) === st} onClick={() => pickJttyStyle(st)}>
-                  {t(`digi.jtty.${st}`)}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          {jttyWrap(
           <ControlBar
             macros={macros}
             extended={views.extended && macroRows !== 1}
@@ -2665,7 +2680,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             onMove={moveMacro}
             autoCq={autoCq ? (autoCqPaused ? 'paused' : 'on') : 'off'}
             onEdit={(name) => setEditing({ name, scope: (s.mode_macros[s.mode] ?? []).some((m) => m.name === name) ? 'mode' : 'all' })}
-          />
+          />,
+          )}
           <div
             className="digi-macrogrip"
             role="separator"

@@ -30,6 +30,7 @@ describe('JTTY: nominativi e etichette', () => {
   it('prefisso MyCall una volta per giro', () => {
     expect(chatPrefix('ciao', 'iu3abc', true)).toEqual({ text: 'IU3ABC: ciao', used: true });
     expect(chatPrefix('IU3ABC: ciao', 'IU3ABC', true).text).toBe('IU3ABC: ciao');
+    expect(chatPrefix('CQ CQ DE IU3ABC IU3ABC K', 'IU3ABC', true)).toEqual({ text: 'CQ CQ DE IU3ABC IU3ABC K', used: true });
     expect(chatPrefix('ciao', 'IU3ABC', false)).toEqual({ text: 'ciao', used: false });
   });
 });

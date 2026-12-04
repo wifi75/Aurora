@@ -1674,7 +1674,7 @@ export const NL_UI: Record<string, string> = {
   "digi.jtty.chatPrefixTip": "In Chat begint aan het begin van elke beurt de tekst die het station nog niet noemt met „MYCALL: ” (eenmaal per beurt).",
   "digi.jtty.chatTip": "Macro's voor vrij toetsenbordgesprek; de tekst kan beginnen met het voorvoegsel „MYCALL: ”.",
   "digi.jtty.clickTx": "Klik op label verplaatst ook Tx",
-  "digi.jtty.clickTxTip": "Een klik op een roepletter in de waterval stelt DX Call en de ontvangstfrequentie in; met deze optie ook de zendfrequentie. Shift+klik: alleen de frequentie.",
+  "digi.jtty.clickTxTip": "Een klik op een roepletter in de waterval stelt DX Call en de ontvangstfrequentie in; met deze optie ook de zendfrequentie. Shift+klik: alleen de frequentie. Zonder Lock volgt zenden ontvangen sowieso.",
   "digi.jtty.run": "Run",
   "digi.jtty.runTip": "Macro's voor het station dat CQ roept en de frequentie houdt: CQ, antwoord, rapport, TU CQ.",
   "digi.jtty.sp": "S&P",

@@ -722,12 +722,12 @@ export const digiStrings = {
     "Clique na etiqueta: move também a Tx",
   ],
   'digi.jtty.clickTxTip': [
-    "Il clic su un nominativo della cascata imposta DX Call e la frequenza di ricezione; con questa opzione anche quella di trasmissione. Maiusc+clic: solo la frequenza.",
-    "A click on a call on the waterfall sets DX Call and the receive frequency; with this option the transmit frequency too. Shift+click: frequency only.",
-    "Ein Klick auf ein Rufzeichen im Wasserfall setzt DX Call und die Empfangsfrequenz; mit dieser Option auch die Sendefrequenz. Umschalt+Klick: nur die Frequenz.",
-    "Un clic sur un indicatif de la cascade règle DX Call et la fréquence de réception ; avec cette option aussi celle d’émission. Maj+clic : fréquence seule.",
-    "Un clic en un indicativo de la cascada fija DX Call y la frecuencia de recepción; con esta opción también la de transmisión. Mayús+clic: solo la frecuencia.",
-    "Um clique num indicativo da cascata define DX Call e a frequência de receção; com esta opção também a de transmissão. Shift+clique: só a frequência.",
+    "Il clic su un nominativo della cascata imposta DX Call e la frequenza di ricezione; con questa opzione anche quella di trasmissione. Maiusc+clic: solo la frequenza. Senza Lock la trasmissione segue comunque la ricezione.",
+    "A click on a call on the waterfall sets DX Call and the receive frequency; with this option the transmit frequency too. Shift+click: frequency only. Without Lock the transmit frequency follows the receive one anyway.",
+    "Ein Klick auf ein Rufzeichen im Wasserfall setzt DX Call und die Empfangsfrequenz; mit dieser Option auch die Sendefrequenz. Umschalt+Klick: nur die Frequenz. Ohne Lock folgt der Sender ohnehin dem Empfang.",
+    "Un clic sur un indicatif de la cascade règle DX Call et la fréquence de réception ; avec cette option aussi celle d’émission. Maj+clic : fréquence seule. Sans Lock l’émission suit de toute façon la réception.",
+    "Un clic en un indicativo de la cascada fija DX Call y la frecuencia de recepción; con esta opción también la de transmisión. Mayús+clic: solo la frecuencia. Sin Lock la transmisión sigue de todos modos a la recepción.",
+    "Um clique num indicativo da cascata define DX Call e a frequência de receção; com esta opção também a de transmissão. Shift+clique: só a frequência. Sem Lock a transmissão acompanha sempre a receção.",
   ],
   'digi.ms.jttyNote': [
     'JTTY: ogni trama dura 1,888 s e il testo esce solo quando il ricevitore la decodifica. La frequenza è quella del tono più basso; si cerca entro ±50 Hz dalla frequenza di ricezione. Solo in banda laterale superiore.',

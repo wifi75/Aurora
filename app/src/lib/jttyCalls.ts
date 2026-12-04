@@ -107,6 +107,7 @@ export function placeLabels(labels: JttyLabel[], widthHz: (l: JttyLabel) => numb
 export function chatPrefix(text: string, mine: string, armed: boolean): { text: string; used: boolean } {
   const me = mine.trim().toUpperCase();
   if (!armed || me === '' || text.trim() === '') return { text, used: false };
-  if (text.toUpperCase().trimStart().startsWith(`${me}:`)) return { text, used: true };
+  // il testo che nomina gia' la stazione (il nominativo come parola intera, ovunque) non riceve il prefisso, ma conta come prefisso dato
+  if (text.toUpperCase().split(/[^A-Z0-9/]+/).includes(me)) return { text, used: true };
   return { text: `${me}: ${text}`, used: true };
 }
