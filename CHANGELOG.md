@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Linux: le Impostazioni aperte dalle pagine (SSTV, Digimodi, Satelliti, interruttore Auto) si aprono come riquadro dentro la finestra principale e non come finestra a parte senza cornice, dove il piede con Salva restava fuori dalla finestra e alla chiusura (X) restava una schermata vuota (#144). Windows non cambia.
 - Olivia e Contestia: il testo ricevuto non va piu' a capo a ogni blocco (colonna di 2-4 caratteri nella finestra RX dei Digimodi, #160). Il ricevitore consegna un blocco ogni 1-8 s e la pausa per andare a capo da soli era 1,5 s; per questi due modi ora e' 10 s.
 
 ## 0.11.397 - 2026-12-04

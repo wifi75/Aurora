@@ -1,9 +1,22 @@
+/** Linux su computer (non Android): li' le Impostazioni si aprono come riquadro e non come finestra a parte. */
+export function isLinuxDesktop(): boolean {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  return /Linux/i.test(ua) && !/Android/i.test(ua);
+}
+
 /**
  * Apre le Impostazioni nella loro finestra a parte (nel programma per Windows la crea il guscio, piccola e al centro), sul nodo `tab`
  * dell'albero (pagina, sottofamiglia o id di una vecchia scheda); senza, su Informazioni.
  */
 export function openSettingsWindow(tab?: string): void {
-  const q = tab && /^[a-z0-9]{1,24}$/.test(tab) ? `?tab=${tab}` : '';
+  const valid = tab && /^[a-z0-9]{1,24}$/.test(tab) ? tab : '';
+  // su Linux la finestra a parte senza cornice (Tauri/WebKitGTK) usciva con il piede e il pulsante Salva fuori dalla finestra, e alla chiusura
+  // restava vuota (#144): lo stesso pannello come riquadro dentro la finestra principale si vede intero e si chiude bene
+  if (isLinuxDesktop()) {
+    location.hash = valid ? `#/impostazioni/${valid}` : '#/impostazioni';
+    return;
+  }
+  const q = valid ? `?tab=${valid}` : '';
   window.open(`${location.origin}/${q}#/finestra/impostazioni`, 'aurora-impostazioni', 'width=1280,height=840');
 }
 
