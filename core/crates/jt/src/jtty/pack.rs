@@ -81,11 +81,12 @@ fn normalize_serials(msg: &str) -> Option<String> {
     while i < words.len() {
         let mut rendered = words[i].to_string();
         let mut next = i + 1;
-        if rendered == "599" && next < words.len() {
-            if let Some(value) = decimal_value(words[next]) {
-                rendered = render_atom(&Atom::exch_num(ROLE_FULL, NUM_SERIAL, value))?;
-                next += 1;
-            }
+        if rendered == "599"
+            && next < words.len()
+            && let Some(value) = decimal_value(words[next])
+        {
+            rendered = render_atom(&Atom::exch_num(ROLE_FULL, NUM_SERIAL, value))?;
+            next += 1;
         }
         out.push(rendered);
         if out.join(" ").len() > MAX_TEXT {
@@ -137,20 +138,20 @@ fn consider(dp: &mut [usize], choice: &mut [Option<Choice>], pos: usize, atom: A
     if cost > MAX_FRAMES || cost > dp[pos] {
         return;
     }
-    if cost == dp[pos] {
-        if let Some(best) = &choice[pos] {
-            let rank = u8::from(atom.kind == Kind::Text5);
-            let best_rank = u8::from(best.atom.kind == Kind::Text5);
-            if rank > best_rank {
+    if cost == dp[pos]
+        && let Some(best) = &choice[pos]
+    {
+        let rank = u8::from(atom.kind == Kind::Text5);
+        let best_rank = u8::from(best.atom.kind == Kind::Text5);
+        if rank > best_rank {
+            return;
+        }
+        if rank == best_rank {
+            if next < best.next {
                 return;
             }
-            if rank == best_rank {
-                if next < best.next {
-                    return;
-                }
-                if next == best.next && atom_key(&atom) >= atom_key(&best.atom) {
-                    return;
-                }
+            if next == best.next && atom_key(&atom) >= atom_key(&best.atom) {
+                return;
             }
         }
     }
@@ -212,10 +213,10 @@ fn try_compact(msg: &str, pos: usize, profile: Profile, dp: &mut [usize], choice
     let first = words[0];
     if nwords >= 2 && (2..=3).contains(&first.len()) {
         let (count_text, class) = first.split_at(first.len() - 1);
-        if let (Some(count), Some(class_char)) = (decimal_value(count_text), class.chars().next()) {
-            if let Some(section) = section_index(words[1]) {
-                cands.push(Atom::class_section(count, class_char, section));
-            }
+        if let (Some(count), Some(class_char)) = (decimal_value(count_text), class.chars().next())
+            && let Some(section) = section_index(words[1])
+        {
+            cands.push(Atom::class_section(count, class_char, section));
         }
     }
     for atom in cands {

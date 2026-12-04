@@ -148,7 +148,7 @@ pub fn wava_decode(energies: &[[f32; 4]; TOTAL_K], list: usize, iterations: usiz
         }
     }
     let mut cands: Vec<Candidate> = Vec::with_capacity(list + 1);
-    for s in 0..STATES {
+    for (s, &metric) in curr_m.iter().enumerate() {
         let mut cur = s;
         let mut bits = [0u8; TOTAL_K];
         for t in (0..TOTAL_K).rev() {
@@ -159,7 +159,6 @@ pub fn wava_decode(energies: &[[f32; 4]; TOTAL_K], list: usize, iterations: usiz
         if cur != s {
             continue;
         }
-        let metric = curr_m[s];
         if cands.len() == list && metric <= cands[list - 1].metric {
             continue;
         }
@@ -228,11 +227,11 @@ mod tests {
             (seed >> 8) as f32 / (1u32 << 24) as f32
         };
         let mut e = [[0f32; 4]; TOTAL_K];
-        for t in 0..TOTAL_K {
-            for k in 0..4 {
-                e[t][k] = rnd() * 2.0;
+        for (row, &tone) in e.iter_mut().zip(&tones) {
+            for v in row.iter_mut() {
+                *v = rnd() * 2.0;
             }
-            e[t][usize::from(tones[t])] += 1.5;
+            row[usize::from(tone)] += 1.5;
         }
         assert_eq!(wava_decode(&e, 4, 2, true), Some(frame));
     }
