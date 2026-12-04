@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.397 - 2026-12-04
+
 - Memoria che cresceva senza fine (circa 10 MB al minuto, decine di GB in un giorno) su un PC con 2 processori e ingresso a 44,1 kHz: le code dell'audio d'ingresso verso la cascata e verso SSTV, WEFAX, modi testuali e motore hanno ora un tetto; se chi legge resta indietro si buttano blocchi con un avviso nel registro che dice quale tratto e' fermo.
 
 ## 0.11.396 - 2026-12-04
