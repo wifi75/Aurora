@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Memoria che cresceva senza fine (circa 10 MB al minuto, decine di GB in un giorno) su un PC con 2 processori e ingresso a 44,1 kHz: le code dell'audio d'ingresso verso la cascata e verso SSTV, WEFAX, modi testuali e motore hanno ora un tetto; se chi legge resta indietro si buttano blocchi con un avviso nel registro che dice quale tratto e' fermo.
+
 ## 0.11.396 - 2026-12-04
 
 - Cascata dei modi digitali: la rotella del mouse sulla cascata cambia lo zoom di un passo (×1 ↔ ×2 ↔ ×4, senza girare in tondo e senza far scorrere la pagina); lo zoom col menu c'era gia' dalla 0.11.382 (#139). `stepZoom` in `lib/wfZoom.ts`, prova nuova; suggerimento e Guida aggiornati in tutte le lingue.
