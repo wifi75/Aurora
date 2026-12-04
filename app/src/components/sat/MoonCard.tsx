@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addLogQso, getSatMoon } from '../../api/client';
 import { useT } from '../../i18n';
 import { bandOf } from '../../lib/format';
+import { mmss, moonSequence, sideAgainst, type MoonSide } from '../../lib/moonSequence';
 import { replyErrorMessage } from '../../lib/replyError';
 import { toast } from '../../lib/toast';
 import { useStation } from '../../state/station';
@@ -11,6 +12,7 @@ import { MoonCalendarDialog } from './MoonCalendarDialog';
 
 const FREQ_KEY = 'aurora.moon.freqMhz';
 const MODE_KEY = 'aurora.moon.logMode';
+const SIDE_KEY = 'aurora.moon.side';
 /** Le frequenze EME piu' usate (MHz); se ne puo' scrivere un'altra. */
 export const MOON_FREQS_MHZ = [50, 144, 432, 1296, 2320, 3400, 5760, 10368];
 /** I modi del QSO EME nel menu del log (la propagazione resta sempre EME). */
@@ -60,6 +62,61 @@ export function usableGrid(g: string): boolean {
   return /^[A-R]{2}\d{2}([A-X]{2})?$/i.test(g.trim());
 }
 
+type SideChoice = 'auto' | MoonSide;
+
+function loadSide(): SideChoice {
+  try {
+    const v = localStorage.getItem(SIDE_KEY);
+    return v === 'east' || v === 'west' ? v : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Il timer della sequenza RX/TX: segue l'orologio del PC (UTC), non tocca la radio. */
+function MoonSequenceBlock({ myLon, dxLon }: { myLon: number; dxLon: number | null }) {
+  const t = useT();
+  const [choice, setChoice] = useState<SideChoice>(loadSide);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const side: MoonSide = choice === 'auto' ? (dxLon === null ? 'east' : sideAgainst(myLon, dxLon)) : choice;
+  const seq = moonSequence(now, side);
+  const pick = (v: string) => {
+    const c: SideChoice = v === 'east' || v === 'west' ? v : 'auto';
+    setChoice(c);
+    try {
+      localStorage.setItem(SIDE_KEY, c);
+    } catch {
+      /* solo comodita' */
+    }
+  };
+  const iso = new Date(now).toISOString();
+  return (
+    <section className="moon-seq" aria-label={t('moon.seq.title')} data-tip={t('moon.seq.tip')}>
+      <div className={seq.tx ? 'moon-seq-state moon-seq-state--tx' : 'moon-seq-state'} role="status">
+        <strong>{seq.tx ? t('moon.seq.tx') : t('moon.seq.rx')}</strong>
+        <span>{t('moon.seq.change', { t: mmss(seq.secondsLeft) })}</span>
+      </div>
+      <div className="moon-seq-meta">
+        <label className="moon-f">
+          <span>{t('moon.seq.side')}</span>
+          <select value={choice} onChange={(e) => pick(e.target.value)}>
+            <option value="auto">{t('moon.seq.auto')}</option>
+            <option value="east">{t('moon.seq.east')}</option>
+            <option value="west">{t('moon.seq.west')}</option>
+          </select>
+        </label>
+        <span className="moon-seq-clock" data-tip={t('moon.pcTime')}>{iso.slice(11, 19)} UTC</span>
+        <span className="moon-muted">{t('moon.seq.cycle', { t: mmss(seq.cycleLeft) })}</span>
+      </div>
+    </section>
+  );
+}
+
+const deg = (v: number) => `${v.toFixed(2)}°`;
 const signed = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v)}`;
 
 interface Props {
@@ -187,10 +244,21 @@ export function MoonCard({ stationMode = false }: Props) {
             {moon.dx ? (
               <>
                 {stat(t('moon.dx', { grid: moon.dx.grid }), `${az} ${moon.dx.az_deg.toFixed(1)}° · ${el} ${moon.dx.el_deg.toFixed(1)}°`, undefined, true)}
+                {stat(t('moon.dxRiseSet'), `${hhmm(moon.dx.rise_unix)} / ${hhmm(moon.dx.set_unix)} UTC`)}
                 {stat(t('moon.dxDop'), `${signed(moon.dx.doppler_hz)} Hz`, t('moon.dxDopTip'))}
+                {stat(t('moon.recDop'), `${signed(-moon.dx.reciprocal_doppler_hz)} Hz`, t('moon.recDopTip'))}
+                {stat(t('moon.pol'), `${moon.dx.polarization_offset_deg >= 0 ? '+' : ''}${moon.dx.polarization_offset_deg.toFixed(0)}°`, t('moon.polTip'))}
               </>
             ) : null}
           </dl>
+          <div className="moon-coords" aria-label={t('moon.coords.title')} data-tip={t('moon.coordsTip')}>
+            <div className="moon-coords-title">{t('moon.coords.title')}</div>
+            <dl className="moon-stats">
+              {stat(t('moon.geo'), `RA ${deg(moon.coords.geo_ra_deg)} · DEC ${deg(moon.coords.geo_dec_deg)} · GHA ${deg(moon.coords.gha_deg)}`, undefined, true)}
+              {stat(t('moon.topo'), `RA ${deg(moon.coords.topo_ra_deg)} · DEC ${deg(moon.coords.topo_dec_deg)} · LHA ${deg(moon.coords.lha_deg)}`, undefined, true)}
+            </dl>
+          </div>
+          <MoonSequenceBlock myLon={moon.lon_deg} dxLon={moon.dx ? moon.dx.lon_deg : null} />
           {moon.el_deg < 0 ? <p className="moon-warn">{t('sat.moon.below')}</p> : null}
         </>
       )}

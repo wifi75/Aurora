@@ -92,7 +92,12 @@ fn toxyz(alpha: f64, delta: f64, r: f64) -> [f64; 3] {
 struct Moon {
     ra: f64,
     dec: f64,
+    top_ra: f64,
     top_dec: f64,
+    /// Angolo orario topocentrico (gradi, -180..180, positivo a ovest del meridiano).
+    top_ha: f64,
+    /// Tempo siderale di Greenwich (ore).
+    gmst: f64,
     lst: f64,
     az: f64,
     el: f64,
@@ -184,7 +189,7 @@ fn moon2(y: i64, m: i64, day: i64, ut: f64, lon: f64, lat: f64) -> Moon {
     let pi = 0.5 * TWOPI;
     let pio2 = 0.5 * pi;
     let (az, el) = dcoord(pi, pio2 - lat / RAD, 0.0, lat / RAD, ha * TWOPI / 360.0, top_dec / RAD);
-    Moon { ra, dec, top_dec, lst, az: az * RAD, el: el * RAD, dist }
+    Moon { ra, dec, top_ra, top_dec, top_ha: ha, gmst: (gmst0 + ut).rem_euclid(24.0), lst, az: az * RAD, el: el * RAD, dist }
 }
 
 /// `moondop.f90`: velocita' radiale della Luna rispetto alla stazione (km/s) e posizione.
@@ -250,6 +255,56 @@ pub fn moon_position(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> MoonPosition {
     let rae = toxyz(now.lst * TWOPI / 24.0, dlat1, erad1);
     let distance_km = ((rme[0] - rae[0]).powi(2) + (rme[1] - rae[1]).powi(2) + (rme[2] - rae[2]).powi(2)).sqrt();
     MoonPosition { az_deg: now.az, el_deg: now.el, distance_km }
+}
+
+/// Le coordinate della Luna in cielo, come le mostra la scheda EME: geocentriche (dal centro della Terra) e topocentriche (dalla stazione),
+/// con gli angoli orari. Angoli in gradi; RA e GHA/LHA da 0 a 360, declinazioni da -90 a 90.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct MoonCoordinates {
+    pub geo_ra_deg: f64,
+    pub geo_dec_deg: f64,
+    /// Angolo orario di Greenwich della Luna (geocentrico), positivo verso ovest.
+    pub gha_deg: f64,
+    pub topo_ra_deg: f64,
+    pub topo_dec_deg: f64,
+    /// Angolo orario locale della Luna (topocentrico), positivo verso ovest.
+    pub lha_deg: f64,
+    /// Angolo parallattico (gradi, -180..180): inclinazione dell'asse verticale locale rispetto al nord celeste visto dalla Luna.
+    pub parallactic_deg: f64,
+}
+
+/// Coordinate geocentriche e topocentriche della Luna all'istante `unix_ms` per `lat_deg` (nord +) e `lon_deg` (est +).
+pub fn moon_coordinates(unix_ms: i64, lat_deg: f64, lon_deg: f64) -> MoonCoordinates {
+    let (y, m, d, uth) = split_unix_ms(unix_ms);
+    let now = moon2(y, m, d, uth, lon_deg, lat_deg);
+    let gha = (now.gmst * 15.0 - now.ra).rem_euclid(360.0);
+    let lat = lat_deg / RAD;
+    let ha = now.top_ha / RAD;
+    let dec = now.top_dec / RAD;
+    let parallactic = ha.sin().atan2(lat.tan() * dec.cos() - dec.sin() * ha.cos()) * RAD;
+    MoonCoordinates {
+        geo_ra_deg: now.ra,
+        geo_dec_deg: now.dec,
+        gha_deg: gha,
+        topo_ra_deg: now.top_ra.rem_euclid(360.0),
+        topo_dec_deg: now.top_dec,
+        lha_deg: now.top_ha.rem_euclid(360.0),
+        parallactic_deg: parallactic,
+    }
+}
+
+/// Differenza di polarizzazione spaziale (gradi, da -90 a 90) fra due stazioni che guardano la Luna: rotazione relativa dei
+/// due assi verticali locali visti dalla Luna (differenza degli angoli parallattici, riportata a mezzo giro perche' la polarizzazione lineare
+/// ripete ogni 180 gradi). Con polarizzazione orizzontale da tutti e due, e' di quanto si perde l'allineamento.
+pub fn spatial_polarization_offset_deg(home: &MoonCoordinates, dx: &MoonCoordinates) -> f64 {
+    let diff = (home.parallactic_deg - dx.parallactic_deg + 540.0).rem_euclid(360.0) - 180.0;
+    if diff > 90.0 {
+        diff - 180.0
+    } else if diff < -90.0 {
+        diff + 180.0
+    } else {
+        diff
+    }
 }
 
 /// Prossimo sorgere e tramonto della Luna (centro sull'orizzonte, elevazione 0) entro 36 ore da `unix_ms`, in millisecondi Unix.
@@ -339,6 +394,42 @@ mod tests {
         let (w4, lat4) = grid2deg("FN42").expect("valido");
         assert!((w4 - 70.9583).abs() < 1e-3 && (lat4 - 42.5208).abs() < 1e-3, "{w4} {lat4}");
         assert!(grid2deg("ZZ99").is_none() && grid2deg("IO9").is_none());
+    }
+
+    #[test]
+    fn moon_coordinates_are_consistent() {
+        let (west, lat) = grid2deg("IO91wm").expect("valido");
+        let lon = -west;
+        for t in [1_759_701_600_i64, 1_767_268_800, 1_773_597_600] {
+            let ms = t * 1000;
+            let c = moon_coordinates(ms, lat, lon);
+            // declinazione entro l'inclinazione massima dell'orbita lunare (circa 28,7 gradi) e RA nel giro
+            assert!(c.geo_dec_deg.abs() < 29.5 && c.topo_dec_deg.abs() < 31.0, "{c:?}");
+            assert!((0.0..360.0).contains(&c.geo_ra_deg) && (0.0..360.0).contains(&c.gha_deg) && (0.0..360.0).contains(&c.lha_deg));
+            // la parallasse e' al piu' circa un grado: geocentrico e topocentrico restano vicini
+            assert!((c.geo_dec_deg - c.topo_dec_deg).abs() < 1.2, "{c:?}");
+            // LHA = GHA + longitudine est (a meno della parallasse in RA)
+            let lha_from_gha = (c.gha_deg + lon).rem_euclid(360.0);
+            let d = (lha_from_gha - c.lha_deg + 540.0).rem_euclid(360.0) - 180.0;
+            assert!(d.abs() < 1.2, "{c:?} {lha_from_gha}");
+            // luna sopra l'orizzonte <=> LHA fra 270 e 90 non e' garantito (declinazione), ma l'elevazione deve combaciare con l'angolo orario
+            let p = moon_position(ms, lat, lon);
+            let sin_el = lat.to_radians().sin() * c.topo_dec_deg.to_radians().sin() + lat.to_radians().cos() * c.topo_dec_deg.to_radians().cos() * c.lha_deg.to_radians().cos();
+            assert!((sin_el.asin().to_degrees() - p.el_deg).abs() < 0.05, "{} {}", sin_el.asin().to_degrees(), p.el_deg);
+        }
+    }
+
+    #[test]
+    fn polarization_offset_is_zero_for_the_same_place_and_bounded() {
+        let ms = 1_767_268_800_000_i64;
+        let a = moon_coordinates(ms, 51.52, -0.125);
+        assert!(spatial_polarization_offset_deg(&a, &a).abs() < 1e-9);
+        let b = moon_coordinates(ms, -33.9, 151.2);
+        let off = spatial_polarization_offset_deg(&a, &b);
+        assert!((-90.0..=90.0).contains(&off), "{off}");
+        // simmetrica a meno del segno
+        let back = spatial_polarization_offset_deg(&b, &a);
+        assert!((off + back).abs() < 1e-9 || (off.abs() - 90.0).abs() < 1e-9);
     }
 
     #[test]

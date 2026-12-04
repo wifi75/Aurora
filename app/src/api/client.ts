@@ -2508,6 +2508,17 @@ export async function getSatPositions(): Promise<SatPosition[]> {
   return ((await (await request('/sat/positions')).json()) as { positions: SatPosition[] }).positions;
 }
 
+/** Coordinate della Luna in cielo (gradi): geocentriche dal centro della Terra, topocentriche dalla stazione, con gli angoli orari. */
+export interface MoonCoords {
+  geo_ra_deg: number;
+  geo_dec_deg: number;
+  gha_deg: number;
+  topo_ra_deg: number;
+  topo_dec_deg: number;
+  lha_deg: number;
+  parallactic_deg: number;
+}
+
 /** La Luna vista dal locatore della stazione (gradi, km; sorgere e tramonto in secondi Unix, null se non entro 36 ore). */
 export interface MoonNow {
   az_deg: number;
@@ -2526,7 +2537,23 @@ export interface MoonNow {
   /** Doppler della propria eco (Hz). */
   self_doppler_hz: number;
   /** Con il locatore del corrispondente: la Luna vista da lui e il Doppler verso di lui (Hz). */
-  dx: { grid: string; az_deg: number; el_deg: number; doppler_hz: number; dx_self_doppler_hz: number } | null;
+  /** Longitudine della stazione (gradi, est positivo). */
+  lon_deg: number;
+  /** Coordinate della Luna: geocentriche e topocentriche (gradi). */
+  coords: MoonCoords;
+  dx: {
+    grid: string;
+    lon_deg: number;
+    az_deg: number;
+    el_deg: number;
+    rise_unix: number | null;
+    set_unix: number | null;
+    doppler_hz: number;
+    dx_self_doppler_hz: number;
+    reciprocal_doppler_hz: number;
+    /** Offset di polarizzazione spaziale rispetto alla stazione (-90..90 gradi). */
+    polarization_offset_deg: number;
+  } | null;
 }
 
 /** La Luna adesso per la stazione (frequenza di base in Hz, di base 144 MHz; locatore del corrispondente facoltativo); null senza locatore. */

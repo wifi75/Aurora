@@ -172,7 +172,7 @@ fn now_ms() -> i64 {
 /// perdita del percorso EME, diametro apparente e Doppler della propria eco a `freq_hz`; con `dx_grid` anche la Luna vista dal
 /// corrispondente e il Doppler verso di lui (somma delle due tratte). Serve alla scheda Rotore e alla scheda Luna; il rotore si comanda
 /// con `POST /api/v1/rotator/goto`.
-#[utoipa::path(get, path = "/api/v1/sat/moon", responses((status = 200, description = "`{moon: {az_deg, el_deg, distance_km, rise_unix, set_unix, time_unix, sun_az_deg, sun_el_deg, freq_hz, path_loss_db, diameter_deg, self_doppler_hz, dx: {grid, az_deg, el_deg, doppler_hz, dx_self_doppler_hz} | null} | null}` (null senza locatore)"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
+#[utoipa::path(get, path = "/api/v1/sat/moon", responses((status = 200, description = "`{moon: {az_deg, el_deg, distance_km, rise_unix, set_unix, time_unix, sun_az_deg, sun_el_deg, freq_hz, path_loss_db, diameter_deg, self_doppler_hz, lon_deg, coords: {geo_ra_deg, geo_dec_deg, gha_deg, topo_ra_deg, topo_dec_deg, lha_deg, parallactic_deg}, dx: {grid, lon_deg, az_deg, el_deg, rise_unix, set_unix, doppler_hz, dx_self_doppler_hz, reciprocal_doppler_hz, polarization_offset_deg} | null} | null}` (null senza locatore)"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
 pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed, Query(q): Query<MoonQuery>) -> Result<Json<Value>, ApiError> {
     let svc = service(&state)?;
     let Some(obs) = svc.observer() else { return Ok(Json(json!({ "moon": null }))) };
@@ -187,11 +187,27 @@ pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed, Query(q):
         let (slat, slon) = mode_sat::orbit::sun_subpoint(tsec);
         let (sun_az, sun_el) = mode_sat::orbit::subpoint_to_azel(slat, slon, lat, lon);
         let self_dop = qmap::astro::moon_self_doppler_hz(t, lat, lon, freq);
+        let coords = qmap::astro::moon_coordinates(t, lat, lon);
         let dx = dx.map(|(grid, (dlat, dlon))| {
             let p = qmap::astro::moon_position(t, dlat, dlon);
             let dx_self = qmap::astro::moon_self_doppler_hz(t, dlat, dlon, freq);
-            // ogni tratta e' meta' dell'eco: chi riceve sente la tratta di chi trasmette piu' la propria
-            json!({ "grid": grid, "az_deg": p.az_deg, "el_deg": p.el_deg, "doppler_hz": (self_dop + dx_self) / 2.0, "dx_self_doppler_hz": dx_self })
+            let (dx_rise, dx_set) = qmap::astro::moon_rise_set(t, dlat, dlon);
+            let dx_coords = qmap::astro::moon_coordinates(t, dlat, dlon);
+            let secs = |ms: Option<i64>| ms.map(|v| v as f64 / 1000.0);
+            // ogni tratta e' meta' dell'eco: chi riceve sente la tratta di chi trasmette piu' la propria.
+            // Il Doppler che il DX vede su di me e' la stessa somma (reciproca): stesse due tratte
+            json!({
+                "grid": grid,
+                "lon_deg": dlon,
+                "az_deg": p.az_deg,
+                "el_deg": p.el_deg,
+                "rise_unix": secs(dx_rise),
+                "set_unix": secs(dx_set),
+                "doppler_hz": (self_dop + dx_self) / 2.0,
+                "dx_self_doppler_hz": dx_self,
+                "reciprocal_doppler_hz": (self_dop + dx_self) / 2.0,
+                "polarization_offset_deg": qmap::astro::spatial_polarization_offset_deg(&coords, &dx_coords),
+            })
         });
         let secs = |ms: Option<i64>| ms.map(|v| v as f64 / 1000.0);
         json!({
@@ -207,6 +223,8 @@ pub(crate) async fn sat_moon(State(state): State<AppState>, _: Authed, Query(q):
             "path_loss_db": qmap::astro::eme_path_loss_db(freq, pos.distance_km),
             "diameter_deg": qmap::astro::moon_apparent_diameter_deg(pos.distance_km),
             "self_doppler_hz": self_dop,
+            "lon_deg": lon,
+            "coords": coords,
             "dx": dx,
         })
     })
