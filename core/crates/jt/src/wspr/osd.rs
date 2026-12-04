@@ -260,8 +260,12 @@ pub fn osdwspr(ss: &[f32; N], apmask: &[u8; N], ndeep: i32) -> OsdResult {
         }
         indices[i] = c;
     }
-    // eliminazione di Gauss sulle prime K colonne (fino a K+20 per cercare il pivot)
+    // eliminazione di Gauss sulle prime K colonne (fino a K+20 per cercare il pivot).
+    // Se una riga non trova il pivot la matrice non e' sistematica (WSJT-X beta11): la distanza dei candidati
+    // si calcola allora per intero e non con la scorciatoia valida solo in forma sistematica
+    let mut systematic = true;
     for id in 0..K {
+        let mut found = false;
         for icol in id..(K + 20) {
             if genmrb[id][icol] == 1 {
                 if icol != id {
@@ -278,8 +282,12 @@ pub fn osdwspr(ss: &[f32; N], apmask: &[u8; N], ndeep: i32) -> OsdResult {
                         }
                     }
                 }
+                found = true;
                 break;
             }
+        }
+        if !found {
+            systematic = false;
         }
     }
     // g2(:, i) = riga i di genmrb, come parola
@@ -372,7 +380,9 @@ pub fn osdwspr(ss: &[f32; N], apmask: &[u8; N], ndeep: i32) -> OsdResult {
                     if nd1kpt <= ntheta {
                         let ce = encode(me);
                         let nx = ce ^ hdec;
-                        let dd = if n1 == fl {
+                        let dd = if !systematic {
+                            weighted(nx.lo, nx.hi, &absrx)
+                        } else if n1 == fl {
                             d1 + hi_weighted(e2sub, &absrx)
                         } else {
                             d1 + f32::from(ce.get(n1) ^ hdec.get(n1)) * absrx[n1] + hi_weighted(e2, &absrx)
@@ -472,5 +482,27 @@ mod tests {
         let r = osdwspr(&ss, &[0u8; N], 4);
         assert_eq!(r.cw, bits);
         assert_eq!(r.nhardmin, 3);
+    }
+    /// Con la matrice non sistematica (colonne piu' sicure dipendenti) la distanza restituita e' quella vera della parola scelta.
+    #[test]
+    fn distance_is_exact_after_a_missed_pivot() {
+        let data = [0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xD0, 0, 0, 0, 0];
+        let bits = encode(&data);
+        // affidabilita' che decresce lungo la parola: le 70 colonne piu' sicure coprono solo le prime righe del generatore,
+        // quindi mancano dei pivot e la matrice non e' sistematica
+        let mut ss: [f32; N] = std::array::from_fn(|i| {
+            let a = 120.0 - 0.7 * i as f32;
+            if bits[i] == 1 { a } else { -a }
+        });
+        for &p in &[100usize, 120, 140, 155] {
+            ss[p] = -ss[p].signum() * 3.0;
+        }
+        for depth in [1, 3, 5] {
+            let r = osdwspr(&ss, &[0u8; N], depth);
+            let want: f32 = (0..N).filter(|&i| (r.cw[i] == 1) != (ss[i] >= 0.0)).map(|i| ss[i].abs() / 127.0).sum();
+            assert!((r.dmin - want).abs() < 1e-3, "depth {depth}: dmin {} contro {want}", r.dmin);
+            let hard = (0..N).filter(|&i| (r.cw[i] == 1) != (ss[i] >= 0.0)).count() as u32;
+            assert_eq!(r.nhardmin, hard);
+        }
     }
 }
