@@ -70,6 +70,14 @@ export const aboutStrings = {
     "Throb y ThrobX siguen a fldigi (© Dave Freese W1HKJ, ThrobX de Joe Veldhuis KD8ATU, a partir de gmfsk de Tomi Manninen OH2BNS; GPL-3): los tonos, los pares de tonos, las tablas de caracteres y las envolventes se estudiaron en sus fuentes y fueron reescritos en Rust por Tiziano Cassone; el receptor es de Aurora. El modo Throb es de Lionel Sear G3PPT.",
     "O Throb e o ThrobX seguem o fldigi (© Dave Freese W1HKJ, ThrobX de Joe Veldhuis KD8ATU, a partir do gmfsk de Tomi Manninen OH2BNS; GPL-3): os tons, os pares de tons, as tabelas de caracteres e as envolventes foram estudados nas suas fontes e reescritos em Rust por Tiziano Cassone; o recetor é do Aurora. O modo Throb é de Lionel Sear G3PPT.",
   ],
+  'about.derivedJtty': [
+    "JTTY segue WSJT-X 3.3.0 (Joe Taylor K1JT e il WSJT Development Group; GPL-3): grammatica delle trame da 34 bit, impacchettatore del testo, CRC a 12 bit, codice convoluzionale tail-biting, toni e onda 4-GFSK, sincronismo e decodifica a lista.",
+    "JTTY follows WSJT-X 3.3.0 (Joe Taylor K1JT and the WSJT Development Group; GPL-3): the 34-bit frame grammar, text packer, 12-bit CRC, tail-biting convolutional code, tones and 4-GFSK waveform, sync and list decoding.",
+    "JTTY folgt WSJT-X 3.3.0 (Joe Taylor K1JT und die WSJT Development Group; GPL-3): Grammatik der 34-Bit-Frames, Textpacker, 12-Bit-CRC, Tail-Biting-Faltungscode, Töne und 4-GFSK-Wellenform, Synchronisation und Listendecodierung.",
+    "JTTY suit WSJT-X 3.3.0 (Joe Taylor K1JT et le WSJT Development Group ; GPL-3) : grammaire des trames de 34 bits, empaqueteur de texte, CRC à 12 bits, code convolutif tail-biting, tonalités et onde 4-GFSK, synchronisation et décodage à liste.",
+    "JTTY sigue a WSJT-X 3.3.0 (Joe Taylor K1JT y el WSJT Development Group; GPL-3): gramática de las tramas de 34 bits, empaquetador de texto, CRC de 12 bits, código convolucional tail-biting, tonos y onda 4-GFSK, sincronismo y decodificación por lista.",
+    "O JTTY segue o WSJT-X 3.3.0 (Joe Taylor K1JT e o WSJT Development Group; GPL-3): gramática das tramas de 34 bits, empacotador de texto, CRC de 12 bits, código convolucional tail-biting, tons e onda 4-GFSK, sincronismo e descodificação por lista.",
+  ],
   'about.derivedAmtor': [
     "Amtor FEC (SITOR-B) segue fldigi (decodificatore NAVTEX e SITOR-B di Remi Chateauneu F4ECW e Rik van Riel AB1KW, da JNX di Paul Lutus; GPL-3): tabelle del codice CCIR 476, ordine dei bit, posizioni delle due copie e fasatura sono stati studiati nei suoi sorgenti e riscritti in Rust da Tiziano Cassone; il ricevitore è di Aurora.",
     "Amtor FEC (SITOR-B) follows fldigi (NAVTEX and SITOR-B decoder by Remi Chateauneu F4ECW and Rik van Riel AB1KW, from JNX by Paul Lutus; GPL-3): the CCIR 476 code tables, bit order, positions of the two copies and phasing were studied in its source and rewritten in Rust by Tiziano Cassone; the receiver is Aurora’s own.",

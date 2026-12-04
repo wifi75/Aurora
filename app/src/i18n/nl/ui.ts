@@ -5,6 +5,7 @@ export const NL_UI: Record<string, string> = {
   "about.dedica": "Voor Aurora, mijn dochter: het licht waarnaar dit programma is genoemd.",
   "about.dedicaFirma": "— Papa, Tiziano",
   "about.derived": "Afgeleide code",
+  "about.derivedJtty": "JTTY volgt WSJT-X 3.3.0 (Joe Taylor K1JT en de WSJT Development Group; GPL-3): grammatica van de frames van 34 bits, tekstpakker, CRC van 12 bits, tail-biting convolutiecode, tonen en 4-GFSK-golfvorm, synchronisatie en lijstdecodering.",
   "about.derivedAmtor": "Amtor FEC (SITOR-B) volgt fldigi (NAVTEX- en SITOR-B-decoder van Remi Chateauneu F4ECW en Rik van Riel AB1KW, uit JNX van Paul Lutus; GPL-3): de codetabellen van CCIR 476, de bitvolgorde, de posities van de twee kopieën en de fasering zijn in de broncode bestudeerd en door Tiziano Cassone in Rust herschreven; de ontvanger is van Aurora zelf.",
   "about.derivedMt63": "MT63 is van Pawel Jalocha SP9VRC en volgt zijn implementatie in de broncode van fldigi (© 1999-2004 Pawel Jalocha, © 2007-2011 Dave Freese W1HKJ; GPL-3): de Walsh-encoder, de interleaving, de symboolvorm, de modulator, de filters en de ontvanger (synchronisatie, demodulatie en decodering) zijn in de broncode bestudeerd en door Tiziano Cassone in Rust herschreven; de tabel van de symboolvorm en de interleavingpatronen komen uit de broncode.",
   "about.derivedOlivia": "Olivia en Contestia zijn modi van Pawel Jalocha: de encoder, modulator en ontvanger zijn door Tiziano Cassone in Rust herschreven op basis van de bibliotheek in fldigi (© Dave Freese W1HKJ en de bijdragers), GPL-3.",

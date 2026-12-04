@@ -5,6 +5,7 @@ export const RU_UI: Record<string, string> = {
   "about.dedica": "Посвящается Aurora, моей дочери: свету, в честь которого названа эта программа.",
   "about.dedicaFirma": "— Папа, Тициано",
   "about.derived": "Производный код",
+  "about.derivedJtty": "JTTY следует WSJT-X 3.3.0 (Joe Taylor K1JT и WSJT Development Group; GPL-3): грамматика 34-битных кадров, упаковщик текста, 12-битный CRC, свёрточный код tail-biting, тоны и волна 4-GFSK, синхронизация и списочное декодирование.",
   "about.derivedAmtor": "Amtor FEC (SITOR-B) следует fldigi (декодер NAVTEX и SITOR-B — Remi Chateauneu F4ECW и Rik van Riel AB1KW, на основе JNX Paul Lutus; GPL-3): таблицы кода CCIR 476, порядок битов, позиции двух копий и фазирование изучены в его исходниках и переписаны на Rust Тицианом Кассоне; приёмник собственный, Aurora.",
   "about.derivedMt63": "MT63 создан Павлом Ялохой SP9VRC и следует его реализации в исходниках fldigi (© 1999-2004 Pawel Jalocha, © 2007-2011 Dave Freese W1HKJ; GPL-3): кодер Уолша, перемежение, форма символа, модулятор, фильтры и приёмник (синхронизация, демодуляция и декодирование) изучены по его исходникам и переписаны на Rust Тицианом Кассоне; из исходников взяты таблица формы символа и схемы перемежения.",
   "about.derivedOlivia": "Olivia и Contestia — режимы Павла Ялохи (Pawel Jalocha): кодер, модулятор и приёмник переписаны на Rust Тицианом Кассоне на основе библиотеки из fldigi (© Dave Freese W1HKJ и участники), GPL-3.",
