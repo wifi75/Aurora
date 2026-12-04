@@ -2125,49 +2125,98 @@ impl mode_sat::SatRotator for SatRotorAdapter {
     }
 }
 
-/// La radio vista dai satelliti: Hamlib, con il VFO principale in ricezione e quello di split in trasmissione (correzione Doppler).
+/// La radio vista dai satelliti (correzione Doppler): Hamlib, con il VFO principale in ricezione e quello di split in trasmissione; se la
+/// radio e' collegata con Cat4OM, il collegamento Cat4OM (ricezione sempre, trasmissione solo se la radio dichiara split o secondo VFO).
 struct SatRadioAdapter {
     cat: Arc<rig_control::cat::CatService>,
 }
 
+/// Il collegamento che porta i comandi dei satelliti, scelto a ogni chiamata dal tipo di radio collegato.
+enum SatLink {
+    Hamlib(Arc<rig_control::hamlib_rig::HamlibRig>),
+    Cat4om(Arc<rig_control::cat4om::Cat4omRig>),
+}
+
+impl SatRadioAdapter {
+    fn link(&self) -> Result<SatLink, String> {
+        match self.cat.hamlib() {
+            Ok(h) => Ok(SatLink::Hamlib(h)),
+            Err(e) => self.cat.cat4om().map(SatLink::Cat4om).map_err(|_| e.0),
+        }
+    }
+}
+
 impl mode_sat::SatRadio for SatRadioAdapter {
     fn ready(&self) -> bool {
-        self.cat.hamlib().is_ok()
+        match self.link() {
+            Ok(SatLink::Hamlib(_)) => true,
+            Ok(SatLink::Cat4om(c)) => c.sat_ready(),
+            Err(_) => false,
+        }
     }
 
     fn set_rx_hz(&self, hz: u64) -> Result<(), String> {
-        // solo `F`: la correzione ogni secondo non deve riscrivere il modo ne' toccare lo split come un cambio di banda
-        self.cat.hamlib().map_err(|e| e.0)?.set_tracking_frequency(hz).map_err(|e| e.0)
+        // solo la frequenza: la correzione ogni secondo non deve riscrivere il modo ne' toccare lo split come un cambio di banda
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_tracking_frequency(hz),
+            SatLink::Cat4om(c) => c.set_tracking_frequency(hz),
+        }
+        .map_err(|e| e.0)
     }
 
     fn link_id(&self) -> u64 {
-        self.cat.hamlib().map_or(0, |h| h.session_id())
+        match self.link() {
+            Ok(SatLink::Hamlib(h)) => h.session_id(),
+            Ok(SatLink::Cat4om(c)) => c.link_id(),
+            Err(_) => 0,
+        }
     }
 
     fn rx_hz(&self) -> Option<u64> {
         // l'ultima lettura vera della radio fatta dopo l'ultima scrittura della ricezione (la manopola), senza un nuovo comando: lo stato
         // mostrava il valore comandato e la manopola girata sembrava ferma (#83)
-        self.cat.hamlib().ok()?.rx_read_after_command()
+        match self.link().ok()? {
+            SatLink::Hamlib(h) => h.rx_read_after_command(),
+            SatLink::Cat4om(c) => c.rx_read_after_command(),
+        }
     }
 
     fn set_rx_mode(&self, mode: &str) -> Result<(), String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_tracking_mode(mode).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_tracking_mode(mode),
+            SatLink::Cat4om(c) => c.set_tracking_mode(mode),
+        }
+        .map_err(|e| e.0)
     }
 
     fn set_tx_mode(&self, mode: &str) -> Result<(), String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_tracking_tx_mode(mode).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_tracking_tx_mode(mode),
+            SatLink::Cat4om(c) => c.set_tracking_tx_mode(mode),
+        }
+        .map_err(|e| e.0)
     }
 
     fn set_tx_via_vfo(&self, hz: u64, mode: Option<&str>) -> Result<bool, String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_uplink_via_vfo(hz, mode).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_uplink_via_vfo(hz, mode),
+            SatLink::Cat4om(c) => c.set_uplink_via_vfo(hz, mode),
+        }
+        .map_err(|e| e.0)
     }
 
     fn enable_satmode(&self) -> Result<(), String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_satmode(true).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_satmode(true).map_err(|e| e.0),
+            SatLink::Cat4om(_) => Err("Cat4OM: modo satellite della radio non disponibile".into()),
+        }
     }
 
     fn set_tx_via_civ(&self, hz: u64) -> Result<bool, String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_uplink_via_civ(hz).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_uplink_via_civ(hz).map_err(|e| e.0),
+            SatLink::Cat4om(_) => Err("Cat4OM: le trame CI-V dirette dell'IC-820H servono Hamlib".into()),
+        }
     }
 
     fn uplink_note(&self) -> Option<String> {
@@ -2181,11 +2230,17 @@ impl mode_sat::SatRadio for SatRadioAdapter {
     }
 
     fn set_tx_hz(&self, hz: u64) -> Result<(), String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_split_frequency(hz).map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_split_frequency(hz).map_err(|e| e.0),
+            SatLink::Cat4om(c) => c.set_tracking_tx_frequency(hz).map_err(|e| e.0),
+        }
     }
 
     fn set_split(&self, on: bool) -> Result<(), String> {
-        self.cat.hamlib().map_err(|e| e.0)?.set_split(on, "VFOB").map_err(|e| e.0)
+        match self.link()? {
+            SatLink::Hamlib(h) => h.set_split(on, "VFOB").map_err(|e| e.0),
+            SatLink::Cat4om(c) => c.set_tracking_split(on).map_err(|e| e.0),
+        }
     }
 }
 

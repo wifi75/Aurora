@@ -388,6 +388,46 @@ impl RadioView {
 }
 
 /// Le letture dei misuratori (`metering` o il blocco di `signalUpdate`): S-meter (dBm → dB rispetto a S9, S9 = -73 dBm), potenza, ROS.
+/// Satelliti: l'ultima ricezione scritta dal Doppler, quando, e se lo stato del server l'ha gia' riportata.
+#[derive(Debug, Clone, Copy)]
+struct SatWrite {
+    hz: u64,
+    at: Instant,
+    echoed: bool,
+}
+
+/// Satelliti: scarto entro cui la frequenza riportata vale come eco della scrittura (radio che arrotondano a 10 Hz).
+const SAT_ECHO_TOLERANCE_HZ: u64 = 50;
+/// Satelliti: senza eco entro questo tempo la lettura vale comunque.
+const SAT_ECHO_WAIT: Duration = Duration::from_secs(3);
+
+/// Satelliti: il secondo VFO a cui va la trasmissione. Con `split` serve lo split vero (`SetSplit`); senza, basta un secondo VFO con la
+/// frequenza scrivibile anche quando non e' attivo.
+fn sat_tx_vfo(view: Option<&RadioView>, split: bool) -> Result<String, RigError> {
+    let Some(view) = view else { return Err(RigError(NOT_LINKED.into())) };
+    if split && !view.has_command("SetSplit") {
+        return Err(RigError("Cat4OM: la radio non dichiara lo split (SetSplit): il Doppler segue solo la ricezione".into()));
+    }
+    if view.frequency_active_only {
+        return Err(RigError("Cat4OM: la frequenza si scrive solo sul VFO attivo: il Doppler segue solo la ricezione".into()));
+    }
+    view.other_vfo().ok_or_else(|| RigError("Cat4OM: la radio non ha un secondo VFO: il Doppler segue solo la ricezione".into()))
+}
+
+/// Satelliti: il nome del modo («USB», «LSB», «FM», «CW») come la radio lo dichiara in `supportedModes` (senza elenco: il nome cosi' com'e').
+fn sat_mode_name(view: Option<&RadioView>, mode: &str) -> Result<String, RigError> {
+    let supported = view.map(|v| v.supported_modes.as_slice()).unwrap_or_default();
+    if supported.is_empty() {
+        return Ok(mode.to_ascii_uppercase());
+    }
+    supported
+        .iter()
+        .find(|m| m.eq_ignore_ascii_case(mode))
+        .or_else(|| supported.iter().find(|m| mode_satisfied(mode, m)))
+        .cloned()
+        .ok_or_else(|| RigError(format!("Cat4OM: la radio non dichiara il modo {mode} (modi: {})", supported.join(", "))))
+}
+
 pub fn meter_readings(metering: &Value) -> Vec<(Level, f32)> {
     let num = |k: &str| metering.get(k).and_then(Value::as_f64).map(|v| v as f32).filter(|v| v.is_finite());
     let mut out = Vec::new();
@@ -757,6 +797,10 @@ struct Inner {
     released: AtomicBool,
     /// L'audio in rete: ganci, stream aperti, problemi.
     audio: Mutex<AudioLink>,
+    /// Satelliti: i `welcome` ricevuti (cambia a ogni riconnessione) e l'ultima ricezione scritta dal Doppler (per distinguere la manopola
+    /// da uno stato vecchio arrivato prima dell'eco della scrittura).
+    links: AtomicU64,
+    sat_written: Mutex<Option<SatWrite>>,
 }
 
 impl Inner {
@@ -1057,6 +1101,12 @@ impl Inner {
                 s.failures = 0;
             }
         });
+        if let (Some(dial), Ok(mut w)) = (view.frequency_hz, self.sat_written.lock())
+            && let Some(written) = w.as_mut()
+            && dial.abs_diff(written.hz) <= SAT_ECHO_TOLERANCE_HZ
+        {
+            written.echoed = true;
+        }
     }
 
     /// Un messaggio del server dopo l'handshake.
@@ -1571,6 +1621,8 @@ impl Cat4omRig {
             dx_split: AtomicBool::new(false),
             released: AtomicBool::new(false),
             audio: Mutex::new(AudioLink::default()),
+            links: AtomicU64::new(0),
+            sat_written: Mutex::new(None),
         });
         let worker_inner = Arc::clone(&inner);
         let worker = std::thread::Builder::new().name("cat4om".into()).spawn(move || run(&worker_inner)).ok();
@@ -1832,6 +1884,131 @@ impl Cat4omRig {
         Ok(())
     }
 
+    // ------------------------------------------------ satelliti (correzione Doppler)
+
+    /// Satelliti: collegati e con la radio scelta pronta ai comandi.
+    pub fn sat_ready(&self) -> bool {
+        self.inner.connected().is_ok()
+    }
+
+    /// Satelliti: un numero che cambia a ogni riconnessione (nuovo `welcome`) e per ogni collegamento Cat4OM nuovo.
+    pub fn link_id(&self) -> u64 {
+        (Arc::as_ptr(&self.inner) as usize as u64).wrapping_mul(31).wrapping_add(self.inner.links.load(Ordering::SeqCst))
+    }
+
+    /// Satelliti: la ricezione (VFO attivo) con un solo `setFrequency`, senza modo riscritto e senza toccare lo split, a differenza di
+    /// `set_frequency` pensata per un cambio di banda. Il Doppler la chiama al piu' una volta al secondo; nessun invio se la radio e' gia' li'.
+    pub fn set_tracking_frequency(&self, hz: u64) -> Result<(), RigError> {
+        if !valid_dial_hz(hz) {
+            return Err(RigError(format!("frequenza non valida: {hz} Hz")));
+        }
+        let inner = &self.inner;
+        inner.connected()?;
+        if inner.ptt() {
+            return Err(RigError("la radio sta trasmettendo: cambio di frequenza rifiutato".into()));
+        }
+        let already = inner.dial() == Some(hz);
+        if !already {
+            inner.command("setFrequency", json!({ "frequency": hz }))?;
+        }
+        // l'eco puo' essere gia' arrivata prima della risposta
+        let echoed = already || inner.dial().is_some_and(|d| d.abs_diff(hz) <= SAT_ECHO_TOLERANCE_HZ);
+        if let Ok(mut w) = inner.sat_written.lock() {
+            *w = Some(SatWrite { hz, at: Instant::now(), echoed });
+        }
+        Ok(())
+    }
+
+    /// Satelliti: la frequenza di ricezione riportata dal server dopo l'ultima scrittura del Doppler (la manopola girata). `None` finche' lo
+    /// stato non ha riportato il valore scritto (Cat4OM legge la radio dopo il comando: uno stato con la frequenza vecchia non e' la
+    /// manopola), salvo dopo [`SAT_ECHO_WAIT`] senza eco (una radio che arrotonda di piu').
+    pub fn rx_read_after_command(&self) -> Option<u64> {
+        let inner = &self.inner;
+        let dial = inner.dial()?;
+        let written = inner.sat_written.lock().ok().and_then(|w| *w);
+        match written {
+            Some(w) if !w.echoed && w.at.elapsed() < SAT_ECHO_WAIT => None,
+            _ => Some(dial),
+        }
+    }
+
+    /// Satelliti: il modo di ricezione (nomi «USB», «LSB», «FM», «CW») sul VFO attivo, se la radio lo dichiara.
+    pub fn set_tracking_mode(&self, mode: &str) -> Result<(), RigError> {
+        let inner = &self.inner;
+        inner.connected()?;
+        if inner.ptt() {
+            return Err(RigError("la radio sta trasmettendo: modo non cambiato".into()));
+        }
+        let name = sat_mode_name(inner.view().as_ref(), mode)?;
+        inner.command("setMode", json!({ "mode": name }))?;
+        Ok(())
+    }
+
+    /// Satelliti: il modo del VFO di trasmissione (il secondo VFO), solo se la radio fa lo split vero.
+    pub fn set_tracking_tx_mode(&self, mode: &str) -> Result<(), RigError> {
+        let inner = &self.inner;
+        inner.connected()?;
+        let view = inner.view();
+        let tx_vfo = sat_tx_vfo(view.as_ref(), true)?;
+        let name = sat_mode_name(view.as_ref(), mode)?;
+        inner.command("setMode", json!({ "mode": name, "vfo": tx_vfo }))?;
+        Ok(())
+    }
+
+    /// Satelliti: la trasmissione sul VFO di split. Errore chiaro se la radio non dichiara a Cat4OM lo split vero (il Doppler segue allora
+    /// solo la ricezione). Durante la trasmissione Cat4OM accetta solo lo spegnimento del PTT: la scrittura si salta e si rifa' al giro dopo.
+    pub fn set_tracking_tx_frequency(&self, hz: u64) -> Result<(), RigError> {
+        if !valid_dial_hz(hz) {
+            return Err(RigError(format!("frequenza di trasmissione non valida: {hz} Hz")));
+        }
+        let inner = &self.inner;
+        inner.connected()?;
+        let view = inner.view();
+        let tx_vfo = sat_tx_vfo(view.as_ref(), true)?;
+        if inner.ptt() || view.as_ref().and_then(|v| v.vfo_frequency(&tx_vfo)) == Some(hz) {
+            return Ok(());
+        }
+        inner.command("setFrequency", json!({ "frequency": hz, "vfo": tx_vfo }))?;
+        Ok(())
+    }
+
+    /// Satelliti: split acceso (il secondo VFO in trasmissione) o spento. Errore chiaro se la radio non lo dichiara.
+    pub fn set_tracking_split(&self, on: bool) -> Result<(), RigError> {
+        let inner = &self.inner;
+        inner.connected()?;
+        let view = inner.view();
+        if on {
+            let tx_vfo = sat_tx_vfo(view.as_ref(), true)?;
+            inner.command("setSplit", json!({ "enabled": true, "txVfo": tx_vfo }))?;
+        } else if view.is_some_and(|v| v.split == Some(true)) {
+            inner.command("setSplit", json!({ "enabled": false }))?;
+        }
+        Ok(())
+    }
+
+    /// Satelliti, «Trasmissione con due VFO»: Cat4OM indirizza il VFO con `vfo`, quindi frequenza (e modo) si scrivono direttamente sul
+    /// secondo VFO senza cambiare quello attivo e senza split. `Ok(false)` = in trasmissione, si riprova.
+    pub fn set_uplink_via_vfo(&self, hz: u64, mode: Option<&str>) -> Result<bool, RigError> {
+        if !valid_dial_hz(hz) {
+            return Err(RigError(format!("frequenza di trasmissione non valida: {hz} Hz")));
+        }
+        let inner = &self.inner;
+        inner.connected()?;
+        if inner.ptt() {
+            return Ok(false);
+        }
+        let view = inner.view();
+        let tx_vfo = sat_tx_vfo(view.as_ref(), false)?;
+        if view.as_ref().and_then(|v| v.vfo_frequency(&tx_vfo)) != Some(hz) {
+            inner.command("setFrequency", json!({ "frequency": hz, "vfo": tx_vfo }))?;
+        }
+        if let Some(mode) = mode {
+            let name = sat_mode_name(view.as_ref(), mode)?;
+            inner.command("setMode", json!({ "mode": name, "vfo": tx_vfo }))?;
+        }
+        Ok(true)
+    }
+
     /// «Spegni»: alla chiusura del programma `powerOff`, se la radio lo dichiara (prima PTT e split rimessi a posto).
     pub fn power_off_if_chosen(&self) {
         let inner = &self.inner;
@@ -1952,6 +2129,10 @@ fn adopt_welcome(inner: &Inner, welcome: Welcome, address: &str) {
     }
     tracing::info!("Cat4OM: collegato al gruppo «{}» su {address} (ruolo {})", welcome.group_id, welcome.role);
     inner.released.store(false, Ordering::SeqCst);
+    inner.links.fetch_add(1, Ordering::SeqCst);
+    if let Ok(mut w) = inner.sat_written.lock() {
+        *w = None;
+    }
     inner.link_up.store(true, Ordering::SeqCst);
     inner.refresh();
     inner.notify();
@@ -2671,6 +2852,8 @@ mod tests {
         outgoing_text: VecDeque<String>,
         outgoing_binary: VecDeque<Vec<u8>>,
         incoming_binary: Vec<Vec<u8>>,
+        /// `setFrequency` accettato ma non ancora letto dalla radio (lo stato riporta la frequenza vecchia).
+        slow_frequency: bool,
     }
 
     struct Fake {
@@ -2719,6 +2902,7 @@ mod tests {
             outgoing_text: VecDeque::new(),
             outgoing_binary: VecDeque::new(),
             incoming_binary: Vec::new(),
+            slow_frequency: false,
         }));
         let shared = Arc::clone(&state);
         std::thread::spawn(move || {
@@ -2855,6 +3039,7 @@ mod tests {
                 let Some(radio) = s.radios.iter_mut().find(|x| x["radioId"] == r["radioId"]) else { return (fail("RADIO_NOT_FOUND", None), false) };
                 let active = radio["activeVfo"].as_str().unwrap_or("A").to_string();
                 match action {
+                    "setFrequency" if s.slow_frequency => {}
                     "setFrequency" => {
                         let vfo = p["vfo"].as_str().unwrap_or(&active).to_string();
                         radio["vfos"][vfo]["frequency"] = p["frequency"].clone();
@@ -2953,6 +3138,71 @@ mod tests {
         rig.shutdown();
         let last = fake.requests().last().cloned().expect("richiesta");
         assert_eq!((last["action"].as_str(), &last["params"]), (Some("setSplit"), &json!({ "enabled": false })));
+    }
+
+    #[test]
+    fn satellites_drive_the_doppler_through_cat4om() {
+        let fake = fake(vec![radio("run", &ALL)], None);
+        let rig = rig(&fake, |c| c.cat_mode = CatMode::Data);
+        assert!(wait(|| rig.sat_ready()), "{:?}", rig.status());
+        let first = rig.link_id();
+        assert_ne!(first, 0);
+        // ricezione: solo la frequenza del VFO attivo, niente modo riscritto
+        rig.set_tracking_frequency(145_801_234).expect("ricezione");
+        assert_eq!(fake.actions(), ["getOwnership", "setFrequency"]);
+        assert_eq!(fake.requests()[1]["params"], json!({ "frequency": 145_801_234 }));
+        assert!(wait(|| rig.rx_read_after_command() == Some(145_801_234)));
+        // la manopola: lo stato nuovo riporta un'altra frequenza
+        fake.log4om_qsy(145_802_000);
+        assert!(wait(|| rig.rx_read_after_command() == Some(145_802_000)));
+        // modi e trasmissione sul secondo VFO con lo split vero
+        rig.set_tracking_mode("usb").expect("modo");
+        rig.set_tracking_split(true).expect("split");
+        rig.set_tracking_tx_frequency(435_250_000).expect("trasmissione");
+        rig.set_tracking_tx_mode("LSB").expect("modo di trasmissione");
+        let tail: Vec<Value> = fake.requests().iter().filter(|r| r["action"] != "getOwnership").skip(1).map(|r| json!([r["action"], r["params"]])).collect();
+        assert_eq!(
+            tail,
+            vec![
+                json!(["setMode", { "mode": "USB" }]),
+                json!(["setSplit", { "enabled": true, "txVfo": "B" }]),
+                json!(["setFrequency", { "frequency": 435_250_000, "vfo": "B" }]),
+                json!(["setMode", { "mode": "LSB", "vfo": "B" }]),
+            ]
+        );
+        assert!(rig.set_tracking_mode("FM").expect_err("modo assente").0.contains("FM"));
+        // uno stato con la frequenza vecchia prima che Cat4OM abbia letto la radio non e' la manopola
+        fake.state.lock().unwrap().slow_frequency = true;
+        rig.set_tracking_frequency(145_803_000).expect("ricezione");
+        let before = fake.state.lock().unwrap().seq;
+        fake.state.lock().unwrap().push = true;
+        assert!(wait(|| !fake.state.lock().unwrap().push && fake.state.lock().unwrap().seq > before));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(rig.frequency(), Ok(145_802_000), "lo stato riporta ancora la frequenza vecchia");
+        assert_eq!(rig.rx_read_after_command(), None);
+        fake.state.lock().unwrap().slow_frequency = false;
+        // riconnessione: il numero cambia
+        fake.state.lock().unwrap().drop_now = true;
+        assert!(wait(|| rig.link_id() != first && rig.sat_ready()));
+        rig.shutdown();
+    }
+
+    #[test]
+    fn satellites_without_split_follow_only_the_reception() {
+        let mut single = radio("run", &["SetFrequency", "SetMode", "SetPtt"]);
+        single["availableVfos"] = json!(["A"]);
+        single["vfos"] = json!({ "A": { "frequency": 7_074_000, "mode": "USB" } });
+        let fake = fake(vec![single], None);
+        let rig = rig(&fake, |_| {});
+        assert!(wait(|| rig.sat_ready()));
+        rig.set_tracking_frequency(145_800_000).expect("la ricezione va");
+        let split = rig.set_tracking_split(true).expect_err("niente split");
+        assert!(split.0.contains("SetSplit") && split.0.contains("solo la ricezione"), "{split:?}");
+        assert!(rig.set_tracking_tx_frequency(435_000_000).is_err());
+        let vfo = rig.set_uplink_via_vfo(435_000_000, None).expect_err("nessun secondo VFO");
+        assert!(vfo.0.contains("secondo VFO"), "{vfo:?}");
+        assert_eq!(fake.actions(), ["getOwnership", "setFrequency"], "nessun comando per la trasmissione");
+        rig.shutdown();
     }
 
     #[test]
