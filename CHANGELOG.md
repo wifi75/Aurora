@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 0.11.396 - 2026-12-04
+
 - Cascata dei modi digitali: la rotella del mouse sulla cascata cambia lo zoom di un passo (×1 ↔ ×2 ↔ ×4, senza girare in tondo e senza far scorrere la pagina); lo zoom col menu c'era gia' dalla 0.11.382 (#139). `stepZoom` in `lib/wfZoom.ts`, prova nuova; suggerimento e Guida aggiornati in tutte le lingue.
 - Scheda EME (Moon Tracking): nella scheda Luna ora anche le coordinate della Luna (geocentriche RA, DEC, GHA e topocentriche RA, DEC, LHA), la sequenza RX/TX con timer sul ciclo di due minuti (Est trasmette nel primo minuto, Ovest nel secondo, scelta automatica dalla longitudine del DX o a mano) e, con il locatore del DX, il suo sorgere e tramonto della Luna, il Doppler reciproco e l'offset di polarizzazione spaziale. Solo lettura: la radio non viene toccata.
 
