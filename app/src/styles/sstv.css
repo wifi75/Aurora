@@ -320,8 +320,8 @@ html[data-theme='light'] .sstv-log-f input { background: #ffffff; color: #0b1322
   .sstv-rx--log > .sstv-log .sstv-log-call, .sstv-rx--log > .sstv-log .sstv-log-note, .sstv-rx--log > .sstv-log .sstv-log-btns { grid-column: 1 / -1; }
 }
 /* il pulsante delle Impostazioni accanto a «Componi e trasmetti»: con la scritta e il bordo in tinta, non piu' una rotella sola (#144) */
-.sstv-gear { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid var(--accent, #2cf5a4); border-radius: 999px; color: inherit; font-weight: 600; white-space: nowrap; }
-.sstv-gear:hover { background: color-mix(in srgb, var(--accent, #2cf5a4) 18%, transparent); }
+button.solo-btn.sstv-gear { flex: none; margin-left: 0.6rem; width: auto; height: auto; opacity: 1; font-size: 0.85rem; line-height: 1.2; color: var(--text); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid var(--accent, #2cf5a4); border-radius: 999px; color: inherit; font-weight: 600; white-space: nowrap; }
+button.solo-btn.sstv-gear:hover { background: color-mix(in srgb, var(--accent, #2cf5a4) 18%, transparent); }
 
 /* ===== ricezione: nominativo dell'FSK ID sull'immagine, pulizia dal rumore sotto il visore, come e' partita l'immagine ===== */
 .sstv-canvas--clean { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
