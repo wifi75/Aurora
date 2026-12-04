@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.395',
-    released: '2026-12-04T12:00:00Z',
+    released: '2026-12-04T12:07:29Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.395',
-    released: '2026-12-04T12:00:00Z',
+    released: '2026-12-04T12:07:29Z',
     kind: 'fixed',
     title: [
       'Riquadro del nominativo e livello in ingresso',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.395',
-    released: '2026-12-04T12:00:00Z',
+    released: '2026-12-04T12:07:29Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
