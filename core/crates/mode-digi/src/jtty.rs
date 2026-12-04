@@ -209,10 +209,10 @@ impl JttyTx {
     /// dipende piu' dai toni a venire.
     fn commit(&mut self, text: &str, fin: bool) -> Vec<f32> {
         if !text.is_empty() {
-            let parts = split_text(text);
-            let n = parts.len();
-            for (i, part) in parts.iter().enumerate() {
-                if let Some(p) = pack_text(part, Profile::Unknown, fin && i + 1 == n) {
+            for part in split_text(text) {
+                // Ogni pezzo e' un messaggio a se' (al piu' 80 caratteri, con il bit di fine messaggio): chi ascolta lo ricompone; l'onda
+                // resta una sola, a fase continua.
+                if let Some(p) = pack_text(&part, Profile::Unknown, true) {
                     self.tones.extend(jt::jtty::fec::tones_of_frames(&p.frames));
                 }
             }
@@ -303,6 +303,26 @@ mod tests {
         let flat = text.replace('\n', " ");
         for w in ["IU3ABC", "TIZIANO", "ROMA", "DIPOLE", "BTU"] {
             assert!(flat.contains(w), "{w} in {text:?}");
+        }
+    }
+
+    #[test]
+    fn testo_lungo_si_ricompone_in_messaggi_completi() {
+        let msg = "CQ IU3ABC CQ GLAD TO MEET YOU NAME TIZIANO QTH ROMA RIG IC7300 PWR 100W ANT DIPOLE UR RST 599 BTU AND THE WEATHER HERE IS SUNNY AND WARM 73";
+        let mut tx = tx_12k(1200.0, 0.9);
+        let mut audio = vec![0.0f32; 12_000];
+        for b in msg.bytes() {
+            audio.extend(tx.char(b));
+        }
+        audio.extend(tx.postamble());
+        audio.extend(vec![0.0f32; 3 * 12_000]);
+        let hits = jt::jtty::rx::decode_frames(&audio, &jt::jtty::rx::Options { f_min: 1100.0, f_max: 1300.0, ..Default::default() });
+        let msgs = jt::jtty::rx::assemble(&hits);
+        assert!(msgs.len() >= 2, "{} messaggi", msgs.len());
+        assert!(msgs.iter().all(|m| m.complete && m.frames.len() <= 16 && m.text.len() <= 80), "{msgs:#?}");
+        let all = msgs.iter().map(|m| m.text.as_str()).collect::<Vec<_>>().join(" ");
+        for w in msg.split(' ') {
+            assert!(all.contains(w), "{w} in {all:?}");
         }
     }
 
