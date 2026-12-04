@@ -9,7 +9,8 @@ fn read_wav(path: &str) -> Option<Vec<f32>> {
     let pos = d.windows(4).position(|w| w == b"data")?;
     let n = u32::from_le_bytes(d[pos + 4..pos + 8].try_into().ok()?) as usize;
     let body = &d[pos + 8..(pos + 8 + n).min(d.len())];
-    Some(body.chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0).collect())
+    let (pairs, _) = body.as_chunks::<2>();
+    Some(pairs.iter().map(|b| f32::from(i16::from_le_bytes(*b)) / 32768.0).collect())
 }
 
 #[test]
