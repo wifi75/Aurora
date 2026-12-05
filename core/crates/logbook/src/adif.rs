@@ -350,6 +350,13 @@ pub fn jtdx_file_record_with(q: &QsoRecord, station: &Station, fallback_date: &s
     if !q.prop_mode.is_empty() {
         jtdx_field(&mut r, "prop_mode", &q.prop_mode);
     }
+    // la QSL di carta scritta a mano (Y o N); vuota = non indicata, niente campo
+    for (name, v) in [("qsl_sent", &q.qsl_sent), ("qsl_rcvd", &q.qsl_rcvd)] {
+        let v = crate::qsl_flag(v);
+        if !v.is_empty() {
+            jtdx_field(&mut r, name, v);
+        }
+    }
     r.push_str(&contest_suffix(q, true));
     if eqsl {
         r.push_str(" <eqsl_qsl_sent:1>Y");

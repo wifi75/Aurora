@@ -287,6 +287,10 @@ async fn a_bad_value_or_a_missing_qso_is_refused_and_the_log_stays() {
         (r#"{"grid":"FN4"}"#, "grid"),
         (r#"{"mode":""}"#, "mode"),
         (r#"{"band":"","freq_hz":0}"#, "band"),
+        (r#"{"state":"OHIO"}"#, "state"),
+        (r#"{"state":"O-H"}"#, "state"),
+        (r#"{"qsl_sent":"si"}"#, "qsl_sent"),
+        (r#"{"qsl_rcvd":"R"}"#, "qsl_rcvd"),
     ] {
         let resp = send(&s, Method::PATCH, &uri, Some(body)).await;
         status_is(&resp, StatusCode::BAD_REQUEST);
@@ -444,4 +448,53 @@ fn a_failed_archive_leaves_the_log_untouched() {
     assert_eq!(book.count().unwrap(), 1);
     drop(book);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn state_and_paper_qsl_are_corrected_normalized_and_the_received_qsl_confirms() {
+    let seen: Arc<std::sync::Mutex<Vec<logbook::LogChange>>> = Arc::default();
+    let s = state().with_log_edited({
+        let seen = Arc::clone(&seen);
+        Arc::new(move |c| seen.lock().unwrap().push(c))
+    });
+    let id = s.logbook.add(&qso("K1ABC", "FT8", DAY1)).unwrap();
+    let uri = format!("/api/v1/log/qsos/{id}");
+    let one = body_json(get(&s, &uri).await).await;
+    assert_eq!((one["state"].as_str(), one["qsl_sent"].as_str(), one["qsl_rcvd"].as_str()), (Some(""), Some(""), Some("")));
+    let resp = send(&s, Method::PATCH, &uri, Some(r#"{"state":" oh ","qsl_sent":"y","qsl_rcvd":"Y"}"#)).await;
+    status_is(&resp, StatusCode::OK);
+    let q = body_json(resp).await["qso"].clone();
+    assert_eq!((q["state"].as_str(), q["qsl_sent"].as_str(), q["qsl_rcvd"].as_str()), (Some("OH"), Some("Y"), Some("Y")));
+    assert_eq!(seen.lock().unwrap()[0].new.state, "OH");
+    assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, Some(true), "QSL di carta ricevuta = confermato");
+    let list = body_json(get(&s, "/api/v1/log/qsos").await).await;
+    assert_eq!(list["qsos"][0]["state"], "OH");
+    // vuoto ammesso: lo stato si toglie, la QSL torna non indicata e la conferma non si sa piu'
+    let q = body_json(send(&s, Method::PATCH, &uri, Some(r#"{"state":"","qsl_rcvd":""}"#)).await).await["qso"].clone();
+    assert_eq!((q["state"].as_str(), q["qsl_rcvd"].as_str()), (Some(""), Some("")));
+    assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, None);
+    // l'esportazione porta STATE e la QSL
+    send(&s, Method::PATCH, &uri, Some(r#"{"state":"TX","qsl_sent":"N"}"#)).await;
+    let body = text(get(&s, "/api/v1/log/export.adi").await).await;
+    assert!(body.contains("<state:2>TX") && body.contains("<qsl_sent:1>N") && !body.contains("qsl_rcvd"), "{body}");
+}
+
+#[tokio::test]
+async fn a_hand_written_qso_takes_state_and_paper_qsl_and_refuses_bad_ones() {
+    let s = state();
+    let mut events = s.bus.events().subscribe();
+    let ok = r#"{"call":"K1ABC","mode":"FT8","band":"20m","date":"2026-10-24","time":"16:46","state":"ma","qsl_sent":"Y","qsl_rcvd":"n"}"#;
+    status_is(&send(&s, Method::POST, "/api/v1/log/qsos", Some(ok)).await, StatusCode::OK);
+    match events.try_recv() {
+        Ok(aurora_core::Event::QsoLogged(q)) => assert_eq!((q.state.as_str(), q.qsl_sent.as_str(), q.qsl_rcvd.as_str()), ("MA", "Y", "N")),
+        other => panic!("atteso QsoLogged: {other:?}"),
+    }
+    for (body, field) in [
+        (r#"{"call":"K1ABD","mode":"FT8","band":"20m","date":"2026-10-24","time":"16:47","state":"ABCD"}"#, "state"),
+        (r#"{"call":"K1ABD","mode":"FT8","band":"20m","date":"2026-10-24","time":"16:47","qsl_rcvd":"yes"}"#, "qsl_rcvd"),
+    ] {
+        let resp = send(&s, Method::POST, "/api/v1/log/qsos", Some(body)).await;
+        status_is(&resp, StatusCode::BAD_REQUEST);
+        assert_eq!(body_json(resp).await["message"], field, "{body}");
+    }
 }

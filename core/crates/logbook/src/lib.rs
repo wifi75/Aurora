@@ -74,8 +74,8 @@ fn insert_qso(conn: &Connection, q: &QsoRecord, source: &str) -> Result<i64, Log
     let date = if q.time_on_unix_ms > 0 { adif::utc_date(q.time_on_unix_ms / 1000) } else { adif::utc_date(now) };
     let (_, time_on, date_off, time_off) = adif::qso_times(q, &date);
     conn.execute(
-        "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, state, name, qth, comment, exch_sent, exch_rcvd, source)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+        "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, state, name, qth, comment, exch_sent, exch_rcvd, source, qsl_sent, qsl_rcvd, confirmed)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
         params![
             q.call.to_uppercase(),
             q.grid,
@@ -95,7 +95,15 @@ fn insert_qso(conn: &Connection, q: &QsoRecord, source: &str) -> Result<i64, Log
             q.comment.trim(),
             q.exch_sent.trim(),
             q.exch_rcvd.trim(),
-            source.trim()
+            source.trim(),
+            qsl_flag(&q.qsl_sent),
+            qsl_flag(&q.qsl_rcvd),
+            // la QSL di carta ricevuta conferma il QSO; senza, la conferma resta da sapere
+            match qsl_flag(&q.qsl_rcvd) {
+                "Y" => Some(1i64),
+                "N" => Some(0i64),
+                _ => None,
+            }
         ],
     )?;
     Ok(conn.last_insert_rowid())
@@ -134,6 +142,15 @@ pub struct LogEntry {
     /// Nome e QTH del corrispondente (vuoti se il log non li ha).
     pub name: String,
     pub qth: String,
+    /// Lo stato (USA, campo ADIF STATE: `OH`, `TX`), in maiuscolo; vuoto se il log non lo ha.
+    #[serde(default)]
+    pub state: String,
+    /// QSL di carta inviata e ricevuta (campi ADIF QSL_SENT e QSL_RCVD): `Y`, `N` o vuoto (non indicato). Con QSL ricevuta `Y` il QSO
+    /// conta come confermato.
+    #[serde(default)]
+    pub qsl_sent: String,
+    #[serde(default)]
+    pub qsl_rcvd: String,
     /// Il commento del QSO (vuoto per i QSO registrati prima che il log lo conservasse).
     pub comment: String,
     /// Da dove arriva il QSO: vuoto = fatto in Aurora; altrimenti il programma di log che lo ha mandato (ricevitore dei QSO, `qso_export::inbound`).
@@ -142,7 +159,7 @@ pub struct LogEntry {
 }
 
 /// Le colonne di un `LogEntry`, nell'ordine di `entry_from_row`.
-const ENTRY_COLUMNS: &str = "id, date, time_on, call, band, mode, freq_hz, rst_sent, rst_rcvd, grid, name, qth, comment, source";
+const ENTRY_COLUMNS: &str = "id, date, time_on, call, band, mode, freq_hz, rst_sent, rst_rcvd, grid, name, qth, comment, source, state, qsl_sent, qsl_rcvd";
 
 fn entry_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LogEntry> {
     Ok(LogEntry {
@@ -160,6 +177,9 @@ fn entry_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LogEntry> {
         qth: r.get(11)?,
         comment: r.get(12)?,
         source: r.get(13)?,
+        state: r.get(14)?,
+        qsl_sent: r.get(15)?,
+        qsl_rcvd: r.get(16)?,
     })
 }
 
@@ -179,6 +199,11 @@ pub struct LogEdit {
     pub grid: String,
     pub name: String,
     pub qth: String,
+    /// Stato USA (ADIF STATE), gia' in maiuscolo; vuoto = nessuno.
+    pub state: String,
+    /// QSL di carta inviata e ricevuta: `Y`, `N` o vuoto.
+    pub qsl_sent: String,
+    pub qsl_rcvd: String,
     pub comment: String,
 }
 
@@ -197,6 +222,9 @@ impl LogEdit {
             grid: e.grid.clone(),
             name: e.name.clone(),
             qth: e.qth.clone(),
+            state: e.state.clone(),
+            qsl_sent: e.qsl_sent.clone(),
+            qsl_rcvd: e.qsl_rcvd.clone(),
             comment: e.comment.clone(),
         }
     }
@@ -330,6 +358,14 @@ impl Logbook {
             conn.execute_batch(
                 "ALTER TABLE qso ADD COLUMN source TEXT NOT NULL DEFAULT '';
                  PRAGMA user_version = 7;",
+            )?;
+        }
+        if version < 8 {
+            // ottava versione: la QSL di carta inviata e ricevuta (`QSL_SENT`, `QSL_RCVD`: Y, N o vuoto)
+            conn.execute_batch(
+                "ALTER TABLE qso ADD COLUMN qsl_sent TEXT NOT NULL DEFAULT '';
+                 ALTER TABLE qso ADD COLUMN qsl_rcvd TEXT NOT NULL DEFAULT '';
+                 PRAGMA user_version = 8;",
             )?;
         }
         Ok(Logbook { conn: Mutex::new(conn), path: None })
@@ -490,7 +526,7 @@ impl Logbook {
         let (date_off, time_off) = adif::utc_datetime(on + lasted);
         tx.execute(
             "UPDATE qso SET call = ?1, grid = ?2, band = ?3, mode = ?4, freq_hz = ?5, rst_sent = ?6, rst_rcvd = ?7, time_ms = ?8, date = ?9, time_on = ?10,
-                            date_off = ?11, time_off = ?12, name = ?13, qth = ?14, comment = ?15 WHERE id = ?16",
+                            date_off = ?11, time_off = ?12, name = ?13, qth = ?14, comment = ?15, state = ?16, qsl_sent = ?17, qsl_rcvd = ?18 WHERE id = ?19",
             params![
                 edit.call.trim().to_uppercase(),
                 edit.grid.trim(),
@@ -507,9 +543,19 @@ impl Logbook {
                 edit.name.trim(),
                 edit.qth.trim(),
                 edit.comment.trim(),
+                edit.state.trim().to_uppercase(),
+                qsl_flag(&edit.qsl_sent),
+                qsl_flag(&edit.qsl_rcvd),
                 id
             ],
         )?;
+        // la QSL di carta ricevuta conferma il QSO; tolta, il QSO torna come lo dice la QSL (N = non confermato, vuoto = non si sa)
+        let (was, now) = (qsl_flag(&old.qsl_rcvd), qsl_flag(&edit.qsl_rcvd));
+        if now == "Y" {
+            tx.execute("UPDATE qso SET confirmed = 1 WHERE id = ?1", params![id])?;
+        } else if was == "Y" {
+            tx.execute("UPDATE qso SET confirmed = ?1 WHERE id = ?2", params![if now == "N" { Some(0i64) } else { None }, id])?;
+        }
         let new = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row)?;
         tx.commit()?;
         Ok(Some(LogChange { old, new, date_off, time_off }))
@@ -643,7 +689,7 @@ impl Logbook {
     fn jtdx_rows(&self, from: &str, to: &str) -> Result<Vec<(QsoRecord, String, i64)>, LogError> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
-            "SELECT call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, date, time_on, date_off, time_off, id FROM qso
+            "SELECT call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, date, time_on, date_off, time_off, id, state, qsl_sent, qsl_rcvd FROM qso
              WHERE (?1 = '' OR date >= ?1) AND (?2 = '' OR date <= ?2) ORDER BY date, time_on, id",
         )?;
         let rows = stmt.query_map(params![from, to], |r| {
@@ -663,6 +709,9 @@ impl Logbook {
                     time_ms: (on / 1000 % 86_400 * 1000) as u32,
                     time_on_unix_ms: on,
                     time_off_unix_ms: off,
+                    state: r.get(12)?,
+                    qsl_sent: r.get(13)?,
+                    qsl_rcvd: r.get(14)?,
                     ..Default::default()
                 },
                 date,
@@ -728,8 +777,8 @@ impl Logbook {
         {
             let mut find = tx.prepare("SELECT time_on FROM qso WHERE call = ?1 AND band = ?2 AND mode = ?3 AND date = ?4")?;
             let mut insert = tx.prepare(
-                "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, confirmed, state)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, confirmed, state, qsl_sent, qsl_rcvd)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
             )?;
             for record in &records {
                 let Some(q) = AdifQso::from_fields(record) else {
@@ -766,7 +815,9 @@ impl Logbook {
                     date_off,
                     time_off,
                     q.confirmed.map(i64::from),
-                    record.get("STATE").map(|s| s.trim().to_uppercase()).unwrap_or_default()
+                    record.get("STATE").map(|s| s.trim().to_uppercase()).unwrap_or_default(),
+                    record.get("QSL_SENT").map(|s| qsl_flag(s)).unwrap_or(""),
+                    record.get("QSL_RCVD").map(|s| qsl_flag(s)).unwrap_or("")
                 ])?;
                 report.added += 1;
             }
@@ -907,6 +958,15 @@ fn record_with(record: &str, name: &str, value: &str, keep_empty: bool) -> Strin
     format!("{} <{name}:{}>{value} {}", record[..at].trim_end_matches(' '), value.len(), &record[at..])
 }
 
+/// Il valore di una QSL di carta come va a log: `Y`, `N` o vuoto (qualunque altra cosa = non indicato).
+pub fn qsl_flag(s: &str) -> &'static str {
+    match s.trim() {
+        v if v.eq_ignore_ascii_case("Y") => "Y",
+        v if v.eq_ignore_ascii_case("N") => "N",
+        _ => "",
+    }
+}
+
 /// Il testo di un file ADIF con il QSO corretto: nel record che corrisponde a com'era il QSO (stesso nominativo, data, banda e ora di
 /// inizio al minuto) cambiano i soli campi corretti; ritorna anche quanti record ha cambiato. Tutto il resto (intestazione, campi in
 /// piu', altri QSO, ritorni a capo) resta byte per byte com'era.
@@ -978,6 +1038,15 @@ pub fn adif_with_edit(text: &str, change: &LogChange) -> (String, usize) {
         }
         if new.qth != old.qth {
             r = record_with(&r, "qth", &new.qth, false);
+        }
+        if new.state != old.state {
+            r = record_with(&r, "state", &new.state, false);
+        }
+        if new.qsl_sent != old.qsl_sent {
+            r = record_with(&r, "qsl_sent", &new.qsl_sent, false);
+        }
+        if new.qsl_rcvd != old.qsl_rcvd {
+            r = record_with(&r, "qsl_rcvd", &new.qsl_rcvd, false);
         }
         if new.comment != old.comment {
             r = record_with(&r, "comment", &new.comment, false);

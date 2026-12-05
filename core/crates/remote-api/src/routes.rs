@@ -3068,7 +3068,7 @@ pub(crate) fn from_this_pc(peer: Option<SocketAddr>, headers: &HeaderMap) -> boo
 fn log_entry_json(e: &logbook::LogEntry, country: &str) -> Value {
     json!({ "id": e.id, "date": shown_date(&e.date), "time": shown_time(&e.time), "call": e.call, "band": e.band, "mode": e.mode,
             "freq_hz": e.freq_hz, "rst_sent": e.rst_sent, "rst_rcvd": e.rst_rcvd, "grid": e.grid, "country": country,
-            "name": e.name, "qth": e.qth, "comment": e.comment })
+            "name": e.name, "qth": e.qth, "state": e.state, "qsl_sent": e.qsl_sent, "qsl_rcvd": e.qsl_rcvd, "comment": e.comment })
 }
 
 /// Il paese di un nominativo dal database DXCC (vuoto se manca).
@@ -3077,7 +3077,7 @@ fn country_of_call(state: &AppState, call: &str) -> String {
 }
 
 /// Tutti i QSO del log interno, dal piu' recente: `{total, qsos: [{id, date, time, call, band, mode, freq_hz, rst_sent, rst_rcvd, grid,
-/// country, name, qth, comment}], save_dialog}`. `country` viene dal database DXCC (vuoto se manca); `save_dialog` dice se da qui si puo' usare
+/// country, name, qth, state, qsl_sent, qsl_rcvd, comment}], save_dialog}`. `country` viene dal database DXCC (vuoto se manca); `save_dialog` dice se da qui si puo' usare
 /// `POST /api/v1/log/export-save` (programma Windows, richiesta dal PC stesso).
 #[utoipa::path(get, path = "/api/v1/log/qsos", responses((status = 200, description = "{total, qsos, save_dialog}"), (status = 502, description = "Log non leggibile (log_read)")))]
 async fn log_qsos(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
@@ -3495,6 +3495,11 @@ struct LogEditBody {
     grid: Option<String>,
     name: Option<String>,
     qth: Option<String>,
+    /// Stato USA (ADIF STATE): da 1 a 3 lettere o cifre, vuoto = nessuno.
+    state: Option<String>,
+    /// QSL di carta inviata e ricevuta: `Y`, `N` o vuoto (non indicato).
+    qsl_sent: Option<String>,
+    qsl_rcvd: Option<String>,
     comment: Option<String>,
 }
 
@@ -3505,8 +3510,21 @@ fn valid_grid(g: &str) -> bool {
     matches!(b.len(), 4 | 6 | 8) && pair(0, b'A', b'R') && pair(2, b'0', b'9') && (b.len() < 6 || pair(4, b'A', b'X')) && (b.len() < 8 || pair(6, b'0', b'9'))
 }
 
+/// Lo stato (USA, campo ADIF STATE) come va a log: senza spazi, in maiuscolo, da 1 a 3 lettere o cifre (`OH`, `TX`); vuoto ammesso.
+/// `None` se non e' valido.
+pub(crate) fn normalized_state(s: &str) -> Option<String> {
+    let st = s.trim().to_ascii_uppercase();
+    (st.len() <= 3 && st.chars().all(|c| c.is_ascii_alphanumeric())).then_some(st)
+}
+
+/// Una QSL di carta come va a log: `Y`, `N` o vuoto (maiuscole o minuscole). `None` per ogni altro valore.
+pub(crate) fn normalized_qsl(s: &str) -> Option<String> {
+    let v = s.trim().to_ascii_uppercase();
+    matches!(v.as_str(), "" | "Y" | "N").then_some(v)
+}
+
 /// I valori nuovi di un QSO: quelli di adesso con le correzioni chieste, controllati come per un QSO scritto a mano. In errore il nome
-/// del campo che non va (`call`, `mode`, `time`, `band`, `grid`).
+/// del campo che non va (`call`, `mode`, `time`, `band`, `grid`, `state`, `qsl_sent`, `qsl_rcvd`).
 fn checked_edit(now: &logbook::LogEntry, b: LogEditBody) -> Result<logbook::LogEdit, &'static str> {
     let clip = |s: &str, n: usize| s.trim().chars().take(n).collect::<String>();
     let mut e = logbook::LogEdit::from_entry(now);
@@ -3555,6 +3573,15 @@ fn checked_edit(now: &logbook::LogEntry, b: LogEditBody) -> Result<logbook::LogE
     if let Some(v) = &b.qth {
         e.qth = clip(v, 60);
     }
+    if let Some(v) = &b.state {
+        e.state = normalized_state(v).ok_or("state")?;
+    }
+    if let Some(v) = &b.qsl_sent {
+        e.qsl_sent = normalized_qsl(v).ok_or("qsl_sent")?;
+    }
+    if let Some(v) = &b.qsl_rcvd {
+        e.qsl_rcvd = normalized_qsl(v).ok_or("qsl_rcvd")?;
+    }
     if let Some(v) = &b.comment {
         e.comment = clip(v, 200);
     }
@@ -3568,7 +3595,7 @@ enum EditRefused {
 }
 
 /// Un QSO del log interno, con il suo numero (quello di `GET /api/v1/log/qsos`): `{id, date, time, call, band, mode, freq_hz, rst_sent,
-/// rst_rcvd, grid, country, name, qth, comment}`.
+/// rst_rcvd, grid, country, name, qth, state, qsl_sent, qsl_rcvd, comment}`.
 #[utoipa::path(get, path = "/api/v1/log/qsos/{id}", responses((status = 200, description = "Il QSO"), (status = 404, description = "QSO non trovato (qso_not_found)"), (status = 502, description = "Log non leggibile (log_read)")))]
 async fn log_qso_get(State(state): State<AppState>, _: Authed, Path(id): Path<i64>) -> Result<Json<Value>, ApiError> {
     let book = state.logbook.clone();
@@ -3585,9 +3612,10 @@ async fn log_qso_get(State(state): State<AppState>, _: Authed, Path(id): Path<i6
 }
 
 /// Corregge un QSO gia' a log: nel corpo i soli campi da cambiare (`call`, `date` `AAAA-MM-GG`, `time` `HH:MM[:SS]`, `band`, `mode`,
-/// `freq_hz`, `rst_sent`, `rst_rcvd`, `grid`, `name`, `qth`, `comment`). Cambia il log interno e lo stesso QSO nei file ADIF che Aurora
+/// `freq_hz`, `rst_sent`, `rst_rcvd`, `grid`, `name`, `qth`, `state`, `qsl_sent`, `qsl_rcvd`, `comment`; QSL `Y`, `N` o vuoto: con QSL ricevuta `Y` il QSO
+/// conta come confermato). Cambia il log interno e lo stesso QSO nei file ADIF che Aurora
 /// scrive, poi i «gia' lavorati» si rileggono. Ai log esterni (UDP, Wavelog, ClubLog, QRZ, LoTW) non si rimanda nulla. Solo dalla rete di casa.
-#[utoipa::path(patch, path = "/api/v1/log/qsos/{id}", responses((status = 200, description = "{ok, qso}: il QSO corretto"), (status = 400, description = "Campo non valido (bad_field con il campo in message: call, mode, time, band, grid)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 404, description = "QSO non trovato (qso_not_found)"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
+#[utoipa::path(patch, path = "/api/v1/log/qsos/{id}", responses((status = 200, description = "{ok, qso}: il QSO corretto"), (status = 400, description = "Campo non valido (bad_field con il campo in message: call, mode, time, band, grid, state, qsl_sent, qsl_rcvd)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 404, description = "QSO non trovato (qso_not_found)"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
 async fn log_qso_edit(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, Path(id): Path<i64>, Json(body): Json<LogEditBody>) -> Result<Json<Value>, ApiError> {
     if !from_home_network(peer, &headers) {
         return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
@@ -3668,6 +3696,14 @@ struct LogAddBody {
     name: String,
     #[serde(default)]
     qth: String,
+    /// Stato USA (ADIF STATE): da 1 a 3 lettere o cifre, vuoto = nessuno.
+    #[serde(default)]
+    state: String,
+    /// QSL di carta inviata e ricevuta: `Y`, `N` o vuoto.
+    #[serde(default)]
+    qsl_sent: String,
+    #[serde(default)]
+    qsl_rcvd: String,
     #[serde(default)]
     comment: String,
     /// Scambi del contest mandato e ricevuto (pagina dei modi testuali in gara).
@@ -3708,6 +3744,9 @@ async fn log_add(State(state): State<AppState>, _: Authed, Peer(peer): Peer, hea
     if band.is_empty() {
         return Err(bad("band"));
     }
+    let us_state = normalized_state(&b.state).ok_or_else(|| bad("state"))?;
+    let qsl_sent = normalized_qsl(&b.qsl_sent).ok_or_else(|| bad("qsl_sent"))?;
+    let qsl_rcvd = normalized_qsl(&b.qsl_rcvd).ok_or_else(|| bad("qsl_rcvd"))?;
     let clip = |s: &str, n: usize| s.trim().chars().take(n).collect::<String>();
     let q = aurora_core::QsoRecord {
         call,
@@ -3722,6 +3761,9 @@ async fn log_add(State(state): State<AppState>, _: Authed, Peer(peer): Peer, hea
         time_off_unix_ms: start,
         name: clip(&b.name, 60),
         qth: clip(&b.qth, 60),
+        state: us_state,
+        qsl_sent,
+        qsl_rcvd,
         comment: clip(&b.comment, 200),
         exch_sent: clip(&b.exch_sent, 20).to_uppercase(),
         exch_rcvd: clip(&b.exch_rcvd, 20).to_uppercase(),

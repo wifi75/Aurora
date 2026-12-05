@@ -260,6 +260,12 @@ pub struct QsoRecord {
     /// Modo di propagazione (`PROP_MODE` dell'ADIF, per esempio `EME`); vuoto = non scritto.
     #[serde(default)]
     pub prop_mode: String,
+    /// QSL di carta inviata e ricevuta (`QSL_SENT`, `QSL_RCVD` dell'ADIF): `Y`, `N` o vuoto (non indicato). Si scrivono a mano nella
+    /// finestra «Aggiungi QSO» o nella correzione del QSO; vanno nel log di Aurora e nel suo file ADIF, non nei datagrammi UDP.
+    #[serde(default)]
+    pub qsl_sent: String,
+    #[serde(default)]
+    pub qsl_rcvd: String,
 }
 
 /// Un QSO concluso che aspetta di essere registrato.

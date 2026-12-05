@@ -96,7 +96,7 @@ fn reopening_keeps_data() {
 #[test]
 fn migration_sets_user_version_4() {
     let lb = Logbook::open_in_memory().unwrap();
-    assert_eq!(lb.schema_version().unwrap(), 7);
+    assert_eq!(lb.schema_version().unwrap(), 8);
 }
 
 fn station() -> logbook::adif::Station {
@@ -210,7 +210,7 @@ fn a_v1_database_is_migrated_keeping_its_rows() {
         .unwrap();
     }
     let lb = Logbook::open(&path).unwrap();
-    assert_eq!(lb.schema_version().unwrap(), 7);
+    assert_eq!(lb.schema_version().unwrap(), 8);
     let all = lb.all_qsos().unwrap();
     assert_eq!((all.len(), all[0].time_on.as_str(), all[0].date_off.as_str(), all[0].confirmed), (1, "123015", "20261024", None));
     drop(lb);
@@ -234,7 +234,7 @@ fn qsos_are_deleted_by_id_and_the_log_can_be_cleared() {
 #[test]
 fn deleted_qsos_are_removed_from_the_adif_file_too() {
     let text = "Aurora\n<adif_ver:5>3.1.4 <eoh>\n<CALL:5>K1ABC <QSO_DATE:8>20261107 <TIME_ON:6>120015 <BAND:3>20m <MODE:3>FT8 <eor>\n<call:6>DL1ABC <qso_date:8>20261107 <time_on:6>120115 <band:3>20m <mode:3>FT8 <eor>\n";
-    let gone = vec![logbook::LogEntry { id: 1, date: "20261107".into(), time: "120030".into(), call: "K1ABC".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: String::new(), name: String::new(), qth: String::new(), comment: String::new(), source: String::new() }];
+    let gone = vec![logbook::LogEntry { id: 1, date: "20261107".into(), time: "120030".into(), call: "K1ABC".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: String::new(), name: String::new(), qth: String::new(), state: String::new(), qsl_sent: String::new(), qsl_rcvd: String::new(), comment: String::new(), source: String::new() }];
     let (out, n) = logbook::adif_without(text, &gone);
     assert_eq!(n, 1);
     assert!(!out.contains("K1ABC") && out.contains("DL1ABC") && out.contains("<eoh>"), "{out}");
@@ -335,7 +335,7 @@ fn the_adif_file_follows_the_correction_and_keeps_everything_else() {
 #[test]
 fn a_record_in_capitals_is_corrected_in_capitals() {
     let text = "Aurora\n<adif_ver:5>3.1.8 <EOH>\n<CALL:5>K1ABX <QSO_DATE:8>20261107 <TIME_ON:6>120015 <BAND:3>20m <MODE:3>FT8 <COMMENT:9><call:3>x <EOR>\n";
-    let old = logbook::LogEntry { id: 1, date: "20261107".into(), time: "120015".into(), call: "K1ABX".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: String::new(), name: String::new(), qth: String::new(), comment: String::new(), source: String::new() };
+    let old = logbook::LogEntry { id: 1, date: "20261107".into(), time: "120015".into(), call: "K1ABX".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: String::new(), name: String::new(), qth: String::new(), state: String::new(), qsl_sent: String::new(), qsl_rcvd: String::new(), comment: String::new(), source: String::new() };
     let new = logbook::LogEntry { call: "K1ABC".into(), name: "Joe".into(), ..old.clone() };
     let (out, n) = logbook::adif_with_edit(text, &logbook::LogChange { old, new, date_off: "20261107".into(), time_off: "120015".into() });
     assert_eq!(n, 1);
@@ -495,4 +495,36 @@ fn dupe_on_day_looks_at_the_utc_date() {
     assert!(!lb.is_dupe_on_day("DL2ABC", "20m", "FT8", "20261129").unwrap());
     assert!(!lb.is_dupe_on_day("DL2ABC", "40m", "FT8", "20261128").unwrap());
     assert!(!lb.is_dupe_on_day("DL2ABC", "20m", "FT4", "20261128").unwrap());
+}
+
+#[test]
+fn state_and_paper_qsl_round_trip_confirm_and_reach_the_adif() {
+    let book = logbook::Logbook::open_in_memory().expect("log");
+    let q = aurora_core::QsoRecord { call: "K1ABC".into(), band: "20m".into(), mode: "FT8".into(), time_on_unix_ms: 1_792_860_405_000, time_off_unix_ms: 1_792_860_405_000, state: "oh".into(), qsl_sent: "y".into(), ..Default::default() };
+    let id = book.add(&q).expect("aggiunto");
+    let e = book.entry(id).expect("letto").expect("c'e'");
+    assert_eq!((e.state.as_str(), e.qsl_sent.as_str(), e.qsl_rcvd.as_str()), ("OH", "Y", ""));
+    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, None);
+    let change = book.update(id, &logbook::LogEdit { state: "TX".into(), qsl_rcvd: "Y".into(), ..logbook::LogEdit::from_entry(&e) }).expect("corretto").expect("c'e'");
+    assert_eq!((change.new.state.as_str(), change.new.qsl_rcvd.as_str()), ("TX", "Y"));
+    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(true));
+    // il file ADIF di Aurora: stato e QSL riscritti nel record
+    let file = "<call:5>K1ABC <qso_date:8>20261024 <time_on:6>164645 <band:3>20m <state:2>OH <qsl_sent:1>Y <eor>\r\n";
+    let (fixed, n) = logbook::adif_with_edit(file, &change);
+    assert_eq!(n, 1);
+    assert!(fixed.contains("<state:2>TX") && fixed.contains("<qsl_rcvd:1>Y") && fixed.contains("<qsl_sent:1>Y"), "{fixed}");
+    let (text, _) = book.export_jtdx_adif(&logbook::adif::Station::default(), None, None).expect("esportato");
+    assert!(text.contains("<state:2>TX") && text.contains("<qsl_sent:1>Y") && text.contains("<qsl_rcvd:1>Y"), "{text}");
+    // tolta la QSL ricevuta (N): non confermato
+    book.update(id, &logbook::LogEdit { qsl_rcvd: "N".into(), ..logbook::LogEdit::from_entry(&change.new) }).expect("corretto");
+    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(false));
+}
+
+#[test]
+fn the_import_keeps_the_paper_qsl() {
+    let book = logbook::Logbook::open_in_memory().expect("log");
+    book.import_adif("<call:5>K1ABC <mode:3>FT8 <qso_date:8>20261024 <time_on:6>164650 <band:3>20m <state:2>OH <qsl_sent:1>Y <qsl_rcvd:1>y <eor>").expect("importato");
+    let e = &book.entries().expect("elenco")[0];
+    assert_eq!((e.state.as_str(), e.qsl_sent.as_str(), e.qsl_rcvd.as_str()), ("OH", "Y", "Y"));
+    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(true));
 }
