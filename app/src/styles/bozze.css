@@ -1026,9 +1026,9 @@ html[data-theme='dark'] .log4om-table tr.log4om-row--flash .log4om-call { color:
 .dock-panel--log .dxcc-card--panel .dxcc-grid td.dxcc-cell { height: 16px !important; font-size: 12.5px; }
 
 /* «Le 3 piu' lontane»: colonne fisse uguali per le tre righe (bandiera, nominativo, paese, banda, distanza, segnale) */
-.bands-open-far li { grid-template-columns: 16px calc(6.6em - 15px) minmax(0, 1fr) 2.4em 5.7em 2.9em 3.7em !important; column-gap: 4px; }
+.bands-open-far li { grid-template-columns: 16px calc(6.6em - 25px) minmax(0, 1fr) 2.4em 5.7em 2.9em 3.7em !important; column-gap: 4px; }
 .bands-open-far .bands-open-call { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bands-open-far .bands-open-country { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.bands-open-far .bands-open-country { font-size: 10px !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .bands-open-far .bands-open-band, .bands-open-far .bands-open-km, .bands-open-far .bands-open-az, .bands-open-far .bands-open-snr { text-align: right; white-space: nowrap; }
 .bands-open-far { width: 100%; align-self: stretch; } .bands-open-far li { width: 100%; box-sizing: border-box; }
 .bands-open-far { container-type: inline-size; }
