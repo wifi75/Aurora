@@ -199,6 +199,16 @@ il secondo, file per file: `docs/pacchetto-assistenza.md`.
 
 Voci nuove di `GET/PUT /api/v1/engine-settings` (solo di Aurora, non di JTDX; tutte spente di fabbrica): `WavelogSend`, `WavelogUrl`, `WavelogKey` (segreta), `WavelogStation`; `ClublogSend`, `ClublogEmail`, `ClublogPasswd` (segreta), `ClublogCall`, `ClublogApiKey` (segreta), `ClublogToken` (segreta, token `cl_...` dell'API REST v1 di Club Log: se c'e' si usa quello e email, password e chiave non servono); `QRZLogSend`, `QRZLogKey` (segreta); `LoTWSend`, `LoTWTqsl`, `LoTWLocation`. Le voci segrete si salvano con DPAPI (mai nel file, mai nelle risposte: `secrets` dice solo se ci sono; vuota = cancella). Le voci con chiavi sono disponibili solo con la protezione dei segreti (motivo `upload_secrets`); quelle di LoTW sempre. `400 bad_setting` se si accende un invio senza i dati che servono (Wavelog: indirizzo `http(s)://`, numero della stazione e chiave; ClubLog: nominativo del log o `MyCall` e il token, oppure email, password e chiave API dell'applicazione; QRZ: chiave; LoTW: posizione di stazione e `tqsl` trovato). `status` ha anche `wavelog`, `clublog`, `qrz`, `lotw`, e per ogni servizio `pending` (QSO in coda).
 
+### Scarico delle conferme da LoTW (in preparazione, 2026-12-05)
+
+Voci nuove di `GET/PUT /api/v1/engine-settings`: `LoTWDownload` (scarico automatico, `false` di fabbrica; per accenderlo servono `LoTWUser` e `LoTWPasswd`), `LoTWUser`, `LoTWPasswd` (segreto: mai nel file ne' nelle risposte, si vede solo in `secrets`), `LoTWDownloadMinutes` (30-1440, `60`).
+
+`GET /api/v1/lotw-download`: `{lastAttempt, lastOk, result ("ok"|"login"|"network"|"error"|""), message, received, newConfirmed, unmatched, since, user, failures, lastTest, running, configured, auto, manualWaitSecs}` (tempi in secondi Unix). `404 lotw_download_unavailable` senza motore proprio.
+
+`POST /api/v1/lotw-download/run` (solo dal PC): «Scarica ora». `200 {ok, message, status}`; `400 lotw_download_failed` senza utente e password; `403 local_only`; `429 lotw_too_soon` (meno di 5 minuti dall'ultimo scarico, con `message`); `502 lotw_download_failed` con `message` (accesso rifiutato, LoTW non raggiungibile, file incompleto).
+
+`POST /api/v1/lotw-download/test` (solo dal PC): «Prova accesso», nessun QSO. `200 {ok, message}`; `502 lotw_download_failed` (anche «troppo presto»: al massimo una prova al minuto).
+
 `POST /api/v1/qso-upload/test` (motore proprio, solo dal PC): corpo `{"service": "wavelog" | "clublog" | "qrz" | "lotw"}`. Controlla le impostazioni **salvate** senza registrare QSO: Wavelog/Cloudlog `GET {indirizzo}/index.php/api/station_info/{chiave}` (la stazione deve essere tra quelle della chiave), QRZ `ACTION=STATUS`, LoTW presenza di `tqsl` e della posizione nel file `station_data` di TQSL, ClubLog col token `GET https://clublog.org/api/v1/me/usage?days=1` (prova vera, non scrive niente), senza token solo i dati (il vecchio metodo non ha una prova senza invio). Risposte: `200 {ok, message}`; `400 bad_service`; `403 local_only`; `404 upload_unavailable` (con JTDX come motore); `502 upload_test_failed` con `message` (testo in italiano). Una prova riuscita fa ripartire un servizio fermo per un errore di credenziali.
 
 ### Integrazioni UDP (motore proprio)

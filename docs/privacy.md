@@ -66,6 +66,10 @@ non si manda da nessuna parte. Spegnendo l'opzione non parte piu' nessuna richie
 QSO registrato (con i dati del QSO e, se attivi, nome e QTH presi dal callbook) si aggiunge in coda al file ADIF che hai scelto sul tuo
 computer: resta sul PC e Aurora non lo manda da nessuna parte. Aurora non riscrive ne' cancella il resto di quel file.
 
+## Scarico delle conferme da LoTW
+
+Pagina Impostazioni → Log, cluster e servizi → «LoTW: conferme». Utente e password di LoTW si salvano **solo su questo PC**: la password nella protezione dei segreti del sistema (DPAPI su Windows, come le altre password di Aurora), mai nel file delle impostazioni, nel registro, nelle risposte dell'API o nel pacchetto per l'assistenza. La richiesta va **solo** a `https://lotw.arrl.org/lotwuser/lotwreport.adi` (interfaccia ufficiale ARRL): utente e password viaggiano nella query string perche' l'interfaccia ARRL accetta solo GET, su HTTPS, e l'indirizzo non si scrive mai nel registro. Lo scarico parte solo quando premi «Scarica ora» (al massimo uno ogni 5 minuti) o, se accendi lo scarico automatico (spento di fabbrica), a intervalli di almeno 30 minuti. Le conferme ricevute accendono solo il segno «confermato» dei QSO che il log ha gia'; nel file `lotw_download.json` della cartella dei dati restano data, esito, conteggi e la data dell'ultima conferma (nessuna password).
+
 ## Rapporti degli errori
 
 I rapporti degli errori servono a chi sviluppa Aurora per trovare e correggere i problemi. Sono **accesi di fabbrica**: l'installatore e il primo avvio lo dicono, e si spengono in qualunque momento in
