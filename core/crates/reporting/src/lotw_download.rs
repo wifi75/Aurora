@@ -162,6 +162,8 @@ pub struct Status {
     pub unmatched: usize,
     /// Il prossimo `qso_qslsince` (vuoto = primo scarico).
     pub since: String,
+    /// L'utente LoTW per cui vale `since` (cambiato l'utente si riparte da capo).
+    pub user: String,
     /// Errori di fila (per la pausa crescente).
     pub failures: u32,
     /// Ultima «Prova accesso».
@@ -296,7 +298,7 @@ impl Downloader {
         let since = {
             let mut s = self.state.lock().map_err(|_| "stato non disponibile".to_string())?;
             s.last_attempt = now;
-            if s.since.is_empty() { FIRST_SINCE.to_string() } else { s.since.clone() }
+            if s.since.is_empty() || !s.user.eq_ignore_ascii_case(user) { FIRST_SINCE.to_string() } else { s.since.clone() }
         };
         let url = self.url.lock().map(|u| u.clone()).unwrap_or_default();
         let pauses = self.retry_pauses.lock().map(|p| p.clone()).unwrap_or_default();
@@ -322,6 +324,10 @@ impl Downloader {
                 s.new_confirmed = new_confirmed;
                 s.unmatched = unmatched;
                 s.failures = 0;
+                if !s.user.eq_ignore_ascii_case(user) {
+                    s.user = user.to_string();
+                    s.since.clear();
+                }
                 if let Some(next) = report.last_qsl {
                     s.since = next;
                 }

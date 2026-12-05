@@ -132,3 +132,13 @@ fn the_state_is_saved_without_the_password() {
     assert_eq!(again.status().last_ok, 42);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn another_user_starts_again_from_the_beginning() {
+    let (url, seen) = serve(vec![(200, ADIF), (200, ADIF)]);
+    let d = Downloader::new(&url, "Aurora/prova", Duration::from_secs(5), None);
+    let lb = book();
+    d.run("IU3ABC", "pw", 1_000, false, &apply(&lb)).unwrap();
+    d.run("IU3ABD", "pw", 1_000 + MANUAL_GAP_SECS, false, &apply(&lb)).unwrap();
+    assert!(seen.lock().unwrap()[1].contains(&format!("qso_qslsince={FIRST_SINCE}")));
+}
