@@ -1154,6 +1154,10 @@ html[data-theme='light'] .rd-compact { background: #ffffff; border-color: #6d5bf
 .rd-tune--wait { opacity: 0.6; }
 .rd-tune:disabled { cursor: default; }
 .rd-tune--in { position: absolute; left: 41.8%; top: 63.5%; }
+/* SPLIT accanto a TUNE nel display (disposizione unica): stessa altezza, subito a destra; acceso e' giallo come TUNE acceso */
+.rd-split--in { position: absolute; left: calc(41.8% + 42px); top: 63.5%; }
+.rd-split--row { align-self: center; margin-left: 6px; height: 20px; padding: 0 8px; }
+.rd-compact .rd-split { height: 24px; padding: 0 10px; font-size: 11px; border-radius: 6px; }
 
 /* Radio spenta: la scritta si adatta SEMPRE alla larghezza del display. La misura e' larghezza del display / (numero di caratteri x 1,1), cosi'
    «RADIO NON COLLEGATA» (e le sue traduzioni, piu' lunghe) ci sta tutta senza tagliarsi; `--rd-off-chars` lo scrive RadioDisplayHeader. Si usa

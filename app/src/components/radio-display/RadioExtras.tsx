@@ -155,9 +155,7 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
   const showTune = x.tuner != null || (cat.data !== undefined && cat.data.config.read_extras !== true && cat.data.config.backend !== 'none');
   // SPLIT sotto TUNE: sempre con lo split scelto nelle Impostazioni (gialla se la radio e' in split, neutra se no; un clic commuta), e
   // anche senza scelta se la radio e' in split per conto suo (acceso a mano o da un altro programma: il clic lo spegne)
-  const inSplit = rig?.split === true;
-  const splitSetting = cat.data?.config.split ?? 'none';
-  const showSplit = inSplit || (splitSetting !== 'none' && cat.data !== undefined && cat.data.config.backend !== 'none');
+  const { show: showSplit } = useSplitState();
   if (!vfoB && !showTune && !showSplit) return null;
   return (
     <div className="rx-extras" aria-label={t('rx.grp')}>
@@ -191,20 +189,32 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
           </button>
         </div>
       ) : null}
-      {showSplit ? <SplitChip on={inSplit} emulated={splitSetting === 'emulate'} /> : null}
+      <SplitButton />
     </div>
   );
 }
 
+/** Quando mostrare SPLIT e in che stato e': con lo split scelto nelle Impostazioni sempre, anche senza scelta se la radio e' in split per conto suo. */
+export function useSplitState() {
+  const { cat, rig } = useCatExtras();
+  const on = rig?.split === true;
+  const setting = cat.data?.config.split ?? 'none';
+  const show = on || (setting !== 'none' && cat.data !== undefined && cat.data.config.backend !== 'none');
+  return { show, on, emulated: setting === 'emulate' };
+}
+
 /**
- * SPLIT sotto TUNE. Acceso (giallo): la radio e' in split, un clic lo spegne (simplex sul VFO di ricezione). Spento (neutro): un clic lo
+ * Il tasto SPLIT. Acceso (giallo): la radio e' in split, un clic lo spegne (simplex sul VFO di ricezione). Spento (neutro): un clic lo
  * accende come prima di una trasmissione con «Split: Radio». Solo su clic: Aurora non scrive da sola lo stato alla radio. Mai in trasmissione.
+ * `variant` 'extras' = chip sotto TUNE; 'display' = piccolo tasto dentro il display (come TUNE) o nella riga compatta.
  */
-function SplitChip({ on, emulated }: { on: boolean; emulated: boolean }) {
+export function SplitButton({ variant = 'extras', className = '' }: { variant?: 'extras' | 'display'; className?: string }) {
+  const { show, on, emulated } = useSplitState();
   const t = useT();
   const queryClient = useQueryClient();
   const transmitting = useStation((s) => s.status?.transmitting ?? false);
   const [busy, setBusy] = useState(false);
+  if (!show) return null;
   const toggle = async () => {
     if (busy || transmitting) return;
     // con lo split simulato la radio resta in simplex per scelta: si spiega, senza mandare nulla alla radio
@@ -228,13 +238,30 @@ function SplitChip({ on, emulated }: { on: boolean; emulated: boolean }) {
     }
   };
   const tip = t(on ? 'rx.act.splitOff' : 'rx.act.splitOn');
+  const aria = `SPLIT: ${tip}`;
+  if (variant === 'display') {
+    return (
+      <button
+        type="button"
+        className={`rd-tune rd-split${on ? ' rd-tune--on' : ''}${busy ? ' rd-tune--wait' : ''} ${className}`.trim()}
+        title={tip}
+        aria-label={aria}
+        aria-pressed={on}
+        aria-busy={busy}
+        disabled={busy || transmitting}
+        onClick={() => void toggle()}
+      >
+        SPLIT
+      </button>
+    );
+  }
   return (
     <div className="rx-chips rx-chips--split">
       <button
         type="button"
         className={`rx-chip rx-chip--btn${on ? ' rx-chip--split' : ''}${busy ? ' rx-chip--wait' : ''}`}
         title={tip}
-        aria-label={`SPLIT: ${tip}`}
+        aria-label={aria}
         aria-pressed={on}
         aria-busy={busy}
         disabled={busy || transmitting}

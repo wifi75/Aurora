@@ -1,6 +1,6 @@
 import { useT } from '../../i18n';
 import { formatRadioFrequency, hasFrequency, mainMeter, meterReadouts, type DisplayModel } from '../../lib/radioDisplay';
-import { useCatExtras, useTuneButton } from './RadioExtras';
+import { SplitButton, useCatExtras, useTuneButton } from './RadioExtras';
 
 /**
  * Il display compatto per gli schermi stretti (sotto 1500 punti): niente display grande, che in testata non entrerebbe, ma una riga sola con
@@ -50,6 +50,7 @@ export function CompactRadioDisplay({ model, noTune = false }: { model: DisplayM
           TUNE
         </button>
       ) : null}
+      <SplitButton variant="display" />
     </div>
   );
 }

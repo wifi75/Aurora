@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **SPLIT nel display a disposizione unica e nella riga compatta**: nella 1.1.0 il tasto SPLIT stava solo sotto TUNE del display esteso, ma con la disposizione unica (TUNE dentro il display) e con lo schermo stretto non compariva. Ora c'e' anche li' (accanto a TUNE), e dopo gli altri stili di display; stesso comportamento: acceso giallo, spento neutro, un clic commuta.
 ## 1.1.0 - 2026-12-05
 
 - **#162 Log di un altro programma (ADIF)**: Impostazioni › Log, cluster e servizi › File, riquadro «Log di un altro programma (ADIF)» (spento di fabbrica): ogni QSO registrato si aggiunge in coda al file ADIF scelto (pulsante «Scegli…» con la finestra dei file del PC, «Prova» che controlla senza scrivere QSO). Il file non si riscrive mai: intestazione solo se e' nuovo o vuoto, a capo prima del record se manca, lo stesso QSO (nominativo, data, ora al minuto, banda, modo) non si scrive due volte (controllo sugli ultimi 256 KB), errori come testo e mai panico. Lo stesso controllo vale anche per `aurora_log.adi`, la copia della cartella e `AURORA_EXPORT_FILE` (invariata). Il file esterno non entra nella cancellazione/correzione dei QSO (Aurora non tocca il resto del log altrui). Voci `ExtAdifEnabled`, `ExtAdifFile`, rotta `POST /api/v1/ext-adif/choose`, prova `extadif`.

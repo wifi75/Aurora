@@ -3,7 +3,7 @@ import { DetachButton } from '../DetachButton';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatVfo } from '../../lib/radioExtras';
-import { RadioExtras, useCatExtras, useTuneButton, TuneChip } from './RadioExtras';
+import { RadioExtras, SplitButton, useCatExtras, useTuneButton, TuneChip } from './RadioExtras';
 import { describeDisplay } from './describe';
 import { Ft2000Display, Ic7610Display } from './RigFaceDisplays';
 import { useT } from '../../i18n';
@@ -102,9 +102,14 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
   }
 
   // il riquadro PWR + SPLIT sta accanto al display, uguale in ogni stile (fuori dalla lente e dal pulsantino di stacco)
-  const withBox = (display: ReactNode) => <div className="rd-face-row">{display}</div>;
+  const withBox = (display: ReactNode, split = true) => (
+    <div className="rd-face-row">
+      {display}
+      {split ? <SplitButton variant="display" className="rd-split--row" /> : null}
+    </div>
+  );
 
-  if (isSquareStyle(pref.style)) return <ModernHeader model={model} style={pref.style} solo={solo} />;
+  if (isSquareStyle(pref.style)) return withBox(<ModernHeader model={model} style={pref.style} solo={solo} />);
   if (isFaceStyle(pref.style)) {
     return withBox(solo ? <FaceHeader model={model} style={pref.style} /> : (
       <Zoom off={inSplit}>
@@ -122,6 +127,7 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
         <RadioDisplay model={model} style={pref.style} size="mini" vfoB={vfoBText} />
         {/* disposizione unica: TUNE sta dentro il display e a destra non resta spazio vuoto; con i due blocchi affiancati resta la scheda */}
         {pref.layout === 'single' ? <TuneChip className="rd-tune--in" /> : null}
+        {pref.layout === 'single' ? <SplitButton variant="display" className="rd-split--in" /> : null}
       </div>
       {pref.layout === 'single' ? null : (
         <div className="rd-slot rd-slot--extras">
@@ -130,7 +136,7 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
       )}
     </div>
   );
-  return withBox(solo ? duo : <Zoom off={inSplit}>{duo}</Zoom>);
+  return withBox(solo ? duo : <Zoom off={inSplit}>{duo}</Zoom>, pref.layout !== 'single');
 }
 
 const OPEN_MS = 250;
