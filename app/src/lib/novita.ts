@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.400',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T11:46:35Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.400',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T11:46:35Z',
     kind: 'changed',
     title: [
       'JTTY: Run, S&P e Chat nel menu Modo',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.400',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T11:46:35Z',
     kind: 'fixed',
     title: [
       'Trasmissione senza ritardo in split e rifiniture su Windows',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.400',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T11:46:35Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
