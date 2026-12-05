@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, getCat, postCatExtra, postSplitOff, type CatExtraItem } from '../../api/client';
+import { ApiError, getCat, postCatExtra, postSplitOff, postSplitOn, type CatExtraItem } from '../../api/client';
 import { useT } from '../../i18n';
 import { coreText } from '../../lib/coreText';
 import { toast } from '../../lib/toast';
@@ -153,9 +153,12 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
   const vfoB = !hideVfos && x.vfo_b_hz ? `${formatVfo(x.vfo_b_hz)}${x.vfo_b_mode ? ` ${x.vfo_b_mode}` : ''}` : null;
   // TUNE: la radio dice di avere l'accordatore, oppure non si leggono i dati in piu' e non si sa (se non lo ha, il clic spiega perche')
   const showTune = x.tuner != null || (cat.data !== undefined && cat.data.config.read_extras !== true && cat.data.config.backend !== 'none');
-  // la radio e' in split: la scritta SPLIT sta sotto TUNE e con un clic lo spegne (la radio torna in simplex)
+  // SPLIT sotto TUNE: sempre con lo split scelto nelle Impostazioni (gialla se la radio e' in split, neutra se no; un clic commuta), e
+  // anche senza scelta se la radio e' in split per conto suo (acceso a mano o da un altro programma: il clic lo spegne)
   const inSplit = rig?.split === true;
-  if (!vfoB && !showTune && !inSplit) return null;
+  const splitSetting = cat.data?.config.split ?? 'none';
+  const showSplit = inSplit || (splitSetting !== 'none' && cat.data !== undefined && cat.data.config.backend !== 'none');
+  if (!vfoB && !showTune && !showSplit) return null;
   return (
     <div className="rx-extras" aria-label={t('rx.grp')}>
       {vfoB ? (
@@ -188,39 +191,54 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
           </button>
         </div>
       ) : null}
-      {inSplit ? <SplitChip /> : null}
+      {showSplit ? <SplitChip on={inSplit} emulated={splitSetting === 'emulate'} /> : null}
     </div>
   );
 }
 
-/** SPLIT acceso della radio: sotto TUNE, giallo; un clic spegne lo split (la radio torna in simplex sul VFO di ricezione). */
-function SplitChip() {
+/**
+ * SPLIT sotto TUNE. Acceso (giallo): la radio e' in split, un clic lo spegne (simplex sul VFO di ricezione). Spento (neutro): un clic lo
+ * accende come prima di una trasmissione con «Split: Radio». Solo su clic: Aurora non scrive da sola lo stato alla radio. Mai in trasmissione.
+ */
+function SplitChip({ on, emulated }: { on: boolean; emulated: boolean }) {
   const t = useT();
   const queryClient = useQueryClient();
+  const transmitting = useStation((s) => s.status?.transmitting ?? false);
   const [busy, setBusy] = useState(false);
-  const off = async () => {
-    if (busy) return;
+  const toggle = async () => {
+    if (busy || transmitting) return;
+    // con lo split simulato la radio resta in simplex per scelta: si spiega, senza mandare nulla alla radio
+    if (!on && emulated) {
+      toast(t('rx.err.splitEmulate'), 'error');
+      return;
+    }
     setBusy(true);
     try {
-      await postSplitOff();
+      await (on ? postSplitOff() : postSplitOn());
     } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
       const detail = e instanceof ApiError && e.detail ? coreText(e.detail, t) : undefined;
-      toast(detail ?? t('rx.err.generic'), 'error');
+      if (code === 'transmitting') toast(t('rx.err.tx'), 'error');
+      else if (code === 'dx_split') toast(t('rx.err.dxSplit'), 'error');
+      else if (code === 'unsupported') toast(detail ?? t('rx.err.unsupported'), 'error');
+      else toast(detail ?? t('rx.err.generic'), 'error');
     } finally {
       setBusy(false);
       await queryClient.invalidateQueries({ queryKey: ['cat'] });
     }
   };
+  const tip = t(on ? 'rx.act.splitOff' : 'rx.act.splitOn');
   return (
     <div className="rx-chips rx-chips--split">
       <button
         type="button"
-        className={`rx-chip rx-chip--btn rx-chip--split${busy ? ' rx-chip--wait' : ''}`}
-        title={t('rx.act.splitOff')}
-        aria-label={`SPLIT: ${t('rx.act.splitOff')}`}
-        aria-pressed
-        disabled={busy}
-        onClick={() => void off()}
+        className={`rx-chip rx-chip--btn${on ? ' rx-chip--split' : ''}${busy ? ' rx-chip--wait' : ''}`}
+        title={tip}
+        aria-label={`SPLIT: ${tip}`}
+        aria-pressed={on}
+        aria-busy={busy}
+        disabled={busy || transmitting}
+        onClick={() => void toggle()}
       >
         SPLIT
       </button>

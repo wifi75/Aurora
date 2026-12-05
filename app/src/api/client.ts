@@ -1024,6 +1024,11 @@ export async function postSplitOff(): Promise<void> {
   await request('/cat/split-off', jsonInit({}));
 }
 
+/** Pulsante SPLIT spento: accende lo split della radio (solo con «Split: Radio», come prima di una trasmissione). */
+export async function postSplitOn(): Promise<void> {
+  await request('/cat/split-on', jsonInit({}));
+}
+
 export async function postSplitDx(rxHz: number, txHz: number): Promise<SplitDx> {
   return ((await (await request('/cat/split-dx', jsonInit({ rx_hz: rxHz, tx_hz: txHz }))).json()) as { split: SplitDx }).split;
 }
