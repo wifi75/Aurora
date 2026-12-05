@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+- **#162 Log di un altro programma (ADIF)**: Impostazioni › Log, cluster e servizi › File, riquadro «Log di un altro programma (ADIF)» (spento di fabbrica): ogni QSO registrato si aggiunge in coda al file ADIF scelto (pulsante «Scegli…» con la finestra dei file del PC, «Prova» che controlla senza scrivere QSO). Il file non si riscrive mai: intestazione solo se e' nuovo o vuoto, a capo prima del record se manca, lo stesso QSO (nominativo, data, ora al minuto, banda, modo) non si scrive due volte (controllo sugli ultimi 256 KB), errori come testo e mai panico. Lo stesso controllo vale anche per `aurora_log.adi`, la copia della cartella e `AURORA_EXPORT_FILE` (invariata). Il file esterno non entra nella cancellazione/correzione dei QSO (Aurora non tocca il resto del log altrui). Voci `ExtAdifEnabled`, `ExtAdifFile`, rotta `POST /api/v1/ext-adif/choose`, prova `extadif`.
+- **#162 Nome e QTH dal callbook**: «Aggiungi nome e QTH ai QSO» (c'era, accesa di fabbrica ma attiva solo con QRZ.com/HamQTH configurati) ora scrive anche locatore, stato e paese **solo se mancano**, con un tempo massimo di 2,5 s in tutto (prima 2,5 s per servizio). Nuovo campo `country` del QSO: `COUNTRY` nei record ADIF (file e UDP), non nel database del log.
+- **#162 Foto della stazione da QRZ.com**: voce «Foto della stazione in QSO (QRZ.com)» (`QrzPhoto`, spenta di fabbrica) nel riquadro della ricerca QRZ.com (Servizi online): durante un QSO, se QRZ da' la foto (campo `image`), finestrella in basso a destra, × la nasconde per quel nominativo. La foto la scarica il motore (`GET /api/v1/callsign/{call}/image`): solo https su domini di QRZ, User-Agent di Aurora, niente redirezioni, al massimo 2 MB e tipi immagine, una richiesta per foto (in memoria, anche «nessuna foto» per un'ora); senza foto 404 e niente a schermo. Solo sul PC.
+
 ## 1.0.0 - 2026-12-05
 
 - **Aurora 1.0: la versione ufficiale.** Dopo la 0.11.400 si passa al versionamento standard: 1.0.x per le correzioni, 1.1, 1.2... per le funzioni nuove. Impostazioni e log restano quelli di sempre; l'aggiornamento automatico confronta le versioni per numero e vede la 1.0.0 come piu' recente della 0.11.400.

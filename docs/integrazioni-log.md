@@ -285,6 +285,7 @@ Dal 2026-11-13 si usa l'**API REST v1** (`https://clublog.org/api/v1`): il radio
 | HRD Logbook (XML stile N1MM) | Riquadro «Integrazioni»: destinatario 127.0.0.1:12060 con «XML N1MM» |
 | Logged ADIF sul flusso primario | `AURORA_UDP_ADIF=1` |
 | Un secondo file ADIF | `AURORA_EXPORT_FILE=<percorso>` |
+| Il log ADIF di un altro programma (#162) | Impostazioni › Log, cluster e servizi › File › «Log di un altro programma (ADIF)»: interruttore `ExtAdifEnabled`, file `ExtAdifFile`, «Scegli…», «Prova». Ogni QSO in coda, mai riscritto, niente doppioni; non usarlo per un programma che riceve gia' i QSO via UDP |
 
 Regola per i doppioni: **un solo percorso di registrazione per ciascun log** (flusso primario con ADIF oppure ADIF secondario, mai i due insieme verso lo stesso programma; non attivare anche JTAlert).
 
@@ -358,7 +359,9 @@ Col motore proprio ogni QSO messo a log (evento `QsoLogged`, dopo la guardia ant
 - **QRZ.com XML** (fonte: https://www.qrz.com/docs/xml/current_spec.html, versione 1.34): accesso `https://xmldata.qrz.com/xml/current/?username=..&password=..&agent=..` -> `<Session><Key>`; ricerca `?s=KEY&callsign=..` -> `<Callsign>`. Senza `<Key>` nella risposta («Session Timeout», «Invalid session key») si rifa' l'accesso una volta. «Not found: ...» = non trovato. Con credenziali sbagliate `<Error>` senza `<Key>`.
 - **Abbonamento**: senza l'abbonamento «XML Logbook Data» QRZ risponde `SubExp` = `non-subscriber` e `<Message>A subscription is required to obtain the complete data</Message>`; la documentazione dice solo che i campi sono ridotti, non quali: Aurora prende quello che arriva e lo dice nel riquadro («dati ridotti»).
 - **HamQTH** (fonte: https://www.hamqth.com/developers.php, API v1): `https://www.hamqth.com/xml.php?u=..&p=..` -> `<session><session_id>` (vale un'ora); `?id=..&callsign=..&prg=..` -> `<search>`. Errori «Wrong user name or password», «Session does not exist or expired» (sessione rinnovata una volta), «Callsign not found». Si usa se QRZ e' spento o non trova il nominativo.
-- **Dati tenuti**: solo nome, cognome, citta' e paese (QRZ `fname`, `name`, `addr2`, `country`; HamQTH `nick`/`adr_name`, `adr_city`/`qth`, `country`). Email, indirizzo, telefono e il resto non si leggono. Risultati (anche «non trovato») in memoria per tre giorni, al massimo 5000 nominativi; si dimenticano cambiando utente o password.
+- **Dati tenuti**: solo nome, cognome, citta', stato, paese, locatore e voci sulle QSL (QRZ `fname`, `name`, `addr2`, `state`, `country`, `grid`; HamQTH `nick`/`adr_name`, `adr_city`/`qth`, `us_state`, `country`, `grid`) e, solo da QRZ, l'indirizzo della foto (`image`, accettato solo https su `qrz.com`/`qrzcdn.com`).
+- **Nel QSO** («Aggiungi nome e QTH ai QSO», accesa di fabbrica ma attiva solo con una ricerca configurata): NAME, QTH e, se mancano, GRIDSQUARE, STATE, COUNTRY; 2,5 s al massimo in tutto, poi si registra senza. COUNTRY va solo nei record ADIF.
+- **Foto** (`QrzPhoto`, spenta di fabbrica, #162): la scarica il motore (`GET /api/v1/callsign/{call}/image`), una volta per foto, User-Agent di Aurora, senza redirezioni, max 2 MB, solo `image/jpeg|png|gif|webp`; «nessuna foto» ricordata un'ora. L'interfaccia non si collega mai a QRZ. Email, indirizzo, telefono e il resto non si leggono. Risultati (anche «non trovato») in memoria per tre giorni, al massimo 5000 nominativi; si dimenticano cambiando utente o password.
 - **Spente di base**; spente, nessuna richiesta. Password nella protezione dei segreti (`qrz-xml`, `hamqth`), mai nel file.
 - **Prova**: un accesso nuovo con utente e password salvati; per QRZ dice se c'e' l'abbonamento XML e fino a quando.
 
