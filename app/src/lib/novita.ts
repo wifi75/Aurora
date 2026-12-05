@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '0.11.399',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T07:36:14Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.399',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T07:36:14Z',
     kind: 'fixed',
     title: [
       'Riquadro Trasmissione e «Le più lontane che mi ascoltano»',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '0.11.399',
-    released: '2026-12-05T12:00:00Z',
+    released: '2026-12-05T07:36:14Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
