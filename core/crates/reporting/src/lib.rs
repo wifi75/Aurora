@@ -13,6 +13,7 @@ pub mod dxsummit;
 pub mod eqsl;
 pub mod hrdlog;
 pub mod lotw;
+pub mod lotw_download;
 pub mod psk;
 pub mod qrz;
 pub mod qrz_xml;
