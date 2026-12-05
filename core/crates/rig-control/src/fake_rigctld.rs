@@ -531,7 +531,13 @@ fn serve(stream: TcpStream, state: &FakeState) {
                     state.split.store(arg == "1", Ordering::SeqCst);
                     "RPRT 0\n".into()
                 }
-                "X" => format!("RPRT {}\n", state.x_fail_code.load(Ordering::SeqCst)),
+                "X" => {
+                    let x_delay = state.x_delay_ms.load(Ordering::SeqCst);
+                    if x_delay > 0 {
+                        std::thread::sleep(Duration::from_millis(u64::from(x_delay.unsigned_abs())));
+                    }
+                    format!("RPRT {}\n", state.x_fail_code.load(Ordering::SeqCst))
+                }
                 "I" => "RPRT 0\n".into(),
                 "l" => {
                     let value = state.levels.lock().ok().and_then(|l| l.iter().find(|(n, _)| n == arg).map(|(_, v)| v.clone()));

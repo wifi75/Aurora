@@ -2900,7 +2900,11 @@ mod tests {
         let fake = FakeRigctld::start(14_074_000);
         fake.fail_split_mode_with(-6);
         fake.delay_split_mode(1100);
-        let rig = start(&fake, RigConfig { split: SplitMode::Rig, ..RigConfig::default() });
+        // il timeout lo fa rigctld (risponde lui con l'errore): il client aspetta piu' a lungo della radio, come nel programma
+        let addr = fake.addr;
+        let patient: Connector = Arc::new(move || RigctldClient::connect_with_timeout(addr, Duration::from_secs(1), Duration::from_secs(3)).map(Link::from_client));
+        let rig = HamlibRig::start(RigConfig { split: SplitMode::Rig, ..RigConfig::default() }, patient, fast());
+        assert_eq!(rig.wait_settled(Duration::from_secs(3)).state, LinkState::Connected);
         fake.clear_commands();
         rig.set_tx_audio_frequency(2200).expect("split");
         assert_eq!(split_mode_commands(&fake), ["X PKTUSB 2400", "G CPY"]);
