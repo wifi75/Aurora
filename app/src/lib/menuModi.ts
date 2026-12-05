@@ -1,10 +1,10 @@
 import type { MenuDef, MenuItem } from '../components/digi/MenuBar';
 
 /** I modi della pagina digitale. */
-export type DigiMode = 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63';
+export type DigiMode = 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty';
 
 /** I modi a testo (ricezione e trasmissione di testo, cascata): tutti tranne la fonia. */
-const TEXT: readonly DigiMode[] = ['psk31', 'psk63', 'rtty', 'cw', 'olivia', 'contestia', 'qpsk31', 'throb', 'amtor', 'mt63'];
+const TEXT: readonly DigiMode[] = ['psk31', 'psk63', 'rtty', 'cw', 'olivia', 'contestia', 'qpsk31', 'throb', 'amtor', 'mt63', 'jtty'];
 
 /** I modi che Aurora non ha ancora: nel menu Modo sono voci grigie «presto». */
 export const MODI_IN_ARRIVO: readonly string[] = ['FSK31', 'MFSK', 'Hellschreiber', 'Packet', 'Pactor'];

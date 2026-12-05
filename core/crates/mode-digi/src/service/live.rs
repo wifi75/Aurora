@@ -61,6 +61,8 @@ pub(super) fn modulator(s: &DigiSettings, lsb: bool) -> Result<TxModulator, Digi
         (None, DigiMode::Throb) => TxModulator::throb(s.throb, s.tx_freq(), lsb),
         // Amtor FEC: in LSB mark e space si scambiano
         (None, DigiMode::Amtor) => TxModulator::amtor(s.tx_freq(), lsb),
+        // JTTY: solo USB, il tono piu' basso e' la frequenza
+        (None, DigiMode::Jtty) => TxModulator::jtty(s.tx_freq()),
         // MT63: in LSB lo spettro si rovescia
         (None, DigiMode::Mt63) => TxModulator::mt63(s.mt63, s.tx_freq(), lsb),
         (None, DigiMode::Cw) => TxModulator::cw(s.tx_freq(), s.cw_wpm),

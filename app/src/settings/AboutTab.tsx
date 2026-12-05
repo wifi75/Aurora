@@ -91,6 +91,7 @@ export function AboutTab() {
           <p>{t('about.derivedThrob')}</p>
           <p>{t('about.derivedAmtor')}</p>
           <p>{t('about.derivedMt63')}</p>
+          <p>{t('about.derivedJtty')}</p>
         </details>
         <section className="about-fact">
           <h3>{t('about.thanks')}</h3>

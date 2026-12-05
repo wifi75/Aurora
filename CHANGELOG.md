@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 - Bande aperte, «Le più lontane che mi ascoltano»: il nome del paese si sposta di 15 punti a sinistra (la colonna del nominativo si stringe).
+- Nuovo modo JTTY (WSJT-X 3.3.0, beta 8-11), tastiera a tastiera in 4-GFSK a 31,25 baud con trame da 1,888 s: nel crate `jt` (modulo `jtty`) atomi di 34 bit, impacchettatore del testo (meno trame possibili), CRC-12, codice tail-biting, onda e ricevitore (sincronismo, correlazioni, decodifica a lista, ricomposizione dei messaggi), provato sul file di esempio di WSJT-X; in `mode-digi` il modo `jtty` con ricevitore e trasmettitore a flusso (frequenza = tono piu' basso, ±50 Hz di ricerca, ora UTC a inizio riga); nell'app tra i Digimodi: pulsanti Run / S&P / Chat con le macro F1-F8, prefisso «MYCALL: » in Chat (una volta per giro), etichette dei nominativi sulla cascata (CQ e «CALL:», priorita' Me > Cq > altri, 60 s) con clic che imposta DX Call e, a scelta, la frequenza Tx; Guida, crediti e traduzioni (nl e ru dagli script). Da provare in onda con WSJT-X 3.3.0; il ricevitore e' semplificato (manca la scala di decodifica a 1/2/4 simboli e la sottrazione). Analisi in `docs/analisi-jtty.md`.
 - Riquadro Trasmissione: con Hound acceso, STOP TX e i puntini, il «×» accanto al DX giallo non va piu' a capo (creava un secondo rigo); l'etichetta si stringe invece di spingerlo sotto.
 
 ## 0.11.398 - 2026-12-04

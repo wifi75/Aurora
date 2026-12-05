@@ -1304,6 +1304,7 @@ version = "0.11.398"
 dependencies = [
  "aurora-core",
  "cc",
+ "jt",
  "mode-sstv",
  "rig-control",
  "rustfft",

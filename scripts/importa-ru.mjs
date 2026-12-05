@@ -37,7 +37,8 @@ for (const [key, , russo = ''] of righe) {
     console.warn(`segnaposto diversi dall'inglese, voce saltata: ${k}\n  EN: ${inglese.get(k)}\n  RU: ${russo}`);
     continue;
   }
-  (chiaviUi.has(k) ? ruUi : ruTesti)[k] = russo;
+  // un a capo \r\n nel foglio (salvato da Excel) non entra se l'inglese non lo ha
+  (chiaviUi.has(k) ? ruUi : ruTesti)[k] = inglese.get(k).includes('\r') ? russo : russo.replaceAll('\r', '');
   tradotte++;
 }
 const nota = 'Generato da `scripts/importa-ru.mjs` dal foglio `docs/traduzione-russa.csv`: non si modifica a mano.';

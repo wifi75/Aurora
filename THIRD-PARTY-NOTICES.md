@@ -24,7 +24,7 @@ Parti di Aurora sono traduzioni in Rust, con modifiche, di algoritmi di programm
 
 | Da | Copyright | Parti di Aurora |
 |---|---|---|
-| [WSJT-X](https://wsjt.sourceforge.io) | © Joe Taylor K1JT e il WSJT Development Group | messaggi a 77 bit, LDPC, modulazione e decodifica FT8/FT4 (`core/crates/ft8`, `core/crates/ft4`), JT65/JT9 (`core/crates/jt`), Fox classico (`engine-native/src/fox.rs`), UltraFOX compatibile con SuperFox (`engine-native/src/ultrafox.rs`, `ultrafox_rx.rs`) |
+| [WSJT-X](https://wsjt.sourceforge.io) | © Joe Taylor K1JT e il WSJT Development Group | messaggi a 77 bit, LDPC, modulazione e decodifica FT8/FT4 (`core/crates/ft8`, `core/crates/ft4`), JT65/JT9 (`core/crates/jt`), JTTY: atomi, impacchettatore, CRC-12, codice tail-biting, onda e ricevitore (`core/crates/jt/src/jtty`, `core/crates/mode-digi/src/jtty.rs`), Fox classico (`engine-native/src/fox.rs`), UltraFOX compatibile con SuperFox (`engine-native/src/ultrafox.rs`, `ultrafox_rx.rs`) |
 | [JTDX](https://www.jtdx.tech) | © gli autori di JTDX (derivato da WSJT-X) | decodifica FT8/FT4 a piu' passate, sequenza dei QSO (`core/crates/qso-native`), regole di risposta e di chiusura |
 
 Le tabelle e l'algoritmo del codice polare q-ario (127, 50) di SuperFox (`engine-native/src/qpc.rs`: codifica e decodifica a cancellazione successiva, da `np_qpc.c`, GPL-3) sono di © Nico Palermo, IV3NWV; le tabelle sono usate in Aurora con il suo permesso, la scrittura in Rust e' di Tiziano Cassone.
