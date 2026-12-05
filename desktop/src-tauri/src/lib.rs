@@ -24,7 +24,7 @@ use std::{
 
 use aurora_core::Event;
 use tauri::{
-    webview::NewWindowResponse, AppHandle, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    webview::{NewWindowResponse, PageLoadEvent}, AppHandle, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
 use tauri_plugin_notification::NotificationExt;
@@ -437,6 +437,15 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
         .always_on_top(settings)
         .visible(false)
         .additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-logging --log-level=3 --autoplay-policy=no-user-gesture-required")
+        // la finestra si mostra a pagina caricata: mostrarla subito faceva vedere un lampo vuoto prima del contenuto
+        .on_page_load(|window, payload| {
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                if !window.is_visible().unwrap_or(true) {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+        })
         .on_new_window(|url, _| {
             links::open_in_browser(url.as_str());
             NewWindowResponse::Deny
@@ -485,15 +494,13 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
             if state.maximized && panel_size.is_none() && grid {
                 let _ = window.maximize();
             }
-            let _ = window.show();
-            let _ = window.set_focus();
+            reveal_if_not_loaded(&window);
             return;
         }
     }
     if settings {
         let _ = window.center();
-        let _ = window.show();
-        let _ = window.set_focus();
+        reveal_if_not_loaded(&window);
         return;
     }
     // la prima volta: sul secondo schermo, il primo diverso da quello della finestra principale, con un po' di margine dall'angolo
@@ -504,8 +511,19 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
             let _ = window.set_position(PhysicalPosition::new(p.x + 60, p.y + 60));
         }
     }
-    let _ = window.show();
-    let _ = window.set_focus();
+    reveal_if_not_loaded(&window);
+}
+
+/// Rete di sicurezza: se la pagina non finisce di caricarsi (errore, rete lenta) la finestra si mostra comunque dopo qualche secondo.
+fn reveal_if_not_loaded(window: &WebviewWindow) {
+    let window = window.clone();
+    let _ = std::thread::Builder::new().name("aurora-mostra-finestra".into()).spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        if !window.is_visible().unwrap_or(true) {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    });
 }
 
 fn core_state(app: &AppHandle) -> Option<remote_api::AppState> {

@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Windows: le finestre a parte (Impostazioni comprese) si mostrano a pagina caricata e non subito: prima, cliccando «Impostazioni», si vedeva un lampo vuoto prima del contenuto. Rete di sicurezza: dopo 4 secondi si mostrano comunque. Non provato in onda sul PC.
 - Lista dei desiderati: nuova opzione «Dai messaggi: solo CQ e 73» (spenta di fabbrica), avvisa solo quando la stazione chiama CQ o manda 73/RR73/RRR; e nella pillola gialla DX un pulsante ◉ che mette il DX attuale nella lista e accende gli avvisi (richiesta di #161). Spenti di fabbrica per le opzioni; il pulsante agisce solo al clic.
 - JTTY: i pulsanti Run / S&P / Chat non stanno piu' sopra le macro; si scelgono dal menu Modo (con il loro suggerimento), accanto al prefisso Chat e al clic sulle etichette.
 
