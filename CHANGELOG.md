@@ -1,6 +1,7 @@
 # Changelog
 
 ## Non rilasciato
+- Bande aperte, «Le più lontane che mi ascoltano»: il nome del paese si sposta di 15 punti a sinistra (la colonna del nominativo si stringe).
 - Riquadro Trasmissione: con Hound acceso, STOP TX e i puntini, il «×» accanto al DX giallo non va piu' a capo (creava un secondo rigo); l'etichetta si stringe invece di spingerlo sotto.
 
 ## 0.11.398 - 2026-12-04
