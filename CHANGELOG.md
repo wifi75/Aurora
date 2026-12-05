@@ -1,6 +1,9 @@
 # Changelog
 
 ## Non rilasciato
+
+## 0.11.399 - 2026-12-05
+
 - Bande aperte, «Le più lontane che mi ascoltano»: il nome del paese si sposta di 15 punti a sinistra (la colonna del nominativo si stringe).
 - **Contest EME Q65: Cabrillo dal log ADIF** (come WSJT-X 3.3.0 beta 11): nuovo modulo `core/crates/contest/src/eme_cabrillo.rs` (lettura ADIF per lunghezza in byte, bande e modi Cabrillo, locatori a 4 caratteri, giorni del contest e fine settimana, fusione di piu' log, 100 punti a QSO, moltiplicatori per locatore e banda). I QSO ripetuti restano nel log ma valgono zero punti; i QSO senza locatore restano (il rapporto ricevuto prende il posto del locatore) e fanno punti senza moltiplicatore. Nove prove sulle attese di WSJT-X.
 - «Bande aperte» / chi mi ha ricevuto (PSK Reporter): il flusso in tempo reale passa di fabbrica su una connessione cifrata (TLS, porta 1884, certificato verificato; interruttore «Collegamento cifrato (TLS)» in Impostazioni › Servizi online, spento usa la porta 1883 in chiaro); ogni riga ha la colonna dell'azimut dal tuo locatore; se il server non manda piu' nulla, nemmeno la risposta al ping, entro 90 s il collegamento si rifa da solo; sotto l'elenco il credito a PSK Reporter con il link a pskreporter.info. Testi in tutte le lingue (nl e ru con gli script). Provato contro il broker vero (con e senza TLS) e con le prove automatiche; la grafica non e' stata guardata a schermo nei due temi.
