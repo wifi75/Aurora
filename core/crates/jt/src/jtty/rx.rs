@@ -10,9 +10,11 @@
 
 use super::fec::{self, FRAME_SYMBOLS, SYNC, SYNC_SYMBOLS, TOTAL_K};
 use super::source::{Atom, render_atom, unpack_atom};
-use rustfft::FftPlanner;
+use rustfft::{Fft, FftPlanner};
 use rustfft::num_complex::Complex32;
+use std::cell::RefCell;
 use std::f64::consts::PI;
+use std::sync::{Arc, OnceLock};
 
 /// Campioni per simbolo a 6 kHz.
 const NSS: usize = 192;
@@ -64,20 +66,34 @@ pub struct FrameHit {
     pub text: String,
 }
 
+thread_local! {
+    /// Il pianificatore delle FFT di `analytic_6k` (le dimensioni cambiano, i piani si riusano).
+    static PLANNER: RefCell<FftPlanner<f32>> = RefCell::new(FftPlanner::new());
+}
+
+/// La FFT di ricerca del sincronismo, pianificata una volta sola.
+fn search_fft() -> Arc<dyn Fft<f32>> {
+    static FFT: OnceLock<Arc<dyn Fft<f32>>> = OnceLock::new();
+    FFT.get_or_init(|| FftPlanner::<f32>::new().plan_fft_forward(NFFT)).clone()
+}
+
 /// Il segnale analitico a 6 kHz (banda 0..3 kHz) di un'audio reale a 12 kHz.
 fn analytic_6k(samples: &[f32]) -> Vec<Complex32> {
     let n = samples.len().next_power_of_two().max(16);
-    let mut planner = FftPlanner::<f32>::new();
+    let m = n / 2;
+    let (fwd, inv) = PLANNER.with(|p| {
+        let mut p = p.borrow_mut();
+        (p.plan_fft_forward(n), p.plan_fft_inverse(m))
+    });
     let mut buf = vec![Complex32::new(0.0, 0.0); n];
     for (b, &s) in buf.iter_mut().zip(samples) {
         b.re = s;
     }
-    planner.plan_fft_forward(n).process(&mut buf);
-    let m = n / 2;
+    fwd.process(&mut buf);
     let mut c = vec![Complex32::new(0.0, 0.0); m];
     c[..=n / 4].copy_from_slice(&buf[..=n / 4]);
     c[0] *= 0.5;
-    planner.plan_fft_inverse(m).process(&mut c);
+    inv.process(&mut c);
     let scale = 2.0 / n as f32;
     for v in &mut c {
         *v *= scale;
@@ -122,10 +138,10 @@ fn search(c0: &[Complex32], csync: &[Complex32], opts: &Options) -> Vec<Candidat
     let df = FS6 as f32 / NFFT as f32;
     let ja = ((opts.f_min / df) as usize).max(3);
     let jb = ((opts.f_max / df) as usize).min(NFFT / 2 - 3);
-    let fft = FftPlanner::<f32>::new().plan_fft_forward(NFFT);
+    let fft = search_fft();
     let need = SYNC_SYMBOLS * NSS;
     let mut out = Vec::new();
-    if c0.len() < need + FRAME_SYMBOLS * NSS - need {
+    if ja > jb || c0.len() < FRAME_SYMBOLS * NSS {
         return out;
     }
     let last = c0.len() - FRAME_SYMBOLS * NSS;
@@ -447,5 +463,12 @@ mod tests {
         let buf = noise(12_000 * 20, -10.0, 99);
         let hits = decode_frames(&buf, &Options::default());
         assert!(hits.is_empty(), "{hits:?}");
+    }
+
+    #[test]
+    fn banda_vuota_non_va_in_panico() {
+        let buf = noise(12_000 * 6, -10.0, 7);
+        let opts = Options { f_min: 10.0, f_max: 20.0, ..Options::default() };
+        assert!(decode_frames(&buf, &opts).is_empty());
     }
 }
