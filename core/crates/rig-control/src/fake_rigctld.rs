@@ -62,6 +62,8 @@ pub struct FakeState {
     delay_ms: AtomicU64,
     /// Codice `RPRT` con cui `X` (modo del VFO di trasmissione) risponde (0 = accettato).
     x_fail_code: AtomicI32,
+    /// Millisecondi di attesa prima di rispondere a `X` (porta seriale lenta che va in timeout).
+    x_delay_ms: AtomicI32,
     /// Modi che `M` rifiuta con `RPRT -1` (la radio non ha quel modo: `PKTUSB` sulle Icom senza modo dati).
     refused_modes: Mutex<Vec<String>>,
     /// `G CPY` (copia A=B) accettato; altrimenti `RPRT -1` come le radio senza `vfo_op CPY`.
@@ -133,6 +135,7 @@ impl FakeRigctld {
             vfo_freqs: Mutex::new([freq, freq]),
             delay_ms: AtomicU64::new(0),
             x_fail_code: AtomicI32::new(0),
+            x_delay_ms: AtomicI32::new(0),
             refused_modes: Mutex::new(Vec::new()),
             cpy_ok: AtomicBool::new(false),
             s_fail_code: AtomicI32::new(0),
@@ -279,6 +282,11 @@ impl FakeRigctld {
     /// `X` (modo del VFO di trasmissione) risponde `RPRT code`; 0 lo accetta.
     pub fn fail_split_mode_with(&self, code: i32) {
         self.state.x_fail_code.store(code, Ordering::SeqCst);
+    }
+
+    /// `X` risponde solo dopo `ms` millisecondi (come una radio che lascia andare in timeout la porta).
+    pub fn delay_split_mode(&self, ms: i32) {
+        self.state.x_delay_ms.store(ms, Ordering::SeqCst);
     }
 
     /// `G CPY` (copia A=B) accettato (`true`) o rifiutato con `RPRT -1` (`false`, predefinito).

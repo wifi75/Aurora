@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Trasmissione in ritardo di 5 secondi con «Split: Radio» su radio che non rispondono al comando del modo del VFO di trasmissione (FT-2000 con Hamlib, pacchetto 4A5BA12A: `X` andava in timeout a ogni trasmissione e l'audio partiva a 5 s dall'inizio del periodo). Se la scrittura del modo fallisce dopo piu' di un secondo, per 10 minuti non si riprova (ne' `X` ne' la copia A=B): solo la prima trasmissione paga l'attesa. Prova in `hamlib_rig.rs`, finto rigctld con ritardo su `X`.
 - Windows: le finestre a parte (Impostazioni comprese) si mostrano a pagina caricata e non subito: prima, cliccando «Impostazioni», si vedeva un lampo vuoto prima del contenuto. Rete di sicurezza: dopo 4 secondi si mostrano comunque. Non provato in onda sul PC.
 - Lista dei desiderati: nuova opzione «Dai messaggi: solo CQ e 73» (spenta di fabbrica), avvisa solo quando la stazione chiama CQ o manda 73/RR73/RRR; e nella pillola gialla DX un pulsante ◉ che mette il DX attuale nella lista e accende gli avvisi (richiesta di #161). Spenti di fabbrica per le opzioni; il pulsante agisce solo al clic.
 - JTTY: i pulsanti Run / S&P / Chat non stanno piu' sopra le macro; si scelgono dal menu Modo (con il loro suggerimento), accanto al prefisso Chat e al clic sulle etichette.

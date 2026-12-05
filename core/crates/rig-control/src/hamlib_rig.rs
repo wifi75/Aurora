@@ -198,6 +198,9 @@ struct Inner {
     /// La radio non scrive il modo nel VFO di trasmissione (`X`) ne' sa copiare A=B (`G CPY`): il modo di trasmissione segue quello di
     /// ricezione. Si scopre una volta per sessione della radio e da li' non si riprova (ne' `X` ne' la copia).
     split_mode_unsupported: AtomicBool,
+    /// `X` (modo del VFO di trasmissione) e' fallita dopo piu' di un secondo (timeout della porta: FT-2000 con Hamlib, 5 s a ogni trasmissione, e la
+    /// chiamata partiva con 5 s di ritardo): fino a questo istante non si riprova, ne' `X` ne' la copia A=B. Poi si riprova una volta.
+    split_mode_slow_until: Mutex<Option<std::time::Instant>>,
     /// La radio ha risposto «non implementata/non disponibile» a `S` (split): da qui in poi non lo si riprova, ne' per spegnerlo (IC-820H con
     /// Hamlib: `S 0 VFOA` a ogni cambio di frequenza, 457 avvisi in un'ora). Si azzera alla riconnessione.
     split_unsupported: AtomicBool,
@@ -1362,8 +1365,21 @@ impl Inner {
         if self.split_mode_unsupported.load(Ordering::SeqCst) {
             return;
         }
+        // l'ultima scrittura del modo e' andata in timeout: non si rifa' prima della pausa, o ogni trasmissione parte con secondi di ritardo
+        if self.split_mode_slow_until.lock().is_ok_and(|g| g.is_some_and(|until| std::time::Instant::now() < until)) {
+            return;
+        }
         self.split_command(&format!("X {mode} {passband}"), "modo del VFO di trasmissione");
-        if let Err(e) = link.client().set_split_mode(&mode, passband) {
+        let started = std::time::Instant::now();
+        let written = link.client().set_split_mode(&mode, passband);
+        if written.is_err()
+            && started.elapsed() >= std::time::Duration::from_secs(1)
+            && let Ok(mut g) = self.split_mode_slow_until.lock()
+        {
+            *g = Some(std::time::Instant::now() + SPLIT_MODE_SLOW_PAUSE);
+            tracing::warn!("scrittura del modo nel VFO di trasmissione troppo lenta ({} ms): non si riprova per {} minuti", started.elapsed().as_millis(), SPLIT_MODE_SLOW_PAUSE.as_secs() / 60);
+        }
+        if let Err(e) = written {
             // `X` non supportato da radio o modello: non e' un guasto, solo un ripiego; un errore vero (porta, timeout) resta un avviso
             let x_unsupported = hamlib_unsupported(&e);
             if !x_unsupported {
@@ -1407,6 +1423,9 @@ impl Inner {
     }
 }
 
+/// Dopo un `X` andato in timeout non si riprova a scrivere il modo del VFO di trasmissione per questo tempo.
+const SPLIT_MODE_SLOW_PAUSE: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// La radio comandata con Hamlib. Si collega da sola (in un thread) e resta osservabile con `status()`.
 pub struct HamlibRig {
     inner: Arc<Inner>,
@@ -1424,6 +1443,7 @@ impl HamlibRig {
             cw_active: AtomicBool::new(false),
             refused_modes: Mutex::new(Vec::new()),
             split_mode_unsupported: AtomicBool::new(false),
+            split_mode_slow_until: Mutex::new(None),
             split_unsupported: AtomicBool::new(false),
             session: AtomicU64::new(0),
             sat_vfo_pair: AtomicU8::new(0),
@@ -2872,6 +2892,25 @@ mod tests {
             assert_eq!(seq, ["X PKTUSB 2400".to_string(), "G CPY".to_string(), format!("I {}", split_tx_dial_hz(dial, 2200)), "S 1 VFOB".to_string()]);
         }
         assert!(!rig.inner.split_mode_unsupported.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_slow_failing_tx_mode_write_is_not_repeated_on_every_transmission() {
+        // la radio lascia andare in timeout `X` (secondi di attesa a ogni trasmissione): dopo la prima volta non si riprova per un po'
+        let fake = FakeRigctld::start(14_074_000);
+        fake.fail_split_mode_with(-6);
+        fake.delay_split_mode(1100);
+        let rig = start(&fake, RigConfig { split: SplitMode::Rig, ..RigConfig::default() });
+        fake.clear_commands();
+        rig.set_tx_audio_frequency(2200).expect("split");
+        assert_eq!(split_mode_commands(&fake), ["X PKTUSB 2400", "G CPY"]);
+        rig.set_frequency(7_074_000).expect("QSY");
+        fake.clear_commands();
+        let started = std::time::Instant::now();
+        rig.set_tx_audio_frequency(2200).expect("split prima del PTT");
+        assert!(split_mode_commands(&fake).is_empty(), "{:?}", fake.commands());
+        assert!(started.elapsed() < Duration::from_millis(800), "la seconda trasmissione non deve aspettare la radio");
+        assert!(fake.split());
     }
 
     #[test]
