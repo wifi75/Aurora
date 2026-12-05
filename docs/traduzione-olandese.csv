@@ -2436,6 +2436,15 @@ exp.f.grid,Grid,Locator
 exp.f.name,Name,Naam
 exp.f.comment,Comment,Opmerking
 exp.f.qth,QTH,QTH
+exp.f.state,State (USA),Staat (VS)
+exp.f.qslSent,QSL sent,QSL verzonden
+exp.f.qslRcvd,QSL received,QSL ontvangen
+exp.qsl.yes,Yes,Ja
+exp.qsl.no,No,Nee
+exp.edit.badState,"State not valid: up to 3 letters or digits (for example OH), or empty.","Staat ongeldig: tot 3 letters of cijfers (bijvoorbeeld OH), of leeg."
+tip.exp.state,"The station’s US state, two letters (OH, TX): written to the ADIF STATE field. Leave empty if not needed.","De Amerikaanse staat van het tegenstation, twee letters (OH, TX): komt in het ADIF-veld STATE. Leeg laten als het niet nodig is."
+tip.exp.qslSent,"Paper QSL sent (ADIF QSL_SENT field): Yes, No or — to leave it unset.","Papieren QSL verzonden (ADIF-veld QSL_SENT): Ja, Nee of — om niets aan te geven."
+tip.exp.qslRcvd,Paper QSL received (ADIF QSL_RCVD field): with Yes the QSO counts as confirmed for countries and grids.,Papieren QSL ontvangen (ADIF-veld QSL_RCVD): met Ja telt de QSO als bevestigd voor landen en locatorvakken.
 exp.edit.btn,Edit,Bewerken
 exp.edit.row,Edit the QSO with {call},QSO met {call} bewerken
 exp.edit.rowTip,"Opens the window to correct or delete this QSO (a double click on the row does the same). It changes only Aurora’s log and its ADIF file: nothing is sent again to the external logs (UDP, Wavelog, ClubLog, QRZ, LoTW).","Opent het venster om deze QSO te corrigeren of te verwijderen (dubbelklikken op de rij doet hetzelfde). Alleen het logboek van Aurora en het bijbehorende ADIF-bestand veranderen: naar de externe logboeken (UDP, Wavelog, ClubLog, QRZ, LoTW) wordt niets opnieuw verzonden."
@@ -6064,6 +6073,7 @@ lp.f.rst_sent,Report sent,Gegeven rapport
 lp.f.rst_rcvd,Report received,Ontvangen rapport
 lp.f.name,Name,Naam
 lp.f.qth,Town (QTH),Woonplaats (QTH)
+lp.f.state,State (USA),Staat (VS)
 lp.f.comment,Comment,Opmerking
 ca.title,Check everything,Alles controleren
 ca.allOk,All good: the station is ready.,Alles in orde: het station is klaar.
@@ -7390,6 +7400,7 @@ t.4ukipd4mig,The window to correct or delete a QSO,Het venster om een QSO te cor
 t.vqs7ecwxal,It opens with a double-click on a QSO (on the [[nav.log]] page and in the [[panel.log]] panel of the Station) or with “[[exp.edit.btn]]”. It changes only Aurora’s internal log and its ADIF file; the “already worked” flags are recalculated. See also “Correcting or deleting a QSO”.,Het opent met een dubbelklik op een QSO (op de pagina [[nav.log]] en in het paneel [[panel.log]] van het Station) of met “[[exp.edit.btn]]”. Het wijzigt alleen het interne logboek van Aurora en het ADIF-bestand; de vlaggen “al gewerkt” worden opnieuw berekend. Zie ook “Een QSO corrigeren of verwijderen”.
 t.g0yx2wnzf7,"No correction or deletion is sent on to external logs (programs connected via UDP, Wavelog, ClubLog, QRZ, LoTW): there you correct the QSO by hand.","Geen enkele correctie of verwijdering wordt doorgestuurd naar externe logboeken (programma’s verbonden via UDP, Wavelog, ClubLog, QRZ, LoTW): daar corrigeer je de QSO met de hand."
 t.20n6onq38at,"Fields: [[exp.f.call]] (from 3 to 13 letters, digits or “/”), [[exp.f.date]] and [[exp.f.time]] (in UTC), [[exp.f.band]] (drop-down), [[exp.f.freq]] in MHz (for example 14.074, or empty), [[exp.f.mode]] (drop-down divided into “[[exp.mg.digital]]”, “[[exp.mg.voice]]”, “[[exp.mg.cw]]” and “[[exp.mg.other]]”), [[exp.f.sent]], [[exp.f.rcvd]], [[exp.f.grid]] (4, 6 or 8 characters, or empty), [[exp.f.name]], [[exp.f.qth]] and [[exp.f.comment]].","Velden: [[exp.f.call]] (3 tot 13 letters, cijfers of “/”), [[exp.f.date]] en [[exp.f.time]] (in UTC), [[exp.f.band]] (keuzelijst), [[exp.f.freq]] in MHz (bijvoorbeeld 14.074, of leeg), [[exp.f.mode]] (keuzelijst, verdeeld in “[[exp.mg.digital]]”, “[[exp.mg.voice]]”, “[[exp.mg.cw]]” en “[[exp.mg.other]]”), [[exp.f.sent]], [[exp.f.rcvd]], [[exp.f.grid]] (4, 6 of 8 tekens, of leeg), [[exp.f.name]], [[exp.f.qth]] en [[exp.f.comment]]."
+t.fxyrdg0csc,"[[exp.f.state]]: the station’s US state in two letters (OH, TX; up to 3 letters or digits, or empty), turned to capitals as you type; it goes into the ADIF STATE field. [[exp.f.qslSent]] and [[exp.f.qslRcvd]]: the paper QSL, “[[exp.qsl.yes]]”, “[[exp.qsl.no]]” or “—” (not set); they go into the QSL_SENT and QSL_RCVD fields. With [[exp.f.qslRcvd]] “[[exp.qsl.yes]]” the QSO counts as confirmed for countries and grids right away. The same fields are in the “[[exp.add]]” form; the [[exp.f.state]] also in the window that asks to log a finished QSO.","[[exp.f.state]]: de Amerikaanse staat van het tegenstation in twee letters (OH, TX; tot 3 letters of cijfers, of leeg), tijdens het typen in hoofdletters; komt in het ADIF-veld STATE. [[exp.f.qslSent]] en [[exp.f.qslRcvd]]: de papieren QSL, “[[exp.qsl.yes]]”, “[[exp.qsl.no]]” of “—” (niet aangegeven); ze komen in de velden QSL_SENT en QSL_RCVD. Met [[exp.f.qslRcvd]] “[[exp.qsl.yes]]” telt de QSO meteen als bevestigd voor landen en locatorvakken. Dezelfde velden staan in het formulier “[[exp.add]]”; de [[exp.f.state]] ook in het venster dat vraagt een afgeronde QSO te loggen."
 t.1nfuqa95elu,"A wrong value is marked in red with the reason under the field, and the QSO is not saved until you correct it.","Een foute waarde is rood gemarkeerd, met de reden onder het veld, en de QSO wordt pas opgeslagen als je dat hebt verbeterd."
 t.1zt7h0shgkk,"“[[exp.edit.save]]”: saves the corrections (if you changed nothing, it just closes). “[[exp.edit.cancel]]”, Esc or a click outside the window: they close without changing anything. “[[exp.edit.delete]]”: removes the QSO from Aurora’s log and from its ADIF file, after a confirmation; it cannot be recovered from the program.","“[[exp.edit.save]]”: slaat de correcties op (heb je niets gewijzigd, dan sluit het gewoon). “[[exp.edit.cancel]]”, Esc of een klik buiten het venster: sluiten zonder iets te wijzigen. “[[exp.edit.delete]]”: haalt de QSO na een bevestiging uit het logboek en het ADIF-bestand van Aurora; vanuit het programma kun je dit niet terughalen."
 t.1ugqcge21v0,In the Log panel that shows the Log4OM2 log the QSOs are read only: you correct them in Log4OM2.,"In het Logboek-paneel dat het logboek van Log4OM2 toont, zijn de QSO’s alleen-lezen: die corrigeer je in Log4OM2."

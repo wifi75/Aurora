@@ -6,17 +6,18 @@ import type { LogQso } from '../api/client';
 
 vi.mock('../api/client', async () => {
   const real = await vi.importActual<typeof import('../api/client')>('../api/client');
-  return { ...real, editLogQso: vi.fn(), deleteLogQso: vi.fn(), getLog4om: vi.fn(), getLogQso: vi.fn() };
+  return { ...real, editLogQso: vi.fn(), deleteLogQso: vi.fn(), getLog4om: vi.fn(), getLogQso: vi.fn(), addLogQso: vi.fn() };
 });
 vi.mock('../lib/toast', () => ({ toast: vi.fn() }));
-import { ApiError, deleteLogQso, editLogQso, getLog4om, getLogQso } from '../api/client';
+import { addLogQso, ApiError, deleteLogQso, editLogQso, getLog4om, getLogQso } from '../api/client';
+import { AddQso } from '../pages/ExportPage';
 import { toast } from '../lib/toast';
 import { useStation } from '../state/station';
 import { LOG_COLS_KEY, Log4omPanel } from './Log4omPanel';
 import { LogEditDialog, logEditErrors, logEditPatch, type LogEditValues } from './LogEditDialog';
 
 const QSO: LogQso = { id: 7, date: '2026-10-27', time: '12:34:56', call: 'K1ABX', band: '20m', mode: 'FT8', freq_hz: 14_074_000, rst_sent: '-08', rst_rcvd: '-12', grid: 'FN42', country: 'United States', name: '', qth: '', comment: 'FT8  Sent: -08  Rcvd: -12' };
-const VALUES: LogEditValues = { call: 'K1ABX', date: '2026-10-27', time: '12:34:56', band: '20m', freq: '14.074000', mode: 'FT8', rst_sent: '-08', rst_rcvd: '-12', grid: 'FN42', name: '', qth: '', comment: 'FT8  Sent: -08  Rcvd: -12' };
+const VALUES: LogEditValues = { call: 'K1ABX', date: '2026-10-27', time: '12:34:56', band: '20m', freq: '14.074000', mode: 'FT8', rst_sent: '-08', rst_rcvd: '-12', grid: 'FN42', name: '', qth: '', state: '', qsl_sent: '', qsl_rcvd: '', comment: 'FT8  Sent: -08  Rcvd: -12' };
 
 function show(onClose = vi.fn()) {
   render(
@@ -32,6 +33,7 @@ beforeEach(() => {
   vi.mocked(deleteLogQso).mockReset();
   vi.mocked(getLog4om).mockReset();
   vi.mocked(getLogQso).mockReset();
+  vi.mocked(addLogQso).mockReset();
   vi.mocked(toast).mockReset();
   localStorage.removeItem(LOG_COLS_KEY);
   useStation.getState().reset();
@@ -54,6 +56,11 @@ describe('logEditErrors', () => {
     expect(logEditErrors({ ...VALUES, freq: 'quattordici' })).toEqual(['freq']);
     expect(logEditErrors({ ...VALUES, call: '', grid: 'X' })).toEqual(['call', 'grid']);
   });
+
+  it('accepts an empty state or up to 3 letters and digits, nothing else', () => {
+    for (const state of ['', 'OH', ' tx ', 'NY1']) expect(logEditErrors({ ...VALUES, state })).toEqual([]);
+    for (const state of ['OHIO', 'O-H', 'N Y']) expect(logEditErrors({ ...VALUES, state })).toEqual(['state']);
+  });
 });
 
 describe('logEditPatch', () => {
@@ -62,6 +69,8 @@ describe('logEditPatch', () => {
     expect(logEditPatch(QSO, { ...VALUES, call: ' k1abc ', grid: 'fn42ab', comment: '' })).toEqual({ call: 'K1ABC', grid: 'FN42AB', comment: '' });
     expect(logEditPatch(QSO, { ...VALUES, time: '12:40:00' })).toEqual({ date: '2026-10-27', time: '12:40:00' });
     expect(logEditPatch(QSO, { ...VALUES, band: '40m', freq: '7,074' })).toEqual({ band: '40m', freq_hz: 7_074_000 });
+    expect(logEditPatch(QSO, { ...VALUES, state: ' oh ', qsl_sent: 'Y', qsl_rcvd: 'N' })).toEqual({ state: 'OH', qsl_sent: 'Y', qsl_rcvd: 'N' });
+    expect(logEditPatch({ ...QSO, state: 'OH', qsl_rcvd: 'Y' }, { ...VALUES, state: '', qsl_rcvd: '' })).toEqual({ state: '', qsl_rcvd: '' });
   });
 });
 
@@ -139,6 +148,46 @@ describe('LogEditDialog', () => {
     expect(vi.mocked(toast)).toHaveBeenCalledWith('QSO con K1ABX eliminato.', 'ok');
   });
 
+  it('has the State box and the paper QSL menus: saves the state in capitals and the QSL', async () => {
+    vi.mocked(editLogQso).mockResolvedValue({ ...QSO, state: 'OH', qsl_rcvd: 'Y' });
+    const onClose = show();
+    const dialog = screen.getByRole('dialog', { name: 'Correggi o cancella il QSO' });
+    const state = within(dialog).getByLabelText('Stato (USA)');
+    expect(state).toHaveValue('');
+    expect(state).toHaveAttribute('maxLength', '3');
+    expect(within(dialog).getByLabelText('QSL inviata')).toHaveValue('');
+    expect(within(dialog).getByLabelText('QSL ricevuta')).toHaveValue('');
+    await userEvent.type(state, 'oh');
+    // maiuscolo mentre si scrive
+    expect(state).toHaveValue('OH');
+    await userEvent.selectOptions(within(dialog).getByLabelText('QSL ricevuta'), 'Y');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith('saved'));
+    expect(vi.mocked(editLogQso)).toHaveBeenCalledWith(7, { state: 'OH', qsl_rcvd: 'Y' });
+  });
+
+  it('accepts an empty State (removes it) and refuses a wrong one', async () => {
+    vi.mocked(editLogQso).mockResolvedValue(QSO);
+    const onClose = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LogEditDialog qso={{ ...QSO, state: 'TX', qsl_sent: 'Y' }} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    const state = screen.getByLabelText('Stato (USA)');
+    expect(state).toHaveValue('TX');
+    expect(screen.getByLabelText('QSL inviata')).toHaveValue('Y');
+    await userEvent.clear(state);
+    await userEvent.type(state, 'o-');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Stato non valido');
+    expect(vi.mocked(editLogQso)).not.toHaveBeenCalled();
+    await userEvent.clear(state);
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith('saved'));
+    expect(vi.mocked(editLogQso)).toHaveBeenCalledWith(7, { state: '' });
+  });
+
   it('says when the correction is refused and stays open', async () => {
     vi.mocked(editLogQso).mockRejectedValue(new ApiError(403, 'local_only'));
     const onClose = show();
@@ -166,6 +215,9 @@ describe('Log4omPanel, correzione dei QSO', () => {
     expect(vi.mocked(getLogQso)).toHaveBeenCalledWith(7);
     expect(await screen.findByRole('dialog', { name: 'Correggi o cancella il QSO' })).toBeInTheDocument();
     expect(screen.queryByText(/sola lettura/)).not.toBeInTheDocument();
+    // la stessa finestra, con la casella Stato e le QSL di carta, anche dal pannello (e dalla sua finestra staccata)
+    expect(screen.getByLabelText('Stato (USA)')).toBeInTheDocument();
+    expect(screen.getByLabelText('QSL ricevuta')).toBeInTheDocument();
   });
 
   it('says the Log4OM2 log is read only and opens nothing', async () => {
@@ -175,5 +227,42 @@ describe('Log4omPanel, correzione dei QSO', () => {
     expect(screen.getByText('Log di Log4OM2, in sola lettura: i QSO si correggono e si cancellano in Log4OM2.')).toBeInTheDocument();
     expect(vi.mocked(getLogQso)).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('AddQso (Aggiungi QSO: pagina Log, pannello Log, Comandi)', () => {
+  const add = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AddQso onDone={vi.fn()} onCancel={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+  it('has the State box and the paper QSL menus and sends them', async () => {
+    vi.mocked(addLogQso).mockResolvedValue();
+    add();
+    await userEvent.type(screen.getByLabelText('Nominativo'), 'k1abc');
+    const state = screen.getByLabelText('Stato (USA)');
+    await userEvent.type(state, 'ma');
+    expect(state).toHaveValue('MA');
+    await userEvent.selectOptions(screen.getByLabelText('QSL inviata'), 'Y');
+    await userEvent.selectOptions(screen.getByLabelText('QSL ricevuta'), 'N');
+    await userEvent.click(screen.getByRole('button', { name: 'Metti a log' }));
+    await waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
+    expect(vi.mocked(addLogQso).mock.calls[0]?.[0]).toMatchObject({ call: 'K1ABC', state: 'MA', qsl_sent: 'Y', qsl_rcvd: 'N' });
+  });
+
+  it('saves with an empty State and refuses a wrong one', async () => {
+    vi.mocked(addLogQso).mockResolvedValue();
+    add();
+    await userEvent.type(screen.getByLabelText('Nominativo'), 'K1ABC');
+    await userEvent.type(screen.getByLabelText('Stato (USA)'), 'a-');
+    await userEvent.click(screen.getByRole('button', { name: 'Metti a log' }));
+    expect(vi.mocked(addLogQso)).not.toHaveBeenCalled();
+    expect(vi.mocked(toast)).toHaveBeenCalledWith(expect.stringContaining('Stato non valido'), 'error');
+    await userEvent.clear(screen.getByLabelText('Stato (USA)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Metti a log' }));
+    await waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
+    expect(vi.mocked(addLogQso).mock.calls[0]?.[0]).toMatchObject({ state: '' });
   });
 });

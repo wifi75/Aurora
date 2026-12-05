@@ -14,5 +14,6 @@ export const logPromptStrings = {
   'lp.f.rst_rcvd': ['Rapporto ricevuto', 'Report received', 'Rapport empfangen', 'Report reçu', 'Reporte recibido', 'Relatório recebido'],
   'lp.f.name': ['Nome', 'Name', 'Name', 'Nom', 'Nombre', 'Nome'],
   'lp.f.qth': ['Città (QTH)', 'Town (QTH)', 'Ort (QTH)', 'Ville (QTH)', 'Ciudad (QTH)', 'Cidade (QTH)'],
+  'lp.f.state': ['Stato (USA)', 'State (USA)', 'Bundesstaat (USA)', 'État (USA)', 'Estado (EE. UU.)', 'Estado (EUA)'],
   'lp.f.comment': ['Commento', 'Comment', 'Kommentar', 'Commentaire', 'Comentario', 'Comentário'],
 } as const;

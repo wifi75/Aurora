@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, answerPendingQso, getPendingQsos, type PendingEdits, type PendingQso } from '../api/client';
 import { useT } from '../i18n';
 
-const FIELDS = ['call', 'grid', 'rst_sent', 'rst_rcvd', 'name', 'qth', 'comment'] as const;
+const FIELDS = ['call', 'grid', 'rst_sent', 'rst_rcvd', 'name', 'qth', 'state', 'comment'] as const;
 type Field = (typeof FIELDS)[number];
 
 /** «Richiedimi di loggare il QSO»: a QSO concluso questa finestra chiede di registrarlo, con i campi correggibili, o di scartarlo. */
@@ -48,7 +48,7 @@ function LogPromptCard({ item, waiting }: { item: PendingQso; waiting: number })
 
   const when = item.qso.time_on_unix_ms > 0 ? new Date(item.qso.time_on_unix_ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
   const freq = item.qso.freq_hz > 0 ? `${(item.qso.freq_hz / 1e6).toFixed(3)} MHz` : '';
-  const mono = (f: Field) => f === 'call' || f === 'grid' || f === 'rst_sent' || f === 'rst_rcvd';
+  const mono = (f: Field) => f === 'call' || f === 'grid' || f === 'rst_sent' || f === 'rst_rcvd' || f === 'state';
   return (
     <div className="first-run log-prompt" role="dialog" aria-modal="true" aria-labelledby="log-prompt-title">
       <div className="first-run__card lp-card">
@@ -77,8 +77,9 @@ function LogPromptCard({ item, waiting }: { item: PendingQso; waiting: number })
                   spellCheck={false}
                   autoComplete="off"
                   inputMode={f === 'rst_sent' || f === 'rst_rcvd' ? 'numeric' : undefined}
-                  maxLength={f === 'comment' ? 200 : f === 'name' || f === 'qth' ? 60 : 20}
-                  onChange={(e) => setValues({ ...values, [f]: f === 'call' || f === 'grid' ? e.target.value.toUpperCase() : e.target.value })}
+                  maxLength={f === 'comment' ? 200 : f === 'name' || f === 'qth' ? 60 : f === 'state' ? 3 : 20}
+                  title={f === 'state' ? t('tip.exp.state') : undefined}
+                  onChange={(e) => setValues({ ...values, [f]: f === 'call' || f === 'grid' || f === 'state' ? e.target.value.toUpperCase() : e.target.value })}
                 />
               </label>
             ))}

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ApiError, deleteLog4omQso, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch } from '../api/client';
+import { ApiError, deleteLog4omQso, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch, type QslFlag } from '../api/client';
 import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { useT } from '../i18n';
 import { toast } from '../lib/toast';
@@ -30,10 +30,59 @@ export interface LogEditValues {
   grid: string;
   name: string;
   qth: string;
+  /** Stato USA (ADIF STATE): fino a 3 lettere o cifre, vuoto ammesso. */
+  state: string;
+  /** QSL di carta inviata e ricevuta: `Y`, `N` o vuota. */
+  qsl_sent: QslFlag;
+  qsl_rcvd: QslFlag;
   comment: string;
 }
 
-export type LogEditError = 'call' | 'time' | 'grid' | 'freq';
+export type LogEditError = 'call' | 'time' | 'grid' | 'freq' | 'state';
+
+/** Lo stato come va a log: senza spazi, maiuscolo. */
+export function normalizeState(text: string): string {
+  return text.trim().toUpperCase();
+}
+
+/** Lo stato e' vuoto o da 1 a 3 lettere o cifre (`OH`, `TX`). */
+export function validState(text: string): boolean {
+  return /^[A-Z0-9]{0,3}$/.test(normalizeState(text));
+}
+
+/** Una QSL di carta letta dal log: `Y`, `N` o vuota (qualunque altro valore = non indicata). */
+export function qslFlag(v: string | undefined): QslFlag {
+  const t = (v ?? '').trim().toUpperCase();
+  return t === 'Y' || t === 'N' ? t : '';
+}
+
+/** La casella «Stato» (stato USA, ADIF STATE): maiuscolo mentre si scrive, al massimo 3 caratteri. */
+export function StateField({ value, onChange, invalid = false, children }: { value: string; onChange(v: string): void; invalid?: boolean; children?: ReactNode }) {
+  const t = useT();
+  return (
+    <label title={t('tip.exp.state')}>
+      {t('exp.f.state')}
+      <input aria-label={t('exp.f.state')} value={value} aria-invalid={invalid} placeholder="OH" onChange={(e) => onChange(e.target.value.toUpperCase())} maxLength={3} autoComplete="off" spellCheck={false} />
+      {children}
+    </label>
+  );
+}
+
+/** Il menu di una QSL di carta: «Si'», «No» o «—» (non indicata). */
+export function QslField({ kind, value, onChange }: { kind: 'sent' | 'rcvd'; value: QslFlag; onChange(v: QslFlag): void }) {
+  const t = useT();
+  const label = t(kind === 'sent' ? 'exp.f.qslSent' : 'exp.f.qslRcvd');
+  return (
+    <label title={t(kind === 'sent' ? 'tip.exp.qslSent' : 'tip.exp.qslRcvd')}>
+      {label}
+      <select aria-label={label} value={value} onChange={(e) => onChange(qslFlag(e.target.value))}>
+        <option value="">—</option>
+        <option value="Y">{t('exp.qsl.yes')}</option>
+        <option value="N">{t('exp.qsl.no')}</option>
+      </select>
+    </label>
+  );
+}
 
 function valuesOf(q: LogQso): LogEditValues {
   return {
@@ -48,6 +97,9 @@ function valuesOf(q: LogQso): LogEditValues {
     grid: q.grid,
     name: q.name ?? '',
     qth: q.qth ?? '',
+    state: q.state ?? '',
+    qsl_sent: qslFlag(q.qsl_sent),
+    qsl_rcvd: qslFlag(q.qsl_rcvd),
     comment: q.comment ?? '',
   };
 }
@@ -78,6 +130,7 @@ export function logEditErrors(v: LogEditValues): LogEditError[] {
   if (!validDateTime(v.date, v.time)) bad.push('time');
   if (v.grid.trim() !== '' && !/^[A-R]{2}\d{2}([A-X]{2}(\d{2})?)?$/i.test(v.grid.trim())) bad.push('grid');
   if (freqHz(v.freq) === null) bad.push('freq');
+  if (!validState(v.state)) bad.push('state');
   return bad;
 }
 
@@ -100,10 +153,14 @@ export function logEditPatch(q: LogQso, v: LogEditValues): LogQsoPatch {
   }
   const grid = v.grid.trim().toUpperCase();
   if (grid !== before.grid.toUpperCase()) patch.grid = grid;
+  const state = normalizeState(v.state);
+  if (state !== before.state.toUpperCase()) patch.state = state;
+  if (v.qsl_sent !== before.qsl_sent) patch.qsl_sent = v.qsl_sent;
+  if (v.qsl_rcvd !== before.qsl_rcvd) patch.qsl_rcvd = v.qsl_rcvd;
   return patch;
 }
 
-const ERROR_TEXT = { call: 'exp.edit.badCall', time: 'exp.edit.badTime', grid: 'exp.edit.badGrid', freq: 'exp.edit.badFreq' } as const;
+const ERROR_TEXT = { call: 'exp.edit.badCall', time: 'exp.edit.badTime', grid: 'exp.edit.badGrid', freq: 'exp.edit.badFreq', state: 'exp.edit.badState' } as const;
 
 /**
  * La finestra per correggere o cancellare un QSO del log interno di Aurora. «Salva» manda i soli campi cambiati, «Elimina» chiede
@@ -295,6 +352,11 @@ export function LogEditDialog({ qso, onClose, copyOf4om = false, log4omId }: { q
             {t('exp.f.qth')}
             <input value={v.qth} onChange={(e) => set({ qth: e.target.value })} maxLength={60} />
           </label>
+          <StateField value={v.state} invalid={errors.includes('state')} onChange={(state) => set({ state })}>
+            {problem('state')}
+          </StateField>
+          <QslField kind="sent" value={v.qsl_sent} onChange={(qsl_sent) => set({ qsl_sent })} />
+          <QslField kind="rcvd" value={v.qsl_rcvd} onChange={(qsl_rcvd) => set({ qsl_rcvd })} />
           <label className="log-edit-wide">
             {t('exp.f.comment')}
             <input value={v.comment} onChange={(e) => set({ comment: e.target.value })} maxLength={200} />

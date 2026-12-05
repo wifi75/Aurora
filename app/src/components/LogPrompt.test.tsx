@@ -47,6 +47,17 @@ describe('LogPrompt', () => {
     await waitFor(() => expect(answerPendingQso).toHaveBeenCalledWith(7, 'log', { rst_rcvd: '-05', name: 'Joe' }));
   });
 
+  it('has the State box, in capitals, sent with the QSO', async () => {
+    vi.mocked(getPendingQsos).mockResolvedValue([pending]);
+    show();
+    const state = await screen.findByLabelText('Stato (USA)');
+    expect(state).toHaveAttribute('maxLength', '3');
+    fireEvent.change(state, { target: { value: 'oh' } });
+    expect(state).toHaveValue('OH');
+    fireEvent.click(screen.getByRole('button', { name: 'Registra' }));
+    await waitFor(() => expect(answerPendingQso).toHaveBeenCalledWith(7, 'log', { state: 'OH' }));
+  });
+
   it('discards a QSO without logging it', async () => {
     vi.mocked(getPendingQsos).mockResolvedValue([pending]);
     show();

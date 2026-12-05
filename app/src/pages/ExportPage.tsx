@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { addLogQso, ApiError, deleteLogQsos, getLogQsos, logExportUrl, saveLogAdif, type LogQso, type ManualQso } from '../api/client';
 import { askConfirm } from '../components/ConfirmHost';
-import { BANDS_FOR_ADD, LogEditDialog, MODE_GROUPS } from '../components/LogEditDialog';
+import { BANDS_FOR_ADD, LogEditDialog, MODE_GROUPS, normalizeState, QslField, StateField, validState } from '../components/LogEditDialog';
 import { useT } from '../i18n';
 import { BAND_NAMES } from '../lib/format';
 import { toast } from '../lib/toast';
@@ -407,14 +407,19 @@ export function AddQso({ onDone, onCancel, initial }: { onDone(): void; onCancel
   const set = (patch: Partial<ManualQso>) => setQ((v) => ({ ...v, ...patch }));
   const submit = async (e: { preventDefault(): void }) => {
     e.preventDefault();
+    const state = normalizeState(q.state ?? '');
+    if (!validState(state)) {
+      toast(t('exp.edit.badState'), 'error');
+      return;
+    }
     setBusy(true);
     try {
-      await addLogQso({ ...q, call: q.call.trim().toUpperCase() });
+      await addLogQso({ ...q, call: q.call.trim().toUpperCase(), state });
       toast(t('exp.savedQso', { call: q.call.trim().toUpperCase() }), 'ok');
       onDone();
     } catch (error) {
       const field = error instanceof ApiError ? error.detail : undefined;
-      const label = field === 'call' ? t('exp.f.call') : field === 'mode' ? t('exp.f.mode') : field === 'band' ? t('exp.f.band') : field === 'time' ? t('exp.f.time') : undefined;
+      const label = field === 'call' ? t('exp.f.call') : field === 'mode' ? t('exp.f.mode') : field === 'band' ? t('exp.f.band') : field === 'time' ? t('exp.f.time') : field === 'state' ? t('exp.f.state') : field === 'qsl_sent' ? t('exp.f.qslSent') : field === 'qsl_rcvd' ? t('exp.f.qslRcvd') : undefined;
       toast(label ? t('exp.addBad', { field: label }) : error instanceof ApiError && error.code === 'local_only' ? t('exp.localOnly') : t('exp.addFailed'), 'error');
     } finally {
       setBusy(false);
@@ -478,6 +483,9 @@ export function AddQso({ onDone, onCancel, initial }: { onDone(): void; onCancel
         {t('exp.f.name')}
         <input value={q.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} />
       </label>
+      <StateField value={q.state ?? ''} onChange={(state) => set({ state })} />
+      <QslField kind="sent" value={q.qsl_sent ?? ''} onChange={(qsl_sent) => set({ qsl_sent })} />
+      <QslField kind="rcvd" value={q.qsl_rcvd ?? ''} onChange={(qsl_rcvd) => set({ qsl_rcvd })} />
       <label className="export-add-wide">
         {t('exp.f.comment')}
         <input value={q.comment} onChange={(e) => set({ comment: e.target.value })} maxLength={200} />

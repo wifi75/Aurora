@@ -2436,6 +2436,15 @@ exp.f.grid,Grid,Локатор
 exp.f.name,Name,Имя
 exp.f.comment,Comment,Комментарий
 exp.f.qth,QTH,QTH
+exp.f.state,State (USA),Штат (США)
+exp.f.qslSent,QSL sent,QSL отправлена
+exp.f.qslRcvd,QSL received,QSL получена
+exp.qsl.yes,Yes,Да
+exp.qsl.no,No,Нет
+exp.edit.badState,"State not valid: up to 3 letters or digits (for example OH), or empty.",Штат неверен: до 3 букв или цифр (например OH) или пусто.
+tip.exp.state,"The station’s US state, two letters (OH, TX): written to the ADIF STATE field. Leave empty if not needed.","Штат США корреспондента, две буквы (OH, TX): записывается в поле ADIF STATE. Пусто, если не нужно."
+tip.exp.qslSent,"Paper QSL sent (ADIF QSL_SENT field): Yes, No or — to leave it unset.","Бумажная QSL отправлена (поле ADIF QSL_SENT): Да, Нет или — без указания."
+tip.exp.qslRcvd,Paper QSL received (ADIF QSL_RCVD field): with Yes the QSO counts as confirmed for countries and grids.,Бумажная QSL получена (поле ADIF QSL_RCVD): при «Да» QSO считается подтверждённым для стран и квадратов.
 exp.edit.btn,Edit,Изменить
 exp.edit.row,Edit the QSO with {call},Изменить QSO с {call}
 exp.edit.rowTip,"Opens the window to correct or delete this QSO (a double click on the row does the same). It changes only Aurora’s log and its ADIF file: nothing is sent again to the external logs (UDP, Wavelog, ClubLog, QRZ, LoTW).","Открывает окно для исправления или удаления этого QSO (двойной щелчок по строке делает то же). Меняются только журнал Aurora и его файл ADIF: во внешние журналы (UDP, Wavelog, ClubLog, QRZ, LoTW) ничего не отправляется повторно."
@@ -6064,6 +6073,7 @@ lp.f.rst_sent,Report sent,Рапорт отправлен
 lp.f.rst_rcvd,Report received,Рапорт получен
 lp.f.name,Name,Имя
 lp.f.qth,Town (QTH),Город (QTH)
+lp.f.state,State (USA),Штат (США)
 lp.f.comment,Comment,Комментарий
 ca.title,Check everything,Проверить всё
 ca.allOk,All good: the station is ready.,Всё в порядке: станция готова.
@@ -7390,6 +7400,7 @@ t.4ukipd4mig,The window to correct or delete a QSO,Окно исправлени
 t.vqs7ecwxal,It opens with a double-click on a QSO (on the [[nav.log]] page and in the [[panel.log]] panel of the Station) or with “[[exp.edit.btn]]”. It changes only Aurora’s internal log and its ADIF file; the “already worked” flags are recalculated. See also “Correcting or deleting a QSO”.,Открывается двойным щелчком по QSO (на странице [[nav.log]] и в панели [[panel.log]] Станции) или кнопкой «[[exp.edit.btn]]». Меняет только внутренний журнал Aurora и его ADIF-файл; признаки «уже проведено» пересчитываются. См. также «Исправление или удаление QSO».
 t.g0yx2wnzf7,"No correction or deletion is sent on to external logs (programs connected via UDP, Wavelog, ClubLog, QRZ, LoTW): there you correct the QSO by hand.","Никакое исправление или удаление не передаётся во внешние журналы (программы, подключённые по UDP, Wavelog, ClubLog, QRZ, LoTW): там QSO исправляют вручную."
 t.20n6onq38at,"Fields: [[exp.f.call]] (from 3 to 13 letters, digits or “/”), [[exp.f.date]] and [[exp.f.time]] (in UTC), [[exp.f.band]] (drop-down), [[exp.f.freq]] in MHz (for example 14.074, or empty), [[exp.f.mode]] (drop-down divided into “[[exp.mg.digital]]”, “[[exp.mg.voice]]”, “[[exp.mg.cw]]” and “[[exp.mg.other]]”), [[exp.f.sent]], [[exp.f.rcvd]], [[exp.f.grid]] (4, 6 or 8 characters, or empty), [[exp.f.name]], [[exp.f.qth]] and [[exp.f.comment]].","Поля: [[exp.f.call]] (от 3 до 13 букв, цифр или «/»), [[exp.f.date]] и [[exp.f.time]] (в UTC), [[exp.f.band]] (выпадающий список), [[exp.f.freq]] в MHz (например, 14.074, или пусто), [[exp.f.mode]] (выпадающий список, разделённый на «[[exp.mg.digital]]», «[[exp.mg.voice]]», «[[exp.mg.cw]]» и «[[exp.mg.other]]»), [[exp.f.sent]], [[exp.f.rcvd]], [[exp.f.grid]] (4, 6 или 8 символов, или пусто), [[exp.f.name]], [[exp.f.qth]] и [[exp.f.comment]]."
+t.fxyrdg0csc,"[[exp.f.state]]: the station’s US state in two letters (OH, TX; up to 3 letters or digits, or empty), turned to capitals as you type; it goes into the ADIF STATE field. [[exp.f.qslSent]] and [[exp.f.qslRcvd]]: the paper QSL, “[[exp.qsl.yes]]”, “[[exp.qsl.no]]” or “—” (not set); they go into the QSL_SENT and QSL_RCVD fields. With [[exp.f.qslRcvd]] “[[exp.qsl.yes]]” the QSO counts as confirmed for countries and grids right away. The same fields are in the “[[exp.add]]” form; the [[exp.f.state]] also in the window that asks to log a finished QSO.","[[exp.f.state]]: штат США корреспондента двумя буквами (OH, TX; до 3 букв или цифр, или пусто), при вводе переводится в заглавные; записывается в поле ADIF STATE. [[exp.f.qslSent]] и [[exp.f.qslRcvd]]: бумажная QSL, «[[exp.qsl.yes]]», «[[exp.qsl.no]]» или «—» (не указано); записываются в поля QSL_SENT и QSL_RCVD. При [[exp.f.qslRcvd]] «[[exp.qsl.yes]]» QSO сразу считается подтверждённым для стран и квадратов. Те же поля есть в форме «[[exp.add]]»; [[exp.f.state]] — также в окне, которое предлагает записать завершённое QSO."
 t.1nfuqa95elu,"A wrong value is marked in red with the reason under the field, and the QSO is not saved until you correct it.","Неверное значение отмечается красным с указанием причины под полем, и QSO не сохраняется, пока Вы его не исправите."
 t.1zt7h0shgkk,"“[[exp.edit.save]]”: saves the corrections (if you changed nothing, it just closes). “[[exp.edit.cancel]]”, Esc or a click outside the window: they close without changing anything. “[[exp.edit.delete]]”: removes the QSO from Aurora’s log and from its ADIF file, after a confirmation; it cannot be recovered from the program.","«[[exp.edit.save]]»: сохраняет исправления (если ничего не менялось, просто закрывает). «[[exp.edit.cancel]]», Esc или щелчок вне окна: закрывают без изменений. «[[exp.edit.delete]]»: удаляет QSO из журнала Aurora и из её ADIF-файла после подтверждения; восстановить из программы нельзя."
 t.1ugqcge21v0,In the Log panel that shows the Log4OM2 log the QSOs are read only: you correct them in Log4OM2.,"В панели «Журнал», показывающей журнал Log4OM2, QSO доступны только для чтения: исправляйте их в Log4OM2."

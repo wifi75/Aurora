@@ -29,6 +29,9 @@ pub struct Edits {
     pub rst_rcvd: Option<String>,
     pub name: Option<String>,
     pub qth: Option<String>,
+    /// Stato USA (ADIF STATE): da 1 a 3 lettere o cifre, vuoto = nessuno.
+    #[serde(default)]
+    pub state: Option<String>,
     pub comment: Option<String>,
 }
 
@@ -68,6 +71,9 @@ impl Edits {
         }
         if let Some(v) = text(self.qth, 60, "qth")? {
             qso.qth = v;
+        }
+        if let Some(v) = text(self.state, 3, "state")? {
+            qso.state = crate::routes::normalized_state(&v).ok_or("state")?;
         }
         if let Some(v) = text(self.comment, 200, "comment")? {
             qso.comment = v;
@@ -156,5 +162,9 @@ mod tests {
         assert_eq!(Edits { call: Some("K1 ABC".into()), ..Edits::default() }.apply(&mut q), Err("call"));
         assert_eq!(Edits { grid: Some("FN-42".into()), ..Edits::default() }.apply(&mut q), Err("grid"));
         assert_eq!(Edits { comment: Some("x".repeat(201)), ..Edits::default() }.apply(&mut q), Err("comment"));
+        Edits { state: Some(" oh ".into()), ..Edits::default() }.apply(&mut q).expect("stato valido");
+        assert_eq!(q.state, "OH");
+        assert_eq!(Edits { state: Some("OHIO".into()), ..Edits::default() }.apply(&mut q), Err("state"));
+        assert_eq!(Edits { state: Some("O-H".into()), ..Edits::default() }.apply(&mut q), Err("state"));
     }
 }

@@ -592,7 +592,7 @@ export interface ClusterCatalogEntry {
 /** Un QSO concluso che aspetta la conferma («Richiedimi di loggare il QSO»). */
 export interface PendingQso {
   id: number;
-  qso: { call: string; grid: string; band: string; mode: string; freq_hz: number; rst_sent: string; rst_rcvd: string; time_on_unix_ms: number; name: string; qth: string; comment: string };
+  qso: { call: string; grid: string; band: string; mode: string; freq_hz: number; rst_sent: string; rst_rcvd: string; time_on_unix_ms: number; name: string; qth: string; state?: string; comment: string };
 }
 
 export async function getPendingQsos(): Promise<PendingQso[]> {
@@ -607,6 +607,8 @@ export interface PendingEdits {
   rst_rcvd?: string;
   name?: string;
   qth?: string;
+  /** Stato USA (ADIF STATE), da 1 a 3 lettere o cifre. */
+  state?: string;
   comment?: string;
 }
 
@@ -1511,9 +1513,17 @@ export interface LogQso {
   /** Nome e QTH del corrispondente (assenti con un core vecchio). */
   name?: string;
   qth?: string;
+  /** Stato USA (ADIF STATE, `OH`, `TX`; assente con un core vecchio). */
+  state?: string;
+  /** QSL di carta inviata e ricevuta (ADIF QSL_SENT e QSL_RCVD): `Y`, `N` o vuoto (non indicato). Ricevuta `Y` = QSO confermato. */
+  qsl_sent?: QslFlag;
+  qsl_rcvd?: QslFlag;
   /** Il commento (assente con un core vecchio; vuoto per i QSO registrati prima che il log lo conservasse). */
   comment?: string;
 }
+
+/** Una QSL di carta: `Y` (si'), `N` (no) o vuota (non indicata). */
+export type QslFlag = '' | 'Y' | 'N';
 
 export interface LogQsos {
   total: number;
@@ -1537,7 +1547,7 @@ export async function getLogQso(id: number): Promise<LogQso> {
 }
 
 /** I campi di un QSO che si possono correggere (data `AAAA-MM-GG`, ora `HH:MM[:SS]` UTC). */
-export type LogQsoPatch = Partial<Pick<LogQso, 'call' | 'date' | 'time' | 'band' | 'mode' | 'freq_hz' | 'rst_sent' | 'rst_rcvd' | 'grid' | 'name' | 'qth' | 'comment'>>;
+export type LogQsoPatch = Partial<Pick<LogQso, 'call' | 'date' | 'time' | 'band' | 'mode' | 'freq_hz' | 'rst_sent' | 'rst_rcvd' | 'grid' | 'name' | 'qth' | 'state' | 'qsl_sent' | 'qsl_rcvd' | 'comment'>>;
 
 /** Corregge un QSO gia' a log: si mandano i soli campi cambiati. Torna il QSO com'e' dopo la correzione. */
 export async function editLogQso(id: number, patch: LogQsoPatch): Promise<LogQso> {
@@ -1568,6 +1578,10 @@ export interface ManualQso {
   grid: string;
   name: string;
   qth?: string;
+  /** Stato USA (ADIF STATE) e QSL di carta inviata e ricevuta (`Y`, `N` o vuota). */
+  state?: string;
+  qsl_sent?: QslFlag;
+  qsl_rcvd?: QslFlag;
   comment: string;
   /** Scambi del contest mandato e ricevuto (per il log del contest). */
   exch_sent?: string;
