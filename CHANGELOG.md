@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **Diagnosi delle etichette che mancano**: nel registro finiscono le prime 40 decodifiche senza etichetta con paese noto (testo, banda, modo, paese), per capire perche' a volte un paese nuovo per la banda non ha «NEW BAND». Nessun cambio visibile.
 - **SPLIT nel display a disposizione unica e nella riga compatta**: nella 1.1.0 il tasto SPLIT stava solo sotto TUNE del display esteso, ma con la disposizione unica (TUNE dentro il display) e con lo schermo stretto non compariva. Ora c'e' anche li' (accanto a TUNE), e dopo gli altri stili di display; stesso comportamento: acceso giallo, spento neutro, un clic commuta.
 ## 1.1.0 - 2026-12-05
 

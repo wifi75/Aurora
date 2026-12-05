@@ -3483,6 +3483,14 @@ pub async fn run(
                                 let today = logbook::adif::utc_date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()));
                                 pota_log.is_dupe_on_day(&call, band, mode, &today).unwrap_or(true)
                             });
+                            // diagnosi delle etichette che mancano (issue sul paese nuovo per banda senza «NEW BAND»): le prime 40 decodifiche senza etichetta,
+                            // con paese noto, finiscono nel registro con banda e modo, per capire se la banda era nota e a quale stazione si riferiva
+                            if tag.is_none() && a.country.is_some() {
+                                static UNTAGGED_LOGGED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                                if UNTAGGED_LOGGED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 40 {
+                                    tracing::info!("etichetta assente: «{text}» banda {band:?} modo {mode} paese {:?}", a.country);
+                                }
+                            }
                             (a.country, a.continent, tag, a.unconfirmed, a.last_qso)
                         }
                         Err(_) => (None, None, None, false, None),
