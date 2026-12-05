@@ -165,6 +165,62 @@ export const GUIDE_LOG: readonly GuideSection[] = [
     ],
   },
   {
+    id: 's-log-lotw',
+    title: ['[[sw.pg.lotw]]', '[[sw.pg.lotw]]', '[[sw.pg.lotw]]', '[[sw.pg.lotw]]', '[[sw.pg.lotw]]', '[[sw.pg.lotw]]'],
+    text: [
+      'Percorso: [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. Aurora scarica da LoTW (lotw.arrl.org, l’interfaccia ufficiale dell’ARRL) le conferme arrivate e segna come confermati i QSO del tuo log che corrispondono: nominativo, banda, ora entro 15 minuti e modo (o almeno lo stesso gruppo: CW, fonia, digitali). Non crea QSO nuovi e non cancella niente. Le etichette «nuovo» per paesi e griglie non confermati si aggiornano subito, senza riavviare. Il caricamento dei QSO su LoTW con TQSL è un’altra cosa, in [[sw.sec.log]].',
+      'Path: [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. Aurora downloads from LoTW (lotw.arrl.org, the official ARRL interface) the confirmations received and marks the matching QSOs in your log as confirmed: callsign, band, time within 15 minutes and mode (or at least the same group: CW, phone, digital). It creates no new QSOs and deletes nothing. The “new” labels for unconfirmed countries and grids update at once, without restarting. Uploading QSOs to LoTW with TQSL is another thing, in [[sw.sec.log]].',
+      'Pfad: [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. Aurora lädt von LoTW (lotw.arrl.org, die offizielle ARRL-Schnittstelle) die eingegangenen Bestätigungen herunter und markiert passende QSOs in deinem Log als bestätigt: Rufzeichen, Band, Zeit innerhalb von 15 Minuten und Betriebsart (oder zumindest dieselbe Gruppe: CW, Fonie, digital). Es legt keine neuen QSOs an und löscht nichts. Die „neu“-Markierungen für unbestätigte Länder und Locator werden sofort aktualisiert, ohne Neustart. Das Hochladen der QSOs zu LoTW mit TQSL ist etwas anderes, in [[sw.sec.log]].',
+      'Chemin : [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. Aurora télécharge depuis LoTW (lotw.arrl.org, l’interface officielle de l’ARRL) les confirmations reçues et marque comme confirmés les QSO correspondants de ton log : indicatif, bande, heure à 15 minutes près et mode (ou au moins le même groupe : CW, phonie, numérique). Aucun QSO n’est créé et rien n’est effacé. Les étiquettes « nouveau » pour pays et carrés non confirmés se mettent à jour aussitôt, sans redémarrer. L’envoi des QSO vers LoTW avec TQSL est autre chose, dans [[sw.sec.log]].',
+      'Ruta: [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. Aurora descarga de LoTW (lotw.arrl.org, la interfaz oficial de la ARRL) las confirmaciones llegadas y marca como confirmados los QSO de tu log que coinciden: indicativo, banda, hora dentro de 15 minutos y modo (o al menos el mismo grupo: CW, fonía, digitales). No crea QSO nuevos ni borra nada. Las etiquetas «nuevo» de países y cuadrículas no confirmados se actualizan al momento, sin reiniciar. Subir los QSO a LoTW con TQSL es otra cosa, en [[sw.sec.log]].',
+      'Caminho: [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.lotw]]. A Aurora descarrega do LoTW (lotw.arrl.org, a interface oficial da ARRL) as confirmações chegadas e marca como confirmados os QSO do teu log que correspondem: indicativo, banda, hora dentro de 15 minutos e modo (ou pelo menos o mesmo grupo: CW, fonia, digitais). Não cria QSO novos nem apaga nada. As etiquetas «novo» de países e quadrículas não confirmados atualizam-se logo, sem reiniciar. Carregar os QSO para o LoTW com o TQSL é outra coisa, em [[sw.sec.log]].',
+    ],
+    steps: [
+      [
+        '«[[ens.k.LoTWUser]]» e «[[ens.k.LoTWPasswd]]»: quelli con cui entri nel sito LoTW (non il certificato di TQSL). La password si salva protetta su questo PC e non finisce mai nel registro né nel pacchetto di assistenza.',
+        '“[[ens.k.LoTWUser]]” and “[[ens.k.LoTWPasswd]]”: the ones you sign in to the LoTW website with (not the TQSL certificate). The password is saved protected on this PC and never ends up in the log or the support package.',
+        '„[[ens.k.LoTWUser]]“ und „[[ens.k.LoTWPasswd]]“: die, mit denen du dich auf der LoTW-Website anmeldest (nicht das TQSL-Zertifikat). Das Passwort wird geschützt auf diesem PC gespeichert und landet nie im Protokoll oder im Supportpaket.',
+        '« [[ens.k.LoTWUser]] » et « [[ens.k.LoTWPasswd]] » : ceux avec lesquels tu te connectes au site LoTW (pas le certificat TQSL). Le mot de passe est enregistré protégé sur ce PC et ne finit jamais dans le journal ni dans le paquet d’assistance.',
+        '«[[ens.k.LoTWUser]]» y «[[ens.k.LoTWPasswd]]»: con los que entras en el sitio LoTW (no el certificado de TQSL). La contraseña se guarda protegida en este PC y nunca acaba en el registro ni en el paquete de asistencia.',
+        '«[[ens.k.LoTWUser]]» e «[[ens.k.LoTWPasswd]]»: os que usas para entrar no site LoTW (não o certificado do TQSL). A palavra-passe fica guardada protegida neste PC e nunca vai parar ao registo nem ao pacote de assistência.',
+      ],
+      [
+        '«[[lotwdl.test]]» controlla l’accesso senza scaricare QSO; «[[lotwdl.run]]» scarica subito (al massimo uno ogni 5 minuti). Sotto vedi l’ultimo scarico: quando, quante conferme sono arrivate, quanti QSO sono diventati confermati e quante conferme non hanno un QSO nel log.',
+        '“[[lotwdl.test]]” checks the sign-in without downloading QSOs; “[[lotwdl.run]]” downloads at once (at most once every 5 minutes). Below you see the last download: when, how many confirmations arrived, how many QSOs became confirmed and how many confirmations have no QSO in the log.',
+        '„[[lotwdl.test]]“ prüft die Anmeldung, ohne QSOs herunterzuladen; „[[lotwdl.run]]“ lädt sofort herunter (höchstens alle 5 Minuten). Darunter steht der letzte Download: wann, wie viele Bestätigungen kamen, wie viele QSOs bestätigt wurden und wie viele Bestätigungen kein QSO im Log haben.',
+        '« [[lotwdl.test]] » vérifie la connexion sans télécharger de QSO ; « [[lotwdl.run]] » télécharge aussitôt (au plus une fois toutes les 5 minutes). Dessous tu vois le dernier téléchargement : quand, combien de confirmations sont arrivées, combien de QSO sont devenus confirmés et combien de confirmations n’ont pas de QSO dans le log.',
+        '«[[lotwdl.test]]» comprueba el acceso sin descargar QSO; «[[lotwdl.run]]» descarga al momento (como mucho una vez cada 5 minutos). Debajo ves la última descarga: cuándo, cuántas confirmaciones llegaron, cuántos QSO quedaron confirmados y cuántas confirmaciones no tienen QSO en el log.',
+        '«[[lotwdl.test]]» verifica o acesso sem descarregar QSO; «[[lotwdl.run]]» descarrega logo (no máximo uma vez a cada 5 minutos). Por baixo vês a última descarga: quando, quantas confirmações chegaram, quantos QSO ficaram confirmados e quantas confirmações não têm QSO no log.',
+      ],
+      [
+        '«[[ens.k.LoTWDownload]]» (spento di fabbrica) e «[[ens.k.LoTWDownloadMinutes]]» (da 30 a 1440, 60 di fabbrica): acceso, Aurora scarica da sola le novità a quell’intervallo; dopo un errore aspetta sempre più a lungo, per non caricare il server di LoTW.',
+        '“[[ens.k.LoTWDownload]]” (off by default) and “[[ens.k.LoTWDownloadMinutes]]” (30 to 1440, 60 by default): when on, Aurora downloads what is new by itself at that interval; after an error it waits longer and longer, so as not to load the LoTW server.',
+        '„[[ens.k.LoTWDownload]]“ (ab Werk aus) und „[[ens.k.LoTWDownloadMinutes]]“ (30 bis 1440, ab Werk 60): eingeschaltet lädt Aurora Neues selbst in diesem Abstand herunter; nach einem Fehler wartet es immer länger, um den LoTW-Server nicht zu belasten.',
+        '« [[ens.k.LoTWDownload]] » (désactivé d’usine) et « [[ens.k.LoTWDownloadMinutes]] » (de 30 à 1440, 60 d’usine) : activé, Aurora télécharge seule les nouveautés à cet intervalle ; après une erreur elle attend de plus en plus, pour ne pas charger le serveur LoTW.',
+        '«[[ens.k.LoTWDownload]]» (apagada de fábrica) y «[[ens.k.LoTWDownloadMinutes]]» (de 30 a 1440, 60 de fábrica): activada, Aurora descarga sola las novedades a ese intervalo; tras un error espera cada vez más, para no cargar el servidor de LoTW.',
+        '«[[ens.k.LoTWDownload]]» (desligada de fábrica) e «[[ens.k.LoTWDownloadMinutes]]» (de 30 a 1440, 60 de fábrica): ligada, a Aurora descarrega sozinha as novidades nesse intervalo; depois de um erro espera cada vez mais, para não carregar o servidor do LoTW.',
+      ],
+    ],
+    fix: [
+      [
+        '«Utente o password sbagliati»: LoTW ha risposto con una pagina d’errore. Controllali entrando nel sito LoTW, correggili, salva con «[[sw.save]]» e usa «[[lotwdl.test]]».',
+        '“Wrong user or password”: LoTW answered with an error page. Check them by signing in to the LoTW website, correct them, save with “[[sw.save]]” and use “[[lotwdl.test]]”.',
+        '„Benutzer oder Passwort falsch“: LoTW hat mit einer Fehlerseite geantwortet. Auf der LoTW-Website prüfen, korrigieren, mit „[[sw.save]]“ speichern und „[[lotwdl.test]]“ benutzen.',
+        '« Utilisateur ou mot de passe erronés » : LoTW a répondu par une page d’erreur. Vérifie-les sur le site LoTW, corrige-les, enregistre avec « [[sw.save]] » et utilise « [[lotwdl.test]] ».',
+        '«Usuario o contraseña incorrectos»: LoTW respondió con una página de error. Compruébalos en el sitio LoTW, corrígelos, guarda con «[[sw.save]]» y usa «[[lotwdl.test]]».',
+        '«Utilizador ou palavra-passe errados»: o LoTW respondeu com uma página de erro. Verifica-os no site LoTW, corrige-os, guarda com «[[sw.save]]» e usa «[[lotwdl.test]]».',
+      ],
+      [
+        'Conferme «senza QSO nel log»: il QSO non è nel log di Aurora (fatto con un altro programma) oppure ora, banda o nominativo sono diversi; Aurora non crea QSO dalle conferme.',
+        'Confirmations “with no QSO in the log”: the QSO is not in Aurora’s log (made with another program) or time, band or callsign differ; Aurora does not create QSOs from confirmations.',
+        'Bestätigungen „ohne QSO im Log“: das QSO ist nicht in Auroras Log (mit einem anderen Programm gemacht) oder Zeit, Band oder Rufzeichen weichen ab; Aurora legt aus Bestätigungen keine QSOs an.',
+        'Confirmations « sans QSO dans le log » : le QSO n’est pas dans le log d’Aurora (fait avec un autre programme) ou l’heure, la bande ou l’indicatif diffèrent ; Aurora ne crée pas de QSO à partir des confirmations.',
+        'Confirmaciones «sin QSO en el log»: el QSO no está en el log de Aurora (hecho con otro programa) o la hora, la banda o el indicativo son distintos; Aurora no crea QSO a partir de las confirmaciones.',
+        'Confirmações «sem QSO no log»: o QSO não está no log da Aurora (feito com outro programa) ou a hora, a banda ou o indicativo são diferentes; a Aurora não cria QSO a partir das confirmações.',
+      ],
+    ],
+  },
+  {
     id: 's-log-files',
     title: [
       '[[sw.pg.files]]',

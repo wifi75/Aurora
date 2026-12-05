@@ -22,6 +22,7 @@ import { FrequenciesTab } from '../settings/FrequenciesTab';
 import { GeneralWindowTab } from '../settings/GeneralWindowTab';
 import { AudioTab, ReportsTab } from '../settings/InfoTabs';
 import { LogServicesTab } from '../settings/LogServicesTab';
+import { LotwDownloadTab } from '../settings/LotwDownloadTab';
 import { MacrosTab } from '../settings/MacrosTab';
 import { LogTransfer } from '../components/LogTransfer';
 import { Page } from '../settings/layout';
@@ -108,6 +109,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
   contestvhf: () => <ContestSettingsPage group="vhf" />,
   // Log, cluster e servizi
   logbooks: () => <LogServicesTab />,
+  lotw: () => <LotwDownloadTab />,
   files: () => (
     <>
       <Page>

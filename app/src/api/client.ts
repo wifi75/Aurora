@@ -2847,3 +2847,35 @@ export function wefaxImageUrl(id: string): string {
 export function wefaxAudioUrl(id: string): string {
   return `${BASE}/wefax/images/${encodeURIComponent(id)}/audio`;
 }
+
+/** Lo stato dello scarico delle conferme da LoTW (pagina «LoTW» delle Impostazioni). Tempi in secondi Unix (0 = mai). */
+export interface LotwDownloadStatus {
+  lastAttempt: number;
+  lastOk: number;
+  /** `ok`, `login`, `network`, `error` o vuoto (mai). */
+  result: string;
+  message: string;
+  received: number;
+  newConfirmed: number;
+  unmatched: number;
+  running: boolean;
+  configured: boolean;
+  auto: boolean;
+  manualWaitSecs: number;
+}
+
+export async function getLotwDownload(): Promise<LotwDownloadStatus> {
+  return (await (await request('/lotw-download')).json()) as LotwDownloadStatus;
+}
+
+/** «Scarica ora»: un errore (troppo presto, accesso rifiutato) arriva come `ApiError` con il testo in `detail`. */
+export async function postLotwDownloadRun(): Promise<string> {
+  const v = (await (await request('/lotw-download/run', { method: 'POST' })).json()) as { message?: string };
+  return v.message ?? '';
+}
+
+/** «Prova accesso»: solo l'accesso, nessun QSO. */
+export async function postLotwDownloadTest(): Promise<string> {
+  const v = (await (await request('/lotw-download/test', { method: 'POST' })).json()) as { message?: string };
+  return v.message ?? '';
+}

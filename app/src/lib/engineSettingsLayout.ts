@@ -112,6 +112,20 @@ export const LOG_SERVICE_GROUPS: readonly SettingGroup[] = [
   },
 ];
 
+/** Pagina «LoTW»: scarico delle conferme (utente e password di LoTW, scarico automatico spento di fabbrica, intervallo minimo 30 minuti). */
+export const LOTW_DOWNLOAD_GROUPS: readonly SettingGroup[] = [
+  {
+    title: 'ens.g.lotwdl',
+    help: 'ens.lotwdl.help',
+    rows: [
+      { key: 'LoTWDownload', kind: 'bool' },
+      { key: 'LoTWUser', kind: 'text' },
+      { key: 'LoTWPasswd', kind: 'secret' },
+      { key: 'LoTWDownloadMinutes', kind: 'num', min: 30, max: 1440, step: 10 },
+    ],
+  },
+];
+
 /** Scheda «Programmi collegati»: server UDP primario, ADIF via UDP, TCP (N1MM); sotto, il riquadro Integrazioni. */
 export const LINK_GROUPS: readonly SettingGroup[] = [
   {
@@ -229,4 +243,4 @@ export const QSO_LOG_GROUPS: readonly SettingGroup[] = [
 ];
 
 /** Tutte le voci che una volta stavano nella scheda Segnalazioni (per i controlli e la ricerca). */
-export const REPORT_GROUPS: readonly SettingGroup[] = [...LINK_GROUPS, ...LOG_SERVICE_GROUPS, ...SPOT_GROUPS, ...QSO_LOG_GROUPS];
+export const REPORT_GROUPS: readonly SettingGroup[] = [...LINK_GROUPS, ...LOG_SERVICE_GROUPS, ...SPOT_GROUPS, ...QSO_LOG_GROUPS, ...LOTW_DOWNLOAD_GROUPS];

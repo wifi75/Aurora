@@ -86,6 +86,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
     color: '#f5a524',
     items: [
       page('logbooks', 'sw.sec.log'),
+      page('lotw', 'sw.pg.lotw'),
       page('files', 'sw.pg.files'),
       page('reporting', 'sw.pg.reporting'),
       page('cluster', 'tab.cluster'),
