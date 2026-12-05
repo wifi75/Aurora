@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.1.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T16:57:07Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.1.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T16:57:07Z',
     kind: 'new',
     title: [
       'Callbook: nome e QTH nel log, foto da QRZ.com',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.1.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T16:57:07Z',
     kind: 'changed',
     title: [
       'Pulsante SPLIT: un clic accende o spegne',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.1.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T16:57:07Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
