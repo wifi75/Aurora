@@ -73,6 +73,7 @@ export const wishStrings = {
     'De 1 a 240. Uma estação que chama CQ a cada 15 segundos avisa-te uma vez e depois espera este tempo.',
   ],
   'wish.fromDecodes': ['Dai messaggi decodificati', 'From decoded messages', 'Aus dekodierten Nachrichten', 'Des messages décodés', 'De los mensajes decodificados', 'Das mensagens descodificadas'],
+  'wish.onlyCq73': ['Dai messaggi: solo CQ e 73', 'From messages: only CQ and 73', 'Aus Nachrichten: nur CQ und 73', 'Des messages : seulement CQ et 73', 'De los mensajes: solo CQ y 73', 'Das mensagens: só CQ e 73'],
   'wish.fromCluster': ['Dagli spot del cluster', 'From cluster spots', 'Aus Cluster-Spots', 'Des spots du cluster', 'De los spots del cluster', 'Dos spots do cluster'],
   'wish.notifyUrl': ['Avviso sul telefono (indirizzo ntfy)', 'Phone alert (ntfy address)', 'Handy-Warnung (ntfy-Adresse)', 'Alerte sur le téléphone (adresse ntfy)', 'Aviso en el teléfono (dirección ntfy)', 'Aviso no telemóvel (endereço ntfy)'],
   'tip.wish.notifyUrl': [

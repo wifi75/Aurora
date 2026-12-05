@@ -16,7 +16,7 @@ function render(ui: ReactElement) {
   return rtlRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 }
 
-const base = { enabled: true, calls: 'k1abc\n 3y0j ', prefixes: 'VP8', countries: 'Bulgaria\nFed. Rep. of Germany', grids: 'jn45', bands: '20M, 15m', cooldown: '15', fromDecodes: true, fromCluster: true, notifyUrl: '' };
+const base = { enabled: true, calls: 'k1abc\n 3y0j ', prefixes: 'VP8', countries: 'Bulgaria\nFed. Rep. of Germany', grids: 'jn45', bands: '20M, 15m', cooldown: '15', fromDecodes: true, fromCluster: true, onlyCq73: false, notifyUrl: '' };
 
 describe('draftToWishlist', () => {
   it('turns the text of the tab into a list for the core, in capitals', () => {
@@ -30,6 +30,7 @@ describe('draftToWishlist', () => {
       cooldown_min: 15,
       from_decodes: true,
       from_cluster: true,
+      only_cq_73: false,
       notify_url: '',
     });
   });

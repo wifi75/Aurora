@@ -152,6 +152,9 @@ tip.cmd.dxCall,The callsign of the station you want to work. It usually fills in
 cmd.dxGrid,Grid,Локатор
 tip.cmd.dxGrid,"The DX station’s grid (4 or 6 characters, e.g. FN42): used for distance, bearing and the log.","Локатор DX-станции (4 или 6 символов, например FN42): используется для расстояния, азимута и журнала."
 tip.dxe.open,Click to type the DX callsign and locator by hand (even a station you have not decoded). Messages Tx1-Tx6 are rebuilt by themselves; nothing is transmitted.,"Щёлкните, чтобы вручную ввести позывной и локатор DX (даже станции, которую вы не декодировали). Сообщения Tx1-Tx6 пересоберутся сами; передача не начинается."
+tip.dxe.watch,Alert me when this station shows up (adds it to the wanted list),"Сообщить, когда эта станция появится (добавляет её в список нужных)"
+dxe.watched,{call} added to the wanted list: I will alert you when it shows up (Settings › Log › Wanted list),"{call} добавлена в список нужных: сообщу, когда появится (Настройки › Журнал › Список нужных)"
+dxe.watchAlready,{call} is already in the wanted list,{call} уже в списке нужных
 tip.dxe.clear,Remove the DX (like “Clear DX”),Убрать DX (как «Сброс DX»)
 tip.dxe.keys,"Enter confirms, Esc cancels. Transmission does not start: you start it with Enable Tx.","Enter подтверждает, Esc отменяет. Передача не начинается: её запускаете вы кнопкой Enable Tx."
 dxe.ok,OK,OK
@@ -2230,6 +2233,7 @@ tip.wish.bands,"For example 20m and 15m, separated by a comma. Empty = all bands
 wish.cooldown,Minutes before alerting again for the same station,Минут до повторного оповещения о той же станции
 tip.wish.cooldown,"From 1 to 240. A station calling CQ every 15 seconds alerts you once, then waits this long.","От 1 до 240. Станция, которая вызывает CQ каждые 15 секунд, оповестит один раз, затем ожидание этого времени."
 wish.fromDecodes,From decoded messages,Из декодированных сообщений
+wish.onlyCq73,From messages: only CQ and 73,Из сообщений: только CQ и 73
 wish.fromCluster,From cluster spots,Из спотов кластера
 wish.notifyUrl,Phone alert (ntfy address),Оповещение на телефон (адрес ntfy)
 tip.wish.notifyUrl,"Optional. Install the free ntfy app on your phone, pick a secret topic (for example aurora-your-name-1234) and write https://ntfy.sh/aurora-your-name-1234 here. The alert arrives even with the page closed and away from home. The message goes through the ntfy server: use a hard-to-guess topic, or your own ntfy server.","Необязательно. Установите на телефон бесплатное приложение ntfy, выберите секретную тему (например aurora-ваше-имя-1234) и впишите сюда https://ntfy.sh/aurora-ваше-имя-1234. Оповещение придёт даже при закрытой странице и вне дома. Сообщение проходит через сервер ntfy: используйте трудно угадываемую тему или собственный сервер ntfy."
@@ -3165,6 +3169,7 @@ tip.radio.control,Shows whether Aurora can change the radio band and frequency f
 tip.snd.volume,"Volume of all of Aurora’s sounds, without touching the Windows volume.","Громкость всех звуков Aurora, без изменения громкости Windows."
 tip.upd.enabled,Aurora checks by itself whether a new version is out and offers it. It installs nothing unless you ask.,"Aurora сама проверяет, вышла ли новая версия, и предлагает её. Ничего не устанавливает, пока вы не попросите."
 tip.upd.interval,How many hours between checks. 6-24 hours is enough.,Сколько часов между проверками. Достаточно 6–24 часов.
+tip.wish.onlyCq73,"Alerts you only when the station calls CQ or sends 73 (RR73, RRR): that is, it is free or has just finished a QSO. Cluster spots are not affected. Off: it alerts on every message.","Сообщает только когда станция даёт CQ или шлёт 73 (RR73, RRR): то есть она свободна или только что закончила QSO. Споты кластера не меняются. Выключено: сообщает о каждом сообщении."
 tip.wish.fromDecodes,Looks for the wanted stations among the messages you receive.,Ищет нужные станции среди принятых сообщений.
 tip.wish.fromCluster,Also looks for the wanted stations in DX Cluster spots (you see them even before you receive them).,Также ищет нужные станции в спотах DX Cluster (видно их даже до приёма).
 tip.audio.input,"The sound card carrying the radio signal in, for the waterfall and decoding. It is changed in the devices box.","Звуковая карта, с которой поступает сигнал трансивера, для водопада и декодирования. Меняется в окне устройств."
@@ -3811,6 +3816,7 @@ rx.act.tuneTci,Click: switches the SDR’s tune carrier on or off (TCI tune).,К
 rx.act.tune,"Click: starts the radio’s automatic tuning (it transmits a low carrier by itself for a few seconds) and the button stays on, yellow, until you switch it off by hand with another click.","Клик: запускает автоматическую настройку радио (само передаёт слабую несущую несколько секунд), кнопка остаётся включённой, жёлтой, пока её не выключат вручную повторным кликом."
 rx.act.pwrUp,Click: raises the radio power by 5%.,Клик: повышает мощность радио на 5%.
 rx.act.pwrDown,Click: lowers the radio power by 5%.,Клик: понижает мощность радио на 5%.
+rx.act.splitOff,Click: turns the radio’s split off (back to simplex on the receive VFO).,Клик: выключает сплит радио (возврат в симплекс на VFO приёма).
 rx.act.tuneHold,"Held for 1 second it starts tuning, like the radio’s TUNER key.","Удержание 1 секунда запускает настройку, как клавиша TUNER на радио."
 rx.act.atu,Click: turns the radio’s antenna tuner (ATU) on or off.,Клик: включает или выключает антенный тюнер радио (ATU).
 rx.act.vfo,"Click: switches the radio to the other VFO (A and B, or Main and Sub).",Клик: переключает радио на другой VFO (A и B или Main и Sub).

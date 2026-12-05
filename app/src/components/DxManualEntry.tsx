@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { postControl, postDx } from '../api/client';
+import { getWishlist, postControl, postDx, putWishlist } from '../api/client';
 import { useT } from '../i18n';
 import { replyErrorMessage } from '../lib/replyError';
 import { toast } from '../lib/toast';
+import { baseCall } from '../lib/wishlist';
 import { useStation } from '../state/station';
 
 /** Locatore di 4 caratteri (due lettere A-R e due cifre), come `is_grid` del motore. */
@@ -83,12 +84,34 @@ export function DxManualEntry({ call, grid, children }: Props) {
     void postControl('clear_dx').catch((e: unknown) => toast(replyErrorMessage(e, t), 'error'));
   };
 
+  /** Mette il DX attuale nella lista dei desiderati (e accende gli avvisi): Aurora avvisa quando la stazione compare. */
+  const watch = async () => {
+    const c = baseCall(call.trim().toUpperCase());
+    try {
+      const { config } = await getWishlist();
+      if (config.enabled && config.calls.includes(c)) {
+        toast(t('dxe.watchAlready', { call: c }), 'info');
+        return;
+      }
+      await putWishlist({ ...config, enabled: true, calls: config.calls.includes(c) ? config.calls : [...config.calls, c] });
+      void client.invalidateQueries({ queryKey: ['wishlist'] });
+      toast(t('dxe.watched', { call: c }), 'ok');
+    } catch (e) {
+      toast(replyErrorMessage(e, t), 'error');
+    }
+  };
+
   if (!draft) {
     return (
       <span className="dxe dxe--closed">
         <button type="button" className="dxe-open" title={t('tip.dxe.open')} aria-label={t('tip.dxe.open')} onClick={open}>
           {children}
         </button>
+        {call ? (
+          <button type="button" className="dxe-watch" title={t('tip.dxe.watch')} aria-label={t('tip.dxe.watch')} onClick={() => void watch()}>
+            ◉
+          </button>
+        ) : null}
         {call ? (
           <button type="button" className="dxe-clear" title={t('tip.dxe.clear')} aria-label={t('tip.dxe.clear')} onClick={clear}>
             ×

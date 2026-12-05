@@ -9,6 +9,7 @@ export interface Wishlist {
   cooldown_min: number;
   from_decodes: boolean;
   from_cluster: boolean;
+  only_cq_73: boolean;
   notify_url: string;
 }
 
@@ -22,6 +23,7 @@ export const EMPTY_WISHLIST: Wishlist = {
   cooldown_min: 15,
   from_decodes: true,
   from_cluster: true,
+  only_cq_73: false,
   notify_url: '',
 };
 

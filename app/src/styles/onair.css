@@ -8021,6 +8021,9 @@ html[data-theme='light'] .freq-picker-menu.glass {
 .dxe-open:hover, .dxe-open:hover:not(:disabled) { outline: none; box-shadow: none; }
 /* niente contorno celeste dopo il clic (anche quando il focus torna sul pulsante dopo Invio o Esc): lo voleva togliere il proprietario */
 .dxe-open:focus, .dxe-open:focus-visible { outline: none; }
+.dxe-watch { width: 20px; height: 20px; padding: 0; line-height: 1; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-raised); color: var(--text-muted); cursor: pointer; font-size: 11px; flex: none; }
+.dxe-watch:hover { color: var(--text); border-color: var(--text-muted); }
+.dxe--closed .dxe-watch { flex: none; }
 .dxe-clear, .dxe-cancel { width: 20px; height: 20px; padding: 0; line-height: 1; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-raised); color: var(--text-muted); cursor: pointer; font-size: 14px; }
 .dxe-clear:hover, .dxe-cancel:hover { color: var(--text); border-color: var(--text-muted); }
 .dxe-call, .dxe-grid { font: inherit; font-size: 13px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; text-transform: uppercase; }

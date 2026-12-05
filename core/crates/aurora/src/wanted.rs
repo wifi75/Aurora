@@ -50,9 +50,22 @@ pub fn sender_and_grid(text: &str) -> Option<(String, Option<String>)> {
     is_call(&call).then_some((call, None))
 }
 
+/// Il messaggio e' una chiamata CQ (anche «QRZ») oppure chiude un QSO con 73, RR73 o RRR.
+pub fn is_cq_or_73(text: &str) -> bool {
+    let mut tokens = text.split_whitespace().map(str::to_uppercase);
+    let first = tokens.next();
+    if matches!(first.as_deref(), Some("CQ" | "QRZ")) {
+        return true;
+    }
+    matches!(text.split_whitespace().last().map(str::to_uppercase).as_deref(), Some("73" | "RR73" | "RRR"))
+}
+
 /// L'avviso per un messaggio decodificato, se la stazione e' desiderata.
 pub fn alert_for_decode(list: &wishlist::Wishlist, d: &DecodedMessage, dial_hz: Option<u64>, now_ms: u64) -> Option<WantedAlert> {
     if !list.from_decodes {
+        return None;
+    }
+    if list.only_cq_73 && !is_cq_or_73(&d.text) {
         return None;
     }
     let (call, grid) = sender_and_grid(&d.text)?;
@@ -201,6 +214,17 @@ mod tests {
         assert_eq!(alert_for_decode(&w, &decode("CQ IU1XYZ JN45", Some("Italy")), None, 0).unwrap().reason, "grid");
         assert_eq!(alert_for_decode(&w, &decode("CQ VP8LP GD18", None), None, 0).unwrap().reason, "prefix");
         assert!(alert_for_decode(&w, &decode("CQ W1AW FN31", Some("United States")), None, 0).is_none());
+    }
+
+    #[test]
+    fn only_cq_73_alerts_on_cq_and_closing_messages_but_not_on_the_rest() {
+        let mut w = list();
+        w.only_cq_73 = true;
+        assert!(alert_for_decode(&w, &decode("CQ K1ABC FN42", None), None, 0).is_some());
+        assert!(alert_for_decode(&w, &decode("IU3ABC K1ABC RR73", None), None, 0).is_some());
+        assert!(alert_for_decode(&w, &decode("IU3ABC K1ABC 73", None), None, 0).is_some());
+        assert!(alert_for_decode(&w, &decode("IU3ABC K1ABC -12", None), None, 0).is_none());
+        assert!(alert_for_decode(&w, &decode("IU3ABC K1ABC IO91", None), None, 0).is_none());
     }
 
     #[test]

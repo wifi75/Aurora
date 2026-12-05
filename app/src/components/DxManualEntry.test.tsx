@@ -3,8 +3,8 @@ import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-librar
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../api/client', () => ({ ApiError: class ApiError extends Error {}, postDx: vi.fn(), postControl: vi.fn(), postHalt: vi.fn() }));
-import { postControl, postDx, postHalt } from '../api/client';
+vi.mock('../api/client', () => ({ ApiError: class ApiError extends Error {}, postDx: vi.fn(), postControl: vi.fn(), postHalt: vi.fn(), getWishlist: vi.fn(), putWishlist: vi.fn() }));
+import { getWishlist, postControl, postDx, postHalt, putWishlist } from '../api/client';
 import { useEscapeStop } from '../lib/escapeStop';
 import { DxManualEntry, validDxCall, validDxGrid } from './DxManualEntry';
 
@@ -96,6 +96,15 @@ describe('DxManualEntry', () => {
     fireEvent.click(screen.getByRole('button', { name: /Togli il DX/ }));
     expect(postControl).toHaveBeenCalledWith('clear_dx');
     expect(postDx).not.toHaveBeenCalled();
+  });
+
+  it('the watch button puts the DX in the wanted list and turns the alerts on', async () => {
+    const base = { enabled: false, calls: ['K1ABC'], prefixes: [], countries: [], grids: [], bands: [], cooldown_min: 15, from_decodes: true, from_cluster: true, only_cq_73: false, notify_url: '' };
+    vi.mocked(getWishlist).mockResolvedValue({ config: base, recent: [] });
+    vi.mocked(putWishlist).mockResolvedValue(base);
+    render(<DxManualEntry call="IU3ABC/P" grid=""><strong>IU3ABC</strong></DxManualEntry>);
+    fireEvent.click(screen.getByRole('button', { name: /Avvisami quando questa stazione compare/ }));
+    await waitFor(() => expect(putWishlist).toHaveBeenCalledWith({ ...base, enabled: true, calls: ['K1ABC', 'IU3ABC'] }));
   });
 
   it('without a DX there is no clear button', () => {

@@ -152,6 +152,9 @@ tip.cmd.dxCall,The callsign of the station you want to work. It usually fills in
 cmd.dxGrid,Grid,Locator
 tip.cmd.dxGrid,"The DX station’s grid (4 or 6 characters, e.g. FN42): used for distance, bearing and the log.","De locator van het DX-station (4 of 6 tekens, bijv. FN42): gebruikt voor afstand, richting en het logboek."
 tip.dxe.open,Click to type the DX callsign and locator by hand (even a station you have not decoded). Messages Tx1-Tx6 are rebuilt by themselves; nothing is transmitted.,Klik om roepnaam en locator van het DX-station met de hand in te voeren (ook een station dat je niet hebt gedecodeerd). De berichten Tx1-Tx6 worden vanzelf opnieuw opgebouwd; er wordt niets uitgezonden.
+tip.dxe.watch,Alert me when this station shows up (adds it to the wanted list),Meld me wanneer dit station verschijnt (zet het op de gezochte-stationslijst)
+dxe.watched,{call} added to the wanted list: I will alert you when it shows up (Settings › Log › Wanted list),{call} op de gezochte-stationslijst gezet: ik meld je wanneer het verschijnt (Instellingen › Log › Gezochte stations)
+dxe.watchAlready,{call} is already in the wanted list,{call} staat al op de gezochte-stationslijst
 tip.dxe.clear,Remove the DX (like “Clear DX”),DX verwijderen (zoals “DX wissen”)
 tip.dxe.keys,"Enter confirms, Esc cancels. Transmission does not start: you start it with Enable Tx.","Enter bevestigt, Esc annuleert. Er wordt niet uitgezonden: dat start je zelf met Enable Tx."
 dxe.ok,OK,OK
@@ -2230,6 +2233,7 @@ tip.wish.bands,"For example 20m and 15m, separated by a comma. Empty = all bands
 wish.cooldown,Minutes before alerting again for the same station,Minuten voordat er opnieuw wordt gewaarschuwd voor hetzelfde station
 tip.wish.cooldown,"From 1 to 240. A station calling CQ every 15 seconds alerts you once, then waits this long.","Van 1 tot 240. Een station dat elke 15 seconden CQ roept, waarschuwt je één keer en wacht dan zo lang."
 wish.fromDecodes,From decoded messages,Uit gedecodeerde berichten
+wish.onlyCq73,From messages: only CQ and 73,Uit berichten: alleen CQ en 73
 wish.fromCluster,From cluster spots,Uit clusterspots
 wish.notifyUrl,Phone alert (ntfy address),Telefoonmelding (ntfy-adres)
 tip.wish.notifyUrl,"Optional. Install the free ntfy app on your phone, pick a secret topic (for example aurora-your-name-1234) and write https://ntfy.sh/aurora-your-name-1234 here. The alert arrives even with the page closed and away from home. The message goes through the ntfy server: use a hard-to-guess topic, or your own ntfy server.","Optioneel. Installeer de gratis ntfy-app op je telefoon, kies een geheim topic (bijvoorbeeld aurora-jouw-naam-1234) en schrijf hier https://ntfy.sh/aurora-jouw-naam-1234. De melding komt aan, ook met gesloten pagina en van huis weg. Het bericht loopt via de ntfy-server: gebruik een moeilijk te raden topic, of je eigen ntfy-server."
@@ -3165,6 +3169,7 @@ tip.radio.control,Shows whether Aurora can change the radio band and frequency f
 tip.snd.volume,"Volume of all of Aurora’s sounds, without touching the Windows volume.","Volume van alle geluiden van Aurora, zonder het Windows-volume aan te raken."
 tip.upd.enabled,Aurora checks by itself whether a new version is out and offers it. It installs nothing unless you ask.,Aurora controleert zelf of er een nieuwe versie is en biedt die aan. Er wordt niets geïnstalleerd tenzij jij het vraagt.
 tip.upd.interval,How many hours between checks. 6-24 hours is enough.,Hoeveel uur tussen de controles. 6-24 uur is genoeg.
+tip.wish.onlyCq73,"Alerts you only when the station calls CQ or sends 73 (RR73, RRR): that is, it is free or has just finished a QSO. Cluster spots are not affected. Off: it alerts on every message.","Meldt alleen wanneer het station CQ roept of 73 zendt (RR73, RRR): het is dus vrij of heeft net een QSO afgerond. Clusterspots veranderen niet. Uit: melding bij elk bericht."
 tip.wish.fromDecodes,Looks for the wanted stations among the messages you receive.,Zoekt de gezochte stations tussen de berichten die je ontvangt.
 tip.wish.fromCluster,Also looks for the wanted stations in DX Cluster spots (you see them even before you receive them).,Zoekt de gezochte stations ook in DX Cluster-spots (je ziet ze zelfs voordat je ze ontvangt).
 tip.audio.input,"The sound card carrying the radio signal in, for the waterfall and decoding. It is changed in the devices box.","De geluidskaart die het radiosignaal binnenbrengt, voor de waterval en het decoderen. Wordt gewijzigd in het vak met apparaten."
@@ -3811,6 +3816,7 @@ rx.act.tuneTci,Click: switches the SDR’s tune carrier on or off (TCI tune).,Kl
 rx.act.tune,"Click: starts the radio’s automatic tuning (it transmits a low carrier by itself for a few seconds) and the button stays on, yellow, until you switch it off by hand with another click.",Klik: start het automatisch afstemmen van de radio (hij zendt een paar seconden zelf een lage draaggolf uit).
 rx.act.pwrUp,Click: raises the radio power by 5%.,Klik: verhoogt het vermogen van de radio met 5%.
 rx.act.pwrDown,Click: lowers the radio power by 5%.,Klik: verlaagt het vermogen van de radio met 5%.
+rx.act.splitOff,Click: turns the radio’s split off (back to simplex on the receive VFO).,Klik: zet de split van de radio uit (terug naar simplex op de ontvangst-VFO).
 rx.act.tuneHold,"Held for 1 second it starts tuning, like the radio’s TUNER key.","1 seconde ingedrukt gehouden start het afstemmen, zoals de TUNER-toets van de radio."
 rx.act.atu,Click: turns the radio’s antenna tuner (ATU) on or off.,Klik: zet de antennetuner (ATU) van de radio aan of uit.
 rx.act.vfo,"Click: switches the radio to the other VFO (A and B, or Main and Sub).","Klik: schakelt de radio naar de andere VFO (A en B, of Main en Sub)."

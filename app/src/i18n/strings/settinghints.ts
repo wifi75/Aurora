@@ -296,6 +296,14 @@ export const settingHintStrings = {
     'Cada cuántas horas comprobar. Bastan 6-24 horas.',
     'De quantas em quantas horas verificar. Chegam 6-24 horas.',
   ],
+  'tip.wish.onlyCq73': [
+    'Ti avvisa solo quando la stazione chiama CQ o manda 73 (RR73, RRR): cioe’ e’ libera o ha appena finito un QSO. Gli spot del cluster non cambiano. Spento: avvisa a ogni messaggio.',
+    'Alerts you only when the station calls CQ or sends 73 (RR73, RRR): that is, it is free or has just finished a QSO. Cluster spots are not affected. Off: it alerts on every message.',
+    'Meldet nur, wenn die Station CQ ruft oder 73 sendet (RR73, RRR): sie ist also frei oder hat gerade ein QSO beendet. Cluster-Spots bleiben unverändert. Aus: Meldung bei jeder Nachricht.',
+    'N’avertit que lorsque la station appelle CQ ou envoie 73 (RR73, RRR) : elle est donc libre ou vient de finir un QSO. Les spots du cluster ne changent pas. Désactivé : avertit à chaque message.',
+    'Avisa solo cuando la estación llama CQ o manda 73 (RR73, RRR): es decir, está libre o acaba de terminar un QSO. Los spots del cluster no cambian. Apagado: avisa con cada mensaje.',
+    'Avisa só quando a estação chama CQ ou envia 73 (RR73, RRR): ou seja, está livre ou acabou de terminar um QSO. Os spots do cluster não mudam. Desligado: avisa a cada mensagem.',
+  ],
   'tip.wish.fromDecodes': [
     'Cerca le stazioni desiderate tra i messaggi che ricevi tu.',
     'Looks for the wanted stations among the messages you receive.',

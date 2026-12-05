@@ -59,6 +59,8 @@ pub struct Wishlist {
     pub cooldown_min: u32,
     pub from_decodes: bool,
     pub from_cluster: bool,
+    /// Dai messaggi decodificati avvisa solo quando la stazione chiama CQ o manda 73 (RR73, RRR): vuol dire che ha finito un QSO o ne cerca uno.
+    pub only_cq_73: bool,
     /// Indirizzo di un server ntfy (`https://ntfy.sh/il-tuo-argomento`) per avvisare anche il telefono a pagina chiusa; vuoto = nessuno.
     pub notify_url: String,
 }
@@ -75,6 +77,7 @@ impl Default for Wishlist {
             cooldown_min: 15,
             from_decodes: true,
             from_cluster: true,
+            only_cq_73: false,
             notify_url: String::new(),
         }
     }
