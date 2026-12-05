@@ -13,6 +13,16 @@ describe('pskRows', () => {
     expect(far?.km).toBeGreaterThan(9000);
   });
 
+  it('adds the azimuth from my grid to the receiver', () => {
+    const [east, north] = pskRows([report('JA1ABC', 'PM95', 14_075_000), report('OH2XYZ', 'KP20', 14_075_000)], 'IO91wm');
+    expect(east?.az).toBeGreaterThan(20);
+    expect(east?.az).toBeLessThan(70);
+    expect(north?.az).toBeGreaterThan(40);
+    expect(north?.az).toBeLessThan(55);
+    const [unknown] = pskRows([report('X1X', 'ZZ', 14_075_000)], 'IO91wm');
+    expect(unknown?.az).toBeNull();
+  });
+
   it('uses the first six characters of a longer locator', () => {
     const [row] = pskRows([report('G0XYZ', 'IO91WM12', 14_075_000)], 'IO91wm');
     expect(row?.km).not.toBeNull();

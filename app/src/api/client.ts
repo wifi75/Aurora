@@ -412,6 +412,8 @@ export interface OnlineSettings {
   dxped?: boolean;
   /** Spot pubblici degli attivatori POTA (spenti di fabbrica, dalla pagina «CQ speciali»). */
   pota?: boolean;
+  /** Flusso in tempo reale di PSK Reporter cifrato (TLS), acceso se manca. */
+  psk_tls?: boolean;
 }
 
 export interface PskReport {

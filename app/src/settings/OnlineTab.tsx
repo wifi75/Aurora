@@ -49,6 +49,12 @@ export function OnlineTab() {
       <Group title="PSK Reporter">
         <Cells min={12}>
           <Check label={t('onl.psk')} hint={t('tip.onl.psk')} checked={settings.psk} onChange={(psk) => save.mutate({ ...settings, psk })} />
+          <Check
+            label={t('onl.pskTls')}
+            hint={t('tip.onl.pskTls')}
+            checked={settings.psk_tls !== false}
+            onChange={(psk_tls) => save.mutate({ ...settings, psk_tls })}
+          />
         </Cells>
         <Help>{t('onl.psk.note')}</Help>
       </Group>

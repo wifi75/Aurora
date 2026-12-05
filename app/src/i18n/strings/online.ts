@@ -21,6 +21,9 @@ export const onlineStrings = {
     'Aurora escucha en tiempo real mqtt.pskreporter.info para las nuevas recepciones de tu indicativo y cada 5 minutos pregunta a pskreporter.info por las de las últimas 3 horas. Los dos sitios ven tu indicativo y tu dirección IP.',
     'A Aurora escuta em tempo real o mqtt.pskreporter.info para as novas receções do teu indicativo e, a cada 5 minutos, pergunta ao pskreporter.info as das últimas 3 horas. Os dois sites veem o teu indicativo e o teu endereço IP.',
   ],
+  'onl.pskTls': ['Collegamento cifrato (TLS) al flusso in tempo reale', 'Encrypted connection (TLS) to the real-time stream', 'Verschlüsselte Verbindung (TLS) zum Echtzeit-Datenstrom', 'Connexion chiffrée (TLS) au flux en temps réel', 'Conexión cifrada (TLS) al flujo en tiempo real', 'Ligação cifrada (TLS) ao fluxo em tempo real'],
+  'bands.az': ['Direzione (azimut) dal tuo locatore', 'Bearing (azimuth) from your grid', 'Richtung (Azimut) von deinem Locator', 'Direction (azimut) depuis ton locator', 'Dirección (acimut) desde tu locador', 'Direção (azimute) a partir do teu locator'],
+  'bands.pskCredit': ['Ricezioni dei tuoi segnali: dati di PSK Reporter,', 'Receptions of your signals: data from PSK Reporter,', 'Empfang deiner Signale: Daten von PSK Reporter,', 'Réceptions de tes signaux : données de PSK Reporter,', 'Recepciones de tus señales: datos de PSK Reporter,', 'Receções dos teus sinais: dados do PSK Reporter,'],
   'onl.solar': ['Propagazione (hamqsl.com)', 'Propagation (hamqsl.com)', 'Ausbreitung (hamqsl.com)', 'Propagation (hamqsl.com)', 'Propagación (hamqsl.com)', 'Propagação (hamqsl.com)'],
   'onl.solar.note': [
     'Ogni mezz’ora Aurora scarica da hamqsl.com il flusso solare, gli indici A e K e le condizioni calcolate per banda. Il sito vede solo il tuo indirizzo IP.',

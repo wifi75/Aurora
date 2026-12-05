@@ -601,6 +601,8 @@ html[data-bozza] .qso-grid .chip[data-ctl='enable_tx'].glass--on .chip-led, html
 .bands-open-far { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .bands-open-far li { display: grid; grid-template-columns: 22px 1fr auto auto auto; align-items: center; gap: 6px; font-size: 11px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; }
 .bands-open-km { font-weight: 700; }
+.bands-open-credit { margin: 2px 0 0; font-size: 10px; text-align: right; }
+.bands-open-credit a { color: inherit; text-decoration: underline; }
 
 /* DXpedition: la lista occupa tutto lo spazio sotto la fascia dei CQ, senza altezza massima (resta uno scorrimento con la rotella) */
 .cq-split .dxped { max-height: none !important; height: 100%; }
@@ -1024,18 +1026,18 @@ html[data-theme='dark'] .log4om-table tr.log4om-row--flash .log4om-call { color:
 .dock-panel--log .dxcc-card--panel .dxcc-grid td.dxcc-cell { height: 16px !important; font-size: 12.5px; }
 
 /* «Le 3 piu' lontane»: colonne fisse uguali per le tre righe (bandiera, nominativo, paese, banda, distanza, segnale) */
-.bands-open-far li { grid-template-columns: 16px 6.6em minmax(0, 1fr) 2.4em 5.7em 3.7em !important; column-gap: 4px; }
+.bands-open-far li { grid-template-columns: 16px 6.6em minmax(0, 1fr) 2.4em 5.7em 2.9em 3.7em !important; column-gap: 4px; }
 .bands-open-far .bands-open-call { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bands-open-far .bands-open-country { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
-.bands-open-far .bands-open-band, .bands-open-far .bands-open-km, .bands-open-far .bands-open-snr { text-align: right; white-space: nowrap; }
+.bands-open-far .bands-open-band, .bands-open-far .bands-open-km, .bands-open-far .bands-open-az, .bands-open-far .bands-open-snr { text-align: right; white-space: nowrap; }
 .bands-open-far { width: 100%; align-self: stretch; } .bands-open-far li { width: 100%; box-sizing: border-box; }
 .bands-open-far { container-type: inline-size; }
 @container (max-width: 290px) {
-  .bands-open-far li { grid-template-columns: 16px minmax(0, 1fr) 2.4em 5.7em 3.7em !important; }
+  .bands-open-far li { grid-template-columns: 16px minmax(0, 1fr) 2.4em 5.7em 2.9em 3.7em !important; }
   .bands-open-far .bands-open-country { display: none; }
 }
 @container (max-width: 240px) {
-  .bands-open-far li { grid-template-columns: 16px minmax(0, 1fr) 5.7em 3.7em !important; }
+  .bands-open-far li { grid-template-columns: 16px minmax(0, 1fr) 5.7em 2.9em 3.7em !important; }
   .bands-open-far .bands-open-band { display: none; }
 }
 

@@ -877,7 +877,7 @@ auto.modeDry,Dry run,Пробный запуск
 auto.turnOn,Turn on,Включить
 auto.turnOff,Turn off,Выключить
 auto.liveOnPc,Live mode is enabled from the PC.,Режим в эфире включается с ПК.
-auto.txClosed," Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0."," Передача сейчас закрыта: Aurora запущена с AURORA_ALLOW_TX=0."
+auto.txClosed, Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0., Передача сейчас закрыта: Aurora запущена с AURORA_ALLOW_TX=0.
 auto.limits,"Limits set on the PC: {cycles} replies in a row without a QSO, {perDay} per day, switched off after {dead} s with no device connected. Today: {today} replies.","Ограничения, заданные на ПК: {cycles} ответов подряд без QSO, {perDay} в сутки, выключение через {dead} с при отсутствии устройства. Сегодня ответов: {today}."
 auto.rules,Rules,Правила
 auto.replyTo,Reply to CQ calls with,Отвечать на вызовы CQ
@@ -2490,6 +2490,9 @@ tab.online,Online services,Онлайн-сервисы
 onl.intro,"Optional services, on from the factory: you can switch them off here at any time. Aurora only makes rare, read-only requests (it sends your callsign to PSK Reporter to learn who received you) and sends nothing you receive or transmit.","Дополнительные сервисы, включённые по умолчанию: их можно выключить здесь в любой момент. Aurora делает лишь редкие запросы только для чтения (она передаёт ваш позывной в PSK Reporter, чтобы узнать, кто вас принял) и ничего из того, что вы принимаете или передаёте, не отправляет."
 onl.psk,Who received me (PSK Reporter),Кто меня принял (PSK Reporter)
 onl.psk.note,Aurora listens in real time to mqtt.pskreporter.info for new receptions of your callsign and every 5 minutes asks pskreporter.info for those of the last 3 hours. Both sites see your callsign and your IP address.,Aurora в реальном времени отслеживает на mqtt.pskreporter.info новые приёмы вашего позывного и каждые 5 минут запрашивает на pskreporter.info данные за последние 3 часа. Оба сайта видят ваш позывной и IP-адрес.
+onl.pskTls,Encrypted connection (TLS) to the real-time stream,Зашифрованное соединение (TLS) с потоком в реальном времени
+bands.az,Bearing (azimuth) from your grid,Направление (азимут) от вашего локатора
+bands.pskCredit,"Receptions of your signals: data from PSK Reporter,","Приём ваших сигналов: данные PSK Reporter,"
 onl.solar,Propagation (hamqsl.com),Прохождение (hamqsl.com)
 onl.solar.note,"Every half hour Aurora downloads the solar flux, the A and K indices and the calculated band conditions from hamqsl.com. The site sees only your IP address.","Каждые полчаса Aurora загружает с hamqsl.com солнечный поток, индексы A и K и расчётные условия на диапазонах. Сайт видит только ваш IP-адрес."
 onl.saved,Saved.,Сохранено.
@@ -3155,6 +3158,7 @@ tip.not2.hlDxGrid,Highlights the locator of the DX station you are working in th
 tip.not2.markOther,The tab colour for messages that fit none of the other cases.,"Цвет вкладки для сообщений, которые не подходят ни под один из других случаев."
 tip.not2.markRed,Red tab on rows where someone calls you.,"Красная вкладка у строк, где кто-то вызывает вас."
 tip.not2.markBlue,Blue tab on rows of the QSO you are making (your DX station with others).,"Синяя вкладка у строк QSO, которое вы проводите (ваша DX-станция с другими)."
+tip.onl.pskTls,"On: the real-time PSK Reporter stream goes over an encrypted connection (port 1884), with the server certificate verified. Off uses the plain port 1883: only needed if a network blocks the encrypted one.","Включено: поток PSK Reporter в реальном времени идёт по зашифрованному соединению (порт 1884) с проверкой сертификата сервера. Выключено — открытый порт 1883: нужно, только если сеть блокирует зашифрованный."
 tip.onl.psk,"Shows in real time, from PSK Reporter, who is receiving you, besides who received you in the last hours, in Propagation (map and list). Needs internet.","Показывает в реальном времени по данным PSK Reporter, кто принимает вас, а также кто принимал вас в последние часы, в разделе «Прохождение» (карта и список). Нужен интернет."
 tip.onl.solar,"Downloads from hamqsl.com the solar data (flux, A and K indices) and the expected conditions per band. Needs internet.","Загружает с hamqsl.com солнечные данные (поток, индексы A и K) и ожидаемые условия по диапазонам. Нужен интернет."
 tip.radio.control,Shows whether Aurora can change the radio band and frequency from the page. It turns on when the radio is connected below.,"Показывает, может ли Aurora менять диапазон и частоту трансивера со страницы. Включается, когда трансивер подключён ниже."
@@ -5214,7 +5218,7 @@ sat.trk.seeTab,"What the rotator does before, during and after the pass is set i
 sat.trk.summary,"With these choices: {before}, {during}, {after}.","При этих настройках: {before}, {during}, {after}."
 sat.trk.sumBefore,the rotator goes to the rise point {n} s earlier,ротор переходит к точке восхода на {n} с раньше
 sat.trk.sumBeforeOff,the rotator does not move before the rise,ротор не двигается до восхода
-sat.trk.sumStart," (from {e}° elevation)"," (начиная с угла места {e}°)"
+sat.trk.sumStart, (from {e}° elevation), (начиная с угла места {e}°)
 sat.trk.sumDuring,follows the satellite{start} every {i} s if it moves by more than {d}°,"следует за спутником{start} каждые {i} с, если тот сдвинулся больше чем на {d}°"
 sat.trk.sumStay,at the end of the pass it stays put,в конце пролёта остаётся на месте
 sat.trk.sumPark,{n} s after LOS it goes to {az}°/{el}°,через {n} с после LOS переходит на {az}°/{el}°
