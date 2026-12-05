@@ -56,6 +56,16 @@ ricerca dei nominativi su QRZ.com e HamQTH. Con la ricerca accesa Aurora manda a
 anticipo, per i nominativi visibili nel DX Cluster e in Attivita' di banda); se sono accese tutte e due e QRZ.com non da' le informazioni
 QSL, lo stesso nominativo si chiede anche a HamQTH.
 
+**Foto della stazione da QRZ.com** (dalla 1.1.0, spenta di fabbrica, Impostazioni → Servizi online → «Foto della stazione in QSO
+(QRZ.com)»). Accesa da te e con la ricerca QRZ.com configurata, durante un QSO il motore di Aurora scarica la foto che QRZ.com indica per
+la stazione corrispondente, solo in https dai domini di QRZ (qrz.com, qrzcdn.com), con lo User-Agent di Aurora e al massimo 2 MB. Quei
+server vedono il tuo indirizzo IP e quale foto viene chiesta; la foto resta in memoria finche' Aurora e' aperta, non si salva su disco e
+non si manda da nessuna parte. Spegnendo l'opzione non parte piu' nessuna richiesta.
+
+**Log ADIF di un altro programma** (dalla 1.1.0, spento di fabbrica, Impostazioni → Log, cluster e servizi → File). Acceso da te, ogni
+QSO registrato (con i dati del QSO e, se attivi, nome e QTH presi dal callbook) si aggiunge in coda al file ADIF che hai scelto sul tuo
+computer: resta sul PC e Aurora non lo manda da nessuna parte. Aurora non riscrive ne' cancella il resto di quel file.
+
 ## Rapporti degli errori
 
 I rapporti degli errori servono a chi sviluppa Aurora per trovare e correggere i problemi. Sono **accesi di fabbrica**: l'installatore e il primo avvio lo dicono, e si spengono in qualunque momento in

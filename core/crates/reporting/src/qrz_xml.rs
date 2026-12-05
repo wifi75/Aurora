@@ -310,7 +310,7 @@ pub struct Photo {
 }
 
 /// Le foto delle stazioni (#162), in memoria per indirizzo: una sola richiesta per foto (anche «nessuna foto» si ricorda per
-/// [`PHOTO_RETRY_SECS`]), User-Agent di Aurora, niente redirezioni, al massimo [`PHOTO_MAX_BYTES`], solo tipi `image/*`.
+/// [`PHOTO_RETRY_SECS`]), User-Agent di Aurora, al massimo una redirezione e solo verso un indirizzo ammesso, al massimo [`PHOTO_MAX_BYTES`], solo tipi `image/*`.
 pub struct PhotoCache {
     user_agent: String,
     timeout: Duration,
