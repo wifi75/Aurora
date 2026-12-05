@@ -21,7 +21,7 @@ use std::{
     io::ErrorKind,
     net::{TcpStream, ToSocketAddrs},
     sync::{
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering},
         Arc, Condvar, Mutex,
     },
     thread::JoinHandle,
@@ -495,6 +495,13 @@ struct Inner {
     /// Il VFO B (1) del ricevitore, come detto dal server.
     vfo1_hz: AtomicU64,
     split_on: AtomicBool,
+    /// Quante segnalazioni valide di `split_enable` ha mandato il server: l'attesa di una conferma vale solo per una segnalazione nuova
+    /// (WSJT-X 3.3.0 beta 11, `split_report_serial_`).
+    split_serial: AtomicU64,
+    /// L'ultimo `split_enable` mandato da Aurora (0 = nessuno, 1 = spento, 2 = acceso) e non ancora superato: se e' opposto a quello voluto
+    /// una segnalazione uguale a quella voluta puo' precederlo e lo split va comunque richiesto (`last_sent_split_`). Si azzera alla
+    /// caduta del collegamento.
+    split_sent: AtomicU8,
     /// Lo split vero acceso da Aurora: si spegne alla chiusura, come `do_stop` di WSJT-X.
     split_by_us: AtomicBool,
     /// Split DX acceso (doppio clic su uno spot del cluster con «UP 5», «QSX ...»): il VFO B l'ha scelto l'operatore e lo split di FT8 non
@@ -646,6 +653,7 @@ impl Inner {
                 }
                 TciEvent::SplitEnable { rx, on } if rx == self.rx => {
                     self.split_on.store(on, Ordering::SeqCst);
+                    self.split_serial.fetch_add(1, Ordering::SeqCst);
                     self.update(|s| s.split = Some(on));
                 }
                 TciEvent::Drive { rx, percent } if rx.is_none_or(|r| r == self.rx) => {
@@ -764,15 +772,46 @@ impl Inner {
         (audio != 0).then(|| split_tx_dial_hz(dial, audio))
     }
 
+    /// Manda `split_enable` e ricorda lo stato chiesto (`send_split` di WSJT-X).
+    fn send_split(&self, on: bool, indexed: bool) {
+        self.split_sent.store(if on { 2 } else { 1 }, Ordering::SeqCst);
+        self.send(if indexed { cmd_split(self.rx, on) } else { format!("split_enable:{on};") });
+    }
+
+    /// Lo split va portato a `on`? Si' se il server dice altro, o se Aurora ha un comando opposto ancora in giro (`split_preparation_required`).
+    fn split_needed(&self, on: bool) -> bool {
+        let sent = self.split_sent.load(Ordering::SeqCst);
+        self.split_on.load(Ordering::SeqCst) != on || (sent != 0 && (sent == 2) != on)
+    }
+
+    /// Porta lo split a `on` e aspetta una segnalazione NUOVA che lo dica (beta 11: una segnalazione uguale arrivata prima del comando non
+    /// conta). Prima della conferma il comando si manda, senza ripeterlo se la radio e' gia' come voluto e nulla di opposto e' in giro.
+    fn ensure_split(&self, on: bool) -> Result<(), RigError> {
+        if !self.split_needed(on) {
+            return Ok(());
+        }
+        let before = self.split_serial.load(Ordering::SeqCst);
+        for attempt in 1..=SEND_ATTEMPTS {
+            self.send_split(on, true);
+            if self.wait_until(SPLIT_ECHO, |s| s.split_serial.load(Ordering::SeqCst) > before && s.split_on.load(Ordering::SeqCst) == on) {
+                return Ok(());
+            }
+            // collegamento caduto durante l'attesa: errore netto, non «nessuna eco»
+            if !self.ready.load(Ordering::SeqCst) {
+                return Err(RigError("collegamento TCI chiuso durante la preparazione dello split".into()));
+            }
+            tracing::warn!("TCI: nessuna segnalazione dello split per «{on}» entro {} ms (tentativo {attempt} di {SEND_ATTEMPTS})", SPLIT_ECHO.as_millis());
+        }
+        Err(RigError("La radio TCI non ha confermato il comando split_enable (nessuna eco dal server, ripetuto una volta)".into()))
+    }
+
     /// Spegne lo split vero acceso per FT8 (XIT), se c'e': al cambio di frequenza e prima di una trasmissione libera (modi testuali, SSTV).
     /// Lo Split DX di uno spot non si tocca.
     fn xit_split_off(&self) -> Result<(), RigError> {
         if self.dx_split.load(Ordering::SeqCst) || !self.split_by_us.load(Ordering::SeqCst) {
             return Ok(());
         }
-        if self.split_on.load(Ordering::SeqCst) {
-            self.confirm(&cmd_split(self.rx, false), SPLIT_ECHO, |s| !s.split_on.load(Ordering::SeqCst))?;
-        }
+        self.ensure_split(false)?;
         self.split_by_us.store(false, Ordering::SeqCst);
         Ok(())
     }
@@ -782,10 +821,7 @@ impl Inner {
         if self.vfo1_hz.load(Ordering::SeqCst) != tx_hz {
             self.confirm_vfo(1, tx_hz)?;
         }
-        if !self.split_on.load(Ordering::SeqCst) {
-            self.confirm(&cmd_split(self.rx, true), SPLIT_ECHO, |s| s.split_on.load(Ordering::SeqCst))?;
-        }
-        Ok(())
+        self.ensure_split(true)
     }
 
     /// Split vero con le conferme: VFO B (1 s) e poi `split_enable` (0,5 s), ognuno solo se diverso da quanto detto dal server.
@@ -794,9 +830,7 @@ impl Inner {
         if self.vfo1_hz.load(Ordering::SeqCst) != tx {
             self.confirm_vfo(1, tx)?;
         }
-        if !self.split_on.load(Ordering::SeqCst) {
-            self.confirm(&cmd_split(self.rx, true), SPLIT_ECHO, |s| s.split_on.load(Ordering::SeqCst))?;
-        }
+        self.ensure_split(true)?;
         self.split_by_us.store(true, Ordering::SeqCst);
         Ok(())
     }
@@ -814,7 +848,9 @@ impl Inner {
             self.send(cmd_trx(self.rx, false, false));
         }
         if self.split_by_us.swap(false, Ordering::SeqCst) {
-            self.send(cmd_split(self.rx, false));
+            // come `do_stop` di beta 11: spento sia con il ricevitore sia senza, per i server che leggono solo una delle due forme
+            self.send_split(false, true);
+            self.send_split(false, false);
         }
         if self.rx2_by_us.swap(false, Ordering::SeqCst) {
             self.send(cmd_rx_enable(1, false));
@@ -910,6 +946,8 @@ impl TciRig {
             vfo_seq: [AtomicU64::new(0), AtomicU64::new(0)],
             vfo1_hz: AtomicU64::new(0),
             split_on: AtomicBool::new(false),
+            split_serial: AtomicU64::new(0),
+            split_sent: AtomicU8::new(0),
             split_by_us: AtomicBool::new(false),
             dx_split: AtomicBool::new(false),
             drive: AtomicU32::new(NO_DRIVE),
@@ -1076,9 +1114,7 @@ impl TciRig {
             return Ok(());
         }
         inner.connected()?;
-        if inner.split_on.load(Ordering::SeqCst) {
-            inner.confirm(&cmd_split(inner.rx, false), SPLIT_ECHO, |s| !s.split_on.load(Ordering::SeqCst))?;
-        }
+        inner.ensure_split(false)?;
         inner.dx_split.store(false, Ordering::SeqCst);
         Ok(())
     }
@@ -1226,6 +1262,7 @@ fn reset_link(inner: &Inner) {
     inner.server_ready.store(false, Ordering::SeqCst);
     inner.audio_on.store(false, Ordering::SeqCst);
     inner.split_on.store(false, Ordering::SeqCst);
+    inner.split_sent.store(0, Ordering::SeqCst);
     inner.tune_on.store(false, Ordering::SeqCst);
     inner.rx2_on.store(false, Ordering::SeqCst);
     if let Ok(mut p) = inner.rx2_pending.lock() {
@@ -1975,5 +2012,39 @@ mod tests {
         assert!(wait(|| matches!(rig.status().state, LinkState::Error | LinkState::Reconnecting)));
         assert!(rig.set_frequency(14_074_000).is_err());
         assert!(rig.set_ptt(true).is_err());
+    }
+    #[test]
+    fn audio_and_tx_tone_work_at_an_out_of_band_dial() {
+        // beta 11: niente rifiuto dell'audio, del periodo o del tono Tx con il quadrante fuori da ogni banda (FreqCal)
+        let (address, text, _) = fake_audio_server("protocol:ExpertSDR3,1.9;vfo:0,0,500000;trx:0,false;ready;");
+        let config = RigConfig { tci_address: address, split: SplitMode::Rig, ..RigConfig::default() };
+        let rig = TciRig::from_config(&config);
+        rig.set_rx_audio(Some(Arc::new(|_: &[f32], _: u32| {})));
+        assert!(wait(|| rig.status().state == LinkState::Connected));
+        assert!(rig.set_tx_audio_frequency(1500).is_ok(), "tono Tx accettato");
+        assert!(wait(|| text.lock().unwrap().iter().any(|t| t == "audio_start:0;")), "audio avviato: {:?}", text.lock().unwrap());
+        rig.shutdown();
+    }
+
+    #[test]
+    fn an_opposite_split_command_in_flight_forces_a_new_request() {
+        let (address, text, _) = fake_audio_server("protocol:ExpertSDR3,1.9;vfo:0,0,14074000;split_enable:0,true;ready;");
+        let rig = TciRig::start(&address, CatMode::None);
+        assert!(wait(|| rig.status().state == LinkState::Connected));
+        assert!(wait(|| rig.status().split == Some(true)));
+        let count = || text.lock().unwrap().iter().filter(|t| t.starts_with("split_enable")).count();
+        // il server dice gia' «acceso» e nulla e' in giro: niente comando
+        rig.inner.ensure_split(true).expect("gia' acceso");
+        assert_eq!(count(), 0);
+        // un «spento» di Aurora e' ancora in giro: lo split va richiesto di nuovo anche se l'ultimo stato letto e' «acceso»
+        rig.inner.split_sent.store(1, Ordering::SeqCst);
+        rig.inner.ensure_split(true).expect("riacceso");
+        assert_eq!(count(), 1);
+        assert_eq!(rig.inner.split_sent.load(Ordering::SeqCst), 2);
+        // alla chiusura lo split di Aurora si spegne nelle due forme
+        rig.inner.split_by_us.store(true, Ordering::SeqCst);
+        rig.shutdown();
+        assert!(wait(|| text.lock().unwrap().iter().any(|t| t == "split_enable:false;")), "{:?}", text.lock().unwrap());
+        assert!(text.lock().unwrap().iter().any(|t| t == "split_enable:0,false;"));
     }
 }
