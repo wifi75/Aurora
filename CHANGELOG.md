@@ -1,6 +1,7 @@
 # Changelog
 
 ## Non rilasciato
+- JTTY: i pulsanti Run / S&P / Chat non stanno piu' sopra le macro; si scelgono dal menu Modo (con il loro suggerimento), accanto al prefisso Chat e al clic sulle etichette.
 
 ## 0.11.399 - 2026-12-05
 
