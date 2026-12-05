@@ -99,11 +99,13 @@ pub struct Settings {
     /// Doppioni POTA (pagina «CQ speciali», spento di fabbrica): un «CQ POTA» di una stazione gia' lavorata e' di nuovo da lavorare se oggi
     /// (giorno UTC) non e' a log sulla stessa banda e nello stesso modo (`pota::worked_tag_for_hunter`).
     pub pota_dupes: bool,
+    /// Il flusso in tempo reale di PSK Reporter sulla porta cifrata (TLS), acceso di fabbrica; spento si usa la porta in chiaro.
+    pub psk_tls: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false }
+        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, psk_tls: true }
     }
 }
 
@@ -203,11 +205,12 @@ impl OnlineService {
     /// Tiene acceso (o spegne) il flusso in tempo reale di PSK Reporter in base all'interruttore e al nominativo. Non blocca; da chiamare ogni tanto.
     pub fn ensure_live(&self, callsign: &str) {
         // un nominativo con «/» (IU3ABC/P) non si puo' mettere nel topic MQTT, dove «/» separa i livelli: resta solo la richiesta ogni 5 minuti
-        let wanted = if self.settings().psk { psk::clean_callsign(callsign).filter(|c| !c.contains('/')) } else { None };
+        let settings = self.settings();
+        let wanted = if settings.psk { psk::clean_callsign(callsign).filter(|c| !c.contains('/')) } else { None };
         let mut live = lock(&self.live);
         match (&*live, wanted) {
-            (Some(feed), Some(call)) if feed.callsign == call => {}
-            (_, Some(call)) => *live = Some(psk_live::Feed::start(&call)),
+            (Some(feed), Some(call)) if feed.callsign == call && feed.tls == settings.psk_tls => {}
+            (_, Some(call)) => *live = Some(psk_live::Feed::start(&call, settings.psk_tls)),
             (_, None) => *live = None,
         }
     }

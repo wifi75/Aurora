@@ -20,6 +20,7 @@
 pub mod calendario;
 pub mod cartelle;
 pub mod elenco;
+pub mod eme_cabrillo;
 pub mod export;
 pub mod geo;
 pub mod liste;

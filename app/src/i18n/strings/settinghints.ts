@@ -240,6 +240,14 @@ export const settingHintStrings = {
     'Pestaña azul en las filas del QSO que estás haciendo (tu estación DX con otros).',
     'Lingueta azul nas linhas do QSO que estás a fazer (a tua estação DX com outros).',
   ],
+  'tip.onl.pskTls': [
+    'Acceso: il flusso in tempo reale di PSK Reporter passa su una connessione cifrata (porta 1884), con il certificato del server verificato. Spento usa la porta 1883 in chiaro: serve solo se una rete blocca la cifrata.',
+    'On: the real-time PSK Reporter stream goes over an encrypted connection (port 1884), with the server certificate verified. Off uses the plain port 1883: only needed if a network blocks the encrypted one.',
+    'An: der Echtzeit-Datenstrom von PSK Reporter läuft über eine verschlüsselte Verbindung (Port 1884) mit geprüftem Serverzertifikat. Aus nutzt den unverschlüsselten Port 1883: nur nötig, wenn ein Netz die verschlüsselte sperrt.',
+    'Activé : le flux en temps réel de PSK Reporter passe par une connexion chiffrée (port 1884), avec le certificat du serveur vérifié. Désactivé, il utilise le port 1883 en clair : utile seulement si un réseau bloque le chiffré.',
+    'Activado: el flujo en tiempo real de PSK Reporter va por una conexión cifrada (puerto 1884), con el certificado del servidor verificado. Apagado usa el puerto 1883 sin cifrar: solo hace falta si una red bloquea el cifrado.',
+    'Ligado: o fluxo em tempo real do PSK Reporter vai por uma ligação cifrada (porta 1884), com o certificado do servidor verificado. Desligado usa a porta 1883 sem cifra: só é preciso se uma rede bloquear a cifrada.',
+  ],
   'tip.onl.psk': [
     'Mostra in tempo reale, da PSK Reporter, chi ti riceve, oltre a chi ti ha ricevuto nelle ultime ore, in Propagazione (mappa e elenco). Serve internet.',
     'Shows in real time, from PSK Reporter, who is receiving you, besides who received you in the last hours, in Propagation (map and list). Needs internet.',

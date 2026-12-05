@@ -1,11 +1,13 @@
 import type { PskReport } from '../api/client';
 import { BAND_NAMES, bandOf } from './format';
-import { distanceKm, gridCenter } from './geo';
+import { bearingDeg, distanceKm, gridCenter } from './geo';
 
 export interface PskRow extends PskReport {
   band: string | null;
   /** Distanza dal proprio locatore, se si conoscono entrambi i locatori. */
   km: number | null;
+  /** Direzione dal proprio locatore al ricevente, in gradi (0 = nord, 90 = est). */
+  az: number | null;
 }
 
 /** I rapporti con la banda e la distanza dal proprio locatore (4 o 6 caratteri). */
@@ -14,7 +16,7 @@ export function pskRows(reports: readonly PskReport[], myGrid: string | null | u
   return reports.map((r) => {
     // il ricevente puo' dare 8 caratteri: bastano i primi 6 per la distanza
     const theirs = gridCenter(r.locator.slice(0, 6)) ?? gridCenter(r.locator.slice(0, 4));
-    return { ...r, band: bandOf(r.freq_hz), km: mine && theirs ? distanceKm(mine, theirs) : null };
+    return { ...r, band: bandOf(r.freq_hz), km: mine && theirs ? distanceKm(mine, theirs) : null, az: mine && theirs ? bearingDeg(mine, theirs) : null };
   });
 }
 

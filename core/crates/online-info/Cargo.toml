@@ -12,4 +12,6 @@ aurora-core = { path = "../aurora-core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
 ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }

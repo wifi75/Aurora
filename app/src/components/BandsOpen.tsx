@@ -88,11 +88,18 @@ function BandsOpenInner() {
               <span className="bands-open-country">{r.country ?? ''}</span>
               <span className="muted bands-open-band">{r.band ?? ''}</span>
               <span className="data bands-open-km">{formatDistance(r.km ?? 0, prefs.distanceUnit)}</span>
+              <span className="data muted bands-open-az" title={t('bands.az')}>{r.az === null ? '' : `${r.az}°`}</span>
               <span className="data muted bands-open-snr">{typeof r.snr === 'number' && Number.isFinite(r.snr) ? `${r.snr} dB` : ''}</span>
             </li>
           ))}
         </ol>
       )}
+      {online.data.psk ? (
+        <p className="muted bands-open-credit">
+          {t('bands.pskCredit')}{' '}
+          <a href="https://pskreporter.info" target="_blank" rel="noreferrer">pskreporter.info</a>
+        </p>
+      ) : null}
       {/* continenti e record di distanza tolti: al loro posto, nella Stazione, i Comandi (scelta del proprietario) */}
     </div>
   );

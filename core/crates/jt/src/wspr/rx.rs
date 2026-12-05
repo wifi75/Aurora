@@ -290,7 +290,20 @@ fn noncoherent_sequence_detection(
     nblock: usize,
     bitbybit: bool,
 ) -> [u8; NSYM] {
-    let nseq = 1usize << nblock;
+    let t = prepare_tones(id, qd, np, f1, lag, drift1);
+    noncoherent_metrics(&t, symfac, nblock, bitbybit)
+}
+
+/// Le correlazioni dei quattro toni su ogni simbolo e la fase che avanza alla fine del simbolo
+/// (`wspr_noncoherent_prepare_tones` di WSJT-X 3.3.0 beta 11).
+struct ToneSums {
+    is: [[f32; NSYM]; 4],
+    qs: [[f32; NSYM]; 4],
+    cf: [[f32; NSYM]; 4],
+    sf: [[f32; NSYM]; 4],
+}
+
+fn prepare_tones(id: &[f32], qd: &[f32], np: i64, f1: f32, lag: i32, drift1: f32) -> ToneSums {
     let mut is = [[0f32; NSYM]; 4];
     let mut qs = [[0f32; NSYM]; 4];
     let mut cf = [[0f32; NSYM]; 4];
@@ -313,6 +326,13 @@ fn noncoherent_sequence_detection(
             qs[t][i] = r[t].1;
         }
     }
+    ToneSums { is, qs, cf, sf }
+}
+
+/// Simboli soft con la stima coerente su blocchi di `nblock` simboli; `bitbybit` normalizza ogni bit sul massimo.
+fn noncoherent_metrics(t: &ToneSums, symfac: f32, nblock: usize, bitbybit: bool) -> [u8; NSYM] {
+    let nseq = 1usize << nblock;
+    let (is, qs, cf, sf) = (&t.is, &t.qs, &t.cf, &t.sf);
     let mut fsymb = [0f32; NSYM];
     let mut p = [0f32; 512];
     let mut i = 0usize;
@@ -362,6 +382,113 @@ fn noncoherent_sequence_detection(
     normalize(&fsymb, symfac)
 }
 
+/// Nucleo `K = I - (I + 1,5 R)^-1` per la correlazione gaussiana del canale a 256/375 s (`wspr_fading_soft_metrics`, WSJT-X 3.3.0 beta 11).
+/// Uno spread di 0,2 Hz a 2 sigma tiene conto del fading lento e dell'errore residuo di frequenza.
+const FADING_KERNEL: [[f64; 7]; 7] = [
+    [0.40975263571, 0.270246790252, 0.111340858874, 0.00453218200744, -0.0294107380489, -0.0178243133924, 0.00209882624111],
+    [0.270246790252, 0.286026674379, 0.2192056138, 0.109161203789, 0.0180141055206, -0.0208539042457, -0.0178243133924],
+    [0.111340858874, 0.2192056138, 0.265562236183, 0.21923883576, 0.114572212792, 0.0180141055206, -0.0294107380489],
+    [0.00453218200744, 0.109161203789, 0.21923883576, 0.266992908965, 0.21923883576, 0.109161203789, 0.00453218200744],
+    [-0.0294107380489, 0.0180141055206, 0.114572212792, 0.21923883576, 0.265562236183, 0.2192056138, 0.111340858874],
+    [-0.0178243133924, -0.0208539042457, 0.0180141055206, 0.109161203789, 0.2192056138, 0.286026674379, 0.270246790252],
+    [0.00209882624111, -0.0178243133924, -0.0294107380489, 0.00453218200744, 0.111340858874, 0.270246790252, 0.40975263571],
+];
+
+/// Verosimiglianza locale nel fading: per ogni simbolo si valutano le 128 sequenze di 7 toni attorno a esso con la correlazione
+/// del canale, si ricava il rapporto fra le due ipotesi del bit (massimo piu' somma esponenziale) e si normalizza come gli altri.
+fn fading_metrics(t: &ToneSums, symfac: f32) -> [u8; NSYM] {
+    const W: usize = 7;
+    const NSEQ: usize = 1 << W;
+    let mut noise = 0f64;
+    for symbol in 0..NSYM {
+        let mut tone = 1 - SYNC[symbol] as usize;
+        while tone < 4 {
+            noise += f64::from(t.is[tone][symbol]).powi(2) + f64::from(t.qs[tone][symbol]).powi(2);
+            tone += 2;
+        }
+    }
+    noise /= 324.0;
+    if !(noise > 0.0) || !noise.is_finite() {
+        return [128u8; NSYM];
+    }
+    let mut metrics = [0f32; NSYM];
+    for symbol in 0..NSYM {
+        let first = symbol.saturating_sub(W / 2).min(NSYM - W);
+        let mask = 1usize << (W - 1 - (symbol - first));
+        let mut tone_re = [[0f64; 2]; W];
+        let mut tone_im = [[0f64; 2]; W];
+        let (mut pr, mut pi) = (1f64, 0f64);
+        for offset in 0..W {
+            let k = first + offset;
+            for bit in 0..2 {
+                let tone = SYNC[k] as usize + 2 * bit;
+                let (re, im) = (f64::from(t.is[tone][k]), f64::from(t.qs[tone][k]));
+                tone_re[offset][bit] = re * pr + im * pi;
+                tone_im[offset][bit] = im * pr - re * pi;
+            }
+            // con la spaziatura intera fra i toni la fase al confine non dipende dal bit dei dati
+            let (cr, ci) = (f64::from(t.cf[0][k]), f64::from(t.sf[0][k]));
+            let next = pr * cr - pi * ci;
+            pi = pi * cr + pr * ci;
+            pr = next;
+        }
+        let mut re = [0f64; W];
+        let mut im = [0f64; W];
+        let mut proj_re = [0f64; W];
+        let mut proj_im = [0f64; W];
+        for i in 0..W {
+            re[i] = tone_re[i][0];
+            im[i] = tone_im[i][0];
+        }
+        for i in 0..W {
+            for j in 0..W {
+                proj_re[i] += FADING_KERNEL[i][j] * re[j];
+                proj_im[i] += FADING_KERNEL[i][j] * im[j];
+            }
+        }
+        let mut power = 0f64;
+        for i in 0..W {
+            power += re[i] * proj_re[i] + im[i] * proj_im[i];
+        }
+        let mut score = [0f64; NSEQ];
+        let mut maximum = [f64::NEG_INFINITY; 2];
+        let mut previous = 0usize;
+        for index in 0..NSEQ {
+            let sequence = index ^ (index >> 1);
+            if index != 0 {
+                // l'ordine di Gray cambia un solo tono: aggiornare K z costa una sola colonna
+                let changed = sequence ^ previous;
+                let bit = changed.trailing_zeros() as usize;
+                let offset = W - 1 - bit;
+                let value = (sequence >> bit) & 1;
+                let d_re = tone_re[offset][value] - re[offset];
+                let d_im = tone_im[offset][value] - im[offset];
+                power += 2.0 * (d_re * proj_re[offset] + d_im * proj_im[offset])
+                    + FADING_KERNEL[offset][offset] * (d_re * d_re + d_im * d_im);
+                for i in 0..W {
+                    proj_re[i] += FADING_KERNEL[i][offset] * d_re;
+                    proj_im[i] += FADING_KERNEL[i][offset] * d_im;
+                }
+                re[offset] = tone_re[offset][value];
+                im[offset] = tone_im[offset][value];
+            }
+            score[sequence] = power / noise;
+            let value = usize::from(sequence & mask != 0);
+            if score[sequence] > maximum[value] {
+                maximum[value] = score[sequence];
+            }
+            previous = sequence;
+        }
+        let mut probability = [0f64; 2];
+        for (sequence, &sc) in score.iter().enumerate() {
+            let value = usize::from(sequence & mask != 0);
+            probability[value] += (sc - maximum[value]).exp();
+        }
+        metrics[symbol] = (maximum[1] - maximum[0] + probability[1].ln() - probability[0].ln()) as f32;
+    }
+    normalize(&metrics, symfac)
+}
+
 /// Normalizzazione dei simboli soft (`wsprd.c:473-483`): deviazione standard a `symfac`, poi da -128..127 a 0..255.
 fn normalize(fsymb: &[f32; NSYM], symfac: f32) -> [u8; NSYM] {
     let (mut fsum, mut f2sum) = (0f32, 0f32);
@@ -369,7 +496,12 @@ fn normalize(fsymb: &[f32; NSYM], symfac: f32) -> [u8; NSYM] {
         fsum += v / 162.0;
         f2sum += v * v / 162.0;
     }
-    let fac = (f2sum - fsum * fsum).sqrt();
+    let variance = f2sum - fsum * fsum;
+    // varianza nulla o non finita: simboli tutti a zero (come `scale_metrics` di beta 11)
+    if !(variance > 0.0) || !variance.is_finite() {
+        return [128u8; NSYM];
+    }
+    let fac = variance.sqrt();
     std::array::from_fn(|i| {
         let v = (symfac * fsymb[i] / fac).clamp(-128.0, 127.0);
         // `symbols[i] = fsymb[i] + 128` (conversione a `unsigned char` che tronca)
@@ -542,7 +674,7 @@ pub fn decode_with(audio: &[f32], opts: &Options, hashes: &mut HashTable) -> Vec
         if ipass == 1 && ndecodes_pass == 0 && npasses > 2 {
             ipass = 2;
         }
-        let (nblocksize, maxdrift, minsync2) = if ipass < 2 { (1usize, 4i32, 0.12f32) } else { (4, 0, 0.10) };
+        let (nblocksize, maxdrift, minsync2) = if ipass < 2 { (1usize, 4i32, 0.12f32) } else { (5, 0, 0.10) };
         ndecodes_pass = 0;
         if out_of_time() {
             break;
@@ -675,14 +807,20 @@ pub fn decode_with(audio: &[f32], opts: &Options, hashes: &mut HashTable) -> Vec
             let mut decoded: Option<([u8; 11], u32)> = None;
             let mut osd_decode = false;
             let (mut blocksize, mut bitmetric, mut jitter) = (1i32, false, 0i32);
+            let mut fading;
             let mut ib = 1usize;
             'blocks: while ib <= nblocksize && decoded.is_none() {
+                // prove: blocchi di 1, 2, 3 simboli, bit per bit normalizzato, verosimiglianza locale nel fading su 7 simboli (beta 11)
+                fading = ib == 5;
                 if ib < 4 {
                     blocksize = ib as i32;
                     bitmetric = false;
-                } else {
+                } else if ib == 4 {
                     blocksize = 1;
                     bitmetric = true;
+                } else {
+                    blocksize = 7;
+                    bitmetric = false;
                 }
                 let mut idt = 0i32;
                 while decoded.is_none() && idt <= 128 / iifac {
@@ -692,17 +830,11 @@ pub fn decode_with(audio: &[f32], opts: &Options, hashes: &mut HashTable) -> Vec
                     }
                     ii *= iifac;
                     jitter = ii;
-                    let mut symbols = noncoherent_sequence_detection(
-                        &idat,
-                        &qdat,
-                        np,
-                        f1,
-                        shift1 + ii,
-                        drift1,
-                        symfac,
-                        blocksize as usize,
-                        bitmetric,
-                    );
+                    let mut symbols = if fading {
+                        fading_metrics(&prepare_tones(&idat, &qdat, np, f1, shift1 + ii, drift1), symfac)
+                    } else {
+                        noncoherent_sequence_detection(&idat, &qdat, np, f1, shift1 + ii, drift1, symfac, blocksize as usize, bitmetric)
+                    };
                     let sq: f32 = symbols.iter().map(|&s| (f32::from(s) - 128.0).powi(2)).sum();
                     let rms = (sq / 162.0).sqrt();
                     if rms > minrms {
@@ -887,5 +1019,93 @@ mod tests {
     fn noise_alone_gives_nothing() {
         let audio = period(&[], 3);
         assert!(Decoder::new().decode(&audio, &quick()).is_empty());
+    }
+    /// Le metriche del fading (aggiornamento in ordine di Gray) coincidono con il calcolo diretto `z* K z` su tutte le 128 sequenze.
+    #[test]
+    fn fading_metrics_match_a_direct_evaluation() {
+        let mut rng = Lcg(5);
+        let mut t = ToneSums { is: [[0.0; NSYM]; 4], qs: [[0.0; NSYM]; 4], cf: [[0.0; NSYM]; 4], sf: [[0.0; NSYM]; 4] };
+        for k in 0..NSYM {
+            for tone in 0..4 {
+                t.is[tone][k] = (rng.gauss() * 30.0) as f32;
+                t.qs[tone][k] = (rng.gauss() * 30.0) as f32;
+                let ph = 2.0 * std::f64::consts::PI * (0.37 + 0.001 * k as f64);
+                t.cf[tone][k] = ph.cos() as f32;
+                t.sf[tone][k] = ph.sin() as f32;
+            }
+        }
+        // un po' di segnale sulla sequenza dati nulla
+        for k in 0..NSYM {
+            let tone = SYNC[k] as usize;
+            t.is[tone][k] += 120.0;
+        }
+        let got = fading_metrics(&t, 50.0);
+        // calcolo diretto, in f64
+        let mut noise = 0f64;
+        for k in 0..NSYM {
+            let mut tone = 1 - SYNC[k] as usize;
+            while tone < 4 {
+                noise += f64::from(t.is[tone][k]).powi(2) + f64::from(t.qs[tone][k]).powi(2);
+                tone += 2;
+            }
+        }
+        noise /= 324.0;
+        let mut metrics = [0f32; NSYM];
+        for symbol in 0..NSYM {
+            let first = symbol.saturating_sub(3).min(NSYM - 7);
+            let mask = 1usize << (6 - (symbol - first));
+            let mut zr = [[0f64; 2]; 7];
+            let mut zi = [[0f64; 2]; 7];
+            let (mut pr, mut pi) = (1f64, 0f64);
+            for o in 0..7 {
+                let k = first + o;
+                for b in 0..2 {
+                    let tone = SYNC[k] as usize + 2 * b;
+                    let (re, im) = (f64::from(t.is[tone][k]), f64::from(t.qs[tone][k]));
+                    zr[o][b] = re * pr + im * pi;
+                    zi[o][b] = im * pr - re * pi;
+                }
+                let (cr, ci) = (f64::from(t.cf[0][k]), f64::from(t.sf[0][k]));
+                let n = pr * cr - pi * ci;
+                pi = pi * cr + pr * ci;
+                pr = n;
+            }
+            let mut score = [0f64; 128];
+            for seq in 0..128usize {
+                let v: Vec<(f64, f64)> = (0..7).map(|o| {
+                    let b = (seq >> (6 - o)) & 1;
+                    (zr[o][b], zi[o][b])
+                }).collect();
+                let mut p = 0f64;
+                for i in 0..7 {
+                    for j in 0..7 {
+                        p += FADING_KERNEL[i][j] * (v[i].0 * v[j].0 + v[i].1 * v[j].1);
+                    }
+                }
+                score[seq] = p / noise;
+            }
+            let (mut mx, mut sm) = ([f64::NEG_INFINITY; 2], [0f64; 2]);
+            for (seq, &sc) in score.iter().enumerate() {
+                let v = usize::from(seq & mask != 0);
+                mx[v] = mx[v].max(sc);
+            }
+            for (seq, &sc) in score.iter().enumerate() {
+                let v = usize::from(seq & mask != 0);
+                sm[v] += (sc - mx[v]).exp();
+            }
+            metrics[symbol] = (mx[1] - mx[0] + sm[1].ln() - sm[0].ln()) as f32;
+        }
+        let want = normalize(&metrics, 50.0);
+        let diff = got.iter().zip(&want).filter(|(a, b)| (i32::from(**a) - i32::from(**b)).abs() > 1).count();
+        assert_eq!(diff, 0, "got {got:?}
+want {want:?}");
+    }
+
+    /// Prova di fumo: un segnale debole passa per tutte e cinque le prove (anche il fading) senza codici di blocco fuori scala.
+    #[test]
+    fn the_full_pass_set_runs_on_a_weak_signal() {
+        let audio = period(&[("IU3ABC IO91 30", -26.0, 1500.0, 0.5, 0.0)], 41);
+        let d = Decoder::new().decode(&audio, &Options::default());
+        assert!(d.iter().all(|x| x.blocksize <= 7));
     }
 }
