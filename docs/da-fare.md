@@ -3,6 +3,7 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
+- [ ] 1.0.0 pubblicata: guardare a schermo le parentesi Tx/Rx del righello sulla cascata; provare con FT-2000 (pacchetto 8C26C74C) che un ROS assurdo non fermi piu' la trasmissione; controllare che le copie 0.11.x si aggiornino alla 1.0.0
 - [ ] 0.11.400 pubblicata: guardare a schermo lampo delle Impostazioni (Windows), SPLIT sotto TUNE, pulsante ◉ della pillola DX, bordo del DX; provare con FT-2000 (pacchetto 4A5BA12A) che il TX non parta piu' in ritardo di 5 s
 - [ ] Pausa di Auto dei modi testuali (0.11.386): provare con la radio i valori corti (0,3-0,5 s) scrivendo a mano.
 - [ ] EME Q65 Pileup (pubblicato nella 0.11.385): provare con la radio in Q65-60A su 6 m. Campo per scrivere a mano nominativo e locatore del DX: pubblicato nella 0.11.385 (clic sull'etichetta DX del riquadro Trasmissione), da provare con la radio.

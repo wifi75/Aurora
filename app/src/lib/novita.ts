@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.0.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T12:52:25Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.0.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T12:52:25Z',
     kind: 'fixed',
     title: [
       'Cascata: parentesi Tx e Rx allineate alle barre',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.0.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T12:52:25Z',
     kind: 'fixed',
     title: [
       'Un ROS impossibile non ferma più la trasmissione',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.0.0',
-    released: '2026-12-05T18:00:00Z',
+    released: '2026-12-05T12:52:25Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
