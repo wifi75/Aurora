@@ -487,6 +487,10 @@ impl Default for NativeControls {
 /// Sotto questa potenza (W) la radio non sta trasmettendo davvero: il ROS letto non e' una misura e non ferma la trasmissione.
 const MIN_POWER_FOR_SWR_W: f32 = 0.5;
 
+/// Sopra questo valore il ROS letto non e' una misura: le radio chiudono la scala molto prima (anche con l'antenna staccata), mentre un
+/// 105,71 arriva da una risposta di Hamlib sbagliata o letta a meta' commutazione (pacchetto 8C26C74C, FT-2000). Non ferma la trasmissione.
+const MAX_PLAUSIBLE_SWR: f32 = 50.0;
+
 impl NativeControls {
     /// Chi ha il CAT dice se lo split della radio e' attivo (vedi `split_probe`).
     pub fn set_split_probe(&self, probe: std::sync::Arc<dyn Fn() -> bool + Send + Sync>) {
@@ -1096,6 +1100,10 @@ impl NativeControls {
     pub fn check_swr(&self, swr: f32) -> bool {
         let Some(limit) = self.swr_limit() else { return false };
         if !self.transmitting.load(Ordering::Relaxed) || !swr.is_finite() {
+            return false;
+        }
+        if swr > MAX_PLAUSIBLE_SWR {
+            tracing::debug!("ROS {swr:.2} non plausibile: lettura scartata");
             return false;
         }
         if swr <= limit {
@@ -1947,6 +1955,23 @@ mod tests {
         // con potenza vera il ROS alto ferma come prima
         controls.set_meters(Some(rig_control::meters::Meters { power_w: Some(20.0), swr: Some(5.0), ..Default::default() }));
         assert_eq!(halted.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn an_impossible_swr_reading_does_not_halt_the_tx() {
+        let controls = NativeControls::default();
+        controls.set_swr_limit(2.5);
+        let halted = Arc::new(AtomicU32::new(0));
+        let h = Arc::clone(&halted);
+        controls.set_halt_now(Arc::new(move || {
+            h.fetch_add(1, Ordering::Relaxed);
+        }));
+        controls.transmitting.store(true, Ordering::Relaxed);
+        controls.set_meters(Some(rig_control::meters::Meters { power_w: Some(20.0), swr: Some(105.71), ..Default::default() }));
+        assert_eq!(halted.load(Ordering::Relaxed), 0);
+        assert!(controls.tx_alerts().is_empty());
+        controls.set_meters(Some(rig_control::meters::Meters { power_w: Some(20.0), swr: Some(8.0), ..Default::default() }));
+        assert_eq!(halted.load(Ordering::Relaxed), 1, "un ROS alto ma possibile ferma ancora");
     }
 
     #[test]
