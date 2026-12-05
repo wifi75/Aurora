@@ -3364,6 +3364,14 @@ pub async fn run(
         }
         _ => state,
     };
+    // scarico delle conferme da LoTW (pagina «LoTW» delle Impostazioni): solo con le impostazioni del motore proprio, spento di fabbrica
+    let state = if state.engine_settings.is_some() {
+        let agent = reporting::clublog::agent_name(&format!("Aurora/{}", aurora_core::version::APP_VERSION));
+        let path = config.data_dir.join(reporting::lotw_download::STATE_FILE);
+        state.with_lotw_download(Arc::new(reporting::lotw_download::Downloader::new(reporting::lotw_download::URL, &agent, reporting::lotw_download::TIMEOUT, Some(path))))
+    } else {
+        state
+    };
 
     // collegamento della radio all'avvio (AURORA_RIG o «collega all'avvio»): in un thread, per non fermare l'avvio se la radio tarda
     {
@@ -3636,6 +3644,7 @@ pub async fn run(
     }
 
     spawn_start_on_main_frequency(state.clone(), config.data_dir.clone());
+    remote_api::spawn_lotw_download(state.clone());
     // la programmazione delle bande ha senso solo se la radio e' comandabile
     if let Some(rig) = state.rig.clone() {
         spawn_scheduler(state.clone(), rig.clone());

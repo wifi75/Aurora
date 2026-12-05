@@ -101,6 +101,11 @@ pub const EXTRA_KEYS: &[&str] = &[
     "LoTWSend",
     "LoTWTqsl",
     "LoTWLocation",
+    // scarico delle conferme da LoTW (spento di fabbrica): utente, password nei segreti, intervallo in minuti
+    "LoTWDownload",
+    "LoTWUser",
+    "LoTWPasswd",
+    "LoTWDownloadMinutes",
     UDP_DESTINATIONS,
     // «Rimanda i QSO persi» per il server UDP secondario (voce di Aurora): con il log chiuso il QSO resta in coda
     "UDP2Resend",
@@ -321,7 +326,7 @@ pub fn seed_destinations(env_forward: &[SocketAddr], env_export: &[SocketAddr], 
 }
 
 /// Le voci che non finiscono mai nel file delle impostazioni ne' nelle risposte dell'API: hanno un posto protetto (`SecretStore`).
-pub const SECRET_KEYS: &[&str] = &["EQSLPasswd", "WavelogKey", "ClublogPasswd", "ClublogApiKey", "ClublogToken", "QRZLogKey", "HrdlogCode", "QRZPasswd", "HamQTHPasswd"];
+pub const SECRET_KEYS: &[&str] = &["EQSLPasswd", "WavelogKey", "ClublogPasswd", "ClublogApiKey", "ClublogToken", "QRZLogKey", "HrdlogCode", "QRZPasswd", "HamQTHPasswd", "LoTWPasswd"];
 
 /// Il nome con cui una voce segreta si salva nella protezione dei segreti.
 pub fn secret_name(key: &str) -> Option<&'static str> {
@@ -335,6 +340,7 @@ pub fn secret_name(key: &str) -> Option<&'static str> {
         "HrdlogCode" => Some(reporting::HRDLOG_SECRET),
         "QRZPasswd" => Some(reporting::qrz_xml::SECRET),
         "HamQTHPasswd" => Some(reporting::qrz_xml::HAMQTH_SECRET),
+        "LoTWPasswd" => Some(reporting::lotw_download::SECRET),
         _ => None,
     }
 }
@@ -439,6 +445,7 @@ pub fn support(key: &str) -> Support {
             Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now)
         }
         "LoTWSend" | "LoTWTqsl" | "LoTWLocation" => Support::Live(Apply::Now),
+        "LoTWDownload" | "LoTWUser" | "LoTWPasswd" | "LoTWDownloadMinutes" => Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now),
         "Language" | "Miles" | "showDistance" | "countryName" | "UseDarkStyle" => Support::Hidden("own_screen"),
         "Rig" | "PTTport" | "CATSerialPort" | "CATSerialRate" | "Polling" | "CATForceDTR" | "CATForceRTS" | "TCIAudio" => Support::Hidden("radio_cat"),
         // scheda Audio: si cambiano solo dalla rotta `audio/settings`, che apre i dispositivi prima di salvare
@@ -641,6 +648,10 @@ pub struct Reports {
     pub lotw: bool,
     pub lotw_tqsl: String,
     pub lotw_location: String,
+    /// Scarico delle conferme da LoTW: acceso solo con l'utente (la password sta nei segreti); intervallo in minuti (30-1440).
+    pub lotw_download: bool,
+    pub lotw_user: String,
+    pub lotw_download_minutes: u64,
     /// «Applica filtri di testo alla trasmissione dei messaggi UDP» e «Prevenire ... nominativi non confermati» (`ApplyFiltersToUDPmessages`, `preventFalseUDPspots`).
     pub udp_apply_filters: bool,
     pub udp_prevent_false: bool,
@@ -772,6 +783,9 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("LoTWSend", "false"),
         ("LoTWTqsl", ""),
         ("LoTWLocation", ""),
+        ("LoTWDownload", "false"),
+        ("LoTWUser", ""),
+        ("LoTWDownloadMinutes", "60"),
         // Server UDP primario (JTDX: `preventFalseUDPspots` acceso, il resto spento)
         ("preventFalseUDPspots", "true"),
         ("udpWindowToFront", "false"),
@@ -1035,7 +1049,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
         && matches!(
             key,
             "MyCall" | "MyGrid" | "BandHopList" | "AdifFolder" | "ExtAdifFile" | "UDPServer" | "UDP2Server" | "TCPServer" | "EQSLUser" | "EQSLNick" | "timeFromLogFiltering" | "SoundInName" | "SoundOutName" | "SaveDir" | "WavelogUrl" | "WavelogStation" | "ClublogEmail" | "ClublogCall"
-                | "LoTWTqsl" | "LoTWLocation" | "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser"
+                | "LoTWTqsl" | "LoTWLocation" | "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" | "LoTWUser"
         )
     {
         return Ok(());
@@ -1142,13 +1156,15 @@ fn validate_upload(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
     let bad = |m: &str| Some(Err(SettingsError::BadValue(format!("{key}: {m}"))));
     let path_ok = |v: &str| v.chars().count() <= 260 && !v.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '|' | '?' | '*'));
     match key {
-        "WavelogSend" | "ClublogSend" | "QRZLogSend" | "LoTWSend" | "HrdlogSend" | "QRZLookup" | "HamQTHLookup" | "LookupToQso" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "WavelogSend" | "ClublogSend" | "QRZLogSend" | "LoTWSend" | "HrdlogSend" | "QRZLookup" | "HamQTHLookup" | "LookupToQso" | "LoTWDownload" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "WavelogUrl" if value.chars().count() > 200 || reporting::wavelog::api_base(value).is_none() => bad("serve un indirizzo che comincia con http:// o https://"),
         "WavelogStation" if value.len() > 10 || !value.chars().all(|c| c.is_ascii_digit()) => bad("il numero della stazione ha solo cifre"),
         "ClublogEmail" if value.len() > 100 || !value.contains('@') || value.chars().any(|c| c.is_whitespace() || c.is_control()) => bad("email non valida"),
         "QRZLogCall" | "HrdlogCall" if value.len() > 20 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') => bad("nominativo non valido"),
-        "QRZUser" | "HamQTHUser" if value.len() > 40 || !value.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '.' | '@')) => bad("nome utente non valido"),
-        "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" => Some(Ok(())),
+        "LoTWDownloadMinutes" if !value.parse::<u64>().is_ok_and(|m| (reporting::lotw_download::MIN_INTERVAL_MIN..=reporting::lotw_download::MAX_INTERVAL_MIN).contains(&m)) => bad("da 30 a 1440 minuti"),
+        "LoTWDownloadMinutes" => Some(Ok(())),
+        "QRZUser" | "HamQTHUser" | "LoTWUser" if value.len() > 40 || !value.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '.' | '@')) => bad("nome utente non valido"),
+        "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" | "LoTWUser" => Some(Ok(())),
         "ClublogCall" if value.len() > 20 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') => bad("nominativo non valido"),
         "ClublogToken" if !value.is_empty() && !reporting::clublog::token_looks_valid(value) => bad("il token di Club Log comincia con cl_"),
         "ClublogToken" => Some(Ok(())),
@@ -1247,6 +1263,9 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         lotw: truthy(values.get("LoTWSend")) && !get("LoTWLocation").trim().is_empty(),
         lotw_tqsl: get("LoTWTqsl").trim().to_string(),
         lotw_location: get("LoTWLocation").trim().to_string(),
+        lotw_download: truthy(values.get("LoTWDownload")) && !get("LoTWUser").trim().is_empty(),
+        lotw_user: get("LoTWUser").trim().to_string(),
+        lotw_download_minutes: get("LoTWDownloadMinutes").trim().parse::<u64>().unwrap_or(reporting::lotw_download::DEFAULT_INTERVAL_MIN).clamp(reporting::lotw_download::MIN_INTERVAL_MIN, reporting::lotw_download::MAX_INTERVAL_MIN),
         udp_apply_filters: truthy(values.get("ApplyFiltersToUDPmessages")),
         // JTDX: `preventFalseUDPspots` vale vero se manca
         udp_prevent_false: values.get("preventFalseUDPspots").is_none_or(|v| v == "true"),
@@ -1509,6 +1528,17 @@ impl EngineSettingsStore {
         Some((user, self.secret_store()?.get(secret_name(key)?)?))
     }
 
+    /// Utente e password di LoTW salvati per lo scarico delle conferme (anche con lo scarico automatico spento: «Scarica ora», «Prova»),
+    /// con l'interruttore dello scarico automatico e l'intervallo in minuti.
+    pub fn lotw_download_settings(&self) -> Option<(String, String, bool, u64)> {
+        let r = self.reports();
+        if r.lotw_user.is_empty() {
+            return None;
+        }
+        let password = self.secret_store()?.get(secret_name("LoTWPasswd")?)?;
+        Some((r.lotw_user, password, r.lotw_download, r.lotw_download_minutes))
+    }
+
     /// Utente, password e nickname di eQSL salvati, anche se l'invio e' spento (per «Prova»).
     pub fn eqsl_saved_credentials(&self) -> Option<(String, String, String)> {
         let r = self.reports();
@@ -1630,6 +1660,9 @@ impl EngineSettingsStore {
         }
         if touches(&["HamQTHLookup", "HamQTHUser", "HamQTHPasswd"]) && truthy(next.get("HamQTHLookup")) && (!r.hamqth_lookup || !has_secret("HamQTHPasswd")) {
             return Err(SettingsError::BadValue("HamQTHLookup: servono utente e password di HamQTH per accendere la ricerca".into()));
+        }
+        if touches(&["LoTWDownload", "LoTWUser", "LoTWPasswd"]) && truthy(next.get("LoTWDownload")) && (!r.lotw_download || !has_secret("LoTWPasswd")) {
+            return Err(SettingsError::BadValue("LoTWDownload: servono utente e password di LoTW per accendere lo scarico".into()));
         }
         if touches(&["LoTWSend", "LoTWTqsl", "LoTWLocation"]) && truthy(next.get("LoTWSend")) {
             if !r.lotw {

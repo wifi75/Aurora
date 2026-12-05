@@ -8,6 +8,8 @@ mod sat_api;
 mod sstv_api;
 mod wefax_api;
 mod log_in_api;
+mod lotw_download_api;
+pub use lotw_download_api::spawn_auto as spawn_lotw_download;
 pub mod engine_settings;
 pub mod files_check;
 mod frames;
@@ -251,6 +253,8 @@ pub struct AppState {
     pub update_installer: Option<Arc<dyn UpdateInstaller>>,
     /// Impostazioni di Aurora per il motore proprio (al posto del `JTDX.ini`); solo con `AURORA_ENGINE=native`.
     pub engine_settings: Option<Arc<engine_settings::EngineSettingsStore>>,
+    /// Lo scarico delle conferme da LoTW (pagina «LoTW» delle Impostazioni).
+    pub lotw_download: Option<Arc<reporting::lotw_download::Downloader>>,
     /// Chi apre e chiude i dispositivi audio (scheda Audio); solo con il motore proprio.
     pub audio: Option<Arc<dyn audio_api::AudioControl>>,
     /// Client NTP: controllo dell'orologio del PC.
@@ -340,7 +344,7 @@ impl AppState {
             }
         });
         let (shutdown, _) = watch::channel(false);
-        AppState { bus, auth, logbook, policy, secure_cookie, automation: None, station_info: Arc::new(serde_json::json!({})), rig: None, cat: None, rotator: None, sstv: None, wefax: None, digi: None, sat: None, stats: None, log4om: None, worked_map: None, dxcc_matrix: None, log_station: None, log_changed: None, log_in: None, log_deleted: None, log_edited: None, manual_dial: None, save_dialog: None, open_dialog: None, log4om_db: None, crash_folder: None, support_bundle: None, settings_backup: None, settings_restore: None, error_reports: None, last_bundle: Arc::default(), save_open: Arc::default(), wishlist: None, input_level: None, history: None, lotw: None, online: None, updates: None, update_installer: None, engine_settings: None, audio: None, clock: None, cluster: None, qmap: None, log_prompt: Arc::new(log_prompt::LogPrompt::new()), pair_watch: Arc::new(pair_watch::PairWatch::new()), dxcc: None, ui_settings: None, band_filters: Arc::default(), rules_saver: None, frequencies: Arc::default(), schedule: Arc::default(), settings_saver: None, open_access: Arc::default(), open_access_file: None, local_trust: false, native_status: Arc::default(), lan: Arc::default(), shared, shutdown: Arc::new(shutdown), contest: None }
+        AppState { bus, auth, logbook, policy, secure_cookie, automation: None, station_info: Arc::new(serde_json::json!({})), rig: None, cat: None, rotator: None, sstv: None, wefax: None, digi: None, sat: None, stats: None, log4om: None, worked_map: None, dxcc_matrix: None, log_station: None, log_changed: None, log_in: None, log_deleted: None, log_edited: None, manual_dial: None, save_dialog: None, open_dialog: None, log4om_db: None, crash_folder: None, support_bundle: None, settings_backup: None, settings_restore: None, error_reports: None, last_bundle: Arc::default(), save_open: Arc::default(), wishlist: None, input_level: None, history: None, lotw: None, online: None, updates: None, update_installer: None, engine_settings: None, lotw_download: None, audio: None, clock: None, cluster: None, qmap: None, log_prompt: Arc::new(log_prompt::LogPrompt::new()), pair_watch: Arc::new(pair_watch::PairWatch::new()), dxcc: None, ui_settings: None, band_filters: Arc::default(), rules_saver: None, frequencies: Arc::default(), schedule: Arc::default(), settings_saver: None, open_access: Arc::default(), open_access_file: None, local_trust: false, native_status: Arc::default(), lan: Arc::default(), shared, shutdown: Arc::new(shutdown), contest: None }
     }
 
     /// Registra la funzione che racconta lo stato del motore proprio (per `GET /api/v1/engine/native`).
@@ -507,6 +511,11 @@ impl AppState {
 
     pub fn with_log_in(mut self, status: LogInStatus) -> AppState {
         self.log_in = Some(status);
+        self
+    }
+
+    pub fn with_lotw_download(mut self, d: Arc<reporting::lotw_download::Downloader>) -> AppState {
+        self.lotw_download = Some(d);
         self
     }
 
