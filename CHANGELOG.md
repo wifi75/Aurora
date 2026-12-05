@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-12-05
+
+- **Aurora 1.0: la versione ufficiale.** Dopo la 0.11.400 si passa al versionamento standard: 1.0.x per le correzioni, 1.1, 1.2... per le funzioni nuove. Impostazioni e log restano quelli di sempre; l'aggiornamento automatico confronta le versioni per numero e vede la 1.0.0 come piu' recente della 0.11.400.
+- Cascata: le parentesi Tx e Rx del righello coincidono con le barre sopra (erano sfalsate di mezza larghezza).
+- CAT: un ROS impossibile (oltre 50, per esempio 105,71 letto a meta' commutazione, pacchetto 8C26C74C) si scarta e non ferma piu' la trasmissione.
+
 ## 0.11.400 - 2026-12-05
 
 - Trasmissione in ritardo di 5 secondi con «Split: Radio» su radio che non rispondono al comando del modo del VFO di trasmissione (FT-2000 con Hamlib, pacchetto 4A5BA12A: `X` andava in timeout a ogni trasmissione e l'audio partiva a 5 s dall'inizio del periodo). Se la scrittura del modo fallisce dopo piu' di un secondo, per 10 minuti non si riprova (ne' `X` ne' la copia A=B): solo la prima trasmissione paga l'attesa. Prova in `hamlib_rig.rs`, finto rigctld con ritardo su `X`.
