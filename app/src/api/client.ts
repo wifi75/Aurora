@@ -643,7 +643,7 @@ export async function getDxcc(call: string): Promise<DxccInfo> {
 export interface CallsignInfo {
   call: string;
   dxcc: DxccInfo | null;
-  person: { fname: string; name: string; city: string; country: string; state?: string; grid?: string; lotw?: boolean | null; eqsl?: boolean | null; direct?: boolean | null; bureau?: boolean | null; qsl_via?: string; source: string } | null;
+  person: { fname: string; name: string; city: string; country: string; state?: string; grid?: string; lotw?: boolean | null; eqsl?: boolean | null; direct?: boolean | null; bureau?: boolean | null; qsl_via?: string; source: string; photo?: boolean } | null;
   lookup: 'off' | 'found' | 'not_found' | 'error';
   subscriber: boolean | null;
   message: string | null;
@@ -1598,6 +1598,11 @@ export async function setLog4omDb(path: string | null): Promise<Log4omDb> {
 }
 
 /** Apre la finestra «Apri file» del programma Windows per scegliere il database. */
+/** La finestra «Apri file» del PC per scegliere il log ADIF di un altro programma (#162): il percorso scelto o `cancelled`. */
+export async function chooseExtAdif(): Promise<{ path: string } | { cancelled: true }> {
+  return (await (await request('/ext-adif/choose', { method: 'POST' })).json()) as { path: string } | { cancelled: true };
+}
+
 export async function chooseLog4omDb(): Promise<Log4omDb | { cancelled: true }> {
   return (await (await request('/log4om-db/choose', { method: 'POST' })).json()) as Log4omDb | { cancelled: true };
 }

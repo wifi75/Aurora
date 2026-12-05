@@ -50,6 +50,7 @@ import { News } from './pages/News';
 import { Wiki } from './pages/Wiki';
 import { Toaster } from './components/Toaster';
 import { TxStoppedToast } from './components/TxStoppedToast';
+import { QrzPhotoCard } from './components/QrzPhotoCard';
 import { PttAbandonedNotice, PttStuckBanner } from './components/PttStuckBanner';
 import { FilesMissingBanner } from './components/FilesMissingBanner';
 import { ReportsNotice } from './components/ReportsNotice';
@@ -303,6 +304,8 @@ export function App() {
     {session.data ? <PttStuckBanner /> : null}
     {session.data ? <PttAbandonedNotice /> : null}
     {session.data ? <SplitExternalWatcher /> : null}
+    {/* foto della stazione in QSO da QRZ.com (#162): solo sul PC, solo con l'interruttore acceso */}
+    {session.data && !REMOTE ? <QrzPhotoCard /> : null}
     {/* fuori dalla pagina principale, dopo le Impostazioni: quando sono aperte la pagina sotto e' disattivata (inert) e la locandina
         dell'aggiornamento, che stava li' dentro, restava nascosta e non cliccabile */}
     {session.data && !REMOTE ? <UpdatePoster /> : null}

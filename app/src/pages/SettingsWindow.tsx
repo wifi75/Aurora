@@ -25,7 +25,7 @@ import { LogServicesTab } from '../settings/LogServicesTab';
 import { MacrosTab } from '../settings/MacrosTab';
 import { LogTransfer } from '../components/LogTransfer';
 import { Page } from '../settings/layout';
-import { AdifAutoSaveGroup } from '../settings/AdifAutoSave';
+import { AdifAutoSaveGroup, ExtAdifGroup } from '../settings/AdifAutoSave';
 import { saveErrorOf, useSettings, type SaveError } from '../settings/NativeSettings';
 import { NotificationsTab } from '../settings/NotificationsTab';
 import { OnlineTab } from '../settings/OnlineTab';
@@ -112,6 +112,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
     <>
       <Page>
         <AdifAutoSaveGroup />
+        <ExtAdifGroup />
       </Page>
       <LogTransfer />
     </>

@@ -32,7 +32,8 @@ export type UploadService =
   | 'ntp'
   | 'udp'
   | 'udp2'
-  | 'tcp';
+  | 'tcp'
+  | 'extadif';
 
 
 export interface SettingGroup {
@@ -189,6 +190,7 @@ export const LOOKUP_GROUPS: readonly SettingGroup[] = [
       { key: 'QRZUser', kind: 'text' },
       { key: 'QRZPasswd', kind: 'secret' },
       { key: 'LookupToQso', kind: 'bool' },
+      { key: 'QrzPhoto', kind: 'bool' },
     ],
   },
   {
