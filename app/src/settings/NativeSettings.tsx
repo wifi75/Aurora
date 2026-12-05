@@ -376,12 +376,12 @@ function UploadTest({ service, waiting, keys, result, setResult, autoStart, tip,
 }
 
 /** «Prova» e spia per un riquadro fuori dalle voci del motore (dati online, orologio): `led` va nel titolo, `test` sotto le voci. */
-export function useServiceTest(service: UploadService, enabled: boolean, tip: Key): { led: ReactNode; test: ReactNode } {
+export function useServiceTest(service: UploadService, enabled: boolean, tip: Key, waiting = false): { led: ReactNode; test: ReactNode } {
   const [result, setResult] = useState<TestResult | null>(null);
   const { led, why } = ledOf(enabled, result, undefined);
   return {
     led: <StatusLed led={led} why={why} />,
-    test: <UploadTest service={service} waiting={false} keys={[]} result={result} setResult={setResult} autoStart={enabled} tip={tip} />,
+    test: <UploadTest service={service} waiting={waiting} keys={[]} result={result} setResult={setResult} autoStart={enabled} tip={tip} />,
   };
 }
 

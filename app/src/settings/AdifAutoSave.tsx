@@ -48,7 +48,8 @@ export function ExtAdifGroup() {
   const draft = useDraft();
   const [note, setNote] = useState('');
   const savedOn = settings.data?.values.ExtAdifEnabled === 'true' && (settings.data?.values.ExtAdifFile ?? '').trim() !== '';
-  const check = useServiceTest('extadif', savedOn, 'tip.test.extadif');
+  // la Prova guarda il file salvato: con modifiche in bozza dice «salva prima»
+  const check = useServiceTest('extadif', savedOn, 'tip.test.extadif', draft.changes.ExtAdifEnabled !== undefined || draft.changes.ExtAdifFile !== undefined);
   if (!native || settings.isError || !settings.data) return null;
   const doc = settings.data;
   const on = (draft.changes.ExtAdifEnabled ?? doc.values.ExtAdifEnabled ?? 'false') === 'true';
