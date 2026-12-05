@@ -398,7 +398,8 @@ button.primary {
   height: 6px;
   box-sizing: border-box;
   border: 2px solid;
-  transform: translateX(-50%);
+  /* come le barre Rx/Tx sopra la cascata: la frequenza e' il bordo sinistro e la parentesi occupa la larghezza del segnale (prima era
+     centrata sulla frequenza e restava sfalsata di mezza larghezza, circa 25 Hz in FT8) */
 }
 .ruler-bracket--tx {
   top: 0;
