@@ -515,9 +515,9 @@ fn state_and_paper_qsl_round_trip_confirm_and_reach_the_adif() {
     assert!(fixed.contains("<state:2>TX") && fixed.contains("<qsl_rcvd:1>Y") && fixed.contains("<qsl_sent:1>Y"), "{fixed}");
     let (text, _) = book.export_jtdx_adif(&logbook::adif::Station::default(), None, None).expect("esportato");
     assert!(text.contains("<state:2>TX") && text.contains("<qsl_sent:1>Y") && text.contains("<qsl_rcvd:1>Y"), "{text}");
-    // tolta la QSL ricevuta (N): non confermato
+    // tolta la QSL ricevuta (N): la conferma resta (potrebbe venire anche da LoTW o eQSL)
     book.update(id, &logbook::LogEdit { qsl_rcvd: "N".into(), ..logbook::LogEdit::from_entry(&change.new) }).expect("corretto");
-    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(false));
+    assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(true));
 }
 
 #[test]

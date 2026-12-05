@@ -469,10 +469,10 @@ async fn state_and_paper_qsl_are_corrected_normalized_and_the_received_qsl_confi
     assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, Some(true), "QSL di carta ricevuta = confermato");
     let list = body_json(get(&s, "/api/v1/log/qsos").await).await;
     assert_eq!(list["qsos"][0]["state"], "OH");
-    // vuoto ammesso: lo stato si toglie, la QSL torna non indicata e la conferma non si sa piu'
+    // vuoto ammesso: lo stato si toglie, la QSL torna non indicata; la conferma resta (puo' venire anche da LoTW)
     let q = body_json(send(&s, Method::PATCH, &uri, Some(r#"{"state":"","qsl_rcvd":""}"#)).await).await["qso"].clone();
     assert_eq!((q["state"].as_str(), q["qsl_rcvd"].as_str()), (Some(""), Some("")));
-    assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, None);
+    assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, Some(true));
     // l'esportazione porta STATE e la QSL
     send(&s, Method::PATCH, &uri, Some(r#"{"state":"TX","qsl_sent":"N"}"#)).await;
     let body = text(get(&s, "/api/v1/log/export.adi").await).await;

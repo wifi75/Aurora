@@ -549,12 +549,10 @@ impl Logbook {
                 id
             ],
         )?;
-        // la QSL di carta ricevuta conferma il QSO; tolta, il QSO torna come lo dice la QSL (N = non confermato, vuoto = non si sa)
-        let (was, now) = (qsl_flag(&old.qsl_rcvd), qsl_flag(&edit.qsl_rcvd));
-        if now == "Y" {
+        // la QSL di carta ricevuta conferma il QSO. Tolta, la conferma resta: la colonna unisce anche LoTW, eQSL e l'importazione, e
+        // togliere la QSL di carta non deve cancellare una conferma arrivata da li'
+        if qsl_flag(&edit.qsl_rcvd) == "Y" {
             tx.execute("UPDATE qso SET confirmed = 1 WHERE id = ?1", params![id])?;
-        } else if was == "Y" {
-            tx.execute("UPDATE qso SET confirmed = ?1 WHERE id = ?2", params![if now == "N" { Some(0i64) } else { None }, id])?;
         }
         let new = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row)?;
         tx.commit()?;
