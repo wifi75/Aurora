@@ -46,15 +46,15 @@ fn service(name: &str, fake: &Arc<Fake>) -> (Arc<OnlineService>, PathBuf) {
 }
 
 fn on(psk: bool, solar: bool) -> Settings {
-    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false }
+    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false, psk_tls: true }
 }
 
 #[test]
 fn everything_is_on_from_the_factory_and_nothing_is_asked_once_switched_off() {
     let fake = Fake::new();
     let (s, path) = service("off", &fake);
-    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false }, "accesi di fabbrica, POTA spento");
-    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false }).expect("salvato");
+    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, psk_tls: true }, "accesi di fabbrica, POTA spento");
+    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, psk_tls: true }).expect("salvato");
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert!(!s.refresh_now(1_000_000, "IU3ABC"));
     assert_eq!((fake.psk_calls.load(Ordering::SeqCst), fake.solar_calls.load(Ordering::SeqCst)), (0, 0));
@@ -207,7 +207,7 @@ fn pota_spots_are_read_only_when_switched_on_every_90_seconds() {
     let path = std::env::temp_dir().join(format!("aurora-online-{}-pota.json", std::process::id()));
     std::fs::remove_file(&path).ok();
     let s = OnlineService::open(&path, fake.clone());
-    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false };
+    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, psk_tls: true };
     s.set_settings(off).unwrap();
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert_eq!(fake.calls.load(Ordering::SeqCst), 0, "spento: nessuna richiesta");
@@ -228,4 +228,11 @@ fn pota_spots_are_read_only_when_switched_on_every_90_seconds() {
     s.set_settings(off).unwrap();
     assert_eq!(s.pota(), PotaSnapshot::default());
     std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn psk_tls_is_on_by_default_and_for_old_settings_files() {
+    assert!(Settings::default().psk_tls);
+    let old: Settings = serde_json::from_str(r#"{"psk":true,"solar":false}"#).expect("vecchio file");
+    assert!(old.psk_tls, "un file senza il campo resta cifrato");
 }

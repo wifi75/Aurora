@@ -1564,10 +1564,12 @@ name = "online-info"
 version = "0.11.398"
 dependencies = [
  "aurora-core",
+ "rustls",
  "serde",
  "serde_json",
  "tracing",
  "ureq",
+ "webpki-roots",
 ]
 
 [[package]]
