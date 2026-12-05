@@ -50,6 +50,11 @@ export function validState(text: string): boolean {
   return /^[A-Z0-9]{0,3}$/.test(normalizeState(text));
 }
 
+/** Lo stato mentre si scrive nelle schede rapide (SSTV, Luna): solo lettere e cifre, in maiuscolo, cosi' e' sempre valido. */
+export function stateTyped(text: string): string {
+  return text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+}
+
 /** Una QSL di carta letta dal log: `Y`, `N` o vuota (qualunque altro valore = non indicata). */
 export function qslFlag(v: string | undefined): QslFlag {
   const t = (v ?? '').trim().toUpperCase();

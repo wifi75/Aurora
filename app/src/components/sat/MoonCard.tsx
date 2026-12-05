@@ -9,6 +9,7 @@ import { toast } from '../../lib/toast';
 import { useStation } from '../../state/station';
 import '../../styles/moon.css';
 import { MoonCalendarDialog } from './MoonCalendarDialog';
+import { stateTyped } from '../LogEditDialog';
 
 const FREQ_KEY = 'aurora.moon.freqMhz';
 const MODE_KEY = 'aurora.moon.logMode';
@@ -139,7 +140,7 @@ export function MoonCard({ stationMode = false }: Props) {
   const [showCal, setShowCal] = useState(false);
   const dialHz = useStation((x) => x.status?.dial_hz ?? 0);
   const activeMode = useStation((x) => x.status?.mode);
-  const empty = { call: '', sent: '', rcvd: '', name: '', qth: '', grid: '', note: '', freq: '', time: '' };
+  const empty = { call: '', sent: '', rcvd: '', name: '', qth: '', state: '', grid: '', note: '', freq: '', time: '' };
   const [f, setF] = useState(empty);
   // il modo del menu sta fuori dal modulo: «Pulisci» e il salvataggio non lo riportano indietro
   const [menuMode, setMenuMode] = useState(loadMoonMode);
@@ -197,6 +198,7 @@ export function MoonCard({ stationMode = false }: Props) {
         grid: f.grid.trim(),
         name: f.name.trim(),
         qth: f.qth.trim(),
+        state: f.state,
         comment: f.note.trim(),
         prop_mode: 'EME',
       });
@@ -283,6 +285,7 @@ export function MoonCard({ stationMode = false }: Props) {
           </label>
           <label className="moon-f"><span>{t('sstv.log.name')}</span><input value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
           <label className="moon-f"><span>{t('sstv.log.qth')}</span><input value={f.qth} onChange={(e) => set('qth', e.target.value)} /></label>
+          <label className="moon-f" title={t('tip.exp.state')}><span>{t('exp.f.state')}</span><input value={f.state} onChange={(e) => set('state', stateTyped(e.target.value))} maxLength={3} spellCheck={false} autoComplete="off" /></label>
           <label className="moon-f" data-tip={t('moon.log.freqTip')}>
             <span>{t('moon.log.freq')}</span>
             <input value={f.freq} placeholder={dialHz > 0 ? (dialHz / 1e6).toFixed(6) : ''} onChange={(e) => set('freq', e.target.value)} inputMode="decimal" />

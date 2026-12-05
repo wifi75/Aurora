@@ -512,3 +512,12 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-rx .sstv-screen.sstv-screen--native { flex: 0 0 auto; max-width: 100%; min-height: 0; align-self: center; margin: 0 auto; }
 .sstv-native { border: 1px solid var(--border); background: var(--panel-raised); color: var(--text); font: inherit; font-weight: 600; padding: 0.4rem 0.8rem; border-radius: 10px; cursor: pointer; }
 .sstv-native.on { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+
+/* ===== log: con lo Stato (USA) la riga si chiude su Stato e Locatore, le note prendono tutta la riga (o le colonne libere) ===== */
+.sstv-log .sstv-log-note { grid-column: 1 / -1; }
+@media (max-width: 1179px) {
+  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 2 / 5; }
+}
+@media (max-width: 820px) {
+  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 1 / -1; }
+}

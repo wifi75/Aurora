@@ -22,7 +22,7 @@ vi.mock('../components/sstv/Composer', () => ({ Composer: () => <div data-testid
 vi.mock('../components/sstv/History', () => ({ History: () => <div data-testid="history" /> }));
 vi.mock('../components/FreqPicker', () => ({ FreqPicker: () => null }));
 vi.mock('../lib/settingsWindow', () => ({ openSettingsWindow: vi.fn() }));
-import { getCallsign, getSstv, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
+import { addLogQso, getCallsign, getSstv, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
 import { emitSstv } from '../lib/sstvBus';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { usePrefs } from '../lib/prefs';
@@ -81,6 +81,19 @@ describe('SstvPage, ricezione', () => {
     // lo spettro dell'audio non serve piu' a questa pagina: nessun ascoltatore
     expect(spectrumListenerCount()).toBe(0);
     unmount();
+  });
+
+  it('has the State box in the small log, in capitals, and logs it', async () => {
+    page();
+    await screen.findByText(/^Martin 1\s+1:54$/);
+    const log = screen.getByRole('region', { name: 'Log QSO' });
+    fireEvent.change(within(log).getByLabelText('Nominativo'), { target: { value: 'K1ABC' } });
+    const state = within(log).getByLabelText('Stato (USA)');
+    fireEvent.change(state, { target: { value: 'o-h' } });
+    expect(state).toHaveValue('OH');
+    fireEvent.click(within(log).getByRole('button', { name: 'Metti a log' }));
+    await vi.waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
+    expect(vi.mocked(addLogQso).mock.calls.at(-1)?.[0]).toMatchObject({ call: 'K1ABC', state: 'OH', mode: 'SSTV' });
   });
 
   it('keeps only the operating controls on the page; the settings are behind the gear', async () => {

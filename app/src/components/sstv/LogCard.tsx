@@ -5,8 +5,9 @@ import { bandOf } from '../../lib/format';
 import { replyErrorMessage } from '../../lib/replyError';
 import { onSstv } from '../../lib/sstvBus';
 import { toast } from '../../lib/toast';
+import { stateTyped } from '../LogEditDialog';
 
-const EMPTY = { call: '', sent: '59', rcvd: '59', name: '', qth: '', grid: '', note: '' };
+const EMPTY = { call: '', sent: '59', rcvd: '59', name: '', qth: '', state: '', grid: '', note: '' };
 type Form = typeof EMPTY;
 /** I campi che la ricerca del nominativo puo' riempire. */
 type Looked = Pick<Form, 'name' | 'qth' | 'grid'>;
@@ -124,6 +125,7 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
         grid: f.grid.trim(),
         name: f.name.trim(),
         qth: f.qth.trim(),
+        state: f.state,
         comment: f.note.trim(),
       });
       toast(t('sstv.log.saved', { call }), 'ok');
@@ -167,6 +169,10 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
       <label className="sstv-log-f">
         <span>{t('sstv.log.qth')}</span>
         <input value={f.qth} onChange={(e) => set('qth', e.target.value)} />
+      </label>
+      <label className="sstv-log-f" title={t('tip.exp.state')}>
+        <span>{t('exp.f.state')}</span>
+        <input value={f.state} onChange={(e) => set('state', stateTyped(e.target.value))} maxLength={3} spellCheck={false} autoComplete="off" />
       </label>
       <label className="sstv-log-f">
         <span>{t('sstv.log.grid')}</span>
