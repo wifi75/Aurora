@@ -1007,6 +1007,44 @@ impl CatService {
         Ok(())
     }
 
+    /// «Accendi split» (pulsante SPLIT del display, solo su clic): la radio va in split come prima di una trasmissione del motore con
+    /// «Split: Radio», cioe' VFO di trasmissione sulla frequenza di ricezione piu' `audio_hz` (con la stessa correzione dell'XIT) e split
+    /// acceso per ultimo. La frequenza e il modo di ricezione non cambiano. Mai in trasmissione, mai sopra lo Split DX di uno spot (che ha gia'
+    /// il suo VFO di trasmissione), e solo con «Split: Radio»: con «Simulato» la radio resta in simplex per scelta e con «Nessuno» non c'e'.
+    pub fn split_on(&self, audio_hz: u32) -> Result<(), RigError> {
+        if self.transmitting() {
+            return Err(RigError("la radio sta trasmettendo: split non acceso".into()));
+        }
+        if self.dx_split().is_some() {
+            return Err(RigError("Split DX acceso: split non acceso".into()));
+        }
+        match self.config().split {
+            crate::cat_config::SplitMode::Rig => {}
+            crate::cat_config::SplitMode::Emulate => return Err(RigError("con «Split: Simulato» la radio resta in simplex: accensione dello split non supportata".into())),
+            crate::cat_config::SplitMode::None => return Err(RigError("split «Nessuno» nelle impostazioni: accensione dello split non supportata".into())),
+        }
+        if audio_hz == 0 {
+            return Err(RigError(format!("split non valido: frequenza audio di trasmissione {audio_hz} Hz")));
+        }
+        match self.backend() {
+            Backend::Hamlib => {
+                let r = self.hamlib()?;
+                r.set_tx_audio_frequency(audio_hz)?;
+                // senza la frequenza di ricezione letta (radio appena collegata) `apply_split` non fa nulla: lo si dice, invece di un «fatto» falso
+                if r.status().split != Some(true) {
+                    return Err(RigError("la radio non e' entrata in split: frequenza di ricezione non ancora letta, riprova tra un attimo".into()));
+                }
+                Ok(())
+            }
+            Backend::Tci => self.tci()?.set_tx_audio_frequency(audio_hz),
+            Backend::Cat4om => self.cat4om()?.set_tx_audio_frequency(audio_hz),
+            Backend::Hrd => self.hrd()?.set_tx_audio_frequency(audio_hz),
+            Backend::Omnirig => crate::omnirig::set_tx_audio_frequency(audio_hz),
+            Backend::Ft991link => Err(RigError("FT-991(A) Link comanda solo il VFO A: lo split non e' supportato".into())),
+            Backend::None => Err(RigError("nessuna radio: sistema di controllo «Nessuno»".into())),
+        }
+    }
+
     /// Il sistema CAT ha ancora lo Split DX acceso (o non e' riuscito a spegnerlo).
     fn backend_dx_split_active(&self) -> bool {
         match self.backend() {
@@ -1311,6 +1349,66 @@ mod tests {
         t.fake.fail_with(0);
         t.service.connect().expect("riprova");
         assert_eq!(wait_state(&t.service, LinkState::Connected).state, LinkState::Connected);
+    }
+
+    fn wait_split(service: &CatService, on: bool) -> bool {
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < until {
+            if service.status().rig.and_then(|r| r.split) == Some(on) {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        false
+    }
+
+    #[test]
+    fn the_split_button_turns_the_split_on_and_off_without_touching_the_rx() {
+        let t = service("split-on", Some("rigctld.exe".into()));
+        t.service.apply_config(RigConfig { split: crate::cat_config::SplitMode::Rig, ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        t.fake.clear_commands();
+        t.service.split_on(1500).expect("split acceso");
+        assert!(t.fake.split(), "la radio e' in split");
+        assert_eq!(t.fake.frequency(), 14_074_000, "la ricezione non cambia");
+        let cmds = t.fake.commands();
+        assert!(cmds.iter().any(|c| c.starts_with("I ")), "VFO di trasmissione spostato: {cmds:?}");
+        assert!(!cmds.iter().any(|c| c.starts_with("F ") || c.starts_with("M ")), "ne' frequenza ne' modo di ricezione: {cmds:?}");
+        assert_eq!(cmds.iter().filter(|c| c.starts_with("S 1")).last().map(String::as_str), Some("S 1 VFOB"));
+        assert!(wait_split(&t.service, true), "lo stato dice split acceso");
+        t.service.force_split_off().expect("split spento");
+        assert!(!t.fake.split(), "simplex");
+        assert!(wait_split(&t.service, false), "lo stato dice simplex");
+    }
+
+    #[test]
+    fn the_split_button_refuses_without_split_rig_with_the_dx_split_or_without_a_radio() {
+        let t = service("split-no", Some("rigctld.exe".into()));
+        let e = t.service.split_on(1500).expect_err("split «Nessuno»");
+        assert!(e.0.contains("non supportata"), "{}", e.0);
+        t.service.apply_config(RigConfig { split: crate::cat_config::SplitMode::Emulate, ..ft2000() }).expect("salva");
+        let e = t.service.split_on(1500).expect_err("simulato");
+        assert!(e.0.contains("Simulato"), "{}", e.0);
+        t.service.apply_config(RigConfig { split: crate::cat_config::SplitMode::Rig, ..ft2000() }).expect("salva");
+        assert!(t.service.split_on(1500).is_err(), "radio non collegata");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        t.service.set_dx_split(14_025_000, 14_030_000).expect("split DX");
+        let e = t.service.split_on(1500).expect_err("sopra lo Split DX");
+        assert!(e.0.contains("Split DX"), "{}", e.0);
+        assert_eq!(t.service.dx_split().map(|d| d.tx_hz), Some(14_030_000), "lo Split DX resta com'era");
+    }
+
+    #[test]
+    fn a_radio_that_refuses_the_split_gives_an_error_not_a_panic() {
+        let t = service("split-fail", Some("rigctld.exe".into()));
+        t.service.apply_config(RigConfig { split: crate::cat_config::SplitMode::Rig, ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        t.fake.fail_split_with(-11);
+        assert!(t.service.split_on(1500).is_err(), "la radio rifiuta lo split");
+        assert!(!t.fake.split());
     }
 
     /// Un collegamento finto che va in panic le prime `panics` volte (`u32::MAX`: sempre), poi parla con il finto rigctld.

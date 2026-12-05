@@ -198,6 +198,8 @@ fn rig_api_error(e: rig_control::RigError) -> CatApiError {
         (StatusCode::CONFLICT, "not_connected")
     } else if lower.contains("trasmettendo") {
         (StatusCode::CONFLICT, "transmitting")
+    } else if lower.contains("split dx acceso") {
+        (StatusCode::CONFLICT, "dx_split")
     } else if lower.contains("non supporta") || lower.contains("supportato") || lower.contains("non sa dare") || lower.contains("non si cambiano") || lower.contains("esiste solo su windows") {
         (StatusCode::NOT_IMPLEMENTED, "unsupported")
     } else if lower.contains("non valid") || lower.contains("fuori dalla banda") {
@@ -246,6 +248,23 @@ pub(crate) async fn cat_split_off(State(state): State<AppState>, _: Authed) -> R
     }
     blocking(move || cat.force_split_off()).await?.map_err(rig_api_error)?;
     Ok(Json(json!({ "ok": true, "split": split_dx_json(None) })))
+}
+
+/// La frequenza audio di trasmissione se il motore non ne ha ancora una (quella di partenza di WSJT-X).
+const SPLIT_ON_DEFAULT_AUDIO_HZ: u32 = 1500;
+
+/// «Accendi split» del display della radio (solo su clic): con «Split: Radio» la radio trasmette sul VFO di trasmissione alla frequenza che
+/// Aurora userebbe per la prossima trasmissione (ricezione piu' la frequenza audio di Tx), senza cambiare ricezione ne' modo. Mai in
+/// trasmissione, mai sopra lo Split DX di uno spot.
+pub(crate) async fn cat_split_on(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, CatApiError> {
+    let cat = service(&state)?;
+    let status = state.current_status();
+    if status.as_ref().is_some_and(|s| s.transmitting) {
+        return Err(CatApiError { status: StatusCode::CONFLICT, code: "transmitting", message: "La radio sta trasmettendo: aspetta la fine della trasmissione.".into() });
+    }
+    let audio = status.and_then(|s| s.tx_df).filter(|&hz| hz > 0).unwrap_or(SPLIT_ON_DEFAULT_AUDIO_HZ);
+    blocking(move || cat.split_on(audio)).await?.map_err(rig_api_error)?;
+    Ok(Json(json!({ "ok": true, "tx_audio_hz": audio })))
 }
 
 #[derive(Deserialize, Default)]
