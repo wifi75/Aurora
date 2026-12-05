@@ -341,7 +341,7 @@ impl PhotoCache {
         {
             return photo.clone();
         }
-        let photo = self.download(url);
+        let photo = self.download(url, allowed);
         let mut items = self.items();
         if items.len() >= PHOTO_CACHE_MAX {
             items.clear();
@@ -350,9 +350,25 @@ impl PhotoCache {
         photo
     }
 
-    fn download(&self, url: &str) -> Option<Photo> {
+    fn download(&self, url: &str, allowed: fn(&str) -> bool) -> Option<Photo> {
         let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(self.timeout)).http_status_as_error(false).max_redirects(0).user_agent(&self.user_agent).build().into();
-        let mut response = agent.get(url).call().map_err(|e| tracing::debug!("foto non scaricata: {}", crate::eqsl::describe(&e))).ok()?;
+        // al massimo una redirezione, seguita a mano e solo verso un indirizzo ammesso (il CDN di QRZ): mai verso indirizzi qualsiasi
+        let mut target = url.to_string();
+        let mut response = None;
+        for _ in 0..2 {
+            let r = agent.get(&target).call().map_err(|e| tracing::debug!("foto non scaricata: {}", crate::eqsl::describe(&e))).ok()?;
+            if matches!(r.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
+                let next = r.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
+                if !allowed(&next) {
+                    return None;
+                }
+                target = next;
+                continue;
+            }
+            response = Some(r);
+            break;
+        }
+        let mut response = response?;
         if response.status().as_u16() != 200 {
             return None;
         }
@@ -638,6 +654,18 @@ mod tests {
                     }
                 }
                 h.fetch_add(1, Ordering::SeqCst);
+                if line.contains("/sposta") || line.contains("/fuori") {
+                    let to = if line.contains("/sposta") { line.split_whitespace().nth(1).unwrap_or_default().replace("/sposta", "/foto.jpg") } else { "http://evil.example/x.jpg".to_string() };
+                    let host = format!("http://{}", stream.local_addr().unwrap());
+                    let to = if to.starts_with('/') { format!("{host}{to}") } else { to };
+                    let _ = write!(stream, "HTTP/1.1 302 Found
+Location: {to}
+Content-Length: 0
+Connection: close
+
+");
+                    continue;
+                }
                 let (ctype, body): (&str, &[u8]) = if !agent.contains("Aurora") { ("text/plain", b"no") } else if line.contains("/foto.jpg") { ("image/jpeg", b"\xff\xd8\xff") } else { ("text/html", b"<html>") };
                 let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
                 let _ = stream.write_all(body);
@@ -654,6 +682,11 @@ mod tests {
         assert_eq!(hits.load(Ordering::SeqCst), 2, "anche «nessuna foto» si ricorda");
         assert!(cache.get(&format!("{base}/foto.jpg"), 4).is_none(), "in chiaro e fuori da QRZ non si scarica");
         assert_eq!(hits.load(Ordering::SeqCst), 2);
+        // una redirezione verso un indirizzo ammesso si segue, verso uno non ammesso no
+        let no_evil = |u: &str| !u.contains("evil");
+        assert!(cache.get_checked(&format!("{base}/sposta"), 5, no_evil).is_some(), "redirezione seguita");
+        assert!(cache.get_checked(&format!("{base}/fuori"), 5, no_evil).is_none(), "redirezione fuori non seguita");
+        assert_eq!(hits.load(Ordering::SeqCst), 5, "redirezione: due richieste; fuori: una sola");
     }
 
     #[test]
