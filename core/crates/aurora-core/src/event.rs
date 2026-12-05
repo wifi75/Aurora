@@ -253,6 +253,10 @@ pub struct QsoRecord {
     /// Stato o provincia del corrispondente (`STATE` dell'ADIF), dalla ricerca QRZ.com/HamQTH; vuoto se non si sa.
     #[serde(default)]
     pub state: String,
+    /// Paese del corrispondente (`COUNTRY` dell'ADIF), dalla ricerca QRZ.com/HamQTH; vuoto se non si sa. Va nei record ADIF (file e UDP),
+    /// non nel database del log di Aurora (nessuna colonna).
+    #[serde(default)]
+    pub country: String,
     /// Modo di propagazione (`PROP_MODE` dell'ADIF, per esempio `EME`); vuoto = non scritto.
     #[serde(default)]
     pub prop_mode: String,

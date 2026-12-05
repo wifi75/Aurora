@@ -113,6 +113,11 @@ pub const EXTRA_KEYS: &[&str] = &[
     // salvataggio ADIF automatico: interruttore (spento di fabbrica) e cartella dove scrivere una copia di `aurora_log.adi` a ogni QSO (voci di Aurora)
     "AdifAutoSave",
     "AdifFolder",
+    // log ADIF di un altro programma in cui aggiungere ogni QSO (voci di Aurora, #162): interruttore (spento di fabbrica) e file
+    "ExtAdifEnabled",
+    "ExtAdifFile",
+    // foto della stazione in QSO dalla ricerca QRZ.com (voce di Aurora, #162, spenta di fabbrica)
+    "QrzPhoto",
     // ritardo tra PTT e audio (voce di Aurora, «Tx delay» di WSJT-X: `TxDelay`, 0-0,5 s, di fabbrica 0,2)
     "TxDelay",
     // «Tieni i file salvati per N giorni» della scheda Audio (voce di Aurora: periodi salvati e `ALL.TXT`, 0 = per sempre; vedi `engine_native::cleanup`)
@@ -338,6 +343,8 @@ pub fn secret_name(key: &str) -> Option<&'static str> {
 pub struct Lookups {
     pub qrz: Arc<reporting::qrz_xml::Lookup>,
     pub hamqth: Arc<reporting::qrz_xml::Lookup>,
+    /// Le foto delle stazioni dalla ricerca QRZ.com (#162), in memoria.
+    pub photos: Arc<reporting::qrz_xml::PhotoCache>,
 }
 
 impl Default for Lookups {
@@ -346,6 +353,7 @@ impl Default for Lookups {
         Lookups {
             qrz: Arc::new(reporting::qrz_xml::Lookup::new(reporting::qrz_xml::Provider::Qrz, reporting::qrz_xml::URL, &agent, reporting::qrz_xml::TIMEOUT)),
             hamqth: Arc::new(reporting::qrz_xml::Lookup::new(reporting::qrz_xml::Provider::HamQth, reporting::qrz_xml::HAMQTH_URL, &agent, reporting::qrz_xml::TIMEOUT)),
+            photos: Arc::new(reporting::qrz_xml::PhotoCache::new(&reporting::clublog::agent_name(&format!("Aurora/{}", aurora_core::version::APP_VERSION)), reporting::qrz_xml::TIMEOUT)),
         }
     }
 }
@@ -385,7 +393,7 @@ pub fn support(key: &str) -> Support {
         "SeqAnswerCQCount" | "SeqAnswerCQCounterValue" | "SeqAnswerInCallCount" | "SeqAnswerInCallCounterValue" | "SeqSentRReportCount" | "SeqSentRReportCounterValue"
         | "SeqSentRR7373Count" | "SeqSentRR7373CounterValue" | "SeqHaltTxReplyOther" | "StrictDirectionalCQ" | "CallPriorityCQ" | "MaxDistance" => Support::Live(Apply::Now),
         // scheda Generali: periodo di monitoraggio Tx (watchdog), cambi di frequenza Tx durante la trasmissione, filtro del log, non monitorare all'avvio
-        "TxWatchdogTimer" | "TxQSYAllowed" | "SWRLimit" | "AdifAutoSave" | "AdifFolder" | "TxDelay" | "callsignLogFiltering" | "gridLogFiltering" | "timeFromLogFiltering" => Support::Live(Apply::Now),
+        "TxWatchdogTimer" | "TxQSYAllowed" | "SWRLimit" | "AdifAutoSave" | "AdifFolder" | "ExtAdifEnabled" | "ExtAdifFile" | "QrzPhoto" | "TxDelay" | "callsignLogFiltering" | "gridLogFiltering" | "timeFromLogFiltering" => Support::Live(Apply::Now),
         "MonitorOFF" => Support::Live(Apply::Restart),
         // funzioni di WSJT-X 3.x: momento di avvio della decodifica FT8, full duplex, Wait features, verifica del Fox, Band Hopping
         "SlowPcMode" | "FT8DecoderStart" | "FullDuplex" | "WaitFeaturesEnabled" | "PouncePolicy" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "OTPUrl" | "BandHopping" | "BandHopList" => Support::Live(Apply::Now),
@@ -562,6 +570,11 @@ pub struct Reports {
     pub adif_auto_save: bool,
     /// Cartella di destinazione della copia (`AdifFolder`; vuota = nessuna).
     pub adif_folder: String,
+    /// Log ADIF di un altro programma (`ExtAdifEnabled` + `ExtAdifFile`, voci di Aurora, #162): `Some(file)` solo con l'interruttore acceso e
+    /// un file scritto. Ogni QSO si aggiunge in coda (`qso_export::append_adif_record`); il file non si riscrive mai.
+    pub ext_adif_file: Option<String>,
+    /// Foto della stazione in QSO dalla ricerca QRZ.com (`QrzPhoto`, spenta di fabbrica).
+    pub qrz_photo: bool,
     /// Ritardo tra PTT e inizio dell'audio, in ms (`TxDelay`, voce di Aurora; «Tx delay» di WSJT-X, 0-500, di fabbrica 200).
     pub tx_delay_ms: u32,
     /// Il filtro del log della scheda Generali.
@@ -801,6 +814,9 @@ pub fn defaults() -> BTreeMap<String, String> {
         // salvataggio ADIF automatico: spento di fabbrica, nessuna cartella
         ("AdifAutoSave", "false"),
         ("AdifFolder", ""),
+        ("ExtAdifEnabled", "false"),
+        ("ExtAdifFile", ""),
+        ("QrzPhoto", "false"),
         // ritardo tra PTT e audio: come WSJT-X (`TxDelay`, 0,2 s)
         ("TxDelay", "0.2"),
         // valori di fabbrica di WSJT-X 3.3: decodifica «normale» (`m_ft8DecoderStart {3}`, 14,11 s), full duplex spento, Wait features accese (in Aurora spente),
@@ -961,6 +977,52 @@ pub fn check_adif_folder(value: &str) -> Result<(), &'static str> {
     }
 }
 
+/// Nome e cognome di una ricerca, separati da uno spazio (vuoto se non ci sono).
+pub fn full_name(p: &reporting::qrz_xml::Person) -> String {
+    [p.fname.trim(), p.name.trim()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ")
+}
+
+/// Completa il QSO con la ricerca QRZ.com/HamQTH (#162): NAME, QTH, GRIDSQUARE, STATE e COUNTRY **solo se mancano**; quello che il QSO ha
+/// gia' (scritto a mano, ricevuto in onda) non si cambia mai. Il locatore preso dal callbook si scrive come lo da' il servizio (4-8 caratteri).
+pub fn apply_callbook(q: &mut aurora_core::QsoRecord, p: &reporting::qrz_xml::Person) {
+    let fill = |field: &mut String, value: &str| {
+        if field.trim().is_empty() && !value.trim().is_empty() {
+            *field = value.trim().to_string();
+        }
+    };
+    fill(&mut q.name, &full_name(p));
+    fill(&mut q.qth, &p.city);
+    fill(&mut q.grid, &p.grid);
+    fill(&mut q.state, &p.state);
+    fill(&mut q.country, &p.country);
+}
+
+/// Il file ADIF di un altro programma: percorso assoluto, senza `..`, con estensione `.adi` o `.adif`, nella cartella che c'e' (il file
+/// puo' mancare: si crea al primo QSO). Una cartella al suo posto e' rifiutata.
+pub fn check_ext_adif_file(value: &str) -> Result<(), &'static str> {
+    let path = std::path::Path::new(value.trim());
+    if value.chars().count() > 260 || value.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '"' | '|' | '?' | '*')) {
+        return Err("percorso non valido");
+    }
+    if !path.is_absolute() {
+        return Err("serve il percorso completo del file");
+    }
+    if path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return Err("il percorso non puo' contenere «..»");
+    }
+    if path.is_dir() {
+        return Err("e' una cartella, serve un file .adi");
+    }
+    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    if ext != "adi" && ext != "adif" {
+        return Err("serve un file .adi o .adif");
+    }
+    match path.parent() {
+        Some(dir) if dir.is_dir() => Ok(()),
+        _ => Err("la cartella del file non esiste"),
+    }
+}
+
 pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
     if !is_stored(key) {
         return Err(SettingsError::NotAvailable(key.to_string()));
@@ -972,7 +1034,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
     if value.is_empty()
         && matches!(
             key,
-            "MyCall" | "MyGrid" | "BandHopList" | "AdifFolder" | "UDPServer" | "UDP2Server" | "TCPServer" | "EQSLUser" | "EQSLNick" | "timeFromLogFiltering" | "SoundInName" | "SoundOutName" | "SaveDir" | "WavelogUrl" | "WavelogStation" | "ClublogEmail" | "ClublogCall"
+            "MyCall" | "MyGrid" | "BandHopList" | "AdifFolder" | "ExtAdifFile" | "UDPServer" | "UDP2Server" | "TCPServer" | "EQSLUser" | "EQSLNick" | "timeFromLogFiltering" | "SoundInName" | "SoundOutName" | "SaveDir" | "WavelogUrl" | "WavelogStation" | "ClublogEmail" | "ClublogCall"
                 | "LoTWTqsl" | "LoTWLocation" | "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser"
         )
     {
@@ -984,6 +1046,9 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
     }
     if key == "AdifFolder" {
         return check_adif_folder(value).map_err(|m| SettingsError::BadValue(format!("AdifFolder: {m}")));
+    }
+    if key == "ExtAdifFile" {
+        return check_ext_adif_file(value).map_err(|m| SettingsError::BadValue(format!("ExtAdifFile: {m}")));
     }
     if key == "TxDelay" {
         return parse_tx_delay(value).map(|_| ()).ok_or_else(|| SettingsError::BadValue("TxDelay: da 0 a 0,5 secondi".into()));
@@ -1032,7 +1097,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
 fn validate_wsjtx3(key: &str, value: &str) -> Option<Result<(), SettingsError>> {
     let bad = |m: &str| Some(Err(SettingsError::BadValue(format!("{key}: {m}"))));
     match key {
-        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "LogInEnabled" | "LogInLan" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "ExtAdifEnabled" | "QrzPhoto" | "LogInEnabled" | "LogInLan" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "LogInPort" => if value.trim().parse::<u16>().is_ok_and(|p| p >= 1024) { Some(Ok(())) } else { bad("porta da 1024 a 65535") },
         "PouncePolicy" => if matches!(value, "none" | "first" | "max_dist" | "max_db" | "min_db") { Some(Ok(())) } else { bad("none, first, max_dist, max_db o min_db") },
         "FT8DecoderStart" => if matches!(value, "early" | "normal" | "late") { Some(Ok(())) } else { bad("early, normal o late") },
@@ -1133,6 +1198,8 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         decode: interpret_decode(values),
         adif_auto_save: truthy(values.get("AdifAutoSave")),
         adif_folder: get("AdifFolder").trim().to_string(),
+        ext_adif_file: Some(get("ExtAdifFile").trim().to_string()).filter(|f| !f.is_empty() && truthy(values.get("ExtAdifEnabled"))),
+        qrz_photo: truthy(values.get("QrzPhoto")),
         swr_limit_centi: values.get("SWRLimit").and_then(|v| parse_swr_limit(v)).unwrap_or(DEFAULT_SWR_LIMIT_CENTI),
         tx_delay_ms: values.get("TxDelay").and_then(|v| parse_tx_delay(v)).unwrap_or(DEFAULT_TX_DELAY_MS),
         log_filter: engine_jtdx::worked::LogFilter {
@@ -1398,12 +1465,14 @@ impl EngineSettingsStore {
         Some((user, password))
     }
 
-    /// Nome e citta' del corrispondente per il QSO registrato: dalla memoria della ricerca o con una ricerca al momento, al piu' `wait`
-    /// (poi si registra senza). `None` con l'opzione spenta, le ricerche spente o niente trovato.
-    pub async fn name_and_qth(&self, call: &str, now_secs: u64, wait: std::time::Duration) -> Option<(String, String)> {
+    /// Il nominativo dalla ricerca QRZ.com (prima) o HamQTH, per scriverlo nel QSO: dalla memoria o con una ricerca al momento. `wait` e'
+    /// il tempo massimo **in tutto** (non per servizio): poi si registra senza. `None` con «Aggiungi nome e QTH ai QSO» spento, le
+    /// ricerche spente o senza password, niente trovato o nessun dato utile.
+    pub async fn callbook_person(&self, call: &str, now_secs: u64, wait: std::time::Duration) -> Option<reporting::qrz_xml::Person> {
         if !self.reports().lookup_to_qso {
             return None;
         }
+        let deadline = tokio::time::Instant::now() + wait;
         for provider in [reporting::qrz_xml::Provider::Qrz, reporting::qrz_xml::Provider::HamQth] {
             let Some((user, password)) = self.lookup_credentials(provider) else { continue };
             let lookup = match provider {
@@ -1412,11 +1481,11 @@ impl EngineSettingsStore {
             };
             let wanted = call.to_string();
             let task = tokio::task::spawn_blocking(move || lookup.lookup(&user, &password, &wanted, now_secs));
-            if let Ok(Ok(Ok(reporting::qrz_xml::Found::Yes(p)))) = tokio::time::timeout(wait, task).await {
-                let name = [p.fname.as_str(), p.name.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ");
-                if !name.is_empty() || !p.city.is_empty() {
-                    return Some((name, p.city));
-                }
+            match tokio::time::timeout_at(deadline, task).await {
+                Ok(Ok(Ok(reporting::qrz_xml::Found::Yes(p)))) if !full_name(&p).is_empty() || !p.city.is_empty() || !p.grid.is_empty() || !p.country.is_empty() => return Some(p),
+                Ok(_) => {}
+                // tempo finito: il QSO si registra senza aspettare gli altri servizi
+                Err(_) => return None,
             }
         }
         None
@@ -1878,6 +1947,39 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
         assert!(validate("OTPUrl", "https://otp.example.org").is_ok());
         assert!(validate("BandHopList", "FT8 20m, 14090").is_ok());
         assert!(validate("BandHopList", "").is_ok());
+    }
+
+    #[test]
+    fn the_callbook_fills_only_the_missing_fields() {
+        let p = reporting::qrz_xml::Person { call: "IU3ABC".into(), fname: "Mario".into(), name: "Rossi".into(), city: "Padova".into(), country: "Italy".into(), state: "PD".into(), grid: "IO91wm".into(), ..Default::default() };
+        let mut empty = aurora_core::QsoRecord { call: "IU3ABC".into(), ..Default::default() };
+        apply_callbook(&mut empty, &p);
+        assert_eq!((empty.name.as_str(), empty.qth.as_str(), empty.grid.as_str(), empty.state.as_str(), empty.country.as_str()), ("Mario Rossi", "Padova", "IO91wm", "PD", "Italy"));
+        // quello che il QSO ha gia' (ricevuto in onda o scritto a mano) resta
+        let mut known = aurora_core::QsoRecord { call: "IU3ABC".into(), name: "Max".into(), grid: "JN55".into(), qth: " ".into(), ..Default::default() };
+        apply_callbook(&mut known, &p);
+        assert_eq!((known.name.as_str(), known.grid.as_str(), known.qth.as_str()), ("Max", "JN55", "Padova"));
+        // solo il nome di battesimo (HamQTH `nick`): niente spazi in piu'
+        let nick = reporting::qrz_xml::Person { fname: "Mario".into(), ..Default::default() };
+        assert_eq!(full_name(&nick), "Mario");
+    }
+
+    #[test]
+    fn the_external_adif_log_and_the_qrz_photo_are_off_by_default_and_the_file_is_checked() {
+        let r = interpret(&defaults());
+        assert!(r.ext_adif_file.is_none() && !r.qrz_photo, "spenti di fabbrica");
+        let tmp = std::env::temp_dir();
+        let file = tmp.join("log-di-prova.adi").to_string_lossy().to_string();
+        assert!(validate("ExtAdifFile", &file).is_ok(), "file nella cartella che c'e', anche se manca");
+        assert!(validate("ExtAdifFile", "").is_ok(), "vuoto = nessuno");
+        assert!(validate("ExtAdifFile", &tmp.join("log.txt").to_string_lossy()).is_err(), "serve .adi/.adif");
+        assert!(validate("ExtAdifFile", &tmp.to_string_lossy()).is_err(), "una cartella non e' un file");
+        assert!(validate("ExtAdifFile", "relativo.adi").is_err(), "percorso completo");
+        assert!(validate("ExtAdifFile", &tmp.join("manca-cartella-162").join("x.adif").to_string_lossy()).is_err());
+        assert!(validate("ExtAdifEnabled", "true").is_ok() && validate("QrzPhoto", "si").is_err());
+        assert_eq!(interpret(&map(&[("ExtAdifFile", &file)])).ext_adif_file, None, "file scelto ma interruttore spento");
+        assert_eq!(interpret(&map(&[("ExtAdifEnabled", "true"), ("ExtAdifFile", &file)])).ext_adif_file, Some(file.clone()));
+        assert!(interpret(&map(&[("QrzPhoto", "true")])).qrz_photo);
     }
 
     #[test]

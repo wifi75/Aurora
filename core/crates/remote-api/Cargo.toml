@@ -14,6 +14,7 @@ clock-sync = { path = "../clock-sync" }
 dx-cluster = { path = "../dx-cluster" }
 engine-jtdx = { path = "../engine-jtdx" }
 logbook = { path = "../logbook" }
+qso-export = { path = "../qso-export" }
 qso-engine = { path = "../qso-engine" }
 rig-control = { path = "../rig-control" }
 qmap = { path = "../qmap" }

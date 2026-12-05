@@ -15,7 +15,8 @@
 //! `country`); errori in `<session><error>`: «Wrong user name or password», «Session does not exist or expired» (la sessione dura un'ora),
 //! «Callsign not found».
 //!
-//! Del nominativo cercato si tengono **solo** nome, cognome, citta' e paese: email, indirizzo, telefono, data di nascita e il resto non si
+//! Del nominativo cercato si tengono **solo** nome, cognome, citta', stato, paese, locatore, le voci sulle QSL e (solo QRZ, #162) l'indirizzo
+//! della foto (`image`, usata solo con «Foto della stazione da QRZ.com» accesa): email, indirizzo, telefono, data di nascita e il resto non si
 //! leggono nemmeno. I risultati (anche «non trovato») restano in memoria per [`CACHE_SECS`]; la password non entra mai nel registro.
 
 use std::{
@@ -83,6 +84,10 @@ pub struct Person {
     /// Locatore (`grid` di QRZ e di HamQTH), vuoto se il servizio non lo dice: serve a compilare il log (SSTV).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub grid: String,
+    /// Indirizzo della foto della stazione (`image` di QRZ, solo https su un dominio di QRZ: vedi [`photo_url_ok`]); vuoto se non c'e' o se
+    /// l'abbonamento non la da'. Non si mostra mai nel riquadro: la foto passa dal motore ([`PhotoCache`]).
+    #[serde(skip)]
+    pub image: String,
 }
 
 impl Person {
@@ -253,6 +258,8 @@ pub fn read_person(body: &str) -> Option<Person> {
             qsl_via: get("qsl_via"),
             bureau: yes_no(tag(h, "qsl")),
             grid: grid_of(&get("grid")),
+            // HamQTH non da' la foto
+            image: String::new(),
         });
     }
     let c = block(body, "Callsign");
@@ -273,7 +280,92 @@ pub fn read_person(body: &str) -> Option<Person> {
         qsl_via: get("qslmgr"),
         bureau: None,
         grid: grid_of(&get("grid")),
+        image: tag(c, "image").filter(|u| photo_url_ok(u)).unwrap_or_default(),
     })
+}
+
+/// L'indirizzo di una foto si scarica solo se e' https su un dominio di QRZ (l'indirizzo arriva dalla risposta: niente richieste verso
+/// indirizzi qualsiasi), senza credenziali, porta o spazi.
+pub fn photo_url_ok(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_ascii_lowercase();
+    if url.len() > 400 || url.chars().any(|c| c.is_whitespace() || c.is_control()) || host.contains('@') || host.contains(':') {
+        return false;
+    }
+    ["qrz.com", "qrzcdn.com"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
+/// Quanto puo' pesare una foto.
+pub const PHOTO_MAX_BYTES: u64 = 2 * 1024 * 1024;
+/// Quante foto (o «nessuna foto») si tengono in memoria.
+pub const PHOTO_CACHE_MAX: usize = 64;
+/// Dopo quanto un indirizzo che non ha dato una foto si riprova.
+pub const PHOTO_RETRY_SECS: u64 = 3600;
+
+/// Una foto scaricata: tipo (`image/jpeg`...) e byte.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Photo {
+    pub content_type: String,
+    pub bytes: Vec<u8>,
+}
+
+/// Le foto delle stazioni (#162), in memoria per indirizzo: una sola richiesta per foto (anche «nessuna foto» si ricorda per
+/// [`PHOTO_RETRY_SECS`]), User-Agent di Aurora, niente redirezioni, al massimo [`PHOTO_MAX_BYTES`], solo tipi `image/*`.
+pub struct PhotoCache {
+    user_agent: String,
+    timeout: Duration,
+    items: Mutex<HashMap<String, (u64, Option<Photo>)>>,
+}
+
+impl PhotoCache {
+    pub fn new(user_agent: &str, timeout: Duration) -> PhotoCache {
+        PhotoCache { user_agent: user_agent.to_string(), timeout, items: Mutex::default() }
+    }
+
+    fn items(&self) -> std::sync::MutexGuard<'_, HashMap<String, (u64, Option<Photo>)>> {
+        self.items.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// La foto (bloccante): dalla memoria o scaricata una volta. `None` = nessuna foto (indirizzo non ammesso, errore, non un'immagine).
+    pub fn get(&self, url: &str, now_secs: u64) -> Option<Photo> {
+        self.get_checked(url, now_secs, photo_url_ok)
+    }
+
+    /// Come [`PhotoCache::get`] con il controllo dell'indirizzo a scelta (per le prove con un server finto in chiaro).
+    pub fn get_checked(&self, url: &str, now_secs: u64, allowed: fn(&str) -> bool) -> Option<Photo> {
+        if !allowed(url) {
+            return None;
+        }
+        if let Some((at, photo)) = self.items().get(url)
+            && (photo.is_some() || now_secs.saturating_sub(*at) < PHOTO_RETRY_SECS)
+        {
+            return photo.clone();
+        }
+        let photo = self.download(url);
+        let mut items = self.items();
+        if items.len() >= PHOTO_CACHE_MAX {
+            items.clear();
+        }
+        items.insert(url.to_string(), (now_secs, photo.clone()));
+        photo
+    }
+
+    fn download(&self, url: &str) -> Option<Photo> {
+        let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(self.timeout)).http_status_as_error(false).max_redirects(0).user_agent(&self.user_agent).build().into();
+        let mut response = agent.get(url).call().map_err(|e| tracing::debug!("foto non scaricata: {}", crate::eqsl::describe(&e))).ok()?;
+        if response.status().as_u16() != 200 {
+            return None;
+        }
+        let content_type = response.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or_default().split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
+        if !matches!(content_type.as_str(), "image/jpeg" | "image/png" | "image/gif" | "image/webp") {
+            return None;
+        }
+        let bytes = response.body_mut().with_config().limit(PHOTO_MAX_BYTES).read_to_vec().ok()?;
+        if bytes.is_empty() {
+            return None;
+        }
+        Some(Photo { content_type, bytes })
+    }
 }
 
 impl Lookup {
@@ -509,6 +601,59 @@ mod tests {
         assert!(matches!(q.lookup("IU3ABC", "giusta", "IU3ABC", 1).unwrap(), Found::Yes(_)));
         assert_eq!(logins.load(Ordering::SeqCst), 2);
         assert_eq!(searches.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn the_photo_address_is_kept_only_on_qrz_over_https() {
+        let p = read_person("<Callsign><call>IU3ABC</call><image>https://cdn-xml.qrz.com/c/iu3abc/foto.jpg</image></Callsign>").unwrap();
+        assert_eq!(p.image, "https://cdn-xml.qrz.com/c/iu3abc/foto.jpg");
+        assert!(read_person("<Callsign><call>IU3ABC</call><image>http://cdn-xml.qrz.com/x.jpg</image></Callsign>").unwrap().image.is_empty(), "solo https");
+        assert!(photo_url_ok("https://qrz.com/a.png") && photo_url_ok("https://s3.qrzcdn.com/a.png"));
+        for bad in ["https://evilqrz.com/a.jpg", "https://qrz.com.example.org/a.jpg", "https://user@qrz.com/a.jpg", "https://qrz.com:8443/a.jpg", "https://127.0.0.1/a.jpg", "ftp://qrz.com/a", "https://qrz.com/a b.jpg"] {
+            assert!(!photo_url_ok(bad), "{bad}");
+        }
+        assert!(serde_json::to_string(&p).map(|j| !j.contains("image")).unwrap_or(false), "l'indirizzo non esce nel riquadro");
+    }
+
+    #[test]
+    fn the_photo_is_downloaded_once_and_only_if_it_is_an_image() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let mut agent = String::new();
+                loop {
+                    let mut l = String::new();
+                    if reader.read_line(&mut l).unwrap_or(0) == 0 || l == "\r\n" {
+                        break;
+                    }
+                    if l.to_ascii_lowercase().starts_with("user-agent:") {
+                        agent = l;
+                    }
+                }
+                h.fetch_add(1, Ordering::SeqCst);
+                let (ctype, body): (&str, &[u8]) = if !agent.contains("Aurora") { ("text/plain", b"no") } else if line.contains("/foto.jpg") { ("image/jpeg", b"\xff\xd8\xff") } else { ("text/html", b"<html>") };
+                let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = stream.write_all(body);
+            }
+        });
+        let cache = PhotoCache::new("Aurora/test", Duration::from_secs(5));
+        let any = |_: &str| true;
+        let photo = cache.get_checked(&format!("{base}/foto.jpg"), 1, any).expect("foto");
+        assert_eq!((photo.content_type.as_str(), photo.bytes.as_slice()), ("image/jpeg", &b"\xff\xd8\xff"[..]));
+        assert!(cache.get_checked(&format!("{base}/foto.jpg"), 2, any).is_some());
+        assert_eq!(hits.load(Ordering::SeqCst), 1, "dalla memoria");
+        assert!(cache.get_checked(&format!("{base}/pagina"), 2, any).is_none(), "non un'immagine");
+        assert!(cache.get_checked(&format!("{base}/pagina"), 3, any).is_none());
+        assert_eq!(hits.load(Ordering::SeqCst), 2, "anche «nessuna foto» si ricorda");
+        assert!(cache.get(&format!("{base}/foto.jpg"), 4).is_none(), "in chiaro e fuori da QRZ non si scarica");
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
     }
 
     #[test]

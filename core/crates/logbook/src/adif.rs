@@ -282,6 +282,9 @@ pub fn jtdx_record_with(q: &QsoRecord, station: &Station, fallback_date: &str, e
     if !q.state.is_empty() && q.exch_rcvd.is_empty() {
         jtdx_field(&mut r, "STATE", &q.state);
     }
+    if !q.country.is_empty() {
+        jtdx_field(&mut r, "COUNTRY", &q.country);
+    }
     if !q.comment.is_empty() {
         jtdx_field(&mut r, "COMMENT", &q.comment);
     }
@@ -336,6 +339,13 @@ pub fn jtdx_file_record_with(q: &QsoRecord, station: &Station, fallback_date: &s
     }
     if !q.qth.is_empty() {
         jtdx_field(&mut r, "qth", &q.qth);
+    }
+    // dalla ricerca QRZ.com/HamQTH (#162); nei contest «state» puo' essere gia' lo scambio ricevuto
+    if !q.state.is_empty() && q.exch_rcvd.is_empty() {
+        jtdx_field(&mut r, "state", &q.state);
+    }
+    if !q.country.is_empty() {
+        jtdx_field(&mut r, "country", &q.country);
     }
     if !q.prop_mode.is_empty() {
         jtdx_field(&mut r, "prop_mode", &q.prop_mode);

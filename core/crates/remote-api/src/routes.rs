@@ -23,7 +23,7 @@ const COOKIE_NAME: &str = "aurora_session";
 const COOKIE_MAX_AGE_SECS: u64 = 31_536_000;
 
 #[derive(OpenApi)]
-#[openapi(paths(crate::digi_api::digi_get, crate::digi_api::digi_put, crate::digi_api::digi_rx_start, crate::digi_api::digi_rx_stop, crate::digi_api::digi_rx_hold, crate::digi_api::digi_rx_release, crate::digi_api::digi_tx, crate::digi_api::digi_tx_abort, crate::digi_api::digi_winkeyer_test, crate::digi_api::digi_import_macros, crate::digi_api::digi_cat, crate::digi_api::digi_winkeyer_send, crate::digi_api::digi_play, crate::digi_api::digi_record, crate::digi_api::digi_textfile, crate::sstv_api::sstv_get, crate::sstv_api::sstv_put, crate::sstv_api::sstv_rx_start, crate::sstv_api::sstv_rx_stop, crate::sstv_api::sstv_rx_hold, crate::sstv_api::sstv_rx_release, crate::sstv_api::sstv_rx_force, crate::sstv_api::sstv_rx_cancel, crate::sstv_api::sstv_rx_tune, crate::sstv_api::sstv_rx_current, crate::sstv_api::sstv_rx_current_clean, crate::sstv_api::sstv_images, crate::sstv_api::sstv_tx_folder, crate::sstv_api::sstv_tx_photo, crate::sstv_api::sstv_tx_folder_delete, crate::sstv_api::sstv_images_delete, crate::sstv_api::sstv_image, crate::sstv_api::sstv_image_clean, crate::sstv_api::sstv_image_delete, crate::sstv_api::sstv_tx, crate::sstv_api::sstv_tx_tone, crate::sstv_api::sstv_tx_abort, crate::wefax_api::wefax_get, crate::wefax_api::wefax_put, crate::wefax_api::wefax_rx_start, crate::wefax_api::wefax_rx_stop, crate::wefax_api::wefax_rx_hold, crate::wefax_api::wefax_rx_release, crate::wefax_api::wefax_rx_force, crate::wefax_api::wefax_rx_finish, crate::wefax_api::wefax_rx_cancel, crate::wefax_api::wefax_rx_reset_learned, crate::wefax_api::wefax_slant, crate::wefax_api::wefax_line_start, crate::wefax_api::wefax_file, crate::wefax_api::wefax_file_stop, crate::wefax_api::wefax_rx_current, crate::wefax_api::wefax_images, crate::wefax_api::wefax_images_delete, crate::wefax_api::wefax_image, crate::wefax_api::wefax_image_delete, crate::wefax_api::wefax_image_rotate, crate::wefax_api::wefax_image_audio, crate::wefax_api::wefax_folder_open, crate::rotator_api::rotator_get, crate::rotator_api::rotator_put, crate::rotator_api::rotator_goto, crate::rotator_api::rotator_stop, crate::rotator_api::rotator_models, update_install, update_download, online_get, online_put, online_psk, online_solar, online_dxped, online_pota, set_dx, set_report, tune, log_qso, fox_command, fox_clublog, online_refresh, history_get, history_stats, history_clear, output_level_get, output_level_put, input_level_get, input_level_put, controls_get, control_press, tx_message, tx_text, access_get, access_put, pairing_get, pairing_put, frequencies_get, frequencies_put, frequencies_defaults, schedule_get, schedule_put, stats, dxcc_matrix, log_qsos, log_add, log_delete, log_qso_get, log_qso_edit, log_qso_delete, log_export, log_export_save, log4om_db_get, log4om_db_put, log4om_db_choose, log4om_qso_delete, diagnostics_get, diagnostics_crash_folder, diagnostics_support_bundle, diagnostics_support_reveal, diagnostics_ui_snapshot, reports_get, reports_put, reports_new_id, reports_crash_preview, reports_crash_send, reports_crash_dismiss, reports_bundle_send, log_pending, log_pending_answer, log_import, log_new_empty_get, log_new_empty, log4om, map_worked, wishlist_get, wishlist_put, wishlist_test, update_get, update_put, update_check, engine_settings_get, engine_settings_put, spot_dxsummit, audio_devices, audio_settings_put, dxcc_lookup, callsign_lookup, cluster_get, cluster_put, cluster_catalog, cluster_test, cluster_command, rbn_get, rbn_put, rbn_spots, clock_get, clock_put, clock_check, clock_correct, ui_settings_get, ui_settings_put, band_filters_get, band_filters_put, change_band, change_frequency, change_mode, rx_frequency, free_text, call_cq, tx_frequency, station_info, health, health_resources, health_files, pair_start, pair_finish, devices, revoke_device, halt_tx, reply, queue_reply, automation_get, automation_put, automation_countries, ws::stream, qso_upload_test, wavelog_stations, band_hop_next, crate::qmap_api::qmap_get, crate::qmap_api::qmap_put, crate::qmap_api::qmap_decode, crate::qmap_api::qmap_clear_average, crate::qmap_api::qmap_tune, crate::contest_api::contest_get, crate::contest_api::contest_regole, crate::contest_api::contest_attiva, crate::contest_api::contest_disattiva, crate::contest_api::contest_impostazioni, crate::contest_api::contest_valuta, crate::contest_api::contest_lavorati, crate::contest_api::contest_consiglio, crate::contest_api::contest_mappa, crate::contest_api::contest_log, crate::contest_api::contest_log_modifica, crate::contest_api::contest_log_azzera, crate::contest_api::contest_esporta, crate::contest_api::contest_calendario, crate::contest_api::contest_analisi, crate::contest_testo_api::elenco, crate::contest_testo_api::attivo, crate::contest_testo_api::leggi, crate::contest_testo_api::salva, crate::contest_testo_api::nuovo, crate::contest_testo_api::elimina, crate::contest_testo_api::seleziona, crate::contest_testo_api::punteggio, crate::contest_testo_api::ammesso, crate::contest_testo_api::cabrillo, crate::contest_testo_api::qtc, crate::contest_testo_api::qtc_salva, crate::contest_testo_api::importa, crate::contest_testo_api::esporta, crate::contest_testo_api::copia, crate::contest_testo_api::ripristina, crate::digi_api::digi_tx_open, crate::digi_api::digi_tx_type, crate::digi_api::digi_tx_unsend, crate::digi_api::digi_tx_close, crate::digi_api::digi_tx_replace, crate::digi_api::digi_band, crate::digi_api::digi_band_clear, crate::digi_api::digi_notches_get, crate::digi_api::digi_notches_put, crate::digi_api::digi_extra_rx_get, crate::digi_api::digi_extra_rx_put))]
+#[openapi(paths(crate::digi_api::digi_get, crate::digi_api::digi_put, crate::digi_api::digi_rx_start, crate::digi_api::digi_rx_stop, crate::digi_api::digi_rx_hold, crate::digi_api::digi_rx_release, crate::digi_api::digi_tx, crate::digi_api::digi_tx_abort, crate::digi_api::digi_winkeyer_test, crate::digi_api::digi_import_macros, crate::digi_api::digi_cat, crate::digi_api::digi_winkeyer_send, crate::digi_api::digi_play, crate::digi_api::digi_record, crate::digi_api::digi_textfile, crate::sstv_api::sstv_get, crate::sstv_api::sstv_put, crate::sstv_api::sstv_rx_start, crate::sstv_api::sstv_rx_stop, crate::sstv_api::sstv_rx_hold, crate::sstv_api::sstv_rx_release, crate::sstv_api::sstv_rx_force, crate::sstv_api::sstv_rx_cancel, crate::sstv_api::sstv_rx_tune, crate::sstv_api::sstv_rx_current, crate::sstv_api::sstv_rx_current_clean, crate::sstv_api::sstv_images, crate::sstv_api::sstv_tx_folder, crate::sstv_api::sstv_tx_photo, crate::sstv_api::sstv_tx_folder_delete, crate::sstv_api::sstv_images_delete, crate::sstv_api::sstv_image, crate::sstv_api::sstv_image_clean, crate::sstv_api::sstv_image_delete, crate::sstv_api::sstv_tx, crate::sstv_api::sstv_tx_tone, crate::sstv_api::sstv_tx_abort, crate::wefax_api::wefax_get, crate::wefax_api::wefax_put, crate::wefax_api::wefax_rx_start, crate::wefax_api::wefax_rx_stop, crate::wefax_api::wefax_rx_hold, crate::wefax_api::wefax_rx_release, crate::wefax_api::wefax_rx_force, crate::wefax_api::wefax_rx_finish, crate::wefax_api::wefax_rx_cancel, crate::wefax_api::wefax_rx_reset_learned, crate::wefax_api::wefax_slant, crate::wefax_api::wefax_line_start, crate::wefax_api::wefax_file, crate::wefax_api::wefax_file_stop, crate::wefax_api::wefax_rx_current, crate::wefax_api::wefax_images, crate::wefax_api::wefax_images_delete, crate::wefax_api::wefax_image, crate::wefax_api::wefax_image_delete, crate::wefax_api::wefax_image_rotate, crate::wefax_api::wefax_image_audio, crate::wefax_api::wefax_folder_open, crate::rotator_api::rotator_get, crate::rotator_api::rotator_put, crate::rotator_api::rotator_goto, crate::rotator_api::rotator_stop, crate::rotator_api::rotator_models, update_install, update_download, online_get, online_put, online_psk, online_solar, online_dxped, online_pota, set_dx, set_report, tune, log_qso, fox_command, fox_clublog, online_refresh, history_get, history_stats, history_clear, output_level_get, output_level_put, input_level_get, input_level_put, controls_get, control_press, tx_message, tx_text, access_get, access_put, pairing_get, pairing_put, frequencies_get, frequencies_put, frequencies_defaults, schedule_get, schedule_put, stats, dxcc_matrix, log_qsos, log_add, log_delete, log_qso_get, log_qso_edit, log_qso_delete, log_export, log_export_save, log4om_db_get, log4om_db_put, log4om_db_choose, ext_adif_choose, log4om_qso_delete, diagnostics_get, diagnostics_crash_folder, diagnostics_support_bundle, diagnostics_support_reveal, diagnostics_ui_snapshot, reports_get, reports_put, reports_new_id, reports_crash_preview, reports_crash_send, reports_crash_dismiss, reports_bundle_send, log_pending, log_pending_answer, log_import, log_new_empty_get, log_new_empty, log4om, map_worked, wishlist_get, wishlist_put, wishlist_test, update_get, update_put, update_check, engine_settings_get, engine_settings_put, spot_dxsummit, audio_devices, audio_settings_put, dxcc_lookup, callsign_lookup, callsign_image, cluster_get, cluster_put, cluster_catalog, cluster_test, cluster_command, rbn_get, rbn_put, rbn_spots, clock_get, clock_put, clock_check, clock_correct, ui_settings_get, ui_settings_put, band_filters_get, band_filters_put, change_band, change_frequency, change_mode, rx_frequency, free_text, call_cq, tx_frequency, station_info, health, health_resources, health_files, pair_start, pair_finish, devices, revoke_device, halt_tx, reply, queue_reply, automation_get, automation_put, automation_countries, ws::stream, qso_upload_test, wavelog_stations, band_hop_next, crate::qmap_api::qmap_get, crate::qmap_api::qmap_put, crate::qmap_api::qmap_decode, crate::qmap_api::qmap_clear_average, crate::qmap_api::qmap_tune, crate::contest_api::contest_get, crate::contest_api::contest_regole, crate::contest_api::contest_attiva, crate::contest_api::contest_disattiva, crate::contest_api::contest_impostazioni, crate::contest_api::contest_valuta, crate::contest_api::contest_lavorati, crate::contest_api::contest_consiglio, crate::contest_api::contest_mappa, crate::contest_api::contest_log, crate::contest_api::contest_log_modifica, crate::contest_api::contest_log_azzera, crate::contest_api::contest_esporta, crate::contest_api::contest_calendario, crate::contest_api::contest_analisi, crate::contest_testo_api::elenco, crate::contest_testo_api::attivo, crate::contest_testo_api::leggi, crate::contest_testo_api::salva, crate::contest_testo_api::nuovo, crate::contest_testo_api::elimina, crate::contest_testo_api::seleziona, crate::contest_testo_api::punteggio, crate::contest_testo_api::ammesso, crate::contest_testo_api::cabrillo, crate::contest_testo_api::qtc, crate::contest_testo_api::qtc_salva, crate::contest_testo_api::importa, crate::contest_testo_api::esporta, crate::contest_testo_api::copia, crate::contest_testo_api::ripristina, crate::digi_api::digi_tx_open, crate::digi_api::digi_tx_type, crate::digi_api::digi_tx_unsend, crate::digi_api::digi_tx_close, crate::digi_api::digi_tx_replace, crate::digi_api::digi_band, crate::digi_api::digi_band_clear, crate::digi_api::digi_notches_get, crate::digi_api::digi_notches_put, crate::digi_api::digi_extra_rx_get, crate::digi_api::digi_extra_rx_put))]
 struct ApiDoc;
 
 pub fn router(state: AppState) -> Router {
@@ -89,6 +89,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/pota/activation/export", post(crate::pota_api::activation_export))
         .route("/api/v1/log4om-db", get(log4om_db_get).put(log4om_db_put))
         .route("/api/v1/log4om-db/choose", post(log4om_db_choose))
+        .route("/api/v1/ext-adif/choose", post(ext_adif_choose))
         .route("/api/v1/diagnostics", get(diagnostics_get))
         .route("/api/v1/diagnostics/crash-folder", post(diagnostics_crash_folder))
         .route("/api/v1/diagnostics/support-bundle", post(diagnostics_support_bundle))
@@ -123,6 +124,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/dx-cluster", get(cluster_get).put(cluster_put))
         .route("/api/v1/dxcc/{call}", get(dxcc_lookup))
         .route("/api/v1/callsign/{call}", get(callsign_lookup))
+        .route("/api/v1/callsign/{call}/image", get(callsign_image))
         .route("/api/v1/dx-cluster/catalog", get(cluster_catalog))
         .route("/api/v1/dx-cluster/test", post(cluster_test))
         .route("/api/v1/dx-cluster/command", post(cluster_command))
@@ -1738,10 +1740,40 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
         }
     }
     if let Some((p, source)) = found {
-        out["person"] = json!({ "fname": p.fname, "name": p.name, "city": p.city, "country": p.country, "grid": p.grid, "lotw": p.lotw, "eqsl": p.eqsl, "direct": p.direct, "bureau": p.bureau, "qsl_via": p.qsl_via, "source": source });
+        out["person"] = json!({ "fname": p.fname, "name": p.name, "city": p.city, "country": p.country, "grid": p.grid, "lotw": p.lotw, "eqsl": p.eqsl, "direct": p.direct, "bureau": p.bureau, "qsl_via": p.qsl_via, "source": source, "photo": !p.image.is_empty() && settings.reports().qrz_photo });
         out["lookup"] = json!("found");
     }
     Ok(Json(out))
+}
+
+/// La foto della stazione dalla ricerca QRZ.com (#162), solo con «Foto della stazione da QRZ.com» accesa e la ricerca QRZ configurata. La
+/// foto la scarica il motore (User-Agent di Aurora, una volta per foto, in memoria): il programma non chiama mai il sito di QRZ. Senza foto
+/// (abbonamento che non la da', nominativo senza foto, errore) risponde 404 senza testo: l'interfaccia non mostra niente.
+#[utoipa::path(get, path = "/api/v1/callsign/{call}/image", responses((status = 200, description = "L'immagine (`image/jpeg`, `image/png`, `image/gif` o `image/webp`, al massimo 2 MB)"), (status = 400, description = "Nominativo non valido (bad_call)"), (status = 404, description = "Nessuna foto o funzione spenta (no_photo)")))]
+async fn callsign_image(State(state): State<AppState>, _: Authed, axum::extract::Path(call): axum::extract::Path<String>) -> Result<axum::response::Response, ApiError> {
+    use axum::response::IntoResponse;
+    if call.is_empty() || call.len() > 20 || !call.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_call"));
+    }
+    let none = || ApiError::new(StatusCode::NOT_FOUND, "no_photo");
+    let settings = state.engine_settings.clone().ok_or_else(none)?;
+    if !settings.reports().qrz_photo {
+        return Err(none());
+    }
+    let (user, password) = settings.lookup_credentials(reporting::qrz_xml::Provider::Qrz).ok_or_else(none)?;
+    let (lookup, photos) = (std::sync::Arc::clone(&settings.lookups().qrz), std::sync::Arc::clone(&settings.lookups().photos));
+    let call = call.to_uppercase();
+    let now = unix_ms() / 1000;
+    // la ricerca di solito e' gia' in memoria (il riquadro l'ha appena fatta); la foto si scarica una volta sola
+    let photo = tokio::task::spawn_blocking(move || match lookup.lookup(&user, &password, &call, now) {
+        Ok(reporting::qrz_xml::Found::Yes(p)) if !p.image.is_empty() => photos.get(&p.image, now),
+        _ => None,
+    })
+    .await
+    .ok()
+    .flatten()
+    .ok_or_else(none)?;
+    Ok(([(axum::http::header::CONTENT_TYPE, photo.content_type), (axum::http::header::CACHE_CONTROL, "private, max-age=86400".to_string())], photo.bytes).into_response())
 }
 
 /// Valore del campo password che la toglie (vuoto vuol dire «non cambiarla»).
@@ -2107,7 +2139,7 @@ async fn qso_upload_test(State(state): State<AppState>, _: Authed, Peer(peer): P
 }
 
 /// I servizi con una «Prova» fuori dall'invio dei QSO.
-const SERVICE_TESTS: [&str; 9] = ["eqsl", "pskreporter", "dxsummit", "ng3k", "solar", "ntp", "udp", "udp2", "tcp"];
+const SERVICE_TESTS: [&str; 10] = ["eqsl", "pskreporter", "dxsummit", "ng3k", "solar", "ntp", "udp", "udp2", "tcp", "extadif"];
 
 /// Attesa massima di una prova.
 const SERVICE_TEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
@@ -2141,8 +2173,16 @@ async fn service_test(state: &AppState, service: String) -> Result<String, Strin
     if service == "eqsl" && eqsl.is_none() {
         return Err("servono utente e password salvati".to_string());
     }
+    let ext_adif = get("ExtAdifFile").trim().to_string();
     let job = move || -> Result<String, String> {
         match service.as_str() {
+            // log ADIF di un altro programma: si guarda che si possa aggiungere in coda, senza scrivere nessun QSO
+            "extadif" => {
+                if ext_adif.is_empty() {
+                    return Err("nessun file scelto".to_string());
+                }
+                qso_export::check_adif_file(std::path::Path::new(&ext_adif))
+            }
             "eqsl" => {
                 let (user, password, nick) = eqsl.unwrap_or_default();
                 reporting::eqsl::test_login(reporting::eqsl::LAST_UPLOAD_URL, &user, &password, &nick, timeout)
@@ -3215,6 +3255,30 @@ async fn log4om_db_choose(State(state): State<AppState>, _: Authed, Peer(peer): 
         Some(path) => apply_log4om_db(&state, Some(path)).await,
         None => Ok(Json(json!({ "cancelled": true }))),
     }
+}
+
+/// La finestra «Apri file» per scegliere il log ADIF di un altro programma (#162): solo da questo PC; ritorna il percorso scelto (che
+/// l'interfaccia mette nella bozza di «File ADIF dell'altro programma», si salva con Salva) o `cancelled`. Non apre ne' scrive il file.
+#[utoipa::path(post, path = "/api/v1/ext-adif/choose", responses((status = 200, description = "`path` (il file scelto) o `cancelled: true`"), (status = 403, description = "Solo da questo PC (local_only)"), (status = 404, description = "Finestra non disponibile (open_unavailable)"), (status = 409, description = "Un'altra finestra e' aperta (save_busy)")))]
+async fn ext_adif_choose(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
+    if !from_this_pc(peer, &headers) {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
+    }
+    let dialog = state.open_dialog.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "open_unavailable"))?;
+    if state.save_open.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err(ApiError::new(StatusCode::CONFLICT, "save_busy"));
+    }
+    let open = SaveOpen(std::sync::Arc::clone(&state.save_open));
+    let chosen = tokio::task::spawn_blocking(move || {
+        let _open = open;
+        dialog("Log ADIF dell'altro programma")
+    })
+    .await
+    .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "log_task"))?;
+    Ok(Json(match chosen {
+        Some(path) => json!({ "path": path.display().to_string() }),
+        None => json!({ "cancelled": true }),
+    }))
 }
 
 async fn apply_log4om_db(state: &AppState, path: Option<std::path::PathBuf>) -> Result<Json<Value>, ApiError> {

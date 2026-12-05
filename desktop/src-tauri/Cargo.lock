@@ -3937,6 +3937,7 @@ dependencies = [
  "qmap",
  "qrcode",
  "qso-engine",
+ "qso-export",
  "reporting",
  "rig-control",
  "serde",

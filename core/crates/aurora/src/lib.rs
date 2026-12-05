@@ -492,7 +492,25 @@ fn live_targets(base: &[Target], reports: &remote_api::engine_settings::Reports)
             out.push(copy);
         }
     }
+    // log ADIF di un altro programma (#162): si aggiunge in coda; se e' lo stesso file di un'altra uscita (file di Aurora, copia, AURORA_EXPORT_FILE)
+    // non si aggiunge una seconda volta (un solo percorso di registrazione per ciascun log)
+    if let Some(file) = &reports.ext_adif_file {
+        let ext = PathBuf::from(file);
+        let same = |t: &Target| matches!(t, Target::File(p) if same_file_path(p, &ext));
+        if !out.iter().any(same) {
+            out.push(Target::File(ext));
+        }
+    }
     out
+}
+
+/// Due percorsi dello stesso file, anche scritti diversi (maiuscole su Windows, `/` e `\`).
+fn same_file_path(a: &Path, b: &Path) -> bool {
+    let norm = |p: &Path| {
+        let s = p.to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_string();
+        if cfg!(windows) { s.to_lowercase() } else { s }
+    };
+    norm(a) == norm(b)
 }
 
 /// Gli indirizzi dei destinatari accesi con «Rimanda i QSO persi» e con l'ADIF su UDP o l'XML di N1MM, e il server UDP secondario se ha
@@ -858,14 +876,9 @@ fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>,
                     };
                     q.comment = logbook::adif::log_comment(&q.mode, &q.rst_sent, &q.rst_rcvd, &distance, r.report_in_comments, r.distance_in_comments);
                     q.mode = logbook::adif::log_mode(&q.mode, r.to_rtty);
-                    // nome e citta' dalla ricerca QRZ.com/HamQTH (se accesa): al piu' 2,5 s, poi si registra senza
-                    if let Some((name, qth)) = store.name_and_qth(&q.call, unix_secs(), std::time::Duration::from_millis(2500)).await {
-                        if q.name.is_empty() {
-                            q.name = name;
-                        }
-                        if q.qth.is_empty() {
-                            q.qth = qth;
-                        }
+                    // nome, citta' (e locatore, stato, paese se mancano) dalla ricerca QRZ.com/HamQTH (se accesa): al piu' 2,5 s in tutto, poi si registra senza
+                    if let Some(p) = store.callbook_person(&q.call, unix_secs(), std::time::Duration::from_millis(2500)).await {
+                        remote_api::engine_settings::apply_callbook(&mut q, &p);
                     }
                     // lo stato (per «nuovo stato»): dalla ricerca appena fatta o da quelle precaricate dall'interfaccia
                     if q.state.is_empty()
@@ -4020,6 +4033,20 @@ mod tests {
         assert_eq!(live_targets(&targets, &on), vec![own_file.clone(), Target::File(folder.join("aurora_log.adi"))], "una copia in piu'");
         let same = Reports { adif_auto_save: true, adif_folder: "dati".into(), ..Reports::default() };
         assert_eq!(live_targets(&targets, &same), vec![own_file], "stessa cartella dei dati: nessun doppione");
+    }
+
+    #[test]
+    fn the_external_adif_log_is_one_more_file_and_never_a_duplicate() {
+        use remote_api::engine_settings::Reports;
+        let (targets, _) = export_targets(&config_for(EngineKind::Native));
+        let own_file = Target::File(PathBuf::from("dati").join("aurora_log.adi"));
+        let other = std::env::temp_dir().join("altro-programma.adi");
+        let on = Reports { ext_adif_file: Some(other.to_string_lossy().to_string()), ..Reports::default() };
+        assert_eq!(live_targets(&targets, &on), vec![own_file.clone(), Target::File(other)]);
+        // lo stesso file di Aurora scritto in un altro modo: niente secondo invio
+        let same = Reports { ext_adif_file: Some(if cfg!(windows) { "DATI/Aurora_Log.ADI".into() } else { "dati/aurora_log.adi".into() }), ..Reports::default() };
+        assert_eq!(live_targets(&targets, &same), vec![own_file.clone()]);
+        assert_eq!(live_targets(&targets, &Reports::default()), vec![own_file], "spento di fabbrica");
     }
 
     #[test]
