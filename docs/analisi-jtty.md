@@ -65,3 +65,7 @@ Stato: vedi `docs/ripresa.md` (voce «JTTY»).
 
 ## Stato (2026-12-04)
 Fatti tutti i passi del piano: codec, impacchettatore, CRC/TBCC, onda, ricezione, modo nel motore, interfaccia (modo tra i testuali, pulsanti Run / S&P / Chat, prefisso MyCall, righe di ricezione con l'ora, etichette dei nominativi sulla cascata con clic), Guida, crediti e traduzioni. Il ricevitore e' una versione semplificata: manca la scala di decodifica coerente a 1/2/4 simboli e la sottrazione del segnale decodificato. Da provare in onda.
+
+### Limiti noti dopo la revisione
+- La decodifica del ricevitore a flusso gira in un thread a parte (`jtty-decode`): se non tiene il passo, i blocchi vecchi si saltano e un avviso (al massimo uno ogni 30 s) lo dice.
+- Il trasmettitore a flusso rigenera l'onda dell'intera trasmissione a ogni pezzo da 60 caratteri (costo quadratico con testi molto lunghi senza pause): l'onda e' una sola a fase continua e il filtro gaussiano copre tre simboli, quindi generare solo i toni nuovi richiede di portare la fase e il contorno fra un pezzo e l'altro. Alla prima pausa di battitura (`idle`) il testo si chiude e il costo riparte da zero; da fare solo se serve.

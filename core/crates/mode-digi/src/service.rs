@@ -1267,7 +1267,15 @@ impl DigiService {
         let copy: Vec<f32> = samples.iter().map(|&x| if x.is_finite() { x } else { 0.0 }).collect();
         lock(&self.inner.recorder).push(rate, &copy);
         if let Err(TrySendError::Full(_)) = self.inner.queue.try_send(Msg::Audio(rate, copy)) {
-            tracing::debug!("modi testuali: blocco audio perso");
+            // un avviso ogni 30 s al massimo (la coda piena dura finche' il ricevitore non recupera)
+            static LAST_WARN: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+            let mut last = lock(&LAST_WARN);
+            if last.is_none_or(|t| t.elapsed() > Duration::from_secs(30)) {
+                tracing::warn!("modi testuali: il ricevitore non tiene il passo con l'audio, blocchi persi");
+                *last = Some(Instant::now());
+            } else {
+                tracing::debug!("modi testuali: blocco audio perso");
+            }
         }
     }
 
@@ -1655,7 +1663,7 @@ impl Demod {
             return Demod::Amtor(Box::new(crate::amtor::AmtorLink::new(s.rx_freq_hz, lsb, s.afc_on)));
         }
         if s.mode == DigiMode::Jtty {
-            return Demod::Jtty(Box::new(crate::jtty::JttyLink::new(s.rx_freq_hz)));
+            return Demod::Jtty(Box::new(crate::jtty::JttyLink::spawn(s.rx_freq_hz)));
         }
         if s.mode == DigiMode::Mt63 {
             // in LSB lo spettro arriva rovesciato; lo squelch e' sempre acceso (aggancio e rapporto del decodificatore)

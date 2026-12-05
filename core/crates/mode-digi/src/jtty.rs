@@ -6,6 +6,8 @@
 //! prevista e il parametro `lsb` non conta.
 
 use std::collections::VecDeque;
+use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, TrySendError, sync_channel};
+use std::time::{Duration, Instant};
 
 use jt::jtty::pack::{Profile, pack_text};
 use jt::jtty::rx::{FrameHit, Options, decode_frames};
@@ -46,6 +48,46 @@ fn utc_hms() -> String {
     format!("{:02}{:02}{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
+/// Un lavoro per il thread di decodifica: l'audio da esaminare e le opzioni.
+struct Job {
+    buf: Vec<f32>,
+    base: usize,
+    opts: Options,
+}
+
+/// Il risultato di un lavoro: le trame trovate (in ordine di tempo) e la base dell'audio esaminato.
+struct Done {
+    hits: Vec<FrameHit>,
+    base: usize,
+}
+
+/// Il thread che decodifica: la decodifica (migliaia di FFT) non deve fermare il thread di ricezione e la cascata.
+struct Worker {
+    jobs: SyncSender<Job>,
+    done: Receiver<Done>,
+    busy: bool,
+}
+
+impl Worker {
+    fn spawn() -> Option<Worker> {
+        let (jobs, job_rx) = sync_channel::<Job>(1);
+        let (done_tx, done) = sync_channel::<Done>(2);
+        std::thread::Builder::new()
+            .name("jtty-decode".into())
+            .spawn(move || {
+                while let Ok(job) = job_rx.recv() {
+                    let mut hits = decode_frames(&job.buf, &job.opts);
+                    hits.sort_by(|a, b| a.time_s.total_cmp(&b.time_s));
+                    if done_tx.send(Done { hits, base: job.base }).is_err() {
+                        break;
+                    }
+                }
+            })
+            .ok()?;
+        Some(Worker { jobs, done, busy: false })
+    }
+}
+
 /// Il ricevitore a flusso: ogni mezza trama decodifica l'audio nuovo e restituisce il testo delle trame trovate.
 pub struct JttyLink {
     centre_hz: f32,
@@ -62,11 +104,17 @@ pub struct JttyLink {
     last_hit: usize,
     level: f32,
     lines: VecDeque<(JttyLine, usize)>,
+    /// Il thread di decodifica (`None`: si decodifica nel thread di chi chiama, come nelle prove).
+    worker: Option<Worker>,
+    last_warn: Option<Instant>,
 }
 
 impl JttyLink {
+    /// Il ricevitore che decodifica nel thread di chi chiama (deterministico: per le prove).
     pub fn new(centre_hz: f32) -> Self {
         JttyLink {
+            worker: None,
+            last_warn: None,
             centre_hz,
             tol_hz: DEFAULT_TOL_HZ,
             buf: Vec::new(),
@@ -82,11 +130,34 @@ impl JttyLink {
         }
     }
 
+    /// Il ricevitore con un thread di decodifica a parte: `process` non aspetta la decodifica, il testo arriva con qualche istante di ritardo.
+    pub fn spawn(centre_hz: f32) -> Self {
+        let mut l = JttyLink::new(centre_hz);
+        l.worker = Worker::spawn();
+        l
+    }
+
     /// Il testo nuovo: ogni trama decodificata (atomo strutturato e uno spazio, oppure i cinque caratteri del testo libero); il bit di
     /// fine messaggio e un cambio di stazione chiudono la riga.
     pub fn process(&mut self, audio: &[f32]) -> String {
+        let mut out = String::new();
+        if let Some(w) = &mut self.worker {
+            let mut ready = Vec::new();
+            loop {
+                match w.done.try_recv() {
+                    Ok(d) => {
+                        w.busy = false;
+                        ready.push(d);
+                    }
+                    Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                }
+            }
+            for d in ready {
+                self.absorb(d.hits, d.base, &mut out);
+            }
+        }
         if audio.is_empty() {
-            return String::new();
+            return out;
         }
         let rms = (audio.iter().map(|v| v * v).sum::<f32>() / audio.len() as f32).sqrt();
         self.level = (20.0 * rms.max(1e-5).log10()).max(-90.0);
@@ -98,7 +169,15 @@ impl JttyLink {
             self.base += cut;
         }
         if self.total - self.last_run < HOP || self.buf.len() < FRAME_SAMPLES {
-            return String::new();
+            return out;
+        }
+        if self.worker.as_ref().is_some_and(|w| w.busy) {
+            // la decodifica precedente non e' finita: si riprova al prossimo blocco; se resta indietro oltre il margine l'audio vecchio va perso
+            if self.total - self.last_run > KEEP - 2 * FRAME_SAMPLES && self.last_warn.is_none_or(|t| t.elapsed() > Duration::from_secs(30)) {
+                tracing::warn!("JTTY: la decodifica non tiene il passo con l'audio (PC lento?), trame perse");
+                self.last_warn = Some(Instant::now());
+            }
+            return out;
         }
         let from_abs = self.last_run.saturating_sub(FRAME_SAMPLES + BACK);
         self.last_run = self.total;
@@ -108,11 +187,38 @@ impl JttyLink {
             search_start: from_abs.saturating_sub(self.base),
             ..Options::default()
         };
+        if let Some(w) = &mut self.worker {
+            match w.jobs.try_send(Job { buf: self.buf.clone(), base: self.base, opts }) {
+                Ok(()) => w.busy = true,
+                Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {}
+            }
+            return out;
+        }
         let mut hits = decode_frames(&self.buf, &opts);
         hits.sort_by(|a, b| a.time_s.total_cmp(&b.time_s));
+        let base = self.base;
+        self.absorb(hits, base, &mut out);
+        out
+    }
+
+    /// Per le prove: aspetta la fine della decodifica in corso e ne raccoglie il testo.
+    #[cfg(test)]
+    fn wait(&mut self) -> String {
         let mut out = String::new();
+        if let Some(w) = &mut self.worker
+            && w.busy
+            && let Ok(d) = w.done.recv_timeout(Duration::from_secs(300))
+        {
+            w.busy = false;
+            self.absorb(d.hits, d.base, &mut out);
+        }
+        out
+    }
+
+    /// Le trame trovate da una decodifica dell'audio che cominciava a `base`: quelle gia' viste si saltano, le altre vanno nelle righe.
+    fn absorb(&mut self, hits: Vec<FrameHit>, base: usize, out: &mut String) {
         for h in hits {
-            let abs = self.base as i64 + (h.time_s * 12_000.0).round() as i64;
+            let abs = base as i64 + (h.time_s * 12_000.0).round() as i64;
             if self.seen.iter().any(|&(s, f)| (s - abs).abs() < NSPS as i64 * 3 && (f - h.freq_hz).abs() < 10.0) {
                 continue;
             }
@@ -120,9 +226,8 @@ impl JttyLink {
             while self.seen.len() > 64 {
                 self.seen.pop_front();
             }
-            self.show(&h, abs, &mut out);
+            self.show(&h, abs, out);
         }
-        out
     }
 
     fn show(&mut self, h: &FrameHit, abs: i64, out: &mut String) {
@@ -206,6 +311,8 @@ pub struct JttyTx {
 
 /// Lunghezza oltre la quale il testo si manda anche senza averlo finito (un messaggio sta in 80 caratteri).
 const CHUNK: usize = 60;
+/// Lunghezza massima di un pezzo (e di una parola): oltre si taglia anche in mezzo a una parola.
+const MAX_PIECE: usize = 70;
 
 impl JttyTx {
     pub fn new(freq_hz: f32, amp: f32) -> Self {
@@ -234,6 +341,12 @@ impl JttyTx {
             self.pending = self.pending[cut + 1..].to_string();
             return self.commit(&head, false);
         }
+        // una parola senza spazi che non finisce mai: si taglia a MAX_PIECE caratteri (il testo e' tutto ASCII)
+        if self.pending.len() >= MAX_PIECE {
+            let head: String = self.pending[..MAX_PIECE].to_string();
+            self.pending = self.pending[MAX_PIECE..].to_string();
+            return self.commit(&head, false);
+        }
         Vec::new()
     }
 
@@ -259,8 +372,9 @@ impl JttyTx {
             for part in split_text(text) {
                 // Ogni pezzo e' un messaggio a se' (al piu' 80 caratteri, con il bit di fine messaggio): chi ascolta lo ricompone; l'onda
                 // resta una sola, a fase continua.
-                if let Some(p) = pack_text(&part, Profile::Unknown, true) {
-                    self.tones.extend(jt::jtty::fec::tones_of_frames(&p.frames));
+                match pack_text(&part, Profile::Unknown, true) {
+                    Some(p) => self.tones.extend(jt::jtty::fec::tones_of_frames(&p.frames)),
+                    None => tracing::warn!("JTTY: pezzo di testo non impacchettabile, scartato ({} caratteri)", part.len()),
                 }
             }
         }
@@ -288,7 +402,17 @@ fn split_text(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for w in text.split(' ').filter(|w| !w.is_empty()) {
-        if !cur.is_empty() && cur.len() + 1 + w.len() > 70 {
+        let mut w = w;
+        // una parola piu' lunga di un pezzo si taglia a MAX_PIECE caratteri
+        while w.len() > MAX_PIECE {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+            let (head, tail) = w.split_at(w.floor_char_boundary(MAX_PIECE));
+            out.push(head.to_string());
+            w = tail;
+        }
+        if !cur.is_empty() && cur.len() + 1 + w.len() > MAX_PIECE {
             out.push(std::mem::take(&mut cur));
         }
         if !cur.is_empty() {
@@ -316,6 +440,21 @@ mod tests {
     }
 
     #[test]
+    fn parola_lunghissima_si_taglia() {
+        let w = "A".repeat(200);
+        let pezzi = split_text(&format!("CQ {w} 73"));
+        assert!(pezzi.iter().all(|p| p.len() <= MAX_PIECE), "{pezzi:?}");
+        assert_eq!(pezzi.concat().replace(' ', ""), format!("CQ{w}73"));
+        let mut tx = JttyTx::new(1500.0, 0.5);
+        let mut n = 0;
+        for _ in 0..200 {
+            n += tx.char(b'A').len();
+        }
+        n += tx.idle().len();
+        assert!(n > 3 * 22_656, "{n}");
+    }
+
+    #[test]
     fn trasmette_e_riceve() {
         let mut tx = tx_12k(1500.0, 0.9);
         let mut audio = tx.preamble();
@@ -336,6 +475,25 @@ mod tests {
         assert!(lines[0].complete && lines[0].text.contains("CQ IU3ABC CQ") && (lines[0].freq_hz - 1500.0).abs() < 3.0, "{lines:?}");
         // la riga comincia con l'ora UTC (sei cifre)
         assert!(text.chars().take(6).all(|c| c.is_ascii_digit()), "{text:?}");
+    }
+
+    #[test]
+    fn decodifica_in_thread_a_parte() {
+        let mut tx = tx_12k(1500.0, 0.9);
+        let mut audio = vec![0.0f32; 12_000];
+        for b in "CQ IU3ABC CQ".bytes() {
+            audio.extend(tx.char(b));
+        }
+        audio.extend(tx.postamble());
+        audio.extend(vec![0.0f32; 5 * 12_000]);
+        let mut rx = JttyLink::spawn(1500.0);
+        // la decodifica gira a parte: l'audio si passa a tempo di decodifica, il testo arriva con i blocchi successivi
+        let mut text = String::new();
+        for c in audio.chunks(6_000) {
+            text.push_str(&rx.process(c));
+            text.push_str(&rx.wait());
+        }
+        assert!(text.contains("CQ IU3ABC CQ"), "{text:?}");
     }
 
     #[test]
