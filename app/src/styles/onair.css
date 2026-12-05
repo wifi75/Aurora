@@ -8017,7 +8017,8 @@ html[data-theme='light'] .freq-picker-menu.glass {
 .dxe--closed .pill-dx-main, .dxe--closed .pill-dx-country { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dxe--closed .dxe-clear { flex: none; }
 .dxe-open { all: unset; cursor: pointer; display: inline-flex; align-items: center; border-radius: 8px; min-width: 0; }
-.dxe-open:hover { outline: 1px dashed var(--border); outline-offset: 2px; }
+/* niente bordo ne' alone celeste al passaggio del mouse sull'etichetta DX (lo voleva togliere il proprietario) */
+.dxe-open:hover, .dxe-open:hover:not(:disabled) { outline: none; box-shadow: none; }
 /* niente contorno celeste dopo il clic (anche quando il focus torna sul pulsante dopo Invio o Esc): lo voleva togliere il proprietario */
 .dxe-open:focus, .dxe-open:focus-visible { outline: none; }
 .dxe-clear, .dxe-cancel { width: 20px; height: 20px; padding: 0; line-height: 1; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-raised); color: var(--text-muted); cursor: pointer; font-size: 14px; }
