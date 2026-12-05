@@ -4157,6 +4157,7 @@ export const NL_UI: Record<string, string> = {
   "rx.act.pwrUp": "Klik: verhoogt het vermogen van de radio met 5%.",
   "rx.act.rit": "Klik: wist de RIT op de radio (voor FT8 hoort hij nul te zijn).",
   "rx.act.tune": "Klik: start het automatisch afstemmen van de radio (hij zendt een paar seconden zelf een lage draaggolf uit).",
+  "rx.act.splitOff": "Klik: zet de split van de radio uit (terug naar simplex op de ontvangst-VFO).",
   "rx.act.tuneHold": "1 seconde ingedrukt gehouden start het afstemmen, zoals de TUNER-toets van de radio.",
   "rx.act.tuneTci": "Klik: zet de tune-draaggolf van de SDR aan of uit (TCI tune).",
   "rx.act.vfo": "Klik: schakelt de radio naar de andere VFO (A en B, of Main en Sub).",

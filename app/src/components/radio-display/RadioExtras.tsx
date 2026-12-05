@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, getCat, postCatExtra, type CatExtraItem } from '../../api/client';
+import { ApiError, getCat, postCatExtra, postSplitOff, type CatExtraItem } from '../../api/client';
 import { useT } from '../../i18n';
 import { coreText } from '../../lib/coreText';
 import { toast } from '../../lib/toast';
@@ -153,7 +153,9 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
   const vfoB = !hideVfos && x.vfo_b_hz ? `${formatVfo(x.vfo_b_hz)}${x.vfo_b_mode ? ` ${x.vfo_b_mode}` : ''}` : null;
   // TUNE: la radio dice di avere l'accordatore, oppure non si leggono i dati in piu' e non si sa (se non lo ha, il clic spiega perche')
   const showTune = x.tuner != null || (cat.data !== undefined && cat.data.config.read_extras !== true && cat.data.config.backend !== 'none');
-  if (!vfoB && !showTune) return null;
+  // la radio e' in split: la scritta SPLIT sta sotto TUNE e con un clic lo spegne (la radio torna in simplex)
+  const inSplit = rig?.split === true;
+  if (!vfoB && !showTune && !inSplit) return null;
   return (
     <div className="rx-extras" aria-label={t('rx.grp')}>
       {vfoB ? (
@@ -186,6 +188,42 @@ export function RadioExtras({ hidePwr = false, hideVfos = false }: { hidePwr?: b
           </button>
         </div>
       ) : null}
+      {inSplit ? <SplitChip /> : null}
+    </div>
+  );
+}
+
+/** SPLIT acceso della radio: sotto TUNE, giallo; un clic spegne lo split (la radio torna in simplex sul VFO di ricezione). */
+function SplitChip() {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const off = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await postSplitOff();
+    } catch (e) {
+      const detail = e instanceof ApiError && e.detail ? coreText(e.detail, t) : undefined;
+      toast(detail ?? t('rx.err.generic'), 'error');
+    } finally {
+      setBusy(false);
+      await queryClient.invalidateQueries({ queryKey: ['cat'] });
+    }
+  };
+  return (
+    <div className="rx-chips rx-chips--split">
+      <button
+        type="button"
+        className={`rx-chip rx-chip--btn rx-chip--split${busy ? ' rx-chip--wait' : ''}`}
+        title={t('rx.act.splitOff')}
+        aria-label={`SPLIT: ${t('rx.act.splitOff')}`}
+        aria-pressed
+        disabled={busy}
+        onClick={() => void off()}
+      >
+        SPLIT
+      </button>
     </div>
   );
 }

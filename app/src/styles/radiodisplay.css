@@ -493,6 +493,20 @@
   opacity: 0.55;
 }
 
+/* SPLIT acceso della radio: giallo come TUNE acceso, sotto TUNE (riga propria anche nei display a riga unica) */
+.rx-chip--split {
+  color: #ffd84a;
+  border-color: #b8942a;
+}
+.rx-extras .rx-chips--split {
+  display: flex;
+  flex-basis: 100%;
+}
+html[data-theme='light'] .rx-chip--split {
+  color: #7a5a00;
+  border-color: #b8942a;
+}
+
 .rx-chip--on {
   color: #9fe1cb;
   border-color: #3d8b74;
