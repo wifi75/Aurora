@@ -18,7 +18,7 @@ use logbook::{
     adif::{self, Station},
     Logbook,
 };
-use tokio::{io::AsyncWriteExt, net::UdpSocket, sync::broadcast::error::RecvError};
+use tokio::{net::UdpSocket, sync::broadcast::error::RecvError};
 
 pub mod inbound;
 pub mod waiting;
@@ -269,21 +269,138 @@ async fn send(target: &Target, socket: Option<&UdpSocket>, record: &str) -> Resu
             socket.send_to(record.as_bytes(), addr).await.map(|_| ()).map_err(|e| format!("{addr}: {e}"))
         }
         Target::File(path) => {
-            // la cartella scelta dall'utente puo' mancare: si crea (se non riesce, l'errore resta di questo solo destinatario)
-            if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty() && !d.exists()) {
-                tokio::fs::create_dir_all(dir).await.map_err(|e| format!("{}: {e}", dir.display()))?;
+            // fuori dal runtime: si legge la coda del file per i doppioni
+            let (path, record) = (path.clone(), record.to_string());
+            match tokio::task::spawn_blocking(move || append_adif_record(&path, &record)).await {
+                Ok(Ok(_)) => Ok(()),
+                Ok(Err(e)) => Err(e),
+                Err(e) => Err(e.to_string()),
             }
-            let is_new = !path.exists();
-            let mut file = tokio::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .await
-                .map_err(|e| format!("{}: {e}", path.display()))?;
-            let text = if is_new { format!("{}{record}", adif::JTDX_FILE_HEADER) } else { record.to_string() };
-            file.write_all(text.as_bytes()).await.map_err(|e| format!("{}: {e}", path.display()))
         }
     }
+}
+
+/// Quanto della fine del file si guarda per riconoscere un QSO gia' scritto.
+const DUPE_TAIL_BYTES: u64 = 256 * 1024;
+
+/// Esito dell'aggiunta di un record a un file ADIF.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Appended {
+    /// Record aggiunto in coda.
+    Written,
+    /// Lo stesso QSO (nominativo, data, ora, banda, modo) c'era gia': il file non si tocca.
+    AlreadyThere,
+}
+
+/// I campi di un testo ADIF, nome in minuscolo e valore, record per record (`<eor>` chiude il record; quello che sta prima di `<eoh>` si
+/// scarta). Le lunghezze contano i caratteri come le scrivono i programmi di log (byte UTF-8 o caratteri: si accettano entrambi senza panico).
+fn adif_records(text: &str) -> Vec<Vec<(String, String)>> {
+    let mut records = Vec::new();
+    let mut current: Vec<(String, String)> = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('<') {
+        rest = &rest[open + 1..];
+        let Some(close) = rest.find('>') else { break };
+        let spec = rest[..close].to_ascii_lowercase();
+        rest = &rest[close + 1..];
+        let mut parts = spec.split(':');
+        let name = parts.next().unwrap_or_default().trim().to_string();
+        match name.as_str() {
+            "eoh" => current.clear(),
+            "eor" => records.push(std::mem::take(&mut current)),
+            _ => {
+                let len: usize = parts.next().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
+                // il valore: `len` caratteri (non oltre il prossimo `<` se il file e' scritto male)
+                let value: String = rest.chars().take(len).collect();
+                let value = value.split('<').next().unwrap_or_default().to_string();
+                rest = &rest[value.len()..];
+                current.push((name, value));
+            }
+        }
+    }
+    records
+}
+
+/// La chiave di un QSO per i doppioni: nominativo, data, ora (HHMM), banda, modo, tutto in maiuscolo.
+fn qso_key(fields: &[(String, String)]) -> Option<[String; 5]> {
+    let get = |n: &str| fields.iter().find(|(k, _)| k == n).map(|(_, v)| v.trim().to_uppercase()).unwrap_or_default();
+    let call = get("call");
+    if call.is_empty() {
+        return None;
+    }
+    let time: String = get("time_on").chars().take(4).collect();
+    Some([call, get("qso_date"), time, get("band"), get("mode")])
+}
+
+/// Aggiunge un record in coda a un file ADIF senza riscrivere il resto: se il file manca (o e' vuoto) lo crea con l'intestazione; se
+/// l'ultimo carattere non e' un a capo ne mette uno prima; se lo stesso QSO c'e' gia' nella parte finale del file non scrive niente.
+/// Errori (cartella non creabile, file in sola lettura o aperto in modo esclusivo da un altro programma) come testo comprensibile.
+pub fn append_adif_record(path: &std::path::Path, record: &str) -> Result<Appended, String> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let shown = path.display();
+    if path.is_dir() {
+        return Err(format!("{shown}: e' una cartella, non un file ADIF"));
+    }
+    // la cartella scelta dall'utente puo' mancare: si crea (se non riesce, l'errore resta di questo solo destinatario)
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty() && !d.exists()) {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: cartella non creata ({e})", dir.display()))?;
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .read(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("{shown}: file non apribile in scrittura ({e}); e' in sola lettura o aperto da un altro programma?"))?;
+    let size = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let mut prefix = String::new();
+    if size == 0 {
+        prefix.push_str(adif::JTDX_FILE_HEADER);
+    } else {
+        let start = size.saturating_sub(DUPE_TAIL_BYTES);
+        let mut tail = Vec::new();
+        file.seek(SeekFrom::Start(start)).and_then(|_| file.read_to_end(&mut tail)).map_err(|e| format!("{shown}: file non leggibile ({e})"))?;
+        let text = String::from_utf8_lossy(&tail);
+        if let Some(new) = adif_records(record).first().and_then(|r| qso_key(r))
+            && adif_records(&text).iter().filter_map(|r| qso_key(r)).any(|k| k == new)
+        {
+            return Ok(Appended::AlreadyThere);
+        }
+        if !matches!(tail.last(), Some(b'\n' | b'\r')) {
+            prefix.push_str("\r\n");
+        }
+    }
+    let text = format!("{prefix}{record}");
+    file.write_all(text.as_bytes()).map_err(|e| format!("{shown}: scrittura non riuscita ({e})"))?;
+    Ok(Appended::Written)
+}
+
+/// «Prova» del file ADIF esterno, senza scrivere nessun QSO: il file si apre in aggiunta (o, se non c'e', la cartella esiste) e, se ha
+/// gia' del testo, sembra un file ADIF. `Ok` con una frase da mostrare.
+pub fn check_adif_file(path: &std::path::Path) -> Result<String, String> {
+    use std::io::Read;
+    let shown = path.display();
+    if path.is_dir() {
+        return Err(format!("{shown}: e' una cartella, non un file ADIF"));
+    }
+    if !path.exists() {
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).ok_or_else(|| format!("{shown}: percorso senza cartella"))?;
+        if !dir.is_dir() {
+            return Err(format!("{}: la cartella non esiste", dir.display()));
+        }
+        return Ok(format!("{shown}: il file non c'e' ancora, verra' creato al primo QSO"));
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("{shown}: file non apribile in scrittura ({e}); e' in sola lettura o aperto da un altro programma?"))?;
+    let mut head = vec![0u8; 64 * 1024];
+    let n = file.read(&mut head).map_err(|e| format!("{shown}: file non leggibile ({e})"))?;
+    let text = String::from_utf8_lossy(&head[..n]).to_ascii_lowercase();
+    if n > 0 && !text.contains("<eoh>") && !text.contains("<eor>") && !text.contains("<call:") {
+        return Err(format!("{shown}: non sembra un file ADIF (niente <eoh> ne' <eor>)"));
+    }
+    Ok(format!("{shown}: scrivibile, i QSO verranno aggiunti in coda"))
 }
 
 
@@ -422,5 +539,92 @@ mod tests {
         assert_eq!(id.len(), 32);
         assert_eq!(n1mm_contact_info(&q, &station, 0), xml, "lo stesso QSO ha lo stesso identificativo");
         assert_eq!(n1mm_band("", 7_074_000), "7");
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("aurora-adif-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn record(call: &str, time: &str) -> String {
+        let q = QsoRecord { call: call.into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 14_075_000, time_on_unix_ms: 1_792_860_405_000, ..Default::default() };
+        let r = adif::jtdx_file_record_with(&q, &Station { call: "IU3ABC".into(), grid: "IO91wm".into(), tx_power: String::new() }, "20261024", false);
+        if time.is_empty() { r } else { r.replace("<time_on:6>164645", &format!("<time_on:6>{time}")) }
+    }
+
+    #[test]
+    fn a_new_file_gets_the_header_and_an_empty_file_too() {
+        let dir = temp_dir("new");
+        let path = dir.join("sotto").join("log.adi");
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "")).unwrap(), Appended::Written);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.starts_with(adif::JTDX_FILE_HEADER) && text.contains("<call:5>K1ABC"), "{text}");
+        let empty = dir.join("vuoto.adi");
+        std::fs::write(&empty, "").unwrap();
+        append_adif_record(&empty, &record("K1ABC", "")).unwrap();
+        assert!(std::fs::read_to_string(&empty).unwrap().starts_with(adif::JTDX_FILE_HEADER));
+    }
+
+    #[test]
+    fn an_existing_log_is_only_appended_to() {
+        let dir = temp_dir("append");
+        let path = dir.join("altro.adi");
+        // un log di un altro programma, senza a capo finale e con nomi in maiuscolo
+        let before = "Log di prova\n<ADIF_VER:5>3.1.4 <EOH>\n<CALL:6>IU3ABC <QSO_DATE:8>20250101 <TIME_ON:4>1200 <BAND:3>40M <MODE:3>SSB <EOR>";
+        std::fs::write(&path, before).unwrap();
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "")).unwrap(), Appended::Written);
+        let after = std::fs::read_to_string(&path).unwrap();
+        assert!(after.starts_with(before), "il resto del file non si tocca");
+        assert!(after[before.len()..].starts_with("\r\n<call:5>K1ABC"), "a capo prima del record: {after}");
+        assert_eq!(adif_records(&after).len(), 2);
+    }
+
+    #[test]
+    fn the_same_qso_is_not_written_twice() {
+        let dir = temp_dir("dupe");
+        let path = dir.join("log.adi");
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "")).unwrap(), Appended::Written);
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "")).unwrap(), Appended::AlreadyThere);
+        // stesso minuto con secondi diversi: e' lo stesso QSO; un altro minuto no
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "164659")).unwrap(), Appended::AlreadyThere);
+        assert_eq!(append_adif_record(&path, &record("K1ABC", "170000")).unwrap(), Appended::Written);
+        assert_eq!(append_adif_record(&path, &record("k1abd", "")).unwrap(), Appended::Written);
+        assert_eq!(adif_records(&std::fs::read_to_string(&path).unwrap()).len(), 3);
+    }
+
+    #[test]
+    fn errors_are_messages_and_never_panics() {
+        let dir = temp_dir("err");
+        let e = append_adif_record(&dir, &record("K1ABC", "")).unwrap_err();
+        assert!(e.contains("cartella"), "{e}");
+        let ro = dir.join("sola-lettura.adi");
+        std::fs::write(&ro, "<eoh>\r\n").unwrap();
+        let mut perms = std::fs::metadata(&ro).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&ro, perms.clone()).unwrap();
+        let e = append_adif_record(&ro, &record("K1ABC", "")).unwrap_err();
+        assert!(e.contains("non apribile"), "{e}");
+        assert!(check_adif_file(&ro).is_err());
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        let _ = std::fs::set_permissions(&ro, perms);
+    }
+
+    #[test]
+    fn the_check_does_not_write_anything() {
+        let dir = temp_dir("check");
+        let missing = dir.join("nuovo.adi");
+        assert!(check_adif_file(&missing).unwrap().contains("creato"));
+        assert!(!missing.exists());
+        let text = dir.join("testo.adi");
+        std::fs::write(&text, "solo testo").unwrap();
+        assert!(check_adif_file(&text).is_err());
+        let good = dir.join("buono.adi");
+        std::fs::write(&good, "x<eoh>\r\n").unwrap();
+        assert!(check_adif_file(&good).is_ok());
+        assert_eq!(std::fs::read_to_string(&good).unwrap(), "x<eoh>\r\n");
+        assert!(check_adif_file(&dir.join("manca").join("x.adi")).is_err());
     }
 }
