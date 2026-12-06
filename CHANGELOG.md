@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **#166 Cascata bianca dopo che la finestra sparisce un attimo**: quando WebView2 riavvia il processo grafico (la finestra lampeggia) il dispositivo WebGPU o il contesto WebGL2 della cascata si perdevano e la cascata restava bianca mentre lo spettro sotto continuava. Ora la perdita si riconosce e la cascata si ricrea da sola su un canvas nuovo, con la storia gia' ricevuta (al massimo cinque volte al minuto, poi il messaggio «non supportato»); ogni perdita lascia una riga nel registro della pagina, nel pacchetto di assistenza.
 - **Installatore: Windows a 32 bit e cartelle non adatte** (pacchetto B2FEF46F): la prova di scrittura della cartella scelta usava un nome con un carattere di controllo (non valido su Windows) e falliva sempre, proponendo la cartella dell'utente anche quando non serviva; ora usa `Aurora-prova-scrittura.tmp`. L'installatore x64/arm64 su Windows a 32 bit si ferma subito con un messaggio chiaro (otto lingue), il motivo nel registro e nel rapporto anonimo, codice di uscita 3 in modo silenzioso. Se la cartella scelta (anche quella ripresa dall'installazione precedente o data con /D=) e' la radice di un disco, il profilo dell'utente, C:\Users, Desktop, Documenti, AppData, Windows, System32 o Program Files, si aggiunge «\Aurora».
 
 ## 1.3.0 - 2026-12-06
