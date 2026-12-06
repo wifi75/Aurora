@@ -236,8 +236,8 @@ export function ExportPage() {
                   <td className="data">{qsl ? serviceName(qsl.service) : ''}</td>
                   <td className="data">{qsl?.sent ? <span className={flagClass(qsl.sent)}>{qsl.sent}</span> : null}</td>
                   <td className="data">{qsl?.rcvd ? <span className={flagClass(qsl.rcvd)}>{qsl.rcvd}</span> : null}</td>
-                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.sent_via : qsl.sent ? 'E' : '') : ''}</td>
-                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.rcvd_via : qsl.rcvd ? 'E' : '') : ''}</td>
+                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.sent_via : qsl.sent === 'Y' ? 'E' : '') : ''}</td>
+                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.rcvd_via : qsl.rcvd === 'Y' ? 'E' : '') : ''}</td>
                   <td className="data">{qsl ? shownQslDate(qsl.sent_date) : ''}</td>
                   <td className="data">{qsl ? shownQslDate(qsl.rcvd_date) : ''}</td>
                   <td className="export-edit">

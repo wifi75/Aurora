@@ -1214,7 +1214,7 @@ button.primary {
 button.qsl-flag { cursor: pointer; }
 .qsl-flag--yes { background: color-mix(in srgb, var(--ok) 32%, transparent); border-color: var(--ok); }
 .qsl-flag--no { background: color-mix(in srgb, var(--warn) 30%, transparent); border-color: var(--warn); }
-.qsl-flag--pending { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px dashed var(--accent); }
+.qsl-flag--pending { background: transparent; border: 1px dashed var(--text-muted); color: var(--text); }
 .qsl-flag--ignore { color: var(--text-muted); text-decoration: line-through; }
 .export-table .qsl-flag { min-width: 1.6rem; padding: 0 0.35rem; }
 .log-edit-error { color: var(--danger); font-size: var(--text-xs); line-height: 1.25; }
