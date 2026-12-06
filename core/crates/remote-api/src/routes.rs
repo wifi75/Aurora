@@ -217,6 +217,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/digi/notches", get(crate::digi_api::digi_notches_get).put(crate::digi_api::digi_notches_put))
         .route("/api/v1/digi/extra-rx", get(crate::digi_api::digi_extra_rx_get).put(crate::digi_api::digi_extra_rx_put))
         .route("/api/v1/sat", get(crate::sat_api::sat_get).put(crate::sat_api::sat_put))
+        .route("/api/v1/sat/doppler", get(crate::sat_api::sat_doppler))
         .route("/api/v1/sat/tle/refresh", post(crate::sat_api::sat_refresh))
         .route("/api/v1/sat/passes", get(crate::sat_api::sat_passes))
         .route("/api/v1/sat/passes-all", get(crate::sat_api::sat_passes_all))

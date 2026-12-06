@@ -49,6 +49,16 @@ pub(crate) async fn sat_get(State(state): State<AppState>, _: Authed) -> Result<
     })))
 }
 
+/// Lo stato del Doppler per le altre pagine (spia «DOPPLER» in alto, #165): non conta come lettura della pagina dei satelliti, cosi' non la
+/// tiene «aperta» da sola. `background`: l'opzione «Doppler in secondo piano»; `active`: il Doppler sta muovendo la radio a pagina chiusa.
+#[utoipa::path(get, path = "/api/v1/sat/doppler", responses((status = 200, description = "`{doppler_on, background, active, name}`"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
+pub(crate) async fn sat_doppler(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
+    let svc = service(&state)?;
+    let s = svc.settings();
+    let now = svc.now();
+    Ok(Json(json!({ "doppler_on": s.doppler_on, "background": s.doppler_background, "active": now.radio_background, "name": now.name })))
+}
+
 /// Salva le impostazioni (satellite scelto, spuntati, transponder, frequenza, Doppler, rotore...).
 #[utoipa::path(put, path = "/api/v1/sat", responses((status = 200, description = "Salvate: come `GET`"), (status = 400, description = "Valori non validi (bad_value)")))]
 pub(crate) async fn sat_put(State(state): State<AppState>, a: Authed, Json(settings): Json<SatSettings>) -> Result<Json<Value>, ApiError> {

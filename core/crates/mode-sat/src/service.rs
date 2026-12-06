@@ -105,6 +105,10 @@ pub struct SatSettings {
     /// Se si gira la manopola della radio mentre il Doppler e' acceso, la nuova frequenza di ricezione diventa quella scelta e la trasmissione la
     /// segue con lo stesso scarto (come fanno gli altri programmi di inseguimento); senza, Aurora la riscrive al passo seguente.
     pub follow_knob: bool,
+    /// Doppler anche fuori dalla pagina dei satelliti (spento di fabbrica, #165): con il Doppler acceso e il satellite sopra l'orizzonte la radio
+    /// continua a seguire anche con un'altra pagina di Aurora in primo piano (FT4 sul RS-44). Vale solo dopo che la pagina dei satelliti e' stata
+    /// aperta almeno una volta da quando Aurora e' partita: all'avvio la radio non si muove da sola.
+    pub doppler_background: bool,
     /// Il ripiego aggiorna la trasmissione al massimo ogni tanti secondi (2-120)...
     pub uplink_interval_s: u32,
     /// ...o appena lo scostamento supera tanti Hz (20-5000), ma mai piu' di una volta ogni 2 s.
@@ -135,7 +139,7 @@ pub struct SatSettings {
 
 impl Default for SatSettings {
     fn default() -> Self {
-        SatSettings { selected: Some(25544), tracked: vec![25544, 44909], transponder: 0, down_hz: None, tx_offset_hz: 0.0, doppler_on: false, rotor_on: false, rotor_preposition: true, rotor_min_move_deg: 2.0, rotor_az_offset_deg: 0.0, min_el_deg: 0.0, uplink_two_vfo: false, uplink_civ_ic820h: false, follow_knob: true, uplink_interval_s: 10, uplink_threshold_hz: 300, rx_mode: "Auto".into(), tx_mode: "Auto".into(), rotor_lead_s: 60, rotor_start_el_deg: 0.0, rotor_interval_s: 2, rotor_after: "stay".into(), rotor_park_az_deg: 0.0, rotor_park_el_deg: 0.0, rotor_after_delay_s: 10, map: String::new(), tle_sources: tle::SOURCES.iter().map(|u| (*u).to_string()).collect(), tle_update_hours: 24 }
+        SatSettings { selected: Some(25544), tracked: vec![25544, 44909], transponder: 0, down_hz: None, tx_offset_hz: 0.0, doppler_on: false, rotor_on: false, rotor_preposition: true, rotor_min_move_deg: 2.0, rotor_az_offset_deg: 0.0, min_el_deg: 0.0, uplink_two_vfo: false, uplink_civ_ic820h: false, follow_knob: true, doppler_background: false, uplink_interval_s: 10, uplink_threshold_hz: 300, rx_mode: "Auto".into(), tx_mode: "Auto".into(), rotor_lead_s: 60, rotor_start_el_deg: 0.0, rotor_interval_s: 2, rotor_after: "stay".into(), rotor_park_az_deg: 0.0, rotor_park_el_deg: 0.0, rotor_after_delay_s: 10, map: String::new(), tle_sources: tle::SOURCES.iter().map(|u| (*u).to_string()).collect(), tle_update_hours: 24 }
     }
 }
 
@@ -261,6 +265,8 @@ pub struct Now {
     pub plan: Option<DopplerPlan>,
     pub radio: HardwareState,
     pub radio_active: bool,
+    /// Il Doppler sta muovendo la radio con la pagina dei satelliti chiusa (opzione «Doppler in secondo piano», #165).
+    pub radio_background: bool,
     pub rotor: RotorState,
     pub next_pass: Option<Pass>,
     /// La traccia del passaggio nel cielo: coppie (azimut, elevazione) ogni 10 secondi, per il radar.
@@ -286,9 +292,21 @@ struct Inner {
 /// Dopo tanto tempo senza letture la pagina dei satelliti si considera chiusa (la pagina legge una volta al secondo).
 const PAGE_GONE: Duration = Duration::from_secs(30);
 
+/// La pagina dei satelliti letta negli ultimi `PAGE_GONE`.
+fn page_seen(seen: Option<Instant>) -> bool {
+    seen.is_some_and(|t| t.elapsed() < PAGE_GONE)
+}
+
+/// Il Doppler (e la manopola) lavorano come con la pagina aperta: pagina letta di recente, oppure opzione «in secondo piano» accesa e pagina
+/// aperta almeno una volta da quando Aurora e' partita (all'avvio, senza l'operatore, la radio non si muove). Con l'opzione spenta e' identico
+/// a prima (#165).
+fn page_open(seen: Option<Instant>, background: bool) -> bool {
+    page_seen(seen) || (background && seen.is_some())
+}
+
 /// Il servizio lavora: pagina aperta di recente, oppure Doppler o rotore accesi.
 fn in_use(inner: &Inner) -> bool {
-    let page = lock(&inner.seen).is_some_and(|t| t.elapsed() < PAGE_GONE);
+    let page = page_seen(*lock(&inner.seen));
     let s = lock(&inner.settings);
     page || s.doppler_on || s.rotor_on
 }
@@ -1072,6 +1090,29 @@ fn store_settings(inner: &Inner, s: SatSettings) -> Result<(), String> {
     Ok(())
 }
 
+/// Il Doppler muove la radio adesso: acceso, satellite sopra l'elevazione minima e pagina dei satelliti aperta (o opzione «in secondo piano»).
+fn doppler_moves(s: &SatSettings, seen: Option<Instant>, visible: bool) -> bool {
+    s.doppler_on && visible && page_open(seen, s.doppler_background)
+}
+
+/// Fine del Doppler: lo split acceso per il Doppler si toglie quando il Doppler si spegne, il satellite tramonta o si lascia la pagina
+/// (senza l'opzione «in secondo piano»).
+fn release_radio(radio: Option<&dyn SatRadio>, st: &mut LoopState) {
+    if st.split_on
+        && let Some(radio) = radio
+        && radio.ready()
+        && let Err(e) = radio.set_split(false)
+    {
+        tracing::warn!("satelliti: split non spento alla fine del Doppler: {e}");
+    }
+    st.reset_pass();
+    // i comandi che la radio ha rifiutato si dimenticano solo se la radio non c'e' piu': tra un passaggio e l'altro la memoria resta
+    if radio.is_none_or(|r| !r.ready()) {
+        st.reset_failures();
+        st.radio_error = None;
+    }
+}
+
 fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     let settings = lock(&inner.settings).clone();
     let t = now_unix();
@@ -1131,7 +1172,7 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         // la manopola della radio: se l'operatore sintonizza una stazione, la nuova ricezione diventa la frequenza scelta (e la trasmissione la segue)
         let held = st.hold_rx;
         st.hold_rx = false;
-        let knob_page = lock(&inner.seen).is_some_and(|t| t.elapsed() < PAGE_GONE);
+        let knob_page = page_open(*lock(&inner.seen), settings.doppler_background);
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
             if knob_step(st, settings.uplink_civ_ic820h, held, written, read).is_some() {
                 let shift = read as f64 - doppler_plan(&look, tp, down, settings.tx_offset_hz).rx_hz;
@@ -1154,24 +1195,14 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     // il Doppler muove la radio solo con la pagina dei satelliti aperta: prima, acceso una volta, a ogni passaggio di un satellite seguito
     // metteva la radio in split sul VFO B anche lavorando in FT8 o nei modi testuali, e lo split restava acceso dopo il passaggio
     // (proprietario, 2026-11-14)
-    let page_open = lock(&inner.seen).is_some_and(|t| t.elapsed() < PAGE_GONE);
-    if settings.doppler_on && page_open && now.visible && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
+    // Con l'opzione «Doppler in secondo piano» (#165) la pagina conta come aperta finche' il satellite e' su: niente cambi durante la
+    // trasmissione, li rifiuta gia' `set_tracking_frequency` del collegamento (Hamlib e Cat4OM) quando la radio trasmette.
+    let seen = *lock(&inner.seen);
+    if doppler_moves(&settings, seen, now.visible) && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
         now.radio_active = drive_radio(radio.as_ref(), st, &settings, plan, tp, t);
+        now.radio_background = now.radio_active && !page_seen(seen);
     } else {
-        // lo split acceso per il Doppler si toglie quando il Doppler si spegne, il satellite tramonta o si lascia la pagina
-        if st.split_on
-            && let Some(radio) = &radio
-            && radio.ready()
-            && let Err(e) = radio.set_split(false)
-        {
-            tracing::warn!("satelliti: split non spento alla fine del Doppler: {e}");
-        }
-        st.reset_pass();
-        // i comandi che la radio ha rifiutato si dimenticano solo se la radio non c'e' piu': tra un passaggio e l'altro la memoria resta
-        if radio.as_ref().is_none_or(|r| !r.ready()) {
-            st.reset_failures();
-            st.radio_error = None;
-        }
+        release_radio(radio.as_deref(), st);
     }
     now.radio.error = st.radio_error.clone();
 
@@ -1401,6 +1432,50 @@ mod tests {
 
     fn plan_at(rate: f64) -> DopplerPlan {
         doppler_plan(&look_with_rate(rate), &rs44(), 435.625e6, 0.0)
+    }
+
+    fn ago(secs: u64) -> Option<Instant> {
+        Some(Instant::now().checked_sub(Duration::from_secs(secs)).expect("orologio"))
+    }
+
+    #[test]
+    fn doppler_in_secondo_piano_spento_dopo_30_s_senza_pagina_non_muove() {
+        let s = SatSettings { doppler_on: true, ..SatSettings::default() };
+        assert!(!s.doppler_background, "spento di fabbrica");
+        assert!(doppler_moves(&s, ago(5), true));
+        assert!(!doppler_moves(&s, ago(31), true));
+        assert!(!doppler_moves(&s, None, true));
+        // la manopola segue la stessa regola
+        assert!(!page_open(ago(31), false));
+    }
+
+    #[test]
+    fn doppler_in_secondo_piano_acceso_continua_fuori_pagina() {
+        let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
+        assert!(doppler_moves(&s, ago(5), true));
+        assert!(doppler_moves(&s, ago(3600), true));
+        // tramonto o Doppler spento: si ferma
+        assert!(!doppler_moves(&s, ago(3600), false));
+        assert!(!doppler_moves(&SatSettings { doppler_on: false, ..s.clone() }, ago(3600), true));
+        // all'avvio, pagina mai aperta: la radio non si muove da sola
+        assert!(!doppler_moves(&s, None, true));
+    }
+
+    #[test]
+    fn al_tramonto_lo_split_del_doppler_si_toglie_anche_in_secondo_piano() {
+        let radio = FakeRadio::default();
+        let mut st = LoopState::default();
+        let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
+        assert!(doppler_moves(&s, ago(120), true));
+        assert!(drive_radio(&radio, &mut st, &s, &plan_at(-3.0), &rs44(), 0.0));
+        assert!(st.split_on);
+        assert!(!doppler_moves(&s, ago(121), false));
+        release_radio(Some(&radio), &mut st);
+        assert!(!st.split_on);
+        assert_eq!(lock(&radio.log).last().map(String::as_str), Some("split false"));
+        // un secondo giro senza Doppler non ritocca la radio
+        release_radio(Some(&radio), &mut st);
+        assert_eq!(radio.count("split false"), 1);
     }
 
     #[test]
@@ -1695,6 +1770,7 @@ mod tests {
     #[test]
     fn un_vecchio_file_delle_impostazioni_ha_i_valori_di_fabbrica_nuovi() {
         let old: SatSettings = serde_json::from_str("{\"doppler_on\": true, \"rotor_on\": true}").expect("vecchio file");
+        assert!(!old.doppler_background, "Doppler in secondo piano spento nei file vecchi");
         assert!(!old.uplink_two_vfo);
         assert_eq!((old.uplink_interval_s, old.uplink_threshold_hz), (10, 300));
         assert_eq!((old.rotor_lead_s, old.rotor_interval_s, old.rotor_after_delay_s), (60, 2, 10));
