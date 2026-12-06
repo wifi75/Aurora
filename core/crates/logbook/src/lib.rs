@@ -3,6 +3,9 @@
 pub mod adif;
 pub mod conferme;
 pub mod log4om;
+pub mod qsl;
+
+pub use qsl::QslStatus;
 
 use std::{
     path::Path,
@@ -101,8 +104,8 @@ fn insert_qso(conn: &Connection, q: &QsoRecord, source: &str) -> Result<i64, Log
             // la QSL di carta ricevuta conferma il QSO; senza, la conferma resta da sapere
             match qsl_flag(&q.qsl_rcvd) {
                 "Y" => Some(1i64),
-                "N" => Some(0i64),
-                _ => None,
+                "" => None,
+                _ => Some(0i64),
             }
         ],
     )?;
@@ -123,7 +126,7 @@ pub struct ImportReport {
 }
 
 /// Un QSO del log interno com'e' salvato, con il suo numero: per l'elenco della pagina di esportazione.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 pub struct LogEntry {
     pub id: i64,
     /// `AAAAMMGG` (UTC, inizio del QSO).
@@ -156,10 +159,19 @@ pub struct LogEntry {
     /// Da dove arriva il QSO: vuoto = fatto in Aurora; altrimenti il programma di log che lo ha mandato (ricevitore dei QSO, `qso_export::inbound`).
     #[serde(default)]
     pub source: String,
+    /// Inviata e ricevuta per servizio (QSL di carta, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), nell'ordine di [`qsl::SERVICES`].
+    /// La QSL di carta e' la stessa di `qsl_sent`/`qsl_rcvd`.
+    #[serde(default)]
+    pub services: Vec<QslStatus>,
+    /// Confermato: almeno una tra QSL di carta, eQSL, LoTW e QRZ.com ricevuta `Y` (calcolato dal log).
+    #[serde(default)]
+    pub confirmed: bool,
 }
 
 /// Le colonne di un `LogEntry`, nell'ordine di `entry_from_row`.
-const ENTRY_COLUMNS: &str = "id, date, time_on, call, band, mode, freq_hz, rst_sent, rst_rcvd, grid, name, qth, comment, source, state, qsl_sent, qsl_rcvd";
+static ENTRY_COLUMNS: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    format!("id, date, time_on, call, band, mode, freq_hz, rst_sent, rst_rcvd, grid, name, qth, comment, source, state, qsl_sent, qsl_rcvd, {}, confirmed", qsl::columns().join(", "))
+});
 
 fn entry_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LogEntry> {
     Ok(LogEntry {
@@ -180,6 +192,8 @@ fn entry_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LogEntry> {
         state: r.get(14)?,
         qsl_sent: r.get(15)?,
         qsl_rcvd: r.get(16)?,
+        services: qsl::from_row(r, 17)?,
+        confirmed: r.get::<_, Option<i64>>(17 + qsl::SERVICES.len() * qsl::PARTS.len())? == Some(1),
     })
 }
 
@@ -205,6 +219,9 @@ pub struct LogEdit {
     pub qsl_sent: String,
     pub qsl_rcvd: String,
     pub comment: String,
+    /// Gli stati per servizio da scrivere (quelli che mancano restano com'erano). Per la QSL di carta inviata e ricevuta valgono
+    /// `qsl_sent` e `qsl_rcvd`; da qui si prendono data e via.
+    pub services: Vec<QslStatus>,
 }
 
 impl LogEdit {
@@ -226,6 +243,7 @@ impl LogEdit {
             qsl_sent: e.qsl_sent.clone(),
             qsl_rcvd: e.qsl_rcvd.clone(),
             comment: e.comment.clone(),
+            services: e.services.clone(),
         }
     }
 }
@@ -368,6 +386,10 @@ impl Logbook {
                  PRAGMA user_version = 8;",
             )?;
         }
+        if version < 9 {
+            // nona versione: inviata/ricevuta, data e via per servizio (come Log4OM); `confirmed` calcolato dai trigger
+            qsl::migrate_v9(&conn)?;
+        }
         Ok(Logbook { conn: Mutex::new(conn), path: None })
     }
 
@@ -495,14 +517,14 @@ impl Logbook {
     /// Tutti i QSO del log interno, dal piu' recente, con il loro numero (`id`): la pagina di esportazione li elenca e sceglie quali salvare.
     pub fn entries(&self) -> Result<Vec<LogEntry>, LogError> {
         let conn = self.conn()?;
-        let mut stmt = conn.prepare(&format!("SELECT {ENTRY_COLUMNS} FROM qso ORDER BY date DESC, time_on DESC, id DESC"))?;
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM qso ORDER BY date DESC, time_on DESC, id DESC", *ENTRY_COLUMNS))?;
         let rows = stmt.query_map([], entry_from_row)?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     /// Il QSO con questo numero (`None` se non c'e').
     pub fn entry(&self, id: i64) -> Result<Option<LogEntry>, LogError> {
-        Ok(self.conn()?.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row).optional()?)
+        Ok(self.conn()?.query_row(&format!("SELECT {} FROM qso WHERE id = ?1", *ENTRY_COLUMNS), params![id], entry_from_row).optional()?)
     }
 
     /// Corregge il QSO con questo numero e ritorna com'era e com'e' (`None` se non c'e': niente cambia). La fine del QSO si sposta con
@@ -513,7 +535,7 @@ impl Logbook {
         };
         let mut conn = self.conn()?;
         let tx = conn.transaction()?;
-        let Some(old) = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row).optional()? else {
+        let Some(old) = tx.query_row(&format!("SELECT {} FROM qso WHERE id = ?1", *ENTRY_COLUMNS), params![id], entry_from_row).optional()? else {
             return Ok(None);
         };
         let (old_date_off, old_time_off): (String, String) = tx.query_row("SELECT date_off, time_off FROM qso WHERE id = ?1", params![id], |r| Ok((r.get(0)?, r.get(1)?)))?;
@@ -549,14 +571,45 @@ impl Logbook {
                 id
             ],
         )?;
-        // la QSL di carta ricevuta conferma il QSO. Tolta, la conferma resta: la colonna unisce anche LoTW, eQSL e l'importazione, e
-        // togliere la QSL di carta non deve cancellare una conferma arrivata da li'
-        if qsl_flag(&edit.qsl_rcvd) == "Y" {
-            tx.execute("UPDATE qso SET confirmed = 1 WHERE id = ?1", params![id])?;
+        // gli stati per servizio: si parte da com'erano e si cambia quello che arriva; la carta inviata/ricevuta viene da qsl_sent/qsl_rcvd.
+        // `confirmed` lo ricalcolano i trigger: togliere la carta non toglie LoTW
+        let mut services = if old.services.len() == qsl::SERVICES.len() { old.services.clone() } else { qsl::empty() };
+        for (slot, svc) in services.iter_mut().zip(qsl::SERVICES.iter()) {
+            if let Some(next) = qsl::find(&edit.services, svc.key) {
+                *slot = qsl::normalized(svc, next);
+            }
+            if svc.key == "qsl" {
+                slot.sent = qsl_flag(&edit.qsl_sent).to_string();
+                slot.rcvd = qsl_flag(&edit.qsl_rcvd).to_string();
+            }
         }
-        let new = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row)?;
+        write_services(&tx, id, &services)?;
+        let new = tx.query_row(&format!("SELECT {} FROM qso WHERE id = ?1", *ENTRY_COLUMNS), params![id], entry_from_row)?;
         tx.commit()?;
         Ok(Some(LogChange { old, new, date_off, time_off }))
+    }
+
+    /// Segna come inviati a un servizio (`lotw`, `qrz`, `clublog`, `hrdlog`, `hamqth`, `eqsl`) i QSO dei record ADIF partiti (stesso
+    /// nominativo, banda, giorno e ora di inizio al minuto), con la data `date` (`AAAAMMGG`). Ritorna quanti QSO ha segnato.
+    pub fn mark_sent(&self, service: &str, records: &[String], date: &str) -> Result<usize, LogError> {
+        let Some(svc) = qsl::SERVICES.iter().find(|s| s.key == service) else { return Ok(0) };
+        let conn = self.conn()?;
+        let sql = format!(
+            "UPDATE qso SET {k}_sent = 'Y', {k}_sdate = ?1 WHERE call = ?2 COLLATE NOCASE AND band = ?3 COLLATE NOCASE AND date = ?4 AND substr(time_on, 1, 4) = ?5",
+            k = svc.key
+        );
+        let mut marked = 0;
+        for text in records {
+            for r in parse_records(text) {
+                let get = |k: &str| r.get(k).map(|v| v.trim().to_string()).unwrap_or_default();
+                let (call, band, day, time) = (get("CALL"), get("BAND"), get("QSO_DATE"), get("TIME_ON"));
+                if call.is_empty() || day.is_empty() || time.len() < 4 {
+                    continue;
+                }
+                marked += conn.execute(&sql, params![date, call, band, day, &time[..4]])?;
+            }
+        }
+        Ok(marked)
     }
 
     /// Cancella i QSO con questi id e ritorna quelli cancellati (per toglierli anche dal file ADIF di Aurora). Gli id che non ci sono si saltano.
@@ -565,7 +618,7 @@ impl Logbook {
         let tx = conn.transaction()?;
         let mut gone = Vec::new();
         for &id in ids {
-            let row = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM qso WHERE id = ?1"), params![id], entry_from_row).optional()?;
+            let row = tx.query_row(&format!("SELECT {} FROM qso WHERE id = ?1", *ENTRY_COLUMNS), params![id], entry_from_row).optional()?;
             if let Some(e) = row {
                 tx.execute("DELETE FROM qso WHERE id = ?1", params![id])?;
                 gone.push(e);
@@ -641,11 +694,23 @@ impl Logbook {
         let wanted: Option<std::collections::HashSet<i64>> = ids.map(|ids| ids.iter().copied().collect());
         let mut out = String::from(adif::JTDX_FILE_HEADER);
         let mut count = 0;
+        let services: std::collections::HashMap<i64, Vec<QslStatus>> = self.entries()?.into_iter().map(|e| (e.id, e.services)).collect();
         for (q, date, id) in self.jtdx_rows(from.unwrap_or(""), to.unwrap_or(""))? {
             if wanted.as_ref().is_some_and(|w| !w.contains(&id)) {
                 continue;
             }
-            out.push_str(&adif::jtdx_file_record(&q, station, &date));
+            let mut record = adif::jtdx_file_record(&q, station, &date);
+            // gli stati degli altri servizi (la carta inviata/ricevuta c'e' gia')
+            if let Some(list) = services.get(&id) {
+                for (svc, s) in qsl::SERVICES.iter().zip(list) {
+                    for (tag, value) in qsl::adif_fields(svc, s) {
+                        if tag != "qsl_sent" && tag != "qsl_rcvd" && !value.is_empty() {
+                            record = record_with(&record, &tag, &value, false);
+                        }
+                    }
+                }
+            }
+            out.push_str(&record);
             count += 1;
         }
         Ok((out, count))
@@ -817,6 +882,7 @@ impl Logbook {
                     record.get("QSL_SENT").map(|s| qsl_flag(s)).unwrap_or(""),
                     record.get("QSL_RCVD").map(|s| qsl_flag(s)).unwrap_or("")
                 ])?;
+                write_services(&tx, tx.last_insert_rowid(), &qsl::from_adif(record))?;
                 report.added += 1;
             }
         }
@@ -956,13 +1022,27 @@ fn record_with(record: &str, name: &str, value: &str, keep_empty: bool) -> Strin
     format!("{} <{name}:{}>{value} {}", record[..at].trim_end_matches(' '), value.len(), &record[at..])
 }
 
-/// Il valore di una QSL di carta come va a log: `Y`, `N` o vuoto (qualunque altra cosa = non indicato).
+/// Il valore di una QSL di carta come va a log: `Y`, `N`, `R` (richiesta), `Q` (in coda), `I` (ignora) o vuoto (qualunque altra cosa =
+/// non indicato).
 pub fn qsl_flag(s: &str) -> &'static str {
-    match s.trim() {
-        v if v.eq_ignore_ascii_case("Y") => "Y",
-        v if v.eq_ignore_ascii_case("N") => "N",
-        _ => "",
+    qsl::status_flag(s)
+}
+
+/// Scrive tutti gli stati per servizio di un QSO (i trigger ricalcolano `confirmed`).
+fn write_services(conn: &Connection, id: i64, services: &[QslStatus]) -> Result<(), LogError> {
+    let cols = qsl::columns();
+    let set: Vec<String> = cols.iter().enumerate().map(|(i, c)| format!("{c} = ?{}", i + 1)).collect();
+    let sql = format!("UPDATE qso SET {} WHERE id = ?{}", set.join(", "), cols.len() + 1);
+    let mut values: Vec<rusqlite::types::Value> = Vec::with_capacity(cols.len() + 1);
+    for svc in qsl::SERVICES.iter() {
+        let s = qsl::find(services, svc.key).map(|s| qsl::normalized(svc, s)).unwrap_or_default();
+        for v in [s.sent, s.rcvd, s.sent_date, s.rcvd_date, s.sent_via, s.rcvd_via] {
+            values.push(v.into());
+        }
     }
+    values.push(id.into());
+    conn.execute(&sql, rusqlite::params_from_iter(values))?;
+    Ok(())
 }
 
 /// Il testo di un file ADIF con il QSO corretto: nel record che corrisponde a com'era il QSO (stesso nominativo, data, banda e ora di
@@ -1045,6 +1125,13 @@ pub fn adif_with_edit(text: &str, change: &LogChange) -> (String, usize) {
         }
         if new.qsl_rcvd != old.qsl_rcvd {
             r = record_with(&r, "qsl_rcvd", &new.qsl_rcvd, false);
+        }
+        for (svc, (n, o)) in qsl::SERVICES.iter().zip(new.services.iter().zip(old.services.iter())) {
+            for ((tag, nv), (_, ov)) in qsl::adif_fields(svc, n).into_iter().zip(qsl::adif_fields(svc, o)) {
+                if nv != ov && tag != "qsl_sent" && tag != "qsl_rcvd" {
+                    r = record_with(&r, &tag, &nv, false);
+                }
+            }
         }
         if new.comment != old.comment {
             r = record_with(&r, "comment", &new.comment, false);
