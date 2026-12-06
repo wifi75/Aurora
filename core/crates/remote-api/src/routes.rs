@@ -1694,7 +1694,7 @@ async fn dxcc_lookup(State(state): State<AppState>, _: Authed, axum::extract::Pa
 
 /// Paese da `cty.dat` e, se accese, nome e citta' da QRZ.com (prima) o HamQTH (se QRZ e' spento o non lo trova). Del nominativo cercato
 /// si restituiscono solo nome, cognome, citta' e paese. Nessuna richiesta verso internet con le ricerche spente.
-#[utoipa::path(get, path = "/api/v1/callsign/{call}", responses((status = 200, description = "`call`, `dxcc` (come `dxcc/{call}`, o null), `person` (`fname`, `name`, `city`, `country`, `grid` (locatore, vuoto se non c'e'), `lotw`, `eqsl`, `direct`, `bureau` (true/false/null; da HamQTH se QRZ non li da'), `qsl_via`, `source`) o null, `lookup` (`off`, `found`, `not_found`, `error`), `subscriber` (QRZ con abbonamento XML; null se non si sa), `message`, `lotw_last_upload` (ultimo invio a LoTW dall'elenco dell'ARRL, `AAAA-MM-GG`, o null)"), (status = 400, description = "Nominativo non valido (bad_call)")))]
+#[utoipa::path(get, path = "/api/v1/callsign/{call}", responses((status = 200, description = "`call`, `dxcc` (come `dxcc/{call}`, o null), `person` (`fname`, `name`, `city`, `country`, `grid` (locatore, vuoto se non c'e'), `lotw`, `eqsl`, `direct`, `bureau` (true/false/null; da HamQTH se QRZ non li da'), `qsl_via`, `source`) o null, `lookup` (`off`, `found`, `not_found`, `error`), `subscriber` (QRZ con abbonamento XML; null se non si sa), `message`, `photo_reason` (perche' manca la foto: `no_qrz`, `no_subscription`, `not_found`, `no_photo`, `error`; null se c'e' o se la foto e' spenta), `lotw_last_upload` (ultimo invio a LoTW dall'elenco dell'ARRL, `AAAA-MM-GG`, o null)"), (status = 400, description = "Nominativo non valido (bad_call)")))]
 async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract::Path(call): axum::extract::Path<String>) -> Result<Json<Value>, ApiError> {
     if call.is_empty() || call.len() > 20 || !call.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') {
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_call"));
@@ -1708,6 +1708,8 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
     let now = unix_ms() / 1000;
     // QRZ senza abbonamento non manda le QSL: se mancano si completano con HamQTH (gratis), senza cambiare nome e citta' gia' trovati
     let mut found: Option<(reporting::qrz_xml::Person, &'static str)> = None;
+    // per la foto (#162): esito della sola ricerca QRZ (None = QRZ non configurato), abbonamento e se QRZ ha dato l'indirizzo della foto
+    let (mut qrz_outcome, mut qrz_subscriber, mut qrz_image): (Option<&'static str>, Option<bool>, bool) = (None, None, false);
     for provider in [reporting::qrz_xml::Provider::Qrz, reporting::qrz_xml::Provider::HamQth] {
         if found.as_ref().is_some_and(|(p, _)| !p.qsl_unknown()) {
             break;
@@ -1724,6 +1726,15 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
         let Ok((result, subscriber)) = result else { continue };
         if provider == reporting::qrz_xml::Provider::Qrz {
             out["subscriber"] = json!(subscriber);
+            qrz_subscriber = subscriber;
+            qrz_outcome = Some(match &result {
+                Ok(reporting::qrz_xml::Found::Yes(p)) => {
+                    qrz_image = !p.image.is_empty();
+                    "found"
+                }
+                Ok(reporting::qrz_xml::Found::NotFound) => "not_found",
+                Err(_) => "error",
+            });
         }
         match result {
             Ok(reporting::qrz_xml::Found::Yes(p)) => {
@@ -1749,7 +1760,24 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
         out["person"] = json!({ "fname": p.fname, "name": p.name, "city": p.city, "country": p.country, "grid": p.grid, "lotw": p.lotw, "eqsl": p.eqsl, "direct": p.direct, "bureau": p.bureau, "qsl_via": p.qsl_via, "source": source, "photo": !p.image.is_empty() && settings.reports().qrz_photo });
         out["lookup"] = json!("found");
     }
+    out["photo_reason"] = json!(photo_reason(settings.reports().qrz_photo, qrz_outcome, qrz_subscriber, qrz_image));
     Ok(Json(out))
+}
+
+/// Perche' la foto della stazione non c'e' (#162), da mostrare nella finestrella: `None` se la foto c'e' o la funzione e' spenta.
+/// `qrz` e' l'esito della ricerca su QRZ (`found`, `not_found`, `error`; `None` = ricerca QRZ non configurata). QRZ manda il campo
+/// `image` solo agli abbonati XML: senza abbonamento la foto non arriva mai, anche se la «Prova» riesce.
+fn photo_reason(enabled: bool, qrz: Option<&str>, subscriber: Option<bool>, has_image: bool) -> Option<&'static str> {
+    if !enabled || has_image {
+        return None;
+    }
+    Some(match qrz {
+        None => "no_qrz",
+        Some("error") => "error",
+        Some("not_found") => "not_found",
+        Some(_) if subscriber == Some(false) => "no_subscription",
+        Some(_) => "no_photo",
+    })
 }
 
 /// La foto della stazione dalla ricerca QRZ.com (#162), solo con «Foto della stazione da QRZ.com» accesa e la ricerca QRZ configurata. La
@@ -4022,4 +4050,21 @@ async fn schedule_put(State(state): State<AppState>, _: Authed, Peer(peer): Peer
 
 async fn openapi() -> Json<Value> {
     Json(serde_json::to_value(ApiDoc::openapi()).unwrap_or(Value::Null))
+}
+
+#[cfg(test)]
+mod photo_reason_tests {
+    use super::photo_reason;
+
+    #[test]
+    fn the_photo_card_says_why_there_is_no_photo() {
+        assert_eq!(photo_reason(false, Some("found"), Some(false), false), None, "funzione spenta: niente");
+        assert_eq!(photo_reason(true, Some("found"), Some(true), true), None, "foto presente");
+        assert_eq!(photo_reason(true, None, None, false), Some("no_qrz"));
+        assert_eq!(photo_reason(true, Some("found"), Some(false), false), Some("no_subscription"), "la Prova riesce ma senza abbonamento XML non c'e' image");
+        assert_eq!(photo_reason(true, Some("found"), Some(true), false), Some("no_photo"));
+        assert_eq!(photo_reason(true, Some("found"), None, false), Some("no_photo"));
+        assert_eq!(photo_reason(true, Some("not_found"), Some(true), false), Some("not_found"));
+        assert_eq!(photo_reason(true, Some("error"), None, false), Some("error"));
+    }
 }
