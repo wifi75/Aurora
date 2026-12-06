@@ -291,6 +291,9 @@ struct Inner {
     stop: AtomicBool,
     /// L'ultima lettura di una pagina dei satelliti (`None`: mai aperta da quando Aurora e' partita).
     seen: Mutex<Option<Instant>>,
+    /// La pagina dei satelliti e' stata aperta dall'operatore almeno una volta da quando Aurora e' partita (non le letture di fondo, come gli avvisi
+    /// dei passaggi): senza, il Doppler in secondo piano non parte (#165).
+    opened: AtomicBool,
 }
 
 /// Dopo tanto tempo senza letture la pagina dei satelliti si considera chiusa (la pagina legge una volta al secondo).
@@ -302,10 +305,10 @@ fn page_seen(seen: Option<Instant>) -> bool {
 }
 
 /// Il Doppler (e la manopola) lavorano come con la pagina aperta: pagina letta di recente, oppure opzione «in secondo piano» accesa e pagina
-/// aperta almeno una volta da quando Aurora e' partita (all'avvio, senza l'operatore, la radio non si muove). Con l'opzione spenta e' identico
-/// a prima (#165).
-fn page_open(seen: Option<Instant>, background: bool) -> bool {
-    page_seen(seen) || (background && seen.is_some())
+/// aperta dall'operatore almeno una volta da quando Aurora e' partita (opened: all'avvio, senza l'operatore, la radio non si muove). Con
+/// l'opzione spenta e' identico a prima (#165).
+fn page_open(seen: Option<Instant>, opened: bool, background: bool) -> bool {
+    page_seen(seen) || (background && opened)
 }
 
 /// Il servizio lavora: pagina aperta di recente, oppure Doppler o rotore accesi.
@@ -346,6 +349,7 @@ impl SatService {
             observer,
             stop: AtomicBool::new(false),
             seen: Mutex::new(None),
+            opened: AtomicBool::new(false),
         });
         load_sats(&inner);
         let worker = Arc::clone(&inner);
@@ -359,6 +363,16 @@ impl SatService {
     /// Una pagina dei satelliti sta guardando (ogni sua lettura): il calcolo di ogni secondo e lo scaricamento automatico ripartono.
     pub fn touch(&self) {
         *lock(&self.inner.seen) = Some(Instant::now());
+    }
+
+    /// La pagina dei satelliti e' aperta davanti all'operatore (non una lettura di fondo): da qui il Doppler in secondo piano puo' partire (#165).
+    pub fn mark_opened(&self) {
+        self.inner.opened.store(true, Ordering::SeqCst);
+    }
+
+    /// La pagina dei satelliti e' stata aperta dall'operatore da quando Aurora e' partita.
+    pub fn opened(&self) -> bool {
+        self.inner.opened.load(Ordering::SeqCst)
     }
 
     /// Il servizio sta lavorando (pagina aperta, Doppler o rotore accesi).
@@ -1094,9 +1108,14 @@ fn store_settings(inner: &Inner, s: SatSettings) -> Result<(), String> {
     Ok(())
 }
 
+/// La manopola della radio si guarda: come il Doppler (pagina aperta o opzione «in secondo piano»), ma in secondo piano non mentre la radio trasmette.
+fn knob_watch(seen: Option<Instant>, opened: bool, background: bool, transmitting: impl FnOnce() -> bool) -> bool {
+    page_seen(seen) || (page_open(seen, opened, background) && !transmitting())
+}
+
 /// Il Doppler muove la radio adesso: acceso, satellite sopra l'elevazione minima e pagina dei satelliti aperta (o opzione «in secondo piano»).
-fn doppler_moves(s: &SatSettings, seen: Option<Instant>, visible: bool) -> bool {
-    s.doppler_on && visible && page_open(seen, s.doppler_background)
+fn doppler_moves(s: &SatSettings, seen: Option<Instant>, opened: bool, visible: bool) -> bool {
+    s.doppler_on && visible && page_open(seen, opened, s.doppler_background)
 }
 
 /// Un secondo di Doppler: in secondo piano (pagina chiusa) con la radio in trasmissione non si scrive nulla.
@@ -1184,7 +1203,8 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         // la manopola della radio: se l'operatore sintonizza una stazione, la nuova ricezione diventa la frequenza scelta (e la trasmissione la segue)
         let held = st.hold_rx;
         st.hold_rx = false;
-        let knob_page = page_open(*lock(&inner.seen), settings.doppler_background);
+        // in secondo piano, mentre la radio trasmette (FT4 con lo split «Fake It» puo' spostare la radio), la manopola non si guarda (#165)
+        let knob_page = knob_watch(*lock(&inner.seen), inner.opened.load(Ordering::SeqCst), settings.doppler_background, || radio.as_ref().is_some_and(|r| r.transmitting()));
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
             if knob_step(st, settings.uplink_civ_ic820h, held, written, read).is_some() {
                 let shift = read as f64 - doppler_plan(&look, tp, down, settings.tx_offset_hz).rx_hz;
@@ -1211,7 +1231,7 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     // radio trasmette (FT4 dalla sua pagina), non si scrive nulla: ne' ricezione (gia' rifiutata da `set_tracking_frequency`) ne' split; si
     // riprende al secondo dopo la fine della trasmissione. Con la pagina aperta il comportamento e' quello di prima.
     let seen = *lock(&inner.seen);
-    if doppler_moves(&settings, seen, now.visible) && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
+    if doppler_moves(&settings, seen, inner.opened.load(Ordering::SeqCst), now.visible) && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
         let background = !page_seen(seen);
         now.radio_active = drive_step(radio.as_ref(), st, &settings, plan, tp, t, background);
         now.radio_background = now.radio_active && background;
@@ -1460,23 +1480,26 @@ mod tests {
     fn doppler_in_secondo_piano_spento_dopo_30_s_senza_pagina_non_muove() {
         let s = SatSettings { doppler_on: true, ..SatSettings::default() };
         assert!(!s.doppler_background, "spento di fabbrica");
-        assert!(doppler_moves(&s, ago(5), true));
-        assert!(!doppler_moves(&s, ago(31), true));
-        assert!(!doppler_moves(&s, None, true));
-        // la manopola segue la stessa regola
-        assert!(!page_open(ago(31), false));
+        for opened in [false, true] {
+            assert!(doppler_moves(&s, ago(5), opened, true));
+            assert!(!doppler_moves(&s, ago(31), opened, true));
+            assert!(!doppler_moves(&s, None, opened, true));
+            // la manopola segue la stessa regola
+            assert!(!page_open(ago(31), opened, false));
+        }
     }
 
     #[test]
     fn doppler_in_secondo_piano_acceso_continua_fuori_pagina() {
         let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
-        assert!(doppler_moves(&s, ago(5), true));
-        assert!(doppler_moves(&s, ago(3600), true));
+        assert!(doppler_moves(&s, ago(5), true, true));
+        assert!(doppler_moves(&s, ago(3600), true, true));
         // tramonto o Doppler spento: si ferma
-        assert!(!doppler_moves(&s, ago(3600), false));
-        assert!(!doppler_moves(&SatSettings { doppler_on: false, ..s.clone() }, ago(3600), true));
-        // all'avvio, pagina mai aperta: la radio non si muove da sola
-        assert!(!doppler_moves(&s, None, true));
+        assert!(!doppler_moves(&s, ago(3600), true, false));
+        assert!(!doppler_moves(&SatSettings { doppler_on: false, ..s.clone() }, ago(3600), true, true));
+        // all'avvio, pagina mai aperta dall'operatore: la radio non si muove da sola, nemmeno con le letture di fondo (avvisi dei passaggi)
+        assert!(!doppler_moves(&s, None, false, true));
+        assert!(!doppler_moves(&s, ago(3600), false, true));
     }
 
     #[test]
@@ -1484,10 +1507,10 @@ mod tests {
         let radio = FakeRadio::default();
         let mut st = LoopState::default();
         let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
-        assert!(doppler_moves(&s, ago(120), true));
+        assert!(doppler_moves(&s, ago(120), true, true));
         assert!(drive_radio(&radio, &mut st, &s, &plan_at(-3.0), &rs44(), 0.0));
         assert!(st.split_on);
-        assert!(!doppler_moves(&s, ago(121), false));
+        assert!(!doppler_moves(&s, ago(121), true, false));
         release_radio(Some(&radio), &mut st);
         assert!(!st.split_on);
         assert_eq!(lock(&radio.log).last().map(String::as_str), Some("split false"));
@@ -1497,8 +1520,21 @@ mod tests {
     }
 
     #[test]
-    fn in_secondo_piano_durante_la_trasmissione_non_si_scrive_nulla() {
-        let radio = FakeRadio::default();
+    fn la_manopola_in_secondo_piano_non_si_guarda_durante_la_trasmissione() {
+        // pagina aperta: come prima, anche trasmettendo
+        assert!(knob_watch(ago(5), true, false, || true));
+        assert!(knob_watch(ago(5), true, true, || true));
+        // opzione spenta, pagina chiusa: mai
+        assert!(!knob_watch(ago(60), true, false, || false));
+        // opzione accesa, pagina chiusa: si guarda solo in ricezione
+        assert!(knob_watch(ago(60), true, true, || false));
+        assert!(!knob_watch(ago(60), true, true, || true));
+        // pagina mai aperta dall'operatore: mai
+        assert!(!knob_watch(None, false, true, || false));
+    }
+
+    #[test]
+    fn in_secondo_piano_durante_la_trasmissione_non_si_scrive_nulla() {        let radio = FakeRadio::default();
         let mut st = LoopState::default();
         let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
         assert!(drive_step(&radio, &mut st, &s, &plan_at(-3.0), &rs44(), 0.0, true));

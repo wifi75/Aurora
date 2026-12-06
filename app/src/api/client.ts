@@ -2569,6 +2569,11 @@ export interface SatPosition {
   visible: boolean;
 }
 
+/** La lettura viene dalla pagina dei satelliti aperta davanti all'operatore (solo cosi' il Doppler in secondo piano puo' partire, #165). */
+export async function getSatPage(): Promise<SatSnapshot> {
+  return (await (await request('/sat?page=1')).json()) as SatSnapshot;
+}
+
 export async function getSat(): Promise<SatSnapshot> {
   return (await (await request('/sat')).json()) as SatSnapshot;
 }

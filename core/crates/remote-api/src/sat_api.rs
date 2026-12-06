@@ -28,11 +28,26 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
 }
 
 /// Tutto quello che serve alla pagina: osservatore, dati delle orbite, elenco e catalogo, impostazioni, stato di adesso, Sole e Luna, mappe.
-#[utoipa::path(get, path = "/api/v1/sat", responses((status = 200, description = "`{observer, tle, listing, catalog, settings, now, sky, details, maps}`"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
-pub(crate) async fn sat_get(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
-    let svc = service(&state)?;
+#[utoipa::path(get, path = "/api/v1/sat", responses((status = 200, description = "`{observer, tle, listing, catalog, settings, now, sky, details, maps}`; `?page=1` dalla pagina aperta"), (status = 404, description = "Non disponibile (sat_unavailable)")))]
+pub(crate) async fn sat_get(State(state): State<AppState>, a: Authed, Query(q): Query<SatGetQuery>) -> Result<Json<Value>, ApiError> {
+    sat_snapshot(&state, a, q.page)
+}
+
+/// `?page=1`: la lettura viene dalla pagina dei satelliti aperta davanti all'operatore (non dagli avvisi dei passaggi di fondo): solo cosi'
+/// il Doppler in secondo piano puo' partire (#165).
+#[derive(Deserialize, Default)]
+pub(crate) struct SatGetQuery {
+    #[serde(default)]
+    page: Option<u8>,
+}
+
+fn sat_snapshot(state: &AppState, _: Authed, page: Option<u8>) -> Result<Json<Value>, ApiError> {
+    let svc = service(state)?;
     // la pagina legge una volta al secondo: ogni lettura tiene acceso il calcolo dei satelliti (senza letture, a pagina chiusa, dorme)
     svc.touch();
+    if page == Some(1) {
+        svc.mark_opened();
+    }
     let s = svc.settings();
     let (count, age) = svc.tle_status();
     let listing: Vec<Value> = svc.listing().into_iter().map(|(norad, name, has_tle)| json!({ "norad": norad, "name": name, "has_tle": has_tle })).collect();
@@ -65,7 +80,7 @@ pub(crate) async fn sat_put(State(state): State<AppState>, a: Authed, Json(setti
     let svc = service(&state)?;
     let s = Arc::clone(&svc);
     blocking(move || s.apply_settings(settings)).await?.map_err(|e| ApiError::new(StatusCode::BAD_REQUEST, "bad_value").with_message(e))?;
-    sat_get(State(state), a).await
+    sat_snapshot(&state, a, None)
 }
 
 /// Scarica di nuovo i dati delle orbite da CelesTrak.

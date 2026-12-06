@@ -54,6 +54,11 @@ async fn lo_stato_del_doppler_non_tiene_aperta_la_pagina() {
     let r = call(&router(&s), req(Method::GET, "/api/v1/sat").cookie(&cookie)).await;
     status_is(&r, StatusCode::OK);
     assert!(svc.in_use());
+    // la lettura di fondo (avvisi dei passaggi) non vale come pagina aperta dall'operatore: il Doppler in secondo piano non parte
+    assert!(!svc.opened());
+    let r = call(&router(&s), req(Method::GET, "/api/v1/sat?page=1").cookie(&cookie)).await;
+    status_is(&r, StatusCode::OK);
+    assert!(svc.opened());
     svc.shutdown();
     let _ = std::fs::remove_dir_all(dir);
 }

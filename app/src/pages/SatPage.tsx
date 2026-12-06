@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from '../components/MovableColumns';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getRotator, getSat, getSatPasses, getSatPassesAll, getSatPositions, getSatTrack, putSat, satMapUrl, satRefreshTle, type SatInfo, type SatSettings, type SatSnapshot } from '../api/client';
+import { getRotator, getSatPage, getSatPasses, getSatPassesAll, getSatPositions, getSatTrack, putSat, satMapUrl, satRefreshTle, type SatInfo, type SatSettings, type SatSnapshot } from '../api/client';
 import { SatMap } from '../components/sat/SatMap';
 import { SatRadar } from '../components/sat/SatRadar';
 import { AzimuthMini, ElevationArc } from '../components/rotor/RotorCard';
@@ -107,7 +107,7 @@ function passCell(c: PassCol, p: PassRow, name: string) {
 export function SatPage() {
   const t = useT();
   const client = useQueryClient();
-  const snap = useQuery({ queryKey: ['sat'], queryFn: getSat, retry: false, refetchInterval: 1000 });
+  const snap = useQuery({ queryKey: ['sat'], queryFn: getSatPage, retry: false, refetchInterval: 1000 });
   const data = snap.data;
   const selected = data ? normalizeSatSelection(data.settings).selected : null;
   const [hours, setHours] = useState(24);
