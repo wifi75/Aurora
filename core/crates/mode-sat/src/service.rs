@@ -65,6 +65,10 @@ pub trait SatRadio: Send + Sync {
     fn rx_hz(&self) -> Option<u64> {
         None
     }
+    /// La radio sta trasmettendo: il Doppler in secondo piano non le scrive nulla (#165).
+    fn transmitting(&self) -> bool {
+        false
+    }
 }
 
 /// Il rotore: azimut ed elevazione.
@@ -1095,6 +1099,14 @@ fn doppler_moves(s: &SatSettings, seen: Option<Instant>, visible: bool) -> bool 
     s.doppler_on && visible && page_open(seen, s.doppler_background)
 }
 
+/// Un secondo di Doppler: in secondo piano (pagina chiusa) con la radio in trasmissione non si scrive nulla.
+fn drive_step(radio: &dyn SatRadio, st: &mut LoopState, s: &SatSettings, plan: &DopplerPlan, tp: &Transponder, t: f64, background: bool) -> bool {
+    if background && radio.transmitting() {
+        return true;
+    }
+    drive_radio(radio, st, s, plan, tp, t)
+}
+
 /// Fine del Doppler: lo split acceso per il Doppler si toglie quando il Doppler si spegne, il satellite tramonta o si lascia la pagina
 /// (senza l'opzione «in secondo piano»).
 fn release_radio(radio: Option<&dyn SatRadio>, st: &mut LoopState) {
@@ -1195,12 +1207,14 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     // il Doppler muove la radio solo con la pagina dei satelliti aperta: prima, acceso una volta, a ogni passaggio di un satellite seguito
     // metteva la radio in split sul VFO B anche lavorando in FT8 o nei modi testuali, e lo split restava acceso dopo il passaggio
     // (proprietario, 2026-11-14)
-    // Con l'opzione «Doppler in secondo piano» (#165) la pagina conta come aperta finche' il satellite e' su: niente cambi durante la
-    // trasmissione, li rifiuta gia' `set_tracking_frequency` del collegamento (Hamlib e Cat4OM) quando la radio trasmette.
+    // Con l'opzione «Doppler in secondo piano» (#165) la pagina conta come aperta finche' il satellite e' su. In secondo piano, mentre la
+    // radio trasmette (FT4 dalla sua pagina), non si scrive nulla: ne' ricezione (gia' rifiutata da `set_tracking_frequency`) ne' split; si
+    // riprende al secondo dopo la fine della trasmissione. Con la pagina aperta il comportamento e' quello di prima.
     let seen = *lock(&inner.seen);
     if doppler_moves(&settings, seen, now.visible) && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
-        now.radio_active = drive_radio(radio.as_ref(), st, &settings, plan, tp, t);
-        now.radio_background = now.radio_active && !page_seen(seen);
+        let background = !page_seen(seen);
+        now.radio_active = drive_step(radio.as_ref(), st, &settings, plan, tp, t, background);
+        now.radio_background = now.radio_active && background;
     } else {
         release_radio(radio.as_deref(), st);
     }
@@ -1384,6 +1398,7 @@ mod tests {
         split_err: bool,
         vfo_err: bool,
         civ_err: bool,
+        tx: std::sync::atomic::AtomicBool,
     }
 
     impl FakeRadio {
@@ -1423,6 +1438,9 @@ mod tests {
         fn set_tx_via_civ(&self, hz: u64) -> Result<bool, String> {
             lock(&self.log).push(format!("civ {hz}"));
             if self.civ_err { Err("prova CI-V fallita: 07 D1 e 07 D0 non cambiano banda".into()) } else { Ok(true) }
+        }
+        fn transmitting(&self) -> bool {
+            self.tx.load(Ordering::SeqCst)
         }
         fn enable_satmode(&self) -> Result<(), String> {
             lock(&self.log).push("satmode".into());
@@ -1479,8 +1497,30 @@ mod tests {
     }
 
     #[test]
-    fn lo_split_rifiutato_si_prova_una_volta_sola_e_il_doppler_va_avanti() {
-        let radio = FakeRadio { split_err: true, ..FakeRadio::default() };
+    fn in_secondo_piano_durante_la_trasmissione_non_si_scrive_nulla() {
+        let radio = FakeRadio::default();
+        let mut st = LoopState::default();
+        let s = SatSettings { doppler_on: true, doppler_background: true, ..SatSettings::default() };
+        assert!(drive_step(&radio, &mut st, &s, &plan_at(-3.0), &rs44(), 0.0, true));
+        let before = lock(&radio.log).len();
+        radio.tx.store(true, Ordering::SeqCst);
+        for i in 1..8 {
+            assert!(drive_step(&radio, &mut st, &s, &plan_at(-3.0 + f64::from(i) * 0.1), &rs44(), f64::from(i), true));
+        }
+        assert_eq!(lock(&radio.log).len(), before, "nessun comando alla radio durante la trasmissione");
+        // fine della trasmissione: si riprende
+        radio.tx.store(false, Ordering::SeqCst);
+        assert!(drive_step(&radio, &mut st, &s, &plan_at(-2.0), &rs44(), 8.0, true));
+        assert!(lock(&radio.log).len() > before);
+        // con la pagina aperta (opzione spenta o accesa) il comportamento e' quello di prima: si prova a scrivere
+        radio.tx.store(true, Ordering::SeqCst);
+        let n = lock(&radio.log).len();
+        drive_step(&radio, &mut st, &s, &plan_at(-1.0), &rs44(), 9.0, false);
+        assert!(lock(&radio.log).len() > n);
+    }
+
+    #[test]
+    fn lo_split_rifiutato_si_prova_una_volta_sola_e_il_doppler_va_avanti() {        let radio = FakeRadio { split_err: true, ..FakeRadio::default() };
         let mut st = LoopState::default();
         let s = SatSettings::default();
         for i in 0..6 {

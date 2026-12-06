@@ -2205,6 +2205,10 @@ impl mode_sat::SatRadio for SatRadioAdapter {
         }
     }
 
+    fn transmitting(&self) -> bool {
+        self.cat.transmitting()
+    }
+
     fn set_rx_mode(&self, mode: &str) -> Result<(), String> {
         match self.link()? {
             SatLink::Hamlib(h) => h.set_tracking_mode(mode),
