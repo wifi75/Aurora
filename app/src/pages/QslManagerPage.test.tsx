@@ -44,6 +44,8 @@ function show() {
 const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
 beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('aurora.qsl.service', 'qsl'); // le prove sulla carta partono da li'
   vi.mocked(searchQsl).mockReset();
   vi.mocked(markQsl).mockReset();
   vi.mocked(askConfirm).mockClear();
@@ -60,6 +62,24 @@ describe('flagsFor', () => {
 });
 
 describe('QslManagerPage', () => {
+  it('opens on LoTW at the first start, then on the last service used', async () => {
+    localStorage.clear();
+    const first = show();
+    expect(screen.getByTestId('qslm-service')).toHaveValue('lotw');
+    await waitFor(() => expect(searchQsl).toHaveBeenCalledWith(expect.objectContaining({ service: 'lotw' })));
+    await userEvent.selectOptions(screen.getByTestId('qslm-service'), 'eqsl');
+    expect(localStorage.getItem('aurora.qsl.service')).toBe('eqsl');
+    first.unmount();
+    show();
+    expect(screen.getByTestId('qslm-service')).toHaveValue('eqsl');
+  });
+
+  it('ignores an unknown saved service and opens on LoTW', () => {
+    localStorage.setItem('aurora.qsl.service', 'pippo');
+    show();
+    expect(screen.getByTestId('qslm-service')).toHaveValue('lotw');
+  });
+
   it('lists the QSOs of the chosen service and marks every found QSO in one go', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'QSO trovati' });

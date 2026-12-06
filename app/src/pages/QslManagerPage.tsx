@@ -13,6 +13,28 @@ type Side = 'sent' | 'rcvd';
 
 const NO_FILTER: QslSearchFilter = { service: 'qsl', sent: '', rcvd: '', from: '', to: '', band: '', mode: '', call: '' };
 
+const SERVICE_KEY = 'aurora.qsl.service';
+
+/** Il servizio con cui si apre «Cerca e segna»: l'ultimo usato, altrimenti (primo avvio o valore non valido) LoTW. */
+export function savedService(): QslServiceKey {
+  try {
+    const v = localStorage.getItem(SERVICE_KEY);
+    const known = QSL_SERVICES.find((s) => s.key === v);
+    if (known) return known.key;
+  } catch {
+    /* archivio non disponibile: si usa LoTW */
+  }
+  return 'lotw';
+}
+
+function saveService(service: QslServiceKey): void {
+  try {
+    localStorage.setItem(SERVICE_KEY, service);
+  } catch {
+    /* archivio non disponibile: la scelta vale solo per questa apertura */
+  }
+}
+
 /** Gli stati che si possono scrivere su un lato: «in coda» vale solo per l'invio (ADIF). */
 export function flagsFor(side: Side): QslFlag[] {
   return side === 'sent' ? ['Y', 'N', 'R', 'Q', 'I', ''] : ['Y', 'N', 'R', 'I', ''];
@@ -142,7 +164,7 @@ function SearchTab() {
   const t = useT();
   const flagLabel = useFlagLabel();
   const client = useQueryClient();
-  const [filter, setFilter] = useState<QslSearchFilter>(NO_FILTER);
+  const [filter, setFilter] = useState<QslSearchFilter>(() => ({ ...NO_FILTER, service: savedService() }));
   const query = useDeferredValue(filter);
   const found = useQuery({ queryKey: ['qsl-search', query], queryFn: () => searchQsl(query), placeholderData: keepPreviousData, retry: false, refetchOnWindowFocus: false });
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -161,6 +183,7 @@ function SearchTab() {
   };
   const changeService = (service: QslServiceKey) => {
     const svc = QSL_SERVICES.find((s) => s.key === service);
+    saveService(service);
     set({ service, rcvd: svc?.hasRcvd ? filter.rcvd : '' });
     if (!svc?.hasRcvd) setSide('sent');
     if (!svc?.hasVia) setVia('');
