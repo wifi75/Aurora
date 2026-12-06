@@ -3,6 +3,20 @@
    ne offre solo 800): per questo le righe della testata e la barra della cascata vanno sempre a capo da sole, qualunque sia la larghezza.
    Tutto vale solo sopra la soglia del telefono (40rem; sotto la Stazione e' a schede e non si tocca) e dentro la pagina a finestre. */
 @media (min-width: 40.01rem) {
+  /* tra la soglia del telefono e 64rem la catena di altezze della pagina (bozze.css la imposta solo da 64rem in su) mancava: .live restava alta
+     quanto la testata e il tabellone a blocchi (flex: 1 1 0 dentro un contenitore di altezza automatica) usciva alto 0, pagina vuota */
+  .app-main:has(> .live) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-main > .live {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
   /* testata: modo e frequenza e interruttori di ricezione, se non entrano nella riga, vanno a capo invece di uscire sotto il display */
   .live .live-top > .live-left {
     flex-wrap: wrap;
