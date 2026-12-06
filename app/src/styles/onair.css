@@ -1978,6 +1978,7 @@ button.pill--warn:hover:not(:disabled) {
 }
 
 .jx-row input[type='text'],
+.jx-row input[type='password'],
 .jx-row input[type='number'],
 .jx-row select {
   width: 100%;

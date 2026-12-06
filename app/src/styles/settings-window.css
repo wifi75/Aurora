@@ -62,7 +62,7 @@
 .sw-panel .jx-row:not(.svc-field) .jx-name,.sw-page .jx-row:not(.svc-field) .jx-name{display:block;overflow:visible;-webkit-line-clamp:unset;line-clamp:unset;white-space:normal;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
   .sw-panel .jx-row:not(.svc-field):has(> input[type='checkbox']){display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:8px}
   .sw-panel .jx-row:not(.svc-field):has(> input[type='checkbox']) .jx-name{font-size:12px;letter-spacing:0;text-transform:none;opacity:1}
-.sw-panel .jx-row:not(.svc-field) input[type='text'],.sw-panel .jx-row:not(.svc-field) input[type='number'],.sw-panel .jx-row:not(.svc-field) select{width:100%;max-width:none;min-height:30px;padding:0 8px}
+.sw-panel .jx-row:not(.svc-field) input[type='text'],.sw-panel .jx-row:not(.svc-field) input[type='password'],.sw-panel .jx-row:not(.svc-field) input[type='number'],.sw-panel .jx-row:not(.svc-field) select{width:100%;max-width:none;min-height:30px;padding:0 8px}
 .sw-panel .jx-row:not(.svc-field) input[type='number']{max-width:8rem}
 .sw-panel .jx-row:not(.svc-field) .ens-reason{grid-column:1/-1;font-size:10.5px;opacity:.7}
 .sw-panel .jx-row--changed{box-shadow:none;outline:1px solid #e0a100;outline-offset:3px;border-radius:4px}

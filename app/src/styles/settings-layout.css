@@ -623,6 +623,7 @@
 }
 
 .sx-body .jx-row input[type='text'],
+.sx-body .jx-row input[type='password'],
 .sx-body .jx-row input[type='number'],
 .sx-body .jx-row select {
   border-color: var(--sx-edge);
