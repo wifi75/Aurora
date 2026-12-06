@@ -59,6 +59,7 @@ import { LogPrompt } from './components/LogPrompt';
 import { FirstRun } from './components/FirstRun';
 import { UpdatePoster } from './components/UpdatePoster';
 import { SatAlertEngine } from './components/sat/SatAlertEngine';
+import { SatDopplerLed } from './components/sat/SatDopplerLed';
 import { useBarLabel } from './lib/satBarLabel';
 import { OwnerMessages } from './components/OwnerMessages';
 import { OwnerMessagesTab } from './settings/OwnerMessagesTab';
@@ -274,6 +275,8 @@ export function App() {
               ⤓
             </button>
           ) : null}
+          {/* il Doppler dei satelliti che muove la radio in secondo piano (#165): solo fuori dalla pagina dei satelliti */}
+          {session.data === true && route.name !== 'sat' ? <SatDopplerLed /> : null}
           {session.data ? <UpdateBar /> : null}
           {/* avvisi e tema stanno nella barra in fondo (menu nuovo); la lingua si sceglie in Impostazioni (Generali) */}
         </span>

@@ -23,6 +23,7 @@ import { compass, countdown, formatLat, formatLon, mhz, mmss } from '../lib/satG
 import { loadBorders, PREFERRED_MAP, resolveMap } from '../lib/satMapChoice';
 import { toast } from '../lib/toast';
 import '../styles/sat.css';
+import { DopplerBackgroundButton } from '../components/sat/DopplerBackgroundButton';
 
 const TRACK_MINUTES = 100;
 
@@ -569,6 +570,7 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
                 <input type="checkbox" checked={s.doppler_on} onChange={(e) => save({ doppler_on: e.target.checked })} />
                 <span>{t('sat.ctl.doppler')}</span>
               </label>
+              <DopplerBackgroundButton on={s.doppler_background === true} moving={now.radio_active || now.radio_background === true} onToggle={(on) => save({ doppler_background: on })} />
               {info && info.transponders.length > 0 ? (
                 <>
                   <label className="sat-field sat-field--wide">

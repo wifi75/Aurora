@@ -2473,6 +2473,8 @@ export interface SatSettings {
   uplink_civ_ic820h?: boolean;
   /** Girando la manopola della radio la nuova ricezione diventa quella scelta e la trasmissione la segue (acceso di fabbrica). */
   follow_knob?: boolean;
+  /** Doppler anche fuori dalla pagina dei satelliti, finche' il satellite e' su (spento di fabbrica, #165). */
+  doppler_background?: boolean;
   uplink_interval_s: number;
   uplink_threshold_hz: number;
   /** Modo di ricezione e di trasmissione: Auto, USB, LSB, FM o CW. */
@@ -2536,6 +2538,8 @@ export interface SatNow {
   plan: SatPlan | null;
   radio: { ready: boolean; error: string | null; note?: string | null };
   radio_active: boolean;
+  /** Il Doppler sta muovendo la radio con la pagina dei satelliti chiusa (#165). */
+  radio_background?: boolean;
   rotor: { ready: boolean; active: boolean; az_deg: number; el_deg: number; error: string | null };
   next_pass: SatPass | null;
   next_path: [number, number][];
@@ -2567,6 +2571,18 @@ export interface SatPosition {
 
 export async function getSat(): Promise<SatSnapshot> {
   return (await (await request('/sat')).json()) as SatSnapshot;
+}
+
+/** Stato del Doppler per le altre pagine (spia «DOPPLER»): non tiene aperta la pagina dei satelliti. */
+export interface SatDopplerState {
+  doppler_on: boolean;
+  background: boolean;
+  active: boolean;
+  name: string;
+}
+
+export async function getSatDoppler(): Promise<SatDopplerState> {
+  return (await (await request('/sat/doppler')).json()) as SatDopplerState;
 }
 
 export async function putSat(settings: SatSettings): Promise<SatSnapshot> {
