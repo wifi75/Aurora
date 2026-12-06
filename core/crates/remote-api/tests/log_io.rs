@@ -290,7 +290,9 @@ async fn a_bad_value_or_a_missing_qso_is_refused_and_the_log_stays() {
         (r#"{"state":"OHIO"}"#, "state"),
         (r#"{"state":"O-H"}"#, "state"),
         (r#"{"qsl_sent":"si"}"#, "qsl_sent"),
-        (r#"{"qsl_rcvd":"R"}"#, "qsl_rcvd"),
+        (r#"{"qsl_rcvd":"X"}"#, "qsl_rcvd"),
+        (r#"{"services":[{"service":"lotw","rcvd":"si"}]}"#, "services"),
+        (r#"{"services":[{"service":"fax","sent":"Y"}]}"#, "services"),
     ] {
         let resp = send(&s, Method::PATCH, &uri, Some(body)).await;
         status_is(&resp, StatusCode::BAD_REQUEST);
@@ -469,14 +471,18 @@ async fn state_and_paper_qsl_are_corrected_normalized_and_the_received_qsl_confi
     assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, Some(true), "QSL di carta ricevuta = confermato");
     let list = body_json(get(&s, "/api/v1/log/qsos").await).await;
     assert_eq!(list["qsos"][0]["state"], "OH");
-    // vuoto ammesso: lo stato si toglie, la QSL torna non indicata; la conferma resta (puo' venire anche da LoTW)
+    // LoTW ricevuta dalla scheda QSL: resta confermato anche togliendo la carta
+    let q = body_json(send(&s, Method::PATCH, &uri, Some(r#"{"services":[{"service":"lotw","rcvd":"Y","rcvd_date":"2026-11-30"}]}"#)).await).await["qso"].clone();
+    assert_eq!(q["services"][2]["rcvd"], "Y");
+    assert_eq!(q["services"][2]["rcvd_date"], "20261130");
+    // vuoto ammesso: lo stato si toglie, la QSL torna non indicata; la conferma resta per LoTW
     let q = body_json(send(&s, Method::PATCH, &uri, Some(r#"{"state":"","qsl_rcvd":""}"#)).await).await["qso"].clone();
-    assert_eq!((q["state"].as_str(), q["qsl_rcvd"].as_str()), (Some(""), Some("")));
+    assert_eq!((q["state"].as_str(), q["qsl_rcvd"].as_str(), q["confirmed"].as_bool()), (Some(""), Some(""), Some(true)));
     assert_eq!(s.logbook.all_qsos().unwrap()[0].confirmed, Some(true));
     // l'esportazione porta STATE e la QSL
     send(&s, Method::PATCH, &uri, Some(r#"{"state":"TX","qsl_sent":"N"}"#)).await;
     let body = text(get(&s, "/api/v1/log/export.adi").await).await;
-    assert!(body.contains("<state:2>TX") && body.contains("<qsl_sent:1>N") && !body.contains("qsl_rcvd"), "{body}");
+    assert!(body.contains("<state:2>TX") && body.contains("<qsl_sent:1>N") && !body.contains("<qsl_rcvd"), "{body}");
 }
 
 #[tokio::test]
