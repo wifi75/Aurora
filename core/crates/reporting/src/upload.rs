@@ -360,6 +360,20 @@ fn settle(service: &Service, target: Target, items: &[Pending], outcome: Outcome
     let ids: Vec<u64> = items.iter().map(|p| p.id).collect();
     let calls = items.iter().map(|p| p.call.as_str()).collect::<Vec<_>>().join(", ");
     let queue = &service.queue;
+    if matches!(outcome, Outcome::Sent(_) | Outcome::Duplicate(_)) {
+        // inviata (o gia' presente nel servizio): il log segna «inviata» per quel servizio
+        let key = match target {
+            Target::Lotw => Some("lotw"),
+            Target::Qrz => Some("qrz"),
+            Target::Clublog => Some("clublog"),
+            Target::Hrdlog => Some("hrdlog"),
+            Target::Wavelog => None,
+        };
+        if let Some(key) = key {
+            let records: Vec<String> = items.iter().map(|p| p.record.clone()).collect();
+            service.notify_uploaded(key, &records);
+        }
+    }
     match outcome {
         Outcome::Sent(msg) => {
             queue.remove(&ids);

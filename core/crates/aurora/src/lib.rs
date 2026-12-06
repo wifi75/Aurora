@@ -840,7 +840,7 @@ fn reporting_config(r: &remote_api::engine_settings::Reports, tx_power: &str) ->
 /// Collega alle impostazioni gli invii verso l'esterno (PSK Reporter, spot DXSummit a richiesta, server TCP, eQSL, invio diretto dei QSO con la sua
 /// coda `invii-in-coda.json` nella cartella dei dati), la registrazione del log (commento con rapporti e distanza,
 /// modo) e la scrittura di `ALL.TXT`. Ogni invio ha il suo thread e i suoi tempi massimi: non ferma mai il motore.
-fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>, bus: &Bus, controls: &Arc<engine_native::NativeControls>, data_dir: &Path, tx_power: String, prompt: Arc<remote_api::log_prompt::LogPrompt>) {
+fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>, bus: &Bus, controls: &Arc<engine_native::NativeControls>, data_dir: &Path, tx_power: String, prompt: Arc<remote_api::log_prompt::LogPrompt>, logbook: &Arc<Logbook>) {
     use remote_api::engine_settings::Feature;
     let secrets: Arc<dyn reporting::secret::SecretStore> = Arc::new(reporting::secret::ProtectedFiles::new(data_dir));
     store.set_secrets(Arc::clone(&secrets));
@@ -850,6 +850,17 @@ fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>,
     let endpoints = reporting::Endpoints { queue_file: Some(data_dir.join("invii-in-coda.json")), ..reporting::Endpoints::default() };
     let service = reporting::Service::spawn(bus, store.status(), secrets, endpoints, Arc::new(unix_secs), reporting_config(&r, &tx_power));
     store.set_reporting(Arc::clone(&service));
+    {
+        // i QSO partiti (TQSL, QRZ.com, Club Log, HRDLOG.NET) diventano «inviata» per quel servizio nella scheda QSL del QSO
+        let book = Arc::clone(logbook);
+        service.on_uploaded(Arc::new(move |key: &str, records: &[String]| {
+            let today = logbook::adif::utc_date(unix_secs());
+            match book.mark_sent(key, records, &today) {
+                Ok(n) => tracing::debug!("invio {key}: {n} QSO segnati come inviati nel log"),
+                Err(e) => tracing::warn!("invio {key}: QSO non segnati come inviati nel log: {e}"),
+            }
+        }));
+    }
     {
         let (store, controls) = (Arc::clone(store), Arc::clone(controls));
         let mut changes = store.subscribe();
@@ -3578,7 +3589,7 @@ pub async fn run(
     }
 
     if let Some(store) = &engine_settings {
-        wire_reporting(store, &bus, &native_controls, &config.data_dir, config.tx_power.clone().unwrap_or_default(), Arc::clone(&log_prompt));
+        wire_reporting(store, &bus, &native_controls, &config.data_dir, config.tx_power.clone().unwrap_or_default(), Arc::clone(&log_prompt), &logbook);
     }
 
     // la lista dei desiderati: guarda messaggi e spot e avvisa (anche a pagina chiusa)
@@ -3980,7 +3991,7 @@ mod tests {
 <call:6>DL1ABC <gridsquare:4>JO31 <mode:3>FT8 <qso_date:8>20261107 <time_on:6>120115 <band:3>20m <eor>
 ";
         std::fs::write(&file, text).expect("file");
-        let old = logbook::LogEntry { id: 1, date: "20261107".into(), time: "120015".into(), call: "K1ABX".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: "FN42".into(), name: String::new(), qth: String::new(), state: String::new(), qsl_sent: String::new(), qsl_rcvd: String::new(), comment: String::new(), source: String::new() };
+        let old = logbook::LogEntry { id: 1, date: "20261107".into(), time: "120015".into(), call: "K1ABX".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 0, rst_sent: String::new(), rst_rcvd: String::new(), grid: "FN42".into(), name: String::new(), qth: String::new(), state: String::new(), qsl_sent: String::new(), qsl_rcvd: String::new(), comment: String::new(), source: String::new(), ..Default::default() };
         let change = logbook::LogChange { new: logbook::LogEntry { call: "K1ABC".into(), ..old.clone() }, old, date_off: "20261107".into(), time_off: "120015".into() };
         correct_in_own_file(&file, &change);
         assert_eq!(std::fs::read_to_string(&file).expect("riletto"), text.replace("K1ABX", "K1ABC"));

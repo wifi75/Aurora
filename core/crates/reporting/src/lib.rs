@@ -201,7 +201,12 @@ pub struct Service {
     /// La coda delle richieste a WSPRnet e la sveglia del suo invio.
     wsprnet: Mutex<wsprnet::Queue>,
     wsprnet_wake: tokio::sync::Notify,
+    /// Chi segna nel log i QSO partiti (servizio del log: `lotw`, `qrz`, `clublog`, `hrdlog`; record ADIF inviati).
+    uploaded: Mutex<Option<UploadedHook>>,
 }
+
+/// Avviso dei QSO partiti verso un servizio: nome del servizio nel log e record ADIF.
+pub type UploadedHook = Arc<dyn Fn(&str, &[String]) + Send + Sync>;
 
 /// Lo stato del motore che serve allo spot.
 #[derive(Clone, Debug, Default)]
@@ -324,6 +329,17 @@ fn period_ms(mode: &str) -> u64 {
 }
 
 impl Service {
+    /// Imposta chi segna nel log i QSO inviati con successo (o gia' presenti) a LoTW, QRZ.com, Club Log e HRDLOG.NET.
+    pub fn on_uploaded(&self, hook: UploadedHook) {
+        *self.uploaded.lock().unwrap_or_else(|p| p.into_inner()) = Some(hook);
+    }
+
+    pub(crate) fn notify_uploaded(&self, service: &str, records: &[String]) {
+        let hook = self.uploaded.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        if let Some(hook) = hook {
+            hook(service, records);
+        }
+    }
     /// Parte (dentro un runtime Tokio). `now`: secondi Unix.
     pub fn spawn(
         bus: &Bus,
@@ -348,6 +364,7 @@ impl Service {
             flush,
             wsprnet: Mutex::new(wsprnet::Queue::default()),
             wsprnet_wake: tokio::sync::Notify::new(),
+            uploaded: Mutex::new(None),
         });
         let events = bus.subscribe_events();
         tokio::spawn(run(Arc::clone(&service), events, rx, flush_rx));
