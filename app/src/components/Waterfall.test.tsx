@@ -4,9 +4,24 @@ import type { SpectrumListener } from '../lib/spectrumFeed';
 
 // il renderer vero (WebGPU/WebGL2) non c'e' nei test: un sostituto che conta le righe
 const pushRow = vi.fn();
+const created = vi.fn();
+const destroyed = vi.fn();
+let lost: ((reason: string) => void) | null = null;
 vi.mock('../render/backend', () => ({
-  createBackend: () =>
-    Promise.resolve({ kind: 'prova', setPalette: () => {}, setTone: () => {}, resize: () => {}, pushRow: (...args: unknown[]) => pushRow(...args), destroy: () => {} }),
+  createBackend: () => {
+    created();
+    return Promise.resolve({
+      kind: 'prova',
+      setPalette: () => {},
+      setTone: () => {},
+      resize: () => {},
+      pushRow: (...args: unknown[]) => pushRow(...args),
+      onLost: (cb: (reason: string) => void) => {
+        lost = cb;
+      },
+      destroy: () => destroyed(),
+    });
+  },
 }));
 import { Waterfall } from './Waterfall';
 
@@ -31,6 +46,9 @@ function countLayoutReads() {
 let observed: Array<() => void> = [];
 beforeEach(() => {
   pushRow.mockClear();
+  created.mockClear();
+  destroyed.mockClear();
+  lost = null;
   observed = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -73,5 +91,41 @@ describe('Waterfall', () => {
     act(() => observed.forEach((cb) => cb()));
     expect(counter.reads()).toBeGreaterThan(atResize);
     counter.restore();
+  });
+
+  it('recreates the renderer when the graphics context is lost (#166: white waterfall after the window blinks)', async () => {
+    const listeners: SpectrumListener[] = [];
+    const register = (l: SpectrumListener) => {
+      listeners.push(l);
+      return () => {
+        listeners.splice(listeners.indexOf(l), 1);
+      };
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<Waterfall register={register} mode="FT8" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(created).toHaveBeenCalledTimes(1);
+    const firstCanvas = container.querySelector('canvas.wf-main');
+    expect(lost).not.toBeNull();
+    await act(async () => {
+      lost!('webgpu: unknown GPU process restarted');
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // renderer nuovo su un canvas nuovo, il vecchio distrutto, un solo ricevitore di righe attivo
+    expect(created).toHaveBeenCalledTimes(2);
+    expect(destroyed).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('canvas.wf-main')).not.toBe(firstCanvas);
+    expect(listeners).toHaveLength(1);
+    expect(error.mock.calls.some((c) => String(c[0]).includes('contesto grafico perso'))).toBe(true);
+    // e le righe tornano a scorrere
+    pushRow.mockClear();
+    act(() => {
+      for (let i = 0; i < 200; i++) listeners[0]!(new Uint8Array(4096).fill(120), 0, 3000);
+    });
+    expect(pushRow.mock.calls.length).toBeGreaterThan(0);
+    error.mockRestore();
   });
 });

@@ -61,6 +61,7 @@ export class WebGpuWaterfall implements WaterfallBackend {
   private uniforms!: GPUBuffer;
   private raf = 0;
   private alive = false;
+  private lostCb: ((reason: string) => void) | null = null;
   private readonly clock = new RowClock();
   private readonly ring = sharedRing(WATERFALL_WIDTH, WATERFALL_HEIGHT);
 
@@ -78,6 +79,12 @@ export class WebGpuWaterfall implements WaterfallBackend {
     this.canvas = canvas;
     this.device = device;
     this.context = context;
+    // dispositivo perso (non per `destroy()`): il canvas resterebbe bianco per sempre
+    void device.lost.then((info) => {
+      if (!this.alive || info.reason === 'destroyed') return;
+      this.alive = false;
+      this.lostCb?.(`webgpu: ${info.reason ?? 'unknown'} ${info.message ?? ''}`.trim());
+    });
 
     this.texture = device.createTexture({
       size: [WATERFALL_WIDTH, WATERFALL_HEIGHT],
@@ -171,7 +178,12 @@ export class WebGpuWaterfall implements WaterfallBackend {
     this.schedule();
   }
 
+  onLost(callback: (reason: string) => void): void {
+    this.lostCb = callback;
+  }
+
   destroy(): void {
+    this.lostCb = null;
     this.alive = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;

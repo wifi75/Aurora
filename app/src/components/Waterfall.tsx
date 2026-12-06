@@ -25,6 +25,8 @@ interface Props {
 
 /** Quota massima dell'altezza per lo spettro (%). */
 const MAX_SPECTRUM_SHARE = 85;
+/** Oltre questi contesti grafici persi in un minuto non si riprova piu' (driver che li perde di continuo). */
+const MAX_LOST_PER_MINUTE = 5;
 
 type Phase = 'loading' | 'ready' | 'unsupported';
 
@@ -42,6 +44,7 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
   const boxRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLCanvasElement>(null);
   const backendRef = useRef<WaterfallBackend | null>(null);
+  const lostAt = useRef<number[]>([]);
   const prefs = useWfPrefs((s) => s.prefs);
   const spanHz = useSpectrumSpan((s) => s.spanHz);
   const range = visibleRange(prefs.startHz, spanHz);
@@ -146,6 +149,19 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
         b.setTone(live.current.prefs.gain, live.current.prefs.zero);
         setKind(b.kind);
         setPhase('ready');
+        // contesto grafico perso (#166: la finestra sparisce un attimo e la cascata resta bianca mentre lo spettro, disegnato
+        // in 2D, continua): si ricrea il renderer su un canvas nuovo; la storia torna dall'anello condiviso
+        b.onLost?.((reason) => {
+          if (cancelled) return;
+          const now = Date.now();
+          lostAt.current = [...lostAt.current.filter((at) => now - at < 60_000), now];
+          console.error(`Cascata: contesto grafico perso (${reason}), renderer ricreato (${lostAt.current.length} nell'ultimo minuto)`);
+          if (lostAt.current.length > MAX_LOST_PER_MINUTE) {
+            setPhase('unsupported');
+            return;
+          }
+          setAttempt((a) => ({ forced: a.forced, key: a.key + 1 }));
+        });
         const fit = () => {
           const dpr = window.devicePixelRatio || 1;
           const rect = canvas.getBoundingClientRect();

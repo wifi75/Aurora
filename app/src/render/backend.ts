@@ -13,6 +13,11 @@ export interface WaterfallBackend {
   /** La tavolozza da 256 voci RGBA. */
   setPalette(lut: Uint8Array): void;
   resize(widthPx: number, heightPx: number): void;
+  /**
+   * Il contesto grafico e' perso (processo GPU di WebView2 ripartito, driver reimpostato, finestra ricreata): da li' il canvas
+   * resta bianco e non torna da solo, quindi chi usa il renderer ne crea uno nuovo. Non si chiama dopo `destroy()`.
+   */
+  onLost?(callback: (reason: string) => void): void;
   destroy(): void;
 }
 

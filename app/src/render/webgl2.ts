@@ -101,6 +101,7 @@ export class WebGl2Waterfall implements WaterfallBackend {
   private tone: [number, number] = toneUniform(0, 0);
   private readonly clock = new RowClock();
   private raf = 0;
+  private lostCb: ((reason: string) => void) | null = null;
   private readonly ring = sharedRing(WATERFALL_WIDTH, WATERFALL_HEIGHT);
 
   async init(canvas: HTMLCanvasElement): Promise<void> {
@@ -108,6 +109,7 @@ export class WebGl2Waterfall implements WaterfallBackend {
     if (!gl) throw new Error('WebGL2 non disponibile');
     this.canvas = canvas;
     this.gl = gl;
+    canvas.addEventListener('webglcontextlost', this.handleLost);
 
     const program = gl.createProgram();
     if (!program) throw new Error('programma non creato');
@@ -189,7 +191,24 @@ export class WebGl2Waterfall implements WaterfallBackend {
     this.schedule();
   }
 
+  onLost(callback: (reason: string) => void): void {
+    this.lostCb = callback;
+  }
+
+  // contesto WebGL perso: il canvas resta bianco; chi usa il renderer ne crea uno nuovo su un canvas nuovo
+  private readonly handleLost = (e: Event): void => {
+    e.preventDefault();
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.program = null;
+    const cb = this.lostCb;
+    this.lostCb = null;
+    cb?.('webgl2: context lost');
+  };
+
   destroy(): void {
+    this.lostCb = null;
+    this.canvas?.removeEventListener('webglcontextlost', this.handleLost);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     const gl = this.gl;
