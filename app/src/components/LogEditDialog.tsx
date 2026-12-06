@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ApiError, deleteLog4omQso, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch, type QslFlag } from '../api/client';
+import { ApiError, deleteLog4omQso, deleteLogQso, editLogQso, type LogQso, type LogQsoPatch, type QslFlag, type QslStatus } from '../api/client';
+import { changedServices, qslFlagOf, servicesOf } from '../lib/qslServices';
+import { QslServicesEditor } from './QslServicesEditor';
 import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { useT } from '../i18n';
 import { toast } from '../lib/toast';
@@ -32,10 +34,12 @@ export interface LogEditValues {
   qth: string;
   /** Stato USA (ADIF STATE): fino a 3 lettere o cifre, vuoto ammesso. */
   state: string;
-  /** QSL di carta inviata e ricevuta: `Y`, `N` o vuota. */
+  /** QSL di carta inviata e ricevuta: `Y`, `N`, `R`, `Q`, `I` o vuota. */
   qsl_sent: QslFlag;
   qsl_rcvd: QslFlag;
   comment: string;
+  /** I sette servizi di conferma (la carta inviata/ricevuta e' quella di `qsl_sent`/`qsl_rcvd`). */
+  services?: QslStatus[];
 }
 
 export type LogEditError = 'call' | 'time' | 'grid' | 'freq' | 'state';
@@ -55,10 +59,9 @@ export function stateTyped(text: string): string {
   return text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
 }
 
-/** Una QSL di carta letta dal log: `Y`, `N` o vuota (qualunque altro valore = non indicata). */
+/** Una QSL di carta letta dal log: `Y`, `N`, `R`, `Q`, `I` o vuota (qualunque altro valore = non indicata). */
 export function qslFlag(v: string | undefined): QslFlag {
-  const t = (v ?? '').trim().toUpperCase();
-  return t === 'Y' || t === 'N' ? t : '';
+  return qslFlagOf(v);
 }
 
 /** La casella «Stato» (stato USA, ADIF STATE): maiuscolo mentre si scrive, al massimo 3 caratteri. */
@@ -84,6 +87,9 @@ export function QslField({ kind, value, onChange }: { kind: 'sent' | 'rcvd'; val
         <option value="">—</option>
         <option value="Y">{t('exp.qsl.yes')}</option>
         <option value="N">{t('exp.qsl.no')}</option>
+        <option value="R">{t('exp.qsl.req')}</option>
+        <option value="Q">{t('exp.qsl.queued')}</option>
+        <option value="I">{t('exp.qsl.ignore')}</option>
       </select>
     </label>
   );
@@ -106,6 +112,7 @@ function valuesOf(q: LogQso): LogEditValues {
     qsl_sent: qslFlag(q.qsl_sent),
     qsl_rcvd: qslFlag(q.qsl_rcvd),
     comment: q.comment ?? '',
+    services: servicesOf(q),
   };
 }
 
@@ -162,6 +169,12 @@ export function logEditPatch(q: LogQso, v: LogEditValues): LogQsoPatch {
   if (state !== before.state.toUpperCase()) patch.state = state;
   if (v.qsl_sent !== before.qsl_sent) patch.qsl_sent = v.qsl_sent;
   if (v.qsl_rcvd !== before.qsl_rcvd) patch.qsl_rcvd = v.qsl_rcvd;
+  if (v.services) {
+    // la carta inviata/ricevuta va gia' con qsl_sent/qsl_rcvd: nel confronto dei servizi vale com'e' adesso
+    const paper = (list: readonly QslStatus[]) => list.map((s) => (s.service === 'qsl' ? { ...s, sent: v.qsl_sent, rcvd: v.qsl_rcvd } : s));
+    const changed = changedServices(paper(before.services ?? []), paper(v.services));
+    if (changed.length > 0) patch.services = changed;
+  }
   return patch;
 }
 
@@ -360,12 +373,17 @@ export function LogEditDialog({ qso, onClose, copyOf4om = false, log4omId }: { q
           <StateField value={v.state} invalid={errors.includes('state')} onChange={(state) => set({ state })}>
             {problem('state')}
           </StateField>
-          <QslField kind="sent" value={v.qsl_sent} onChange={(qsl_sent) => set({ qsl_sent })} />
-          <QslField kind="rcvd" value={v.qsl_rcvd} onChange={(qsl_rcvd) => set({ qsl_rcvd })} />
           <label className="log-edit-wide">
             {t('exp.f.comment')}
             <input value={v.comment} onChange={(e) => set({ comment: e.target.value })} maxLength={200} />
           </label>
+          <QslServicesEditor
+            services={(v.services ?? servicesOf(qso)).map((s) => (s.service === 'qsl' ? { ...s, sent: v.qsl_sent, rcvd: v.qsl_rcvd } : s))}
+            onChange={(services) => {
+              const paper = services.find((s) => s.service === 'qsl');
+              set({ services, qsl_sent: paper?.sent ?? v.qsl_sent, qsl_rcvd: paper?.rcvd ?? v.qsl_rcvd });
+            }}
+          />
         </div>
         <p className="muted log-edit-note">
           {t('exp.addUtc')} {t('exp.edit.note')}

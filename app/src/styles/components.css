@@ -1197,6 +1197,26 @@ button.primary {
 .log-edit-fields input, .log-edit-fields select { font-size: var(--text-sm); min-width: 0; }
 .log-edit-fields input[aria-invalid='true'] { border-color: var(--danger); }
 .log-edit-wide { grid-column: 1 / -1; }
+/* scheda QSL del QSO (servizi x Inviata/Ricevuta, come Log4OM): Si' verde, No giallo, richiesta/in coda tratteggiate; colori del tema */
+.qsl-editor { border: 1px solid var(--border, color-mix(in srgb, var(--text) 20%, transparent)); border-radius: 8px; padding: 0.5rem 0.7rem 0.7rem; display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: flex-start; }
+.qsl-editor legend { font-size: var(--text-sm); color: var(--text); padding: 0 0.3rem; }
+.qsl-table { border-collapse: collapse; font-size: var(--text-sm); }
+.qsl-table th, .qsl-table td { padding: 0.15rem 0.4rem; text-align: center; color: var(--text); }
+.qsl-table thead th { font-size: var(--text-xs); color: var(--text-muted); font-weight: 600; }
+.qsl-table tbody th { text-align: left; }
+.qsl-svc { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0.1rem 0.2rem; border-radius: 4px; }
+.qsl-row--current .qsl-svc { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qsl-manage { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.6rem 0.8rem; flex: 1 1 18rem; min-width: 0; }
+.qsl-manage label { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--text-xs); color: var(--text-muted); min-width: 0; }
+.qsl-date { display: flex; gap: 0.3rem; align-items: center; }
+.qsl-date input[type='date'] { flex: 1 1 auto; min-width: 0; }
+.qsl-flag { display: inline-block; min-width: 2.2rem; padding: 0.1rem 0.45rem; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: center; line-height: 1.3; }
+button.qsl-flag { cursor: pointer; }
+.qsl-flag--yes { background: color-mix(in srgb, var(--ok) 32%, transparent); border-color: var(--ok); }
+.qsl-flag--no { background: color-mix(in srgb, var(--warn) 30%, transparent); border-color: var(--warn); }
+.qsl-flag--pending { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px dashed var(--accent); }
+.qsl-flag--ignore { color: var(--text-muted); text-decoration: line-through; }
+.export-table .qsl-flag { min-width: 1.6rem; padding: 0 0.35rem; }
 .log-edit-error { color: var(--danger); font-size: var(--text-xs); line-height: 1.25; }
 .log-edit-note { margin: 0.8rem 0; font-size: var(--text-xs); line-height: 1.4; }
 .log-edit-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }

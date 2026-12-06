@@ -11,6 +11,7 @@ import { toast } from '../lib/toast';
 import { Help } from '../settings/layout';
 import { coreText } from '../lib/coreText';
 import { useStation } from '../state/station';
+import { flagClass, isConfirmed, serviceName, shownQslDate, shownService } from '../lib/qslServices';
 
 /** Righe disegnate per volta nella tabella del log. */
 const PAGE_ROWS = 300;
@@ -28,15 +29,17 @@ export interface ExportFilter {
   to: string;
   band: string;
   mode: string;
+  /** Conferma: vuoto = tutti, `yes` = confermati (almeno una ricevuta Si' tra QSL, eQSL, LoTW, QRZ.com), `no` = non confermati. */
+  confirmed?: '' | 'yes' | 'no';
 }
 
-const NO_FILTER: ExportFilter = { call: '', from: '', to: '', band: '', mode: '' };
+const NO_FILTER: ExportFilter = { call: '', from: '', to: '', band: '', mode: '', confirmed: '' };
 
 /** I QSO che passano i filtri: nominativo (parte del nome), date UTC `AAAA-MM-GG` comprese, banda e modo. */
 export function filterQsos(qsos: readonly LogQso[], f: ExportFilter): LogQso[] {
   const call = f.call.trim().toUpperCase();
   return qsos.filter(
-    (q) => (!call || q.call.toUpperCase().includes(call)) && (!f.from || q.date >= f.from) && (!f.to || q.date <= f.to) && (!f.band || q.band === f.band) && (!f.mode || q.mode === f.mode),
+    (q) => (!call || q.call.toUpperCase().includes(call)) && (!f.from || q.date >= f.from) && (!f.to || q.date <= f.to) && (!f.band || q.band === f.band) && (!f.mode || q.mode === f.mode) && (!f.confirmed || isConfirmed(q) === (f.confirmed === 'yes')),
   );
 }
 
@@ -113,7 +116,7 @@ export function ExportPage() {
   const shownSelected = shown.reduce((n, q) => n + (selected.has(q.id) ? 1 : 0), 0);
   const hiddenSelected = selected.size - shownSelected;
   const everything = qsos.length > 0 && selected.size === qsos.length;
-  const filtered = filter.call !== '' || filter.from !== '' || filter.to !== '' || filter.band !== '' || filter.mode !== '';
+  const filtered = filter.call !== '' || filter.from !== '' || filter.to !== '' || filter.band !== '' || filter.mode !== '' || (filter.confirmed ?? '') !== '';
 
   const headBox = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -193,6 +196,13 @@ export function ExportPage() {
               </th>
               <th className="export-grid" title={t('tip.ui.colGrid')}>{t('exp.col.grid')}</th>
               <th>{t('exp.col.country')}</th>
+              <th title={t('tip.exp.qslTable')}>{t('exp.col.qslSvc')}</th>
+              <th>{t('exp.qsl.sent')}</th>
+              <th>{t('exp.qsl.rcvd')}</th>
+              <th>{t('exp.qsl.viaSent')}</th>
+              <th>{t('exp.qsl.viaRcvd')}</th>
+              <th>{t('exp.qsl.dateSent')}</th>
+              <th>{t('exp.qsl.dateRcvd')}</th>
               <th className="export-edit">
                 <span className="visually-hidden">{t('exp.edit.btn')}</span>
               </th>
@@ -201,6 +211,9 @@ export function ExportPage() {
           <tbody>
             {shown.slice(0, limit).map((q) => {
               const on = selected.has(q.id);
+              // una sola conferma per riga, come Log4OM: la ricevuta (LoTW, eQSL, QSL, QRZ.com), altrimenti l'inviata
+              const qsl = shownService(q);
+              const via = (v: string) => (v === 'B' || v === 'D' || v === 'E' || v === 'M' ? t(`exp.qsl.via.${v}`) : '');
               return (
                 <tr key={q.id} className={on ? 'export-row export-row--on' : 'export-row'} onClick={() => toggle(q.id)} onDoubleClick={() => setEditing(q)}>
                   <td className="export-check">
@@ -220,6 +233,13 @@ export function ExportPage() {
                       {q.country}
                     </span>
                   </td>
+                  <td className="data">{qsl ? serviceName(qsl.service) : ''}</td>
+                  <td className="data">{qsl?.sent ? <span className={flagClass(qsl.sent)}>{qsl.sent}</span> : null}</td>
+                  <td className="data">{qsl?.rcvd ? <span className={flagClass(qsl.rcvd)}>{qsl.rcvd}</span> : null}</td>
+                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.sent_via : qsl.sent ? 'E' : '') : ''}</td>
+                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.rcvd_via : qsl.rcvd ? 'E' : '') : ''}</td>
+                  <td className="data">{qsl ? shownQslDate(qsl.sent_date) : ''}</td>
+                  <td className="data">{qsl ? shownQslDate(qsl.rcvd_date) : ''}</td>
                   <td className="export-edit">
                     <button
                       type="button"
@@ -309,6 +329,14 @@ export function ExportPage() {
                     {m}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="map-select">
+              {t('exp.col.qslSvc')}
+              <select title={t('tip.exp.qslTable')} value={filter.confirmed ?? ''} onChange={(e) => set({ confirmed: e.target.value as ExportFilter['confirmed'] })}>
+                <option value="">{t('exp.any')}</option>
+                <option value="yes">{t('exp.qsl.yes')}</option>
+                <option value="no">{t('exp.qsl.no')}</option>
               </select>
             </label>
             {filtered ? (

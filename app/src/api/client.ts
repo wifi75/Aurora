@@ -1520,10 +1520,28 @@ export interface LogQso {
   qsl_rcvd?: QslFlag;
   /** Il commento (assente con un core vecchio; vuoto per i QSO registrati prima che il log lo conservasse). */
   comment?: string;
+  /** Inviata/ricevuta per servizio (QSL, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log; assente con un core vecchio). */
+  services?: QslStatus[];
+  /** Confermato: almeno una ricevuta `Y` tra QSL, eQSL, LoTW e QRZ.com (calcolato dal core). */
+  confirmed?: boolean;
 }
 
-/** Una QSL di carta: `Y` (si'), `N` (no) o vuota (non indicata). */
-export type QslFlag = '' | 'Y' | 'N';
+/** Lo stato di una conferma (valori ADIF): `Y` si', `N` no, `R` richiesta, `Q` in coda, `I` ignora, vuoto = non indicato. */
+export type QslFlag = '' | 'Y' | 'N' | 'R' | 'Q' | 'I';
+
+/** I servizi di conferma, nell'ordine della scheda QSL. */
+export type QslServiceKey = 'qsl' | 'eqsl' | 'lotw' | 'qrz' | 'hamqth' | 'hrdlog' | 'clublog';
+
+/** Inviata e ricevuta di un servizio per un QSO: date `AAAAMMGG` (o vuote), via `B` bureau, `D` diretta, `E` elettronica, `M` manager. */
+export interface QslStatus {
+  service: QslServiceKey;
+  sent: QslFlag;
+  rcvd: QslFlag;
+  sent_date: string;
+  rcvd_date: string;
+  sent_via: string;
+  rcvd_via: string;
+}
 
 export interface LogQsos {
   total: number;
@@ -1547,7 +1565,7 @@ export async function getLogQso(id: number): Promise<LogQso> {
 }
 
 /** I campi di un QSO che si possono correggere (data `AAAA-MM-GG`, ora `HH:MM[:SS]` UTC). */
-export type LogQsoPatch = Partial<Pick<LogQso, 'call' | 'date' | 'time' | 'band' | 'mode' | 'freq_hz' | 'rst_sent' | 'rst_rcvd' | 'grid' | 'name' | 'qth' | 'state' | 'qsl_sent' | 'qsl_rcvd' | 'comment'>>;
+export type LogQsoPatch = Partial<Pick<LogQso, 'call' | 'date' | 'time' | 'band' | 'mode' | 'freq_hz' | 'rst_sent' | 'rst_rcvd' | 'grid' | 'name' | 'qth' | 'state' | 'qsl_sent' | 'qsl_rcvd' | 'comment' | 'services'>>;
 
 /** Corregge un QSO gia' a log: si mandano i soli campi cambiati. Torna il QSO com'e' dopo la correzione. */
 export async function editLogQso(id: number, patch: LogQsoPatch): Promise<LogQso> {
