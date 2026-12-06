@@ -557,16 +557,23 @@ FunctionEnd
 ; AURORA: la cartella scelta si prova a scrivere prima di installare. Su un PC aziendale senza diritti di amministratore
 ; (rapporti del 2026-11-15) «C:\Program Files\Aurora» si creava ma i file no, e l'installazione si fermava a meta'.
 ; Se non si puo' scrivere si propone la cartella dell'utente, che va sempre.
+Var AuroraCartellaPrima
 Function AuroraDirLeave
+  ; AURORA: radice del disco, profilo dell'utente, C:\Users, Windows o Program Files: si aggiunge \Aurora e si dice perche'
+  StrCpy $AuroraCartellaPrima $INSTDIR
+  Call AuroraCartellaSicura
+  ${If} $INSTDIR != $AuroraCartellaPrima
+    MessageBox MB_ICONINFORMATION|MB_OK "$(auroraDirAdded)$\r$\n$\r$\n$INSTDIR"
+  ${EndIf}
   ClearErrors
   CreateDirectory "$INSTDIR"
-  FileOpen $0 "$INSTDIRurora-prova-scrittura.tmp" w
+  FileOpen $0 "$INSTDIR\Aurora-prova-scrittura.tmp" w
   ${If} ${Errors}
     Goto aurora_dir_no
   ${EndIf}
   FileWrite $0 "ok"
   FileClose $0
-  Delete "$INSTDIRurora-prova-scrittura.tmp"
+  Delete "$INSTDIR\Aurora-prova-scrittura.tmp"
   Return
   aurora_dir_no:
   MessageBox MB_ICONEXCLAMATION|MB_YESNO "$(auroraDirNoWrite)$\r$\n$\r$\n$LOCALAPPDATA\${PRODUCTNAME}" IDNO aurora_dir_resta
@@ -574,6 +581,37 @@ Function AuroraDirLeave
   Return
   aurora_dir_resta:
   Abort
+FunctionEnd
+
+; AURORA: una cartella che contiene gia' altro (radice di un disco, profilo dell'utente, C:\Users, Windows, System32, Program Files)
+; non si usa cosi' com'e': si aggiunge \Aurora. Rapporto del 2026-12-06: installata in «C:\Users\<utente>», le cartelle dei
+; contest (ricevute, macros...) finivano nel profilo e i file non si scrivevano. Vale anche per la cartella ripresa dal registro
+; (RestorePreviousInstallLocation), per /D= e per l'installazione silenziosa o passiva: si richiama all'inizio della sezione WebView2.
+Function AuroraCartellaSicura
+  Push $0
+  Push $1
+  ; senza la barra finale («C:\» diventa «C:»)
+  StrCpy $0 $INSTDIR 1 -1
+  ${If} $0 == "\"
+    StrCpy $INSTDIR $INSTDIR -1
+  ${EndIf}
+  StrLen $0 $INSTDIR
+  ${GetParent} "$PROFILE" $1
+  ${If} $0 <= 2
+  ${OrIf} $INSTDIR == $PROFILE
+  ${OrIf} $INSTDIR == $1
+  ${OrIf} $INSTDIR == $DESKTOP
+  ${OrIf} $INSTDIR == $DOCUMENTS
+  ${OrIf} $INSTDIR == $APPDATA
+  ${OrIf} $INSTDIR == $LOCALAPPDATA
+  ${OrIf} $INSTDIR == $WINDIR
+  ${OrIf} $INSTDIR == $SYSDIR
+  ${OrIf} $INSTDIR == $PROGRAMFILES
+  ${OrIf} $INSTDIR == $PROGRAMFILES64
+    StrCpy $INSTDIR "$INSTDIR\${PRODUCTNAME}"
+  ${EndIf}
+  Pop $1
+  Pop $0
 FunctionEnd
 
 ; 6. Start menu shortcut page
@@ -817,6 +855,22 @@ LangString auroraFailAsk ${LANG_SPANISH} "Sí = volver a intentarlo    No = abri
 LangString auroraFailAsk ${LANG_PORTUGUESE} "Sim = tentar de novo agora    Não = abrir o registo e os relatos    Cancelar = fechar"
 LangString auroraFailAsk ${LANG_DUTCH} "Ja = nu opnieuw proberen    Nee = logboek en meldingen openen    Annuleren = sluiten"
 LangString auroraFailAsk ${LANG_RUSSIAN} "Да = повторить сейчас    Нет = открыть журнал и страницу обращений    Отмена = закрыть"
+LangString auroraSolo64 ${LANG_ITALIAN} "Aurora funziona solo su Windows a 64 bit: questo PC ha Windows a 32 bit, quindi Aurora non si può installare."
+LangString auroraSolo64 ${LANG_ENGLISH} "Aurora works only on 64-bit Windows: this PC runs 32-bit Windows, so Aurora cannot be installed."
+LangString auroraSolo64 ${LANG_GERMAN} "Aurora läuft nur unter 64-Bit-Windows: Auf diesem PC läuft Windows mit 32 Bit, daher kann Aurora nicht installiert werden."
+LangString auroraSolo64 ${LANG_FRENCH} "Aurora fonctionne uniquement sur Windows 64 bits : ce PC a Windows 32 bits, Aurora ne peut donc pas être installée."
+LangString auroraSolo64 ${LANG_SPANISH} "Aurora solo funciona en Windows de 64 bits: este PC tiene Windows de 32 bits, así que Aurora no se puede instalar."
+LangString auroraSolo64 ${LANG_PORTUGUESE} "O Aurora só funciona no Windows de 64 bits: este PC tem Windows de 32 bits, por isso o Aurora não pode ser instalado."
+LangString auroraSolo64 ${LANG_DUTCH} "Aurora werkt alleen op 64-bit Windows: deze pc heeft 32-bit Windows, dus Aurora kan niet worden geïnstalleerd."
+LangString auroraSolo64 ${LANG_RUSSIAN} "Aurora работает только в 64-битной Windows: на этом ПК 32-битная Windows, поэтому установить Aurora нельзя."
+LangString auroraDirAdded ${LANG_ITALIAN} "Questa cartella contiene già altri file: Aurora va in una sua sottocartella."
+LangString auroraDirAdded ${LANG_ENGLISH} "This folder already contains other files: Aurora goes into its own subfolder."
+LangString auroraDirAdded ${LANG_GERMAN} "Dieser Ordner enthält bereits andere Dateien: Aurora kommt in einen eigenen Unterordner."
+LangString auroraDirAdded ${LANG_FRENCH} "Ce dossier contient déjà d'autres fichiers : Aurora va dans son propre sous-dossier."
+LangString auroraDirAdded ${LANG_SPANISH} "Esta carpeta ya contiene otros archivos: Aurora va en su propia subcarpeta."
+LangString auroraDirAdded ${LANG_PORTUGUESE} "Esta pasta já contém outros ficheiros: o Aurora vai para uma subpasta própria."
+LangString auroraDirAdded ${LANG_DUTCH} "Deze map bevat al andere bestanden: Aurora komt in een eigen submap."
+LangString auroraDirAdded ${LANG_RUSSIAN} "В этой папке уже есть другие файлы: Aurora будет установлена в свою подпапку."
 !insertmacro AuroraFunzioniRegistro
 {{#each language_files}}
   !include "{{this}}"
@@ -840,6 +894,34 @@ Function .onInit
 
   !if "${DISPLAYLANGUAGESELECTOR}" == "true"
     !insertmacro MUI_LANGDLL_DISPLAY
+  !endif
+
+  ; AURORA: un installatore x64 o arm64 su Windows a 32 bit (rapporto del 2026-12-06): si ferma subito, prima di scrivere qualcosa,
+  ; con il motivo nel registro e nel rapporto anonimo. In silenzio sulla console, codice di uscita 3.
+  !if "${ARCH}" == "x64"
+    !define AURORA_SOLO_64
+  !else if "${ARCH}" == "arm64"
+    !define AURORA_SOLO_64
+  !endif
+  !ifdef AURORA_SOLO_64
+  ${IfNot} ${RunningX64}
+    ${If} ${Silent}
+      System::Call 'kernel32::AttachConsole(i -1)i.r0'
+      ${If} $0 <> 0
+        System::Call 'kernel32::GetStdHandle(i -11)i.r0'
+        FileWrite $0 "$(auroraSolo64)$\r$\n"
+      ${EndIf}
+    ${Else}
+      MessageBox MB_ICONSTOP|MB_OK|MB_SETFOREGROUND "$(auroraFailTitle)$\r$\n$\r$\n$(auroraSolo64)"
+      ; la spiegazione l'ha appena vista: la schermata finale non la ripete
+      StrCpy $AuroraSpazioMostrato 1
+    ${EndIf}
+    StrCpy $AuroraMotivo "Windows a 32 bit: questo installatore e' ${ARCH} e Aurora funziona solo su Windows a 64 bit"
+    StrCpy $AuroraCausa "32bit"
+    Call AuroraFallita
+    SetErrorLevel 3
+    Abort
+  ${EndIf}
   !endif
 
   !insertmacro SetContext
@@ -913,6 +995,11 @@ FunctionEnd
 Section WebView2
   ; AURORA: il registro dell'installazione si apre qui, quando l'installazione parte davvero
   Call AuroraApriRegistro
+  StrCpy $AuroraCartellaPrima $INSTDIR
+  Call AuroraCartellaSicura
+  ${If} $INSTDIR != $AuroraCartellaPrima
+    !insertmacro AuroraScrivi "cartella scelta non adatta ($AuroraCartellaPrima, contiene gia' altro): si usa $INSTDIR"
+  ${EndIf}
   StrCpy $AuroraPasso "WebView2"
   ; Check if Webview2 is already installed and skip this section
   ${If} ${RunningX64}
