@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Installatore: Windows a 32 bit e cartelle non adatte** (pacchetto B2FEF46F): la prova di scrittura della cartella scelta usava un nome con un carattere di controllo (non valido su Windows) e falliva sempre, proponendo la cartella dell'utente anche quando non serviva; ora usa `Aurora-prova-scrittura.tmp`. L'installatore x64/arm64 su Windows a 32 bit si ferma subito con un messaggio chiaro (otto lingue), il motivo nel registro e nel rapporto anonimo, codice di uscita 3 in modo silenzioso. Se la cartella scelta (anche quella ripresa dall'installazione precedente o data con /D=) e' la radice di un disco, il profilo dell'utente, C:\Users, Desktop, Documenti, AppData, Windows, System32 o Program Files, si aggiunge «\Aurora».
+
 ## 1.3.0 - 2026-12-06
 
 - **#164 Log: colonne per servizio e piu' largo**: nella pagina Log al posto della colonna «Conferma» con un solo servizio c'e' una colonna per ogni stato (QSL TX/RX, LoTW TX/RX, eQSL TX/RX, QRZ.com TX/RX, Club Log TX, HamQTH TX, HRDLog TX), senza date (restano nella finestra di modifica); Y in verde e N in rosso con la lettera sempre scritta, R/Q tratteggiate. Il pulsante «Colonne QSL» apre le caselle per servizio (QSL di carta, LoTW, eQSL, QRZ.com, invio) con «Tutte»/«Nessuna» per gruppo; di fabbrica QSL di carta e LoTW; la scelta resta ricordata. La pagina usa tutta la larghezza e le celle sono piu' strette. Guida e traduzioni in otto lingue.
