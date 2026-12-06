@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.3.0',
-    released: '2026-12-06T14:00:00Z',
+    released: '2026-12-06T11:40:29Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.3.0',
-    released: '2026-12-06T14:00:00Z',
+    released: '2026-12-06T11:40:29Z',
     kind: 'new',
     title: [
       'Una colonna per ogni conferma nel log',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.3.0',
-    released: '2026-12-06T14:00:00Z',
+    released: '2026-12-06T11:40:29Z',
     kind: 'new',
     title: [
       'Cambio radio dal pulsante CAT',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.3.0',
-    released: '2026-12-06T14:00:00Z',
+    released: '2026-12-06T11:40:29Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
