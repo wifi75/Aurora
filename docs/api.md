@@ -203,9 +203,9 @@ Voci nuove di `GET/PUT /api/v1/engine-settings` (solo di Aurora, non di JTDX; tu
 
 ### Scarico delle conferme da LoTW (in preparazione, 2026-12-05)
 
-Voci nuove di `GET/PUT /api/v1/engine-settings`: `LoTWDownload` (scarico automatico, `false` di fabbrica; per accenderlo servono `LoTWUser` e `LoTWPasswd`), `LoTWUser`, `LoTWPasswd` (segreto: mai nel file ne' nelle risposte, si vede solo in `secrets`), `LoTWDownloadMinutes` (30-1440, `60`).
+Voci nuove di `GET/PUT /api/v1/engine-settings`: `LoTWDownload` (scarico automatico, `false` di fabbrica; per accenderlo servono `LoTWUser` e `LoTWPasswd`), `LoTWUser`, `LoTWPasswd` (segreto: mai nel file ne' nelle risposte, si vede solo in `secrets`). L'intervallo dello scarico automatico e' fisso (30 minuti, il primo 30 minuti dopo l'avvio): la vecchia voce `LoTWDownloadMinutes` non c'e' piu' (un valore salvato si ignora, scriverla da' `not_available`).
 
-`GET /api/v1/lotw-download`: `{lastAttempt, lastOk, result ("ok"|"login"|"network"|"error"|""), message, received, newConfirmed, unmatched, since, user, failures, lastTest, running, configured, auto, manualWaitSecs}` (tempi in secondi Unix). `404 lotw_download_unavailable` senza motore proprio.
+`GET /api/v1/lotw-download`: `{lastAttempt, lastOk, result ("ok"|"login"|"network"|"error"|""), message, received, newConfirmed, unmatched, since, user, failures, lastTest, running, configured, auto, manualWaitSecs, intervalMin, nextAuto}` (tempi in secondi Unix; `intervalMin` = 30; `nextAuto` = prossimo scarico automatico, `null` se spento). `404 lotw_download_unavailable` senza motore proprio.
 
 `POST /api/v1/lotw-download/run` (solo dal PC): «Scarica ora». `200 {ok, message, status}`; `400 lotw_download_failed` senza utente e password; `403 local_only`; `429 lotw_too_soon` (meno di 5 minuti dall'ultimo scarico, con `message`); `502 lotw_download_failed` con `message` (accesso rifiutato, LoTW non raggiungibile, file incompleto).
 
