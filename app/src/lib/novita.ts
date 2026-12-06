@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.2.0',
-    released: '2026-12-06T12:00:00Z',
+    released: '2026-12-06T09:09:03Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.2.0',
-    released: '2026-12-06T12:00:00Z',
+    released: '2026-12-06T09:09:03Z',
     kind: 'new',
     title: [
       'Scarico delle conferme da LoTW',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.2.0',
-    released: '2026-12-06T12:00:00Z',
+    released: '2026-12-06T09:09:03Z',
     kind: 'new',
     title: [
       'Stato USA e QSL di carta nel QSO',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.2.0',
-    released: '2026-12-06T12:00:00Z',
+    released: '2026-12-06T09:09:03Z',
     kind: 'fixed',
     title: [
       'Tasto SPLIT in ogni display',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.2.0',
-    released: '2026-12-06T12:00:00Z',
+    released: '2026-12-06T09:09:03Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
