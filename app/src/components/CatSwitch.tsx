@@ -24,6 +24,8 @@ export function CatSwitch() {
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState<string | null>(null);
   const [failure, setFailure] = useState('');
+  // la barra dei pulsanti taglia cio' che sporge (overflow nascosto): menu e avviso sono `fixed`, sotto il pulsante
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const snap = cat.data;
@@ -86,6 +88,7 @@ export function CatSwitch() {
   const choose = async (name: string) => {
     setOpen(false);
     if (txBusy || switching !== null) return;
+    place();
     setSwitching(name);
     setFailure('');
     try {
@@ -113,6 +116,12 @@ export function CatSwitch() {
     const next = e.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
     items[next]?.focus();
   };
+  const place = () => {
+    const r = root.current?.getBoundingClientRect();
+    // la scala dell'interfaccia e' un CSS `zoom` sulla pagina: le coordinate di un elemento `fixed` valgono nello spazio zoomato
+    const zoom = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
+    if (r) setPos({ left: r.left / zoom, top: (r.bottom + 6) / zoom });
+  };
   const menuTip = txBusy ? t('ctl.cat.profiles.tx') : switching !== null ? t('ctl.cat.profiles.switching', { name: switching }) : t('ctl.cat.profiles.tip');
   return (
     <span ref={root} className="cat-split">
@@ -128,6 +137,7 @@ export function CatSwitch() {
         disabled={txBusy || switching !== null}
         onClick={() => {
           setFailure('');
+          if (!open) place();
           setOpen(!open);
         }}
       >
@@ -135,8 +145,8 @@ export function CatSwitch() {
           <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
         </svg>
       </button>
-      {open ? (
-        <div ref={menu} className="cat-profile-menu" role="menu" aria-label={t('ctl.cat.profiles.title')} onKeyDown={onMenuKey}>
+      {open && pos ? (
+        <div ref={menu} className="cat-profile-menu" role="menu" aria-label={t('ctl.cat.profiles.title')} style={{ left: pos.left, top: pos.top }} onKeyDown={onMenuKey}>
           <div className="cat-profile-head" aria-hidden="true">{t('ctl.cat.profiles.title')}</div>
           {profiles.map((p) => {
             const current = p.name === snap.active_profile;
@@ -158,7 +168,7 @@ export function CatSwitch() {
         </div>
       ) : null}
       {failure ? (
-        <span className="cat-profile-error" role="alert">
+        <span className="cat-profile-error" role="alert" style={pos ? { left: pos.left, top: pos.top } : undefined}>
           {failure}
         </span>
       ) : null}
