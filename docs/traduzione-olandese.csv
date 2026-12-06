@@ -6332,6 +6332,39 @@ lotwdl.wait,Next manual download in {min} min,Volgende handmatige download over 
 lotwdl.privacy,"The request goes only to lotw.arrl.org (https), by hand or at the chosen interval; by hand at most once every 5 minutes.","Het verzoek gaat alleen naar lotw.arrl.org (https), met de hand of met het gekozen interval; met de hand hoogstens één keer per 5 minuten."
 tip.lotwdl.run,Downloads new confirmations from LoTW now and marks the confirmed QSOs (at most once every 5 minutes).,Downloadt nu nieuwe bevestigingen van LoTW en markeert de bevestigde QSO's (hoogstens één keer per 5 minuten).
 tip.lotwdl.test,Checks the saved user and password on LoTW without downloading QSOs.,Controleert de opgeslagen gebruiker en het wachtwoord bij LoTW zonder QSO's te downloaden.
+nav.qsl,QSL,QSL
+tip.nav.qsl,QSL Manager: find QSOs by confirmation status and mark sent and received in groups,QSL-manager: QSO's zoeken op bevestigingsstatus en verzonden en ontvangen in groepen markeren
+qslm.title,QSL Manager,QSL-manager
+qslm.help,"Choose a service and the statuses to look for, tick the QSOs and mark sent or received in groups with date and route. Only the chosen service changes; a QSO is confirmed when at least one of QSL, eQSL, LoTW and QRZ.com is received.","Kies een dienst en de statussen om te zoeken, vink de QSO's aan en markeer in groepen verzonden of ontvangen met datum en route. Alleen de gekozen dienst verandert; een QSO is bevestigd als minstens één van QSL, eQSL, LoTW en QRZ.com ontvangen is."
+qslm.backLog,← Log,← Log
+qslm.tab.search,Search and mark,Zoeken en markeren
+qslm.tab.cards,Record QSL cards,QSL-kaarten registreren
+qslm.tab.lotw,Download from LoTW,Downloaden van LoTW
+qslm.searchLabel,QSO search,QSO's zoeken
+qslm.f.none,Not set,Niet ingevuld
+qslm.f.noty,Anything but Yes,Alles behalve Ja
+qslm.call,Callsign (or part),Roepnaam (of deel)
+qslm.col.time,Time,Tijd
+qslm.col.call,Callsign,Roepnaam
+qslm.selShown,Select the QSOs shown,Getoonde QSO's selecteren
+qslm.selAll,Select all found ({n}),Alle gevonden selecteren ({n})
+qslm.count,{selected} chosen of {total} found,{selected} gekozen van {total} gevonden
+qslm.shown,first {n} shown,eerste {n} getoond
+qslm.actions,Mark the chosen QSOs: {svc},Gekozen QSO's markeren: {svc}
+qslm.side,Field,Veld
+qslm.date,Date,Datum
+qslm.via,Route,Route
+qslm.viaKeep,Unchanged,Ongewijzigd
+qslm.markAs,Mark as,Markeren als
+qslm.clearFlag,Clear,Wissen
+qslm.confirm,{svc}: {side} = “{flag}” on {n} QSOs?,{svc}: {side} = „{flag}” op {n} QSO's?
+qslm.done,Confirmations updated on {n} QSOs,Bevestigingen bijgewerkt op {n} QSO's
+qslm.err,Confirmations not updated,Bevestigingen niet bijgewerkt
+qslm.found,QSOs found,Gevonden QSO's
+qslm.cardsHelp,"Type the callsign on the card (even just part of it), tick the QSOs it confirms, choose date and route and save: the paper QSL becomes received (or sent).","Typ de roepnaam op de kaart (ook maar een deel), vink de QSO's aan die ze bevestigt, kies datum en route en sla op: de papieren QSL wordt ontvangen (of verzonden)."
+qslm.cardSave,Save ({n}),Opslaan ({n})
+qslm.cardQsos,QSOs of the callsign,QSO's van de roepnaam
+qslm.lotwSettings,"User, password and automatic download: Settings › LoTW: confirmations","Gebruiker, wachtwoord en automatisch downloaden: Instellingen › LoTW: bevestigingen"
 dec.depth,Decoding depth,Decodeerdiepte
 dec.depth1,Fast,Snel
 dec.depth2,Normal,Normaal
@@ -7462,6 +7495,14 @@ t.252ekj8dnps,"The QSO counts as confirmed (awards, DXCC card, colours, “new�
 t.1nfuqa95elu,"A wrong value is marked in red with the reason under the field, and the QSO is not saved until you correct it.","Een foute waarde is rood gemarkeerd, met de reden onder het veld, en de QSO wordt pas opgeslagen als je dat hebt verbeterd."
 t.1zt7h0shgkk,"“[[exp.edit.save]]”: saves the corrections (if you changed nothing, it just closes). “[[exp.edit.cancel]]”, Esc or a click outside the window: they close without changing anything. “[[exp.edit.delete]]”: removes the QSO from Aurora’s log and from its ADIF file, after a confirmation; it cannot be recovered from the program.","“[[exp.edit.save]]”: slaat de correcties op (heb je niets gewijzigd, dan sluit het gewoon). “[[exp.edit.cancel]]”, Esc of een klik buiten het venster: sluiten zonder iets te wijzigen. “[[exp.edit.delete]]”: haalt de QSO na een bevestiging uit het logboek en het ADIF-bestand van Aurora; vanuit het programma kun je dit niet terughalen."
 t.1ugqcge21v0,In the Log panel that shows the Log4OM2 log the QSOs are read only: you correct them in Log4OM2.,"In het Logboek-paneel dat het logboek van Log4OM2 toont, zijn de QSO’s alleen-lezen: die corrigeer je in Log4OM2."
+t.1359o80omct,The QSL Manager: confirmations in groups and QSL cards,De QSL-manager: bevestigingen in groepen en QSL-kaarten
+t.1q8d31xh5lf,"It opens from the pages menu › “[[nav.qsl]]” or from the “[[qslm.title]]” button on the [[nav.log]] page; it exists only on the PC (the phone is for transmitting and receiving). It has three tabs: “[[qslm.tab.search]]”, “[[qslm.tab.cards]]” and “[[qslm.tab.lotw]]”. Every change writes only the chosen service: the other services stay as they were.","Je opent hem via het paginamenu › „[[nav.qsl]]” of met de knop „[[qslm.title]]” op de pagina [[nav.log]]; hij bestaat alleen op de pc (de telefoon is om te zenden en te ontvangen). Er zijn drie tabbladen: „[[qslm.tab.search]]”, „[[qslm.tab.cards]]” en „[[qslm.tab.lotw]]”. Elke wijziging schrijft alleen de gekozen dienst: de andere diensten blijven zoals ze waren."
+t.25xth655ca2,"A QSO stays confirmed as long as at least one receipt among QSL, eQSL, LoTW and QRZ.com is Yes: marking the paper card No does not remove LoTW. Like the LoTW download, the changes live in the internal log and go into the ADIF files you export from the [[nav.log]] page.","Een QSO blijft bevestigd zolang minstens één ontvangst van QSL, eQSL, LoTW en QRZ.com Ja is: de papieren kaart op Nee zetten haalt LoTW niet weg. Net als de LoTW-download staan de wijzigingen in het interne log en gaan ze mee in de ADIF-bestanden die je exporteert vanaf de pagina [[nav.log]]."
+t.ou7mxceiyg,"Search: “[[exp.qsl.service]]” (paper QSL, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), “[[exp.qsl.sent]]” and “[[exp.qsl.rcvd]]” (Yes, No, Requested, Queued, Ignore, “[[qslm.f.none]]” or “[[qslm.f.noty]]”; HamQTH, HRDLog and Club Log have no receipt), dates, band, mode and callsign, even partial. The table shows sent, received, route and dates of the chosen service.","Zoeken: „[[exp.qsl.service]]” (papieren QSL, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), „[[exp.qsl.sent]]” en „[[exp.qsl.rcvd]]” (Ja, Nee, Aangevraagd, In wachtrij, Negeren, „[[qslm.f.none]]” of „[[qslm.f.noty]]”; HamQTH, HRDLog en Club Log hebben geen ontvangst), datums, band, mode en roepnaam, ook gedeeltelijk. De tabel toont verzonden, ontvangen, route en datums van de gekozen dienst."
+t.5zk8w1ckhe,"Selection: click the row or its box; the box at the top takes the rows shown, “[[qslm.selAll]]” takes every QSO found, even those beyond the first 2000 shown.","Selectie: klik op de rij of het vakje; het vakje bovenaan neemt de getoonde rijen, „[[qslm.selAll]]” neemt alle gevonden QSO's, ook die na de eerste 2000 getoonde."
+t.1xeo75x4nrb,"Group actions: “[[qslm.side]]” (sent or received), “[[exp.qsl.useDate]]” with the day (today to start with; unticked, the date stays as it was), “[[qslm.via]]” for paper cards (Bureau, Direct, Electronic, Manager), then a button: Yes, No, Requested, Queued (sent only), Ignore or “[[qslm.clearFlag]]”. Aurora asks for confirmation and writes all chosen QSOs at once.","Groepsacties: „[[qslm.side]]” (verzonden of ontvangen), „[[exp.qsl.useDate]]” met de dag (eerst vandaag; zonder vinkje blijft de datum zoals hij was), „[[qslm.via]]” voor papieren kaarten (Bureau, Direct, Elektronisch, Manager), dan een knop: Ja, Nee, Aangevraagd, In wachtrij (alleen verzonden), Negeren of „[[qslm.clearFlag]]”. Aurora vraagt om bevestiging en schrijft alle gekozen QSO's in één keer."
+t.w2wiq343t4,"“[[qslm.tab.cards]]”: type the callsign on the card (two characters are enough), tick the QSOs it confirms, choose received or sent, date and route, then “Save”: the paper QSL becomes Yes for those QSOs.","„[[qslm.tab.cards]]”: typ de roepnaam op de kaart (twee tekens zijn genoeg), vink de QSO's aan die ze bevestigt, kies ontvangen of verzonden, datum en route, en dan „Opslaan”: de papieren QSL wordt Ja voor die QSO's."
+t.2dgtnamlen6,"“[[qslm.tab.lotw]]”: the last download and the “[[lotwdl.run]]” and “[[lotwdl.test]]” buttons, the same as the [[sw.pg.lotw]] page of the Settings (where you set user, password and automatic download).","„[[qslm.tab.lotw]]”: de laatste download en de knoppen „[[lotwdl.run]]” en „[[lotwdl.test]]”, dezelfde als op de pagina [[sw.pg.lotw]] van de Instellingen (waar je gebruiker, wachtwoord en automatisch downloaden instelt)."
 t.zv5hw7m6xj,A QSO is missing from the external log,Een QSO ontbreekt in het externe logboek
 t.6ozcdlxpxt,"Aurora sends each QSO to the log programs and to the online services only once, at the moment it logs it. If the log was closed or the network was down, the QSO may not arrive. There is no “resend” button on QSOs already in the log; here is what you can do.","Aurora stuurt elke QSO maar één keer naar de logprogramma’s en de online diensten, op het moment dat hij gelogd wordt. Was het logboek gesloten of lag het netwerk plat, dan komt de QSO misschien niet aan. Er is geen knop “opnieuw sturen” voor QSO’s die al in het logboek staan; dit kun je doen."
 t.1l736q7gops,"For the next QSOs: in [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.reporting]] turn on “[[int.resend]]” on the recipient of your log (see “Log closed: QSOs arrive later”). Aurora keeps aside the QSOs made while the log was closed and sends them by itself about 15 seconds after you reopen it, in the order you made them. It works for a log on the same PC (address 127.0.0.1) with “[[int.adif]]” or “[[int.n1mm]]”.","Voor de volgende QSO’s: zet in [[nav.settings]] › [[sw.fam.log]] › [[sw.pg.reporting]] “[[int.resend]]” aan bij de ontvanger van je logboek (zie “Logboek gesloten: QSO’s komen later aan”). Aurora bewaart de QSO’s die gemaakt zijn terwijl het logboek dicht was en stuurt ze vanzelf zo’n 15 seconden nadat je het weer opent, in de volgorde waarin je ze maakte. Het werkt voor een logboek op dezelfde pc (adres 127.0.0.1) met “[[int.adif]]” of “[[int.n1mm]]”."
