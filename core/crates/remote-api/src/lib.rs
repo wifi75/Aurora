@@ -9,6 +9,7 @@ mod sstv_api;
 mod wefax_api;
 mod log_in_api;
 mod lotw_download_api;
+mod qsl_manager_api;
 pub use lotw_download_api::spawn_auto as spawn_lotw_download;
 pub mod engine_settings;
 pub mod files_check;
