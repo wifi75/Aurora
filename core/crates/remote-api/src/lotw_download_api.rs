@@ -48,6 +48,9 @@ pub(crate) async fn lotw_download_status(State(state): State<AppState>, _: Authe
     v["configured"] = json!(configured.is_some());
     v["auto"] = json!(configured.as_ref().is_some_and(|c| c.2));
     v["manualWaitSecs"] = json!(d.manual_wait_secs(now_secs()));
+    v["intervalMin"] = json!(reporting::lotw_download::SYNC_INTERVAL_MIN);
+    // il prossimo scarico automatico (secondi Unix), solo se acceso
+    v["nextAuto"] = if v["auto"] == json!(true) { json!(d.next_auto_at(d.started())) } else { Value::Null };
     Ok(Json(v))
 }
 
@@ -55,7 +58,7 @@ pub(crate) async fn lotw_download_status(State(state): State<AppState>, _: Authe
 pub(crate) async fn lotw_download_run(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
     local_only(peer, &headers)?;
     let d = downloader(&state)?;
-    let (user, password, _, _) = state.engine_settings.as_ref().and_then(|s| s.lotw_download_settings()).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "lotw_download_failed").with_message("servono utente e password di LoTW salvati"))?;
+    let (user, password, _) = state.engine_settings.as_ref().and_then(|s| s.lotw_download_settings()).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "lotw_download_failed").with_message("servono utente e password di LoTW salvati"))?;
     let wait = d.manual_wait_secs(now_secs());
     if wait > 0 {
         return Err(ApiError::new(StatusCode::TOO_MANY_REQUESTS, "lotw_too_soon").with_message(format!("troppo presto: riprova fra {} minuti", wait.div_ceil(60))));
@@ -72,7 +75,7 @@ pub(crate) async fn lotw_download_run(State(state): State<AppState>, _: Authed, 
 pub(crate) async fn lotw_download_test(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
     local_only(peer, &headers)?;
     let d = downloader(&state)?;
-    let (user, password, _, _) = state.engine_settings.as_ref().and_then(|s| s.lotw_download_settings()).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "lotw_download_failed").with_message("servono utente e password di LoTW salvati"))?;
+    let (user, password, _) = state.engine_settings.as_ref().and_then(|s| s.lotw_download_settings()).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "lotw_download_failed").with_message("servono utente e password di LoTW salvati"))?;
     match tokio::task::spawn_blocking(move || d.test(&user, &password, now_secs())).await {
         Ok(Ok(message)) => Ok(Json(json!({ "ok": true, "message": message }))),
         Ok(Err(message)) => Err(ApiError::new(StatusCode::BAD_GATEWAY, "lotw_download_failed").with_message(message)),
@@ -80,7 +83,8 @@ pub(crate) async fn lotw_download_test(State(state): State<AppState>, _: Authed,
     }
 }
 
-/// Lo scarico automatico: ogni minuto guarda se e' acceso e se e' ora (intervallo, pausa crescente dopo un errore). Spento di fabbrica.
+/// Lo scarico automatico: ogni minuto guarda se e' acceso e se e' ora. Spento di fabbrica; acceso, il primo scarico parte 30 minuti
+/// dopo l'avvio e poi uno ogni 30 minuti dall'ultimo tentativo (pausa crescente dopo un errore).
 pub fn spawn_auto(state: AppState) {
     let Ok(handle) = tokio::runtime::Handle::try_current() else { return };
     handle.spawn(async move {
@@ -89,8 +93,8 @@ pub fn spawn_auto(state: AppState) {
         loop {
             tick.tick().await;
             let (Some(d), Some(settings)) = (state.lotw_download.clone(), state.engine_settings.clone()) else { return };
-            let Some((user, password, true, minutes)) = settings.lotw_download_settings() else { continue };
-            if !d.auto_due(now_secs(), minutes) {
+            let Some((user, password, true)) = settings.lotw_download_settings() else { continue };
+            if !d.auto_due(now_secs(), d.started()) {
                 continue;
             }
             let st = state.clone();

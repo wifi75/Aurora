@@ -105,7 +105,6 @@ pub const EXTRA_KEYS: &[&str] = &[
     "LoTWDownload",
     "LoTWUser",
     "LoTWPasswd",
-    "LoTWDownloadMinutes",
     UDP_DESTINATIONS,
     // «Rimanda i QSO persi» per il server UDP secondario (voce di Aurora): con il log chiuso il QSO resta in coda
     "UDP2Resend",
@@ -445,7 +444,7 @@ pub fn support(key: &str) -> Support {
             Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now)
         }
         "LoTWSend" | "LoTWTqsl" | "LoTWLocation" => Support::Live(Apply::Now),
-        "LoTWDownload" | "LoTWUser" | "LoTWPasswd" | "LoTWDownloadMinutes" => Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now),
+        "LoTWDownload" | "LoTWUser" | "LoTWPasswd" => Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now),
         "Language" | "Miles" | "showDistance" | "countryName" | "UseDarkStyle" => Support::Hidden("own_screen"),
         "Rig" | "PTTport" | "CATSerialPort" | "CATSerialRate" | "Polling" | "CATForceDTR" | "CATForceRTS" | "TCIAudio" => Support::Hidden("radio_cat"),
         // scheda Audio: si cambiano solo dalla rotta `audio/settings`, che apre i dispositivi prima di salvare
@@ -648,10 +647,10 @@ pub struct Reports {
     pub lotw: bool,
     pub lotw_tqsl: String,
     pub lotw_location: String,
-    /// Scarico delle conferme da LoTW: acceso solo con l'utente (la password sta nei segreti); intervallo in minuti (30-1440).
+    /// Scarico delle conferme da LoTW: acceso solo con l'utente (la password sta nei segreti). L'intervallo e' fisso
+    /// (`reporting::lotw_download::SYNC_INTERVAL_MIN`); la vecchia voce `LoTWDownloadMinutes` di un file salvato si ignora.
     pub lotw_download: bool,
     pub lotw_user: String,
-    pub lotw_download_minutes: u64,
     /// «Applica filtri di testo alla trasmissione dei messaggi UDP» e «Prevenire ... nominativi non confermati» (`ApplyFiltersToUDPmessages`, `preventFalseUDPspots`).
     pub udp_apply_filters: bool,
     pub udp_prevent_false: bool,
@@ -785,7 +784,6 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("LoTWLocation", ""),
         ("LoTWDownload", "false"),
         ("LoTWUser", ""),
-        ("LoTWDownloadMinutes", "60"),
         // Server UDP primario (JTDX: `preventFalseUDPspots` acceso, il resto spento)
         ("preventFalseUDPspots", "true"),
         ("udpWindowToFront", "false"),
@@ -1161,8 +1159,6 @@ fn validate_upload(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
         "WavelogStation" if value.len() > 10 || !value.chars().all(|c| c.is_ascii_digit()) => bad("il numero della stazione ha solo cifre"),
         "ClublogEmail" if value.len() > 100 || !value.contains('@') || value.chars().any(|c| c.is_whitespace() || c.is_control()) => bad("email non valida"),
         "QRZLogCall" | "HrdlogCall" if value.len() > 20 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') => bad("nominativo non valido"),
-        "LoTWDownloadMinutes" if !value.parse::<u64>().is_ok_and(|m| (reporting::lotw_download::MIN_INTERVAL_MIN..=reporting::lotw_download::MAX_INTERVAL_MIN).contains(&m)) => bad("da 30 a 1440 minuti"),
-        "LoTWDownloadMinutes" => Some(Ok(())),
         "QRZUser" | "HamQTHUser" | "LoTWUser" if value.len() > 40 || !value.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '.' | '@')) => bad("nome utente non valido"),
         "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" | "LoTWUser" => Some(Ok(())),
         "ClublogCall" if value.len() > 20 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') => bad("nominativo non valido"),
@@ -1265,7 +1261,6 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         lotw_location: get("LoTWLocation").trim().to_string(),
         lotw_download: truthy(values.get("LoTWDownload")) && !get("LoTWUser").trim().is_empty(),
         lotw_user: get("LoTWUser").trim().to_string(),
-        lotw_download_minutes: get("LoTWDownloadMinutes").trim().parse::<u64>().unwrap_or(reporting::lotw_download::DEFAULT_INTERVAL_MIN).clamp(reporting::lotw_download::MIN_INTERVAL_MIN, reporting::lotw_download::MAX_INTERVAL_MIN),
         udp_apply_filters: truthy(values.get("ApplyFiltersToUDPmessages")),
         // JTDX: `preventFalseUDPspots` vale vero se manca
         udp_prevent_false: values.get("preventFalseUDPspots").is_none_or(|v| v == "true"),
@@ -1529,14 +1524,14 @@ impl EngineSettingsStore {
     }
 
     /// Utente e password di LoTW salvati per lo scarico delle conferme (anche con lo scarico automatico spento: «Scarica ora», «Prova»),
-    /// con l'interruttore dello scarico automatico e l'intervallo in minuti.
-    pub fn lotw_download_settings(&self) -> Option<(String, String, bool, u64)> {
+    /// con l'interruttore dello scarico automatico.
+    pub fn lotw_download_settings(&self) -> Option<(String, String, bool)> {
         let r = self.reports();
         if r.lotw_user.is_empty() {
             return None;
         }
         let password = self.secret_store()?.get(secret_name("LoTWPasswd")?)?;
-        Some((r.lotw_user, password, r.lotw_download, r.lotw_download_minutes))
+        Some((r.lotw_user, password, r.lotw_download))
     }
 
     /// Utente, password e nickname di eQSL salvati, anche se l'invio e' spento (per «Prova»).

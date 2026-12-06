@@ -54,15 +54,30 @@ async fn the_settings_are_off_by_default_need_user_and_password_and_keep_the_pas
     let (_, store, _) = setup("settings");
     let doc = store.document();
     assert_eq!(doc["values"]["LoTWDownload"], "false");
-    assert_eq!(doc["values"]["LoTWDownloadMinutes"], "60");
+    assert!(doc["values"].get("LoTWDownloadMinutes").is_none(), "l'intervallo e' fisso: nessuna voce");
     assert!(store.update(&map(&[("LoTWDownload", "true")])).is_err(), "senza utente e password non si accende");
-    assert!(store.update(&map(&[("LoTWDownloadMinutes", "10")])).is_err(), "meno di 30 minuti no");
-    store.update(&map(&[("LoTWUser", "iu3abc"), ("LoTWPasswd", "segreta"), ("LoTWDownload", "true"), ("LoTWDownloadMinutes", "30")])).unwrap();
+    assert!(store.update(&map(&[("LoTWDownloadMinutes", "10")])).is_err(), "la vecchia voce dell'intervallo non si scrive piu'");
+    store.update(&map(&[("LoTWUser", "iu3abc"), ("LoTWPasswd", "segreta"), ("LoTWDownload", "true")])).unwrap();
     let r = store.reports();
-    assert!(r.lotw_download && r.lotw_download_minutes == 30);
+    assert!(r.lotw_download);
     assert_eq!(store.lotw_download_settings().map(|c| c.1), Some("segreta".to_string()));
     let doc = store.document().to_string();
     assert!(!doc.contains("segreta"), "la password non esce mai");
+}
+
+#[test]
+fn an_old_saved_interval_is_read_without_errors_and_ignored() {
+    let dir = std::env::temp_dir().join(format!("aurora-route-lotw-old-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings-motore.json");
+    std::fs::write(&path, r#"{"version":1,"values":{"LoTWDownload":"false","LoTWUser":"iu3abc","LoTWDownloadMinutes":"120"}}"#).unwrap();
+    let store = EngineSettingsStore::open(&path, remote_api::engine_settings::defaults);
+    store.set_secrets(Arc::new(MemorySecrets::default()) as Arc<dyn SecretStore>);
+    let doc = store.document();
+    assert_eq!(doc["values"]["LoTWUser"], "iu3abc", "il resto del file si legge");
+    assert!(doc["values"].get("LoTWDownloadMinutes").is_none());
+    store.update(&map(&[("LoTWUser", "iu3abd")])).unwrap();
 }
 
 #[tokio::test]

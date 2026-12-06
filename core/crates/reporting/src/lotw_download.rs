@@ -11,7 +11,7 @@
 //!
 //! Il cursore (`qso_qslsince`) si tiene in un file nostro e avanza solo dopo uno scarico completo e abbinato: non si usa il valore che
 //! il server ricorda, perche' altri programmi sullo stesso account lo spostano. Per non caricare il server di LoTW: scarico automatico
-//! spento di fabbrica e al piu' ogni [`MIN_INTERVAL_MIN`] minuti, a mano al massimo uno ogni [`MANUAL_GAP_SECS`] secondi, dopo un errore
+//! spento di fabbrica e, acceso, [`SYNC_INTERVAL_MIN`] minuti dopo l'avvio e poi ogni [`SYNC_INTERVAL_MIN`] minuti (valore fisso), a mano al massimo uno ogni [`MANUAL_GAP_SECS`] secondi, dopo un errore
 //! pause sempre piu' lunghe; dentro uno scarico al piu' due nuovi tentativi, con pausa crescente.
 
 use std::{
@@ -31,10 +31,9 @@ use crate::upload::agent;
 pub const URL: &str = "https://lotw.arrl.org/lotwuser/lotwreport.adi";
 /// Il nome della password di LoTW nella protezione dei segreti.
 pub const SECRET: &str = "lotw";
-/// Intervallo minimo e predefinito dello scarico automatico, in minuti.
-pub const MIN_INTERVAL_MIN: u64 = 30;
-pub const DEFAULT_INTERVAL_MIN: u64 = 60;
-pub const MAX_INTERVAL_MIN: u64 = 24 * 60;
+/// Intervallo fisso dello scarico automatico, in minuti: il primo scarico parte questo tempo dopo l'avvio, poi uno ogni intervallo
+/// dall'ultimo tentativo. Non si regola.
+pub const SYNC_INTERVAL_MIN: u64 = 30;
 /// Pausa minima fra due scarichi chiesti a mano (e fra uno automatico e uno a mano).
 pub const MANUAL_GAP_SECS: u64 = 5 * 60;
 /// Pausa minima fra due «Prova accesso».
@@ -173,11 +172,17 @@ pub struct Status {
     pub running: bool,
 }
 
-/// Pausa dello scarico automatico dopo `failures` errori di fila: l'intervallo raddoppia fino a otto volte (mai meno di un'ora dopo
-/// un accesso rifiutato, per non bloccare l'account).
-pub fn auto_wait_secs(interval_min: u64, failures: u32) -> u64 {
-    let interval = interval_min.clamp(MIN_INTERVAL_MIN, MAX_INTERVAL_MIN) * 60;
-    interval.saturating_mul(1u64 << failures.min(3))
+/// Pausa dello scarico automatico dopo `failures` errori di fila: l'intervallo fisso raddoppia fino a otto volte (dopo un accesso
+/// rifiutato si salta subito a otto volte, per non bloccare l'account).
+pub fn auto_wait_secs(failures: u32) -> u64 {
+    (SYNC_INTERVAL_MIN * 60).saturating_mul(1u64 << failures.min(3))
+}
+
+/// Il momento (secondi Unix) del prossimo scarico automatico: non prima di [`SYNC_INTERVAL_MIN`] minuti dall'avvio (`started`) e non
+/// prima dell'intervallo (con la pausa crescente) dall'ultimo tentativo.
+pub fn next_auto_at(started: u64, last_attempt: u64, failures: u32) -> u64 {
+    let after_start = started.saturating_add(SYNC_INTERVAL_MIN * 60);
+    if last_attempt == 0 { after_start } else { after_start.max(last_attempt.saturating_add(auto_wait_secs(failures))) }
 }
 
 /// Il servizio di scarico: uno per volta, con le pause.
@@ -190,6 +195,8 @@ pub struct Downloader {
     path: Option<PathBuf>,
     state: Mutex<Status>,
     running: AtomicBool,
+    /// Quando e' stato creato il servizio (avvio di Aurora, secondi Unix): il primo scarico automatico parte 30 minuti dopo.
+    started: u64,
 }
 
 impl Downloader {
@@ -204,7 +211,13 @@ impl Downloader {
             path,
             state: Mutex::new(state),
             running: AtomicBool::new(false),
+            started: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()),
         }
+    }
+
+    /// L'avvio del servizio (secondi Unix).
+    pub fn started(&self) -> u64 {
+        self.started
     }
 
     /// Cambia l'indirizzo (prove con un server finto).
@@ -254,10 +267,15 @@ impl Downloader {
         (last + MANUAL_GAP_SECS).saturating_sub(now).min(MANUAL_GAP_SECS)
     }
 
-    /// E' ora dello scarico automatico.
-    pub fn auto_due(&self, now: u64, interval_min: u64) -> bool {
+    /// Il prossimo scarico automatico (secondi Unix) per un motore avviato a `started`.
+    pub fn next_auto_at(&self, started: u64) -> u64 {
         let s = self.status();
-        s.last_attempt == 0 || now >= s.last_attempt + auto_wait_secs(interval_min, s.failures)
+        next_auto_at(started, s.last_attempt, s.failures)
+    }
+
+    /// E' ora dello scarico automatico (motore avviato a `started`).
+    pub fn auto_due(&self, now: u64, started: u64) -> bool {
+        now >= self.next_auto_at(started)
     }
 
     /// «Prova accesso»: solo l'intestazione, nessun QSO. Al piu' una ogni [`TEST_GAP_SECS`].
@@ -376,10 +394,28 @@ mod tests {
     }
 
     #[test]
-    fn the_automatic_pause_grows_after_errors_and_never_goes_below_thirty_minutes() {
-        assert_eq!(auto_wait_secs(5, 0), 30 * 60);
-        assert_eq!(auto_wait_secs(60, 0), 3600);
-        assert_eq!(auto_wait_secs(60, 1), 7200);
-        assert_eq!(auto_wait_secs(60, 9), 8 * 3600);
+    fn the_automatic_pause_is_thirty_minutes_and_grows_after_errors() {
+        assert_eq!(auto_wait_secs(0), 30 * 60);
+        assert_eq!(auto_wait_secs(1), 60 * 60);
+        assert_eq!(auto_wait_secs(9), 4 * 3600);
+    }
+
+    #[test]
+    fn the_first_automatic_download_is_thirty_minutes_after_start_then_every_thirty() {
+        let start = 100_000;
+        // mai scaricato: a avvio + 30 minuti, non subito
+        assert_eq!(next_auto_at(start, 0, 0), start + 1800);
+        // ultimo tentativo molto prima dell'avvio: sempre avvio + 30 minuti
+        assert_eq!(next_auto_at(start, 1_000, 0), start + 1800);
+        // ultimo tentativo poco prima dell'avvio: avvio + 30 minuti comunque
+        assert_eq!(next_auto_at(start, start - 60, 0), start + 1800);
+        // dopo uno scarico (riuscito o tentato) a avvio + 30: il prossimo 30 minuti dopo
+        assert_eq!(next_auto_at(start, start + 1800, 0), start + 3600);
+        // dopo un errore la pausa raddoppia
+        assert_eq!(next_auto_at(start, start + 1800, 1), start + 1800 + 3600);
+        let d = Downloader::new(URL, "prova", TIMEOUT, None);
+        assert!(!d.auto_due(start, start));
+        assert!(!d.auto_due(start + 1799, start));
+        assert!(d.auto_due(start + 1800, start));
     }
 }

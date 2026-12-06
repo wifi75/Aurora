@@ -89,7 +89,8 @@ fn a_wrong_password_is_an_html_page_and_nothing_changes() {
     assert!(s.since.is_empty());
     assert_eq!(lb.all_qsos().unwrap()[0].confirmed, None);
     // dopo un accesso rifiutato lo scarico automatico aspetta molto di piu'
-    assert!(!d.auto_due(1_000 + 3600, 60));
+    assert!(!d.auto_due(1_000 + 3600, 0));
+    assert!(d.auto_due(1_000 + 4 * 3600, 0), "otto volte i 30 minuti fissi");
 }
 
 #[test]
