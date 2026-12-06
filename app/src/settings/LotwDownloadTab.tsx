@@ -11,6 +11,11 @@ function when(secs: number): string {
   return new Date(secs * 1000).toLocaleString();
 }
 
+/** Ora e minuti locali di un tempo Unix in secondi. */
+function hhmm(secs: number): string {
+  return new Date(secs * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 /** L'ultimo scarico, «Scarica ora» e «Prova accesso». */
 export function LotwDownloadPanel() {
   const t = useT();
@@ -49,6 +54,11 @@ export function LotwDownloadPanel() {
       <p data-testid="lotwdl-last" className={s?.result && s.result !== 'ok' ? 'live-note' : undefined}>
         {t('lotwdl.last')}: {last}
       </p>
+      {s?.auto && s.configured && s.nextAuto ? (
+        <p className="muted" data-testid="lotwdl-next">
+          {t('lotwdl.next', { time: hhmm(s.nextAuto) })}
+        </p>
+      ) : null}
       {s && s.lastOk > 0 && s.lastOk !== s.lastAttempt ? <p className="muted">{t('lotwdl.lastGood', { when: when(s.lastOk) })}</p> : null}
       {s && !s.configured ? <p className="muted">{t('lotwdl.needCreds')}</p> : null}
       <div className="ens-test">
@@ -71,7 +81,7 @@ export function LotwDownloadPanel() {
   );
 }
 
-/** Pagina «LoTW» delle Impostazioni: utente e password, scarico automatico e intervallo; sotto, l'ultimo scarico e i pulsanti. */
+/** Pagina «LoTW» delle Impostazioni: utente e password, scarico automatico (ogni 30 minuti, fisso); sotto, l'ultimo scarico e i pulsanti. */
 export function LotwDownloadTab() {
   const t = useT();
   const native = useIsNative();

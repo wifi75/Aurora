@@ -651,6 +651,8 @@ export interface CallsignInfo {
   message: string | null;
   /** Ultimo invio a LoTW dall'elenco pubblico dell'ARRL (`AAAA-MM-GG`); assente con un motore vecchio. */
   lotw_last_upload?: string | null;
+  /** Perche' manca la foto di QRZ (#162); null se c'e' o se la funzione e' spenta, assente con un motore vecchio. */
+  photo_reason?: 'no_qrz' | 'no_subscription' | 'not_found' | 'no_photo' | 'error' | null;
 }
 
 export async function getCallsign(call: string): Promise<CallsignInfo> {
@@ -2925,6 +2927,10 @@ export interface LotwDownloadStatus {
   configured: boolean;
   auto: boolean;
   manualWaitSecs: number;
+  /** Intervallo fisso dello scarico automatico, in minuti (30). */
+  intervalMin?: number;
+  /** Prossimo scarico automatico (secondi Unix), solo con lo scarico automatico acceso. */
+  nextAuto?: number | null;
 }
 
 export async function getLotwDownload(): Promise<LotwDownloadStatus> {

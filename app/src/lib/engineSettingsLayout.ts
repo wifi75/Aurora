@@ -112,7 +112,7 @@ export const LOG_SERVICE_GROUPS: readonly SettingGroup[] = [
   },
 ];
 
-/** Pagina «LoTW»: scarico delle conferme (utente e password di LoTW, scarico automatico spento di fabbrica, intervallo minimo 30 minuti). */
+/** Pagina «LoTW»: scarico delle conferme (utente e password di LoTW, scarico automatico spento di fabbrica, intervallo fisso di 30 minuti). */
 export const LOTW_DOWNLOAD_GROUPS: readonly SettingGroup[] = [
   {
     title: 'ens.g.lotwdl',
@@ -121,7 +121,6 @@ export const LOTW_DOWNLOAD_GROUPS: readonly SettingGroup[] = [
       { key: 'LoTWDownload', kind: 'bool' },
       { key: 'LoTWUser', kind: 'text' },
       { key: 'LoTWPasswd', kind: 'secret' },
-      { key: 'LoTWDownloadMinutes', kind: 'num', min: 30, max: 1440, step: 10 },
     ],
   },
 ];

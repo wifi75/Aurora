@@ -39,9 +39,9 @@ function doc(): EngineSettings {
   return {
     version: 1,
     file: 'settings-motore.json',
-    values: { LoTWDownload: 'false', LoTWUser: 'iu3abc', LoTWDownloadMinutes: '60' },
+    values: { LoTWDownload: 'false', LoTWUser: 'iu3abc' },
     status: {},
-    items: { LoTWDownload: live, LoTWUser: live, LoTWPasswd: live, LoTWDownloadMinutes: live },
+    items: { LoTWDownload: live, LoTWUser: live, LoTWPasswd: live },
     secrets: { LoTWPasswd: true },
   } as unknown as EngineSettings;
 }
@@ -66,11 +66,12 @@ describe('LoTW confirmations page', () => {
     expect(SETTINGS_PAGES.some((p) => p.id === 'lotw' && p.label === 'sw.pg.lotw')).toBe(true);
   });
 
-  it('shows user, password, switch and interval, the last download and the buttons; its options are found by the search', async () => {
+  it('shows user, password and switch (no interval: it is fixed), the last download and the buttons; its options are found by the search', async () => {
     const { container } = render(<LotwDownloadTab />);
     expect(await screen.findByLabelText(it_('ens.k.LoTWUser'))).toBeInTheDocument();
     expect(screen.getByLabelText(it_('ens.k.LoTWDownload'))).not.toBeChecked();
-    expect(screen.getByLabelText(it_('ens.k.LoTWDownloadMinutes'))).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ogni (minuti)')).toBeNull();
+    expect(screen.queryByTestId('lotwdl-next')).toBeNull();
     expect(screen.getByTestId('ens-LoTWPasswd-saved')).toBeInTheDocument();
     expect(await screen.findByTestId('lotwdl-last')).toHaveTextContent(/3.*2.*1/);
     const entries = collectEntries('lotw', container);
@@ -86,6 +87,14 @@ describe('LoTW confirmations page', () => {
     fireEvent.click(run);
     await waitFor(() => expect(api.postLotwDownloadRun).toHaveBeenCalled());
     expect(await screen.findByTestId('lotwdl-note')).toHaveTextContent('troppo presto');
+  });
+
+  it('with the automatic download on it shows the next download time', async () => {
+    const next = 1_795_170_600;
+    vi.mocked(api.getLotwDownload).mockResolvedValue({ ...status, auto: true, intervalMin: 30, nextAuto: next });
+    render(<LotwDownloadTab />);
+    const time = new Date(next * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    expect(await screen.findByTestId('lotwdl-next')).toHaveTextContent(it_('lotwdl.next', { time }));
   });
 
   it('the buttons wait while the manual pause is running', async () => {
