@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type Route = { name: 'sat' } | { name: 'digi' } | { name: 'fox' } | { name: 'contest' } | { name: 'qmap' } | { name: 'live' } | { name: 'pair'; code: string; alt?: string } | { name: 'settings'; tab?: string } | { name: 'stats' } | { name: 'map' } | { name: 'dxmap' } | { name: 'history' } | { name: 'propagation' } | { name: 'rotator' } | { name: 'sstv' } | { name: 'wefax' } | { name: 'guide' } | { name: 'news' } | { name: 'ownerMessages' } | { name: 'export' } | { name: 'window'; id: string };
+export type Route = { name: 'sat' } | { name: 'digi' } | { name: 'fox' } | { name: 'contest' } | { name: 'qmap' } | { name: 'live' } | { name: 'pair'; code: string; alt?: string } | { name: 'settings'; tab?: string } | { name: 'stats' } | { name: 'map' } | { name: 'dxmap' } | { name: 'history' } | { name: 'propagation' } | { name: 'rotator' } | { name: 'sstv' } | { name: 'wefax' } | { name: 'guide' } | { name: 'news' } | { name: 'ownerMessages' } | { name: 'export' } | { name: 'qsl' } | { name: 'window'; id: string };
 
 /** Pagine: Live, associazione, impostazioni, automazioni, statistiche, guida, novita' ed esportazione del log (`#/esporta`). Il link del QR e' `#/pair/<codice>`; `#/impostazioni/<pagina>` apre una pagina precisa dell'albero (anche con i nomi delle vecchie schede). */
 export function parseRoute(hash: string): Route {
@@ -37,6 +37,8 @@ export function parseRoute(hash: string): Route {
   if (hash === '#/contest') return { name: 'contest' };
   if (hash === '#/qmap') return { name: 'qmap' };
   if (hash === '#/esporta') return { name: 'export' };
+  // QSL Manager (menu Log › QSL): solo sul PC
+  if (hash === '#/qsl') return { name: 'qsl' };
   // una pagina da sola in una finestra a parte (secondo schermo): solo il contenuto, senza menu
   const solo = /^#\/finestra\/([a-z0-9]{1,12})$/.exec(hash);
   if (solo) return { name: 'window', id: solo[1] ?? '' };

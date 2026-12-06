@@ -46,6 +46,7 @@ import { SatPage } from './pages/SatPage';
 import { Pair } from './pages/Pair';
 import { Stats } from './pages/Stats';
 import { ExportPage } from './pages/ExportPage';
+import { QslManagerPage } from './pages/QslManagerPage';
 import { News } from './pages/News';
 import { Wiki } from './pages/Wiki';
 import { Toaster } from './components/Toaster';
@@ -237,6 +238,9 @@ export function App() {
     content = <News />;
   } else if (route.name === 'export') {
     content = <ExportPage />;
+  } else if (route.name === 'qsl' && !REMOTE) {
+    // il QSL Manager e' solo per il PC: dal telefono si trasmette e si riceve
+    content = <QslManagerPage />;
   } else {
     content = LIVE;
   }

@@ -1578,6 +1578,51 @@ export async function deleteLogQso(id: number): Promise<void> {
   await request(`/log/qsos/${id}`, { method: 'DELETE' });
 }
 
+/** Filtro di uno stato nel QSL Manager: vuoto = qualunque, un valore ADIF, `none` = non indicato, `noty` = tutto tranne Si'. */
+export type QslStateFilter = '' | 'Y' | 'N' | 'R' | 'Q' | 'I' | 'none' | 'noty';
+
+/** I criteri del QSL Manager (date `AAAA-MM-GG`, nominativo anche parziale). */
+export interface QslSearchFilter {
+  service: QslServiceKey;
+  sent: QslStateFilter;
+  rcvd: QslStateFilter;
+  from: string;
+  to: string;
+  band: string;
+  mode: string;
+  call: string;
+}
+
+/** Esito della ricerca: tutti i numeri dei trovati e al piu' 2000 righe. */
+export interface QslSearchResult {
+  total: number;
+  ids: number[];
+  qsos: LogQso[];
+}
+
+/** QSL Manager: i QSO per stato di un servizio. */
+export async function searchQsl(f: QslSearchFilter): Promise<QslSearchResult> {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+  return (await (await request(`/log/qsl?${q.toString()}`)).json()) as QslSearchResult;
+}
+
+/** Il cambio a gruppi: lato, stato, data (`AAAAMMGG` o vuota = resta) e via (solo carta, vuota = resta). */
+export interface QslMarkRequest {
+  service: QslServiceKey;
+  side: 'sent' | 'rcvd';
+  flag: QslFlag;
+  date: string;
+  via: string;
+  ids: number[];
+}
+
+/** QSL Manager: cambia a gruppi inviata o ricevuta di un servizio; torna quanti QSO ha cambiato. */
+export async function markQsl(m: QslMarkRequest): Promise<number> {
+  const r = (await (await request('/log/qsl/mark', jsonInit(m))).json()) as { changed: number };
+  return r.changed;
+}
+
 /** Cancella un QSO dal database di Log4OM2 (con Log4OM2 chiuso, dopo una copia di sicurezza accanto al file). Solo dal PC. */
 export async function deleteLog4omQso(qsoid: number): Promise<{ deleted: number; backup: string }> {
   return (await (await request(`/log4om/qsos/${qsoid}`, { method: 'DELETE' })).json()) as { deleted: number; backup: string };

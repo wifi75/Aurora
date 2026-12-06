@@ -264,6 +264,8 @@ export function ModeNav({ route, showQmap, remote }: Props) {
           const allPages = [
             ...modePages,
             { name: 'export', href: '#/esporta', label: t('nav.log'), tip: undefined },
+            // QSL Manager: solo sul PC
+            ...(remote ? [] : [{ name: 'qsl', href: '#/qsl', label: t('nav.qsl'), tip: t('tip.nav.qsl') }]),
             { name: 'dxmap', href: '#/mappa-dx', label: t('nav.dxmap'), tip: undefined },
             { name: 'propagation', href: '#/propagazione', label: t('nav.propagation'), tip: undefined },
           ];

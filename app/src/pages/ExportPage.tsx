@@ -280,6 +280,9 @@ export function ExportPage() {
           <span aria-hidden="true">＋</span> 
           {t('exp.add')}
         </button>
+        <a className="glass export-back" href="#/qsl" title={t('tip.nav.qsl')}>
+          {t('qslm.title')}
+        </a>
         <a className="glass export-back" href="#/">
           {t('exp.back')}
         </a>

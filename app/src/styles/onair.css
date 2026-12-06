@@ -8034,3 +8034,56 @@ html[data-theme='light'] .freq-picker-menu.glass {
 .dxe-ok { padding: 2px 8px; font-size: 12px; border: 1px solid var(--accent); border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; }
 .dxe-ok:disabled { opacity: 0.5; cursor: default; }
 .dxe-error { flex-basis: 100%; color: var(--danger); font-size: 12px; line-height: 1.3; }
+
+/* QSL Manager (menu Log › QSL): schede, azioni a gruppi, campi corti */
+.qslm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.qslm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.5rem;
+}
+
+.qslm-actions legend {
+  padding: 0 0.3rem;
+  color: var(--text-muted);
+}
+
+.qslm-actions:disabled {
+  opacity: 0.6;
+}
+
+.qslm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.export-bar input.qslm-short {
+  width: 6rem;
+  min-height: 1.8rem;
+  padding: 0 0.5rem;
+  color: var(--text);
+  text-transform: uppercase;
+  background: var(--panel);
+  border: 1px solid var(--text-muted);
+  border-radius: 0.4rem;
+}
+
+.qslm-table-wrap {
+  max-height: calc(calc(100dvh / var(--ui-zoom, 1)) - 24rem);
+}
+
+.qslm-lotw {
+  max-width: 48rem;
+}

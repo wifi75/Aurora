@@ -22,7 +22,12 @@ export function LotwDownloadPanel() {
     mutationFn: postLotwDownloadRun,
     onSuccess: () => setNote({ ok: true, text: t('lotwdl.done') }),
     onError: fail,
-    onSettled: () => void client.invalidateQueries({ queryKey: ['lotw-download'] }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['lotw-download'] });
+      // le tabelle del log e del QSL Manager mostrano le conferme nuove
+      void client.invalidateQueries({ queryKey: ['log-qsos'] });
+      void client.invalidateQueries({ queryKey: ['qsl-search'] });
+    },
   });
   const test = useMutation({
     mutationFn: postLotwDownloadTest,
