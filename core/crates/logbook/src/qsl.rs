@@ -199,10 +199,12 @@ pub(crate) fn migrate_v9(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
             sql.push_str(&format!("ALTER TABLE qso ADD COLUMN {c} TEXT NOT NULL DEFAULT '';\n"));
         }
     }
-    // Prima della versione 9 la colonna `confirmed` univa tutto. La QSL di carta ricevuta scriveva sempre anche `qsl_rcvd = 'Y'`
-    // (versione 8); ogni altra conferma accesa veniva dallo scarico da LoTW o da un ADIF importato con le conferme elettroniche:
-    // si porta in «LoTW ricevuta», cosi' nessun QSO confermato smette di esserlo.
-    sql.push_str("UPDATE qso SET lotw_rcvd = 'Y' WHERE confirmed = 1 AND qsl_rcvd <> 'Y';\n");
+    // Prima della versione 9 la colonna `confirmed` univa tutto e il log non diceva da dove veniva la conferma (importazione ADIF con
+    // carta, LoTW o eQSL; dalla versione 8 anche QSL di carta a mano e scarico da LoTW). Nessun QSO confermato smette di esserlo:
+    // - QSL di carta non indicata: la conferma passa alla carta (il ripiego richiesto, e il caso di tutti i log prima della versione 8);
+    // - QSL di carta indicata ma non ricevuta (N, R, Q, I): la carta non e' la fonte, quindi «LoTW ricevuta» (scarico da LoTW).
+    sql.push_str("UPDATE qso SET lotw_rcvd = 'Y' WHERE confirmed = 1 AND qsl_rcvd NOT IN ('Y', '');\n");
+    sql.push_str("UPDATE qso SET qsl_rcvd = 'Y' WHERE confirmed = 1 AND qsl_rcvd = '';\n");
     sql.push_str(&format!(
         "CREATE TRIGGER IF NOT EXISTS qso_confirmed_insert AFTER INSERT ON qso BEGIN
              UPDATE qso SET confirmed = {} WHERE id = NEW.id;

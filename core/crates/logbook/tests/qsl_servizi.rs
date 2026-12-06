@@ -33,7 +33,8 @@ fn a_v8_log_keeps_its_confirmations_in_the_right_service() {
                ('IU3ABC', 'IO91', '20m', 'FT8', 0, '', '', 0, '20261120', '100000', 1, 'Y', 'Y'),
                ('DL1ABC', '', '20m', 'FT8', 0, '', '', 0, '20261120', '100100', 1, '', ''),
                ('K1ABC', '', '20m', 'FT8', 0, '', '', 0, '20261120', '100200', NULL, 'Y', ''),
-               ('F1ABC', '', '20m', 'FT8', 0, '', '', 0, '20261120', '100300', 0, '', 'N');
+               ('F1ABC', '', '20m', 'FT8', 0, '', '', 0, '20261120', '100300', 0, '', 'N'),
+               ('G1ABC', '', '20m', 'FT8', 0, '', '', 0, '20261120', '100400', 1, '', 'N');
              PRAGMA user_version = 8;",
         )
         .unwrap();
@@ -42,13 +43,16 @@ fn a_v8_log_keeps_its_confirmations_in_the_right_service() {
     assert_eq!(book.schema_version().unwrap(), 9);
     let all = book.entries().unwrap();
     let by = |c: &str| all.iter().find(|e| e.call == c).expect("c'e'").clone();
-    let (paper, lotw, sent, no) = (by("IU3ABC"), by("DL1ABC"), by("K1ABC"), by("F1ABC"));
+    let (paper, old, sent, no, lotw) = (by("IU3ABC"), by("DL1ABC"), by("K1ABC"), by("F1ABC"), by("G1ABC"));
     // carta ricevuta: resta carta; LoTW non inventata
     assert!(paper.confirmed);
     assert_eq!((svc(&paper.services, "qsl").rcvd.as_str(), svc(&paper.services, "lotw").rcvd.as_str()), ("Y", ""));
-    // confermato senza carta: veniva dallo scarico LoTW (o da un ADIF con conferme elettroniche)
+    // confermato con la carta non indicata (log di prima della versione 8): la conferma passa alla carta
+    assert!(old.confirmed);
+    assert_eq!((svc(&old.services, "qsl").rcvd.as_str(), svc(&old.services, "lotw").rcvd.as_str()), ("Y", ""));
+    // confermato con la carta indicata ma non ricevuta: veniva dallo scarico LoTW
     assert!(lotw.confirmed);
-    assert_eq!((svc(&lotw.services, "qsl").rcvd.as_str(), svc(&lotw.services, "lotw").rcvd.as_str()), ("", "Y"));
+    assert_eq!((svc(&lotw.services, "qsl").rcvd.as_str(), svc(&lotw.services, "lotw").rcvd.as_str()), ("N", "Y"));
     assert!(!sent.confirmed && svc(&sent.services, "qsl").sent == "Y");
     assert!(!no.confirmed);
     // i diplomi leggono la stessa conferma
@@ -57,7 +61,7 @@ fn a_v8_log_keeps_its_confirmations_in_the_right_service() {
     assert_eq!(confirmed[1], ("DL1ABC".into(), Some(true)));
     // togliere la carta non toglie LoTW
     let mut edit = LogEdit::from_entry(&lotw);
-    edit.qsl_rcvd = "N".into();
+    edit.qsl_rcvd = "".into();
     let change = book.update(lotw.id, &edit).unwrap().unwrap();
     assert!(change.new.confirmed);
     drop(book);
