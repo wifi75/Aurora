@@ -952,7 +952,8 @@ button.primary {
 
 /* Pagina Log: larghezza contenuta, griglia, sfondo a righe alterne, bandiere; Locatore staccato da Ric. */
 .export-page {
-  max-width: 72rem;
+  /* tutta la larghezza: il log ha molte colonne (#164) */
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -964,7 +965,7 @@ button.primary {
 
 .export-table th,
 .export-table td {
-  padding: 0.3rem 0.6rem;
+  padding: 0.2rem 0.4rem;
   border: 1px solid color-mix(in srgb, var(--text, #1b2430) 14%, transparent);
   white-space: nowrap;
 }

@@ -11,7 +11,9 @@ import { toast } from '../lib/toast';
 import { Help } from '../settings/layout';
 import { coreText } from '../lib/coreText';
 import { useStation } from '../state/station';
-import { flagClass, isConfirmed, serviceName, shownQslDate, shownService } from '../lib/qslServices';
+import { flagClass, isConfirmed, servicesOf } from '../lib/qslServices';
+import { browserStorage } from '../lib/theme';
+import { QslColumnPicker, useQslColumns } from '../components/QslColumnPicker';
 
 /** Righe disegnate per volta nella tabella del log. */
 const PAGE_ROWS = 300;
@@ -54,6 +56,8 @@ export function ExportPage() {
   // il QSO aperto nella finestra di correzione (doppio clic sulla riga o pulsante «Modifica»)
   const [editing, setEditing] = useState<LogQso | null>(null);
   const client = useQueryClient();
+  // colonne delle conferme scelte dal selettore (#164): ricordate nel browser
+  const { cols: qslCols, set: setQslCols, label: colLabel, title: colTitle } = useQslColumns(browserStorage());
   const reload = () => client.invalidateQueries({ queryKey: ['log-qsos'] });
   // il log si rilegge da solo quando si registra un QSO o ne arriva uno da un altro log (avviso `log_in`)
   const loggedHere = useStation((s) => s.qsosLogged);
@@ -196,13 +200,11 @@ export function ExportPage() {
               </th>
               <th className="export-grid" title={t('tip.ui.colGrid')}>{t('exp.col.grid')}</th>
               <th>{t('exp.col.country')}</th>
-              <th title={t('tip.exp.qslTable')}>{t('exp.col.qslSvc')}</th>
-              <th>{t('exp.qsl.sent')}</th>
-              <th>{t('exp.qsl.rcvd')}</th>
-              <th>{t('exp.qsl.viaSent')}</th>
-              <th>{t('exp.qsl.viaRcvd')}</th>
-              <th>{t('exp.qsl.dateSent')}</th>
-              <th>{t('exp.qsl.dateRcvd')}</th>
+              {qslCols.map((c) => (
+                <th key={c} className="export-qslcol" title={colTitle(c)}>
+                  {colLabel(c)}
+                </th>
+              ))}
               <th className="export-edit">
                 <span className="visually-hidden">{t('exp.edit.btn')}</span>
               </th>
@@ -211,9 +213,7 @@ export function ExportPage() {
           <tbody>
             {shown.slice(0, limit).map((q) => {
               const on = selected.has(q.id);
-              // una sola conferma per riga, come Log4OM: la ricevuta (LoTW, eQSL, QSL, QRZ.com), altrimenti l'inviata
-              const qsl = shownService(q);
-              const via = (v: string) => (v === 'B' || v === 'D' || v === 'E' || v === 'M' ? t(`exp.qsl.via.${v}`) : '');
+              const services = servicesOf(q);
               return (
                 <tr key={q.id} className={on ? 'export-row export-row--on' : 'export-row'} onClick={() => toggle(q.id)} onDoubleClick={() => setEditing(q)}>
                   <td className="export-check">
@@ -233,13 +233,15 @@ export function ExportPage() {
                       {q.country}
                     </span>
                   </td>
-                  <td className="data">{qsl ? serviceName(qsl.service) : ''}</td>
-                  <td className="data">{qsl?.sent ? <span className={flagClass(qsl.sent)}>{qsl.sent}</span> : null}</td>
-                  <td className="data">{qsl?.rcvd ? <span className={flagClass(qsl.rcvd)}>{qsl.rcvd}</span> : null}</td>
-                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.sent_via : qsl.sent === 'Y' ? 'E' : '') : ''}</td>
-                  <td className="data">{qsl ? via(qsl.service === 'qsl' ? qsl.rcvd_via : qsl.rcvd === 'Y' ? 'E' : '') : ''}</td>
-                  <td className="data">{qsl ? shownQslDate(qsl.sent_date) : ''}</td>
-                  <td className="data">{qsl ? shownQslDate(qsl.rcvd_date) : ''}</td>
+                  {qslCols.map((c) => {
+                    const [svc, side] = c.split('.') as [string, 'sent' | 'rcvd'];
+                    const v = services.find((x) => x.service === svc)?.[side] ?? '';
+                    return (
+                      <td key={c} className="data export-qslcol">
+                        {v ? <span className={flagClass(v)}>{v}</span> : null}
+                      </td>
+                    );
+                  })}
                   <td className="export-edit">
                     <button
                       type="button"
@@ -342,6 +344,7 @@ export function ExportPage() {
                 <option value="no">{t('exp.qsl.no')}</option>
               </select>
             </label>
+            <QslColumnPicker cols={qslCols} onChange={setQslCols} />
             {filtered ? (
               <button type="button" className="glass" title={t('tip.ui.clearFilters')} onClick={() => setFilter(NO_FILTER)}>
                 {t('exp.clear')}

@@ -8087,3 +8087,74 @@ html[data-theme='light'] .freq-picker-menu.glass {
 .qslm-lotw {
   max-width: 48rem;
 }
+
+/* Log: colonne di conferma per servizio e selettore (#164). Y verde, N rosso, la lettera resta sempre scritta */
+.export-table .export-qslcol {
+  text-align: center;
+}
+
+.export-table .qsl-flag--yes {
+  color: var(--text);
+  background: color-mix(in srgb, var(--ok) 30%, transparent);
+  border-color: var(--ok);
+}
+
+.export-table .qsl-flag--no {
+  color: var(--text);
+  background: color-mix(in srgb, var(--danger) 28%, transparent);
+  border-color: var(--danger);
+}
+
+/* il menu si appoggia alla barra dei filtri (a tutta larghezza): non esce mai dalla finestra */
+.export-bar:has(.qslcol-picker) {
+  position: relative;
+}
+
+.qslcol-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  width: min(36rem, 100%);
+  padding: 0.6rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.qslcol-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.4rem;
+}
+
+.qslcol-group legend {
+  padding: 0 0.2rem;
+  font-weight: 600;
+}
+
+.qslcol-all {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.qslcol-mini {
+  min-height: 1.4rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+.qslcol-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}

@@ -214,3 +214,19 @@ describe('ExportPage, dopo una cancellazione', () => {
     await waitFor(() => expect(screen.getByText('K1ABC').closest('tr')).not.toHaveClass('export-row--on'));
   });
 });
+
+describe('ExportPage confirmation columns (#164)', () => {
+  it('shows one column per service status, Y green and N red, no dates', async () => {
+    localStorage.removeItem('aurora-log-qsl-columns');
+    const row: LogQso = { ...q(5, 'IU3ABC', '2026-11-20'), services: [{ service: 'lotw', sent: 'Y', rcvd: 'N', sent_date: '20261201', rcvd_date: '', sent_via: '', rcvd_via: '' }] };
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, save_dialog: true, qsos: [row] });
+    show();
+    const head = await screen.findByRole('columnheader', { name: 'LoTW RX' });
+    expect(head).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'QSL TX' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'eQSL TX' })).toBeNull();
+    expect(screen.getByText('N')).toHaveClass('qsl-flag--no');
+    expect(screen.getByText('Y')).toHaveClass('qsl-flag--yes');
+    expect(screen.queryByText('2026-12-01')).toBeNull();
+  });
+});
