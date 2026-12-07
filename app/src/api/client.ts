@@ -653,6 +653,10 @@ export interface CallsignInfo {
   lotw_last_upload?: string | null;
   /** Perche' manca la foto di QRZ (#162); null se c'e' o se la funzione e' spenta, assente con un motore vecchio. */
   photo_reason?: 'no_qrz' | 'no_subscription' | 'not_found' | 'no_photo' | 'error' | null;
+  /** Perche' manca la foto di HamQTH (#162); null se una foto c'e' o se la funzione e' spenta, assente con un motore vecchio. */
+  photo_reason_hamqth?: 'no_hamqth' | 'hamqth_not_found' | 'hamqth_no_photo' | 'hamqth_error' | null;
+  /** Da dove viene la foto: QRZ prima, poi HamQTH; null se non c'e', assente con un motore vecchio (= QRZ.com). */
+  photo_source?: 'QRZ.com' | 'HamQTH' | null;
 }
 
 export async function getCallsign(call: string): Promise<CallsignInfo> {

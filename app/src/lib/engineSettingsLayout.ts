@@ -213,6 +213,7 @@ export const LOOKUP_GROUPS: readonly SettingGroup[] = [
       { key: 'HamQTHLookup', kind: 'bool' },
       { key: 'HamQTHUser', kind: 'text' },
       { key: 'HamQTHPasswd', kind: 'secret' },
+      { key: 'HamQTHPhoto', kind: 'bool' },
     ],
   },
 ];

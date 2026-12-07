@@ -59,6 +59,10 @@
 
 .qrz-photo__src {
   align-self: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 8px;
   color: var(--text-muted);
   font-size: 0.75em;
 }

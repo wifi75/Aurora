@@ -44,6 +44,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'No cabeçalho da página SSTV, os botões «Analógico» e «Digital», como no QSSTV: o HamDRM não tem VIS e escolhe-se à mão. Em digital o compositor propõe robustez (A, B, E) e largura de banda (2,3 ou 2,5 kHz) no lugar dos modos, a receção mostra a sincronização, os segmentos chegados e a qualidade, e as imagens vão para o mesmo histórico. O recetor e o transmissor digital ainda estão em preparação: enquanto não estiverem prontos a página diz isso e a transmissão digital fica desligada.',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      'Foto della stazione anche da HamQTH',
+      'Station photo from HamQTH too',
+      'Foto der Station auch von HamQTH',
+      'Photo de la station aussi depuis HamQTH',
+      'Foto de la estación también desde HamQTH',
+      'Foto da estação também do HamQTH',
+    ],
+    text: [
+      'Senza abbonamento XML di QRZ la foto della stazione in QSO può arrivare da HamQTH, gratuito: nuova opzione «Foto della stazione in QSO (HamQTH)», spenta di fabbrica, in Impostazioni › Log, cluster e servizi › Servizi online, nel riquadro della ricerca HamQTH. Se QRZ ha una foto vince QRZ, altrimenti si mostra quella di HamQTH; senza foto la finestrella dice perché. La foto la scarica Aurora una volta sola e solo dal sito di HamQTH, con la scritta «Data provided by HamQTH.com».',
+      'Without a QRZ XML subscription the photo of the station in QSO can come from HamQTH, which is free: new option “Photo of the station in QSO (HamQTH)”, off by default, in Settings › Log, cluster and services › Online services, in the HamQTH lookup box. If QRZ has a photo QRZ wins, otherwise the HamQTH one is shown; without a photo the small window says why. Aurora downloads the photo only once and only from the HamQTH site, with the line “Data provided by HamQTH.com”.',
+      'Ohne XML-Abo von QRZ kann das Foto der Station im QSO von HamQTH kommen, kostenlos: neue Option „Foto der Station im QSO (HamQTH)“, ab Werk aus, unter Einstellungen › Log, Cluster und Dienste › Online-Dienste, im Kasten der HamQTH-Suche. Hat QRZ ein Foto, gewinnt QRZ, sonst wird das von HamQTH gezeigt; ohne Foto sagt das Fenster warum. Aurora lädt das Foto nur einmal und nur von der HamQTH-Seite, mit dem Hinweis „Data provided by HamQTH.com“.',
+      'Sans abonnement XML de QRZ, la photo de la station en QSO peut venir de HamQTH, gratuit : nouvelle option « Photo de la station en QSO (HamQTH) », désactivée d’usine, dans Paramètres › Log, cluster et services › Services en ligne, dans le cadre de la recherche HamQTH. Si QRZ a une photo, QRZ l’emporte, sinon c’est celle de HamQTH ; sans photo la petite fenêtre dit pourquoi. Aurora télécharge la photo une seule fois et uniquement depuis le site de HamQTH, avec la mention « Data provided by HamQTH.com ».',
+      'Sin suscripción XML de QRZ la foto de la estación en QSO puede llegar de HamQTH, gratuito: nueva opción «Foto de la estación en QSO (HamQTH)», apagada de fábrica, en Ajustes › Log, cluster y servicios › Servicios en línea, en el recuadro de la búsqueda HamQTH. Si QRZ tiene foto gana QRZ; si no, se muestra la de HamQTH; sin foto la ventanita dice por qué. Aurora descarga la foto una sola vez y solo desde el sitio de HamQTH, con el texto «Data provided by HamQTH.com».',
+      'Sem assinatura XML do QRZ a foto da estação em QSO pode vir do HamQTH, gratuito: nova opção «Foto da estação em QSO (HamQTH)», desligada de fábrica, em Definições › Log, cluster e serviços › Serviços online, no quadro da pesquisa HamQTH. Se o QRZ tiver foto ganha o QRZ, senão mostra-se a do HamQTH; sem foto a janelinha diz porquê. A Aurora descarrega a foto uma só vez e só do site do HamQTH, com a indicação «Data provided by HamQTH.com».',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [
