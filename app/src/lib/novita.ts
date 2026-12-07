@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.1',
-    released: '2026-12-07T21:00:00Z',
+    released: '2026-12-07T18:53:11Z',
     kind: 'new',
     title: [
       "QSL Manager in una finestra a parte",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.1',
-    released: '2026-12-07T21:00:00Z',
+    released: '2026-12-07T18:53:11Z',
     kind: 'fixed',
     title: [
       "Cartoline dei messaggi: collegamento visibile",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.1',
-    released: '2026-12-07T21:00:00Z',
+    released: '2026-12-07T18:53:11Z',
     kind: 'changed',
     title: [
       "SSTV digitale: solo le frequenze del piano IARU R1",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.1',
-    released: '2026-12-07T21:00:00Z',
+    released: '2026-12-07T18:53:11Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
