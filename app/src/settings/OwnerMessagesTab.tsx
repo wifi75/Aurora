@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { askConfirm } from '../components/ConfirmHost';
-import { linkHost, showAgentPopup } from '../components/AgentPopup';
-import { Logo } from '../components/Logo';
+import { AgentCard, showAgentPopup, type AgentNotice } from '../components/AgentPopup';
+import {
+  canonical, cardSize, importSigningKey, inLang, MESSAGES_PUBLIC_KEY, MSG_LANGS, MSG_LIMITS, MSG_MAX_DAYS, MSG_SIZES, MSG_STYLES, parseSigned, signText, validIcon, verifySigned,
+  type MsgLang, type MsgPosition, type MsgSize, type MsgStyle, type MsgTexts, type SignedMessage,
+} from '../lib/ownerMessage';
 import { useT } from '../i18n';
 import { useLang } from '../i18n/lang';
 import { Help } from './common';
@@ -12,19 +15,22 @@ const BASE = 'https://aurora-rapporti.tizianocassone.workers.dev/v1/messaggi';
 /** Il segreto resta solo su questo PC: chiave senza il prefisso «aurora-», quindi non va nel file delle impostazioni ne' al telefono. */
 const TOKEN_KEY = 'auroraOwnerToken';
 
-const LANGS = ['it', 'en', 'de', 'fr', 'es', 'pt'] as const;
-type Lang = (typeof LANGS)[number];
+/** Lingue dei modelli pronti (olandese e russo si scrivono a mano o restano in inglese). */
+type Lang = 'it' | 'en' | 'de' | 'fr' | 'es' | 'pt';
 
 interface Msg {
   id: string;
-  titolo: Partial<Record<Lang, string>>;
-  testo: Partial<Record<Lang, string>>;
+  titolo: MsgTexts;
+  testo: MsgTexts;
   dal: string;
   al: string;
   prima_di: string;
   link: string;
   tema: 'normale' | 'festa';
   stile?: string;
+  /** Formato 2 (dalla 1.5.3): testo firmato; data del ritiro rapido (vuota se attivo). */
+  firmato?: string;
+  ritirato?: string;
   /** Installazioni che hanno mostrato la cartolina (dalla 0.11.182) e installazioni attive che potevano riceverlo. */
   visti?: number;
   raggiungibili?: number;
@@ -33,8 +39,7 @@ interface Msg {
 /** Modelli pronti, gia' scritti in tutte le lingue: riempiono il modulo (si possono poi cambiare). Date: da oggi per qualche giorno. */
 type L6 = Record<Lang, string>;
 /** Temi grafici della cartolina (lo stesso nome del modello). */
-const THEMES = ['natale', 'anno', 'pasqua', 'aggiorna', 'servizio'] as const;
-type Theme = (typeof THEMES)[number] | '';
+type Theme = MsgStyle;
 
 const TEMPLATES: readonly { id: Theme; days: number; festive: boolean; title: L6; text: L6; before?: 'current' }[] = [
   {
@@ -99,6 +104,7 @@ const TEMPLATES: readonly { id: Theme; days: number; festive: boolean; title: L6
   },
 ];
 
+
 declare const __AURORA_UI_VERSION__: string;
 
 function readToken(): string {
@@ -114,30 +120,85 @@ function localInput(d: Date): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+function isoOf(v: string): string {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+function clean(t: MsgTexts): MsgTexts {
+  const out: MsgTexts = {};
+  for (const l of MSG_LANGS) {
+    const v = (t[l] ?? '').trim();
+    if (v) out[l] = v;
+  }
+  return out;
+}
+
+type LangMode = 'all' | 'only' | 'except';
+interface Btn {
+  testo: MsgTexts;
+  link: string;
+}
+interface LogRow {
+  quando: string;
+  azione: string;
+  messaggio: string;
+  dettaglio: string;
+}
+
+/** Cartolina come la vedranno gli utenti in questa lingua (stessa conversione di Aurora e dell'agente). */
+function noticeOf(m: SignedMessage, lang: string, t: ReturnType<typeof useT>): AgentNotice {
+  const buttons = m.pulsanti.map((b) => ({ label: inLang(b.testo, lang), link: b.link }));
+  return {
+    kind: m.festa ? '✦ IU3WJQ' : 'IU3WJQ',
+    title: inLang(m.titolo, lang),
+    text: inLang(m.testo, lang),
+    primary: t('upd.poster.ok'),
+    secondary: buttons.length > 0 ? t('upd.poster.ok') : '',
+    buttons,
+    festive: m.festa,
+    theme: m.stile || undefined,
+    icon: m.icona || undefined,
+    position: m.posizione,
+    size: cardSize(m),
+    never: m.serie ? { label: t('agent.msg.never'), onClick: () => undefined } : undefined,
+  };
+}
+
 /**
- * «Messaggi agli utenti» (solo per l'autore): scrive i messaggi che arrivano a tutte le installazioni come cartolina con il suono.
- * Le operazioni chiedono il segreto dell'amministratore, che resta su questo PC.
+ * «Messaggi agli utenti» (solo per l'autore): dalla 1.5.3 ogni messaggio e' firmato con la chiave privata dell'autore (file .pem, tenuto
+ * solo in memoria); il servizio e Aurora controllano la firma. Le operazioni chiedono anche il segreto dell'amministratore, che resta su questo PC.
  */
 export function OwnerMessagesTab() {
   const t = useT();
-  // i nomi dei modelli nella lingua dell'interfaccia (i testi del messaggio restano in tutte e sei)
   const uiLang = useLang((st) => st.lang) as Lang;
   const [token, setToken] = useState(readToken);
+  const [key, setKey] = useState<CryptoKey | null>(null);
+  const [keyNote, setKeyNote] = useState('');
   const [list, setList] = useState<Msg[] | null>(null);
+  const [log, setLog] = useState<LogRow[]>([]);
   const [note, setNote] = useState('');
-  const [title, setTitle] = useState<Partial<Record<Lang, string>>>({});
-  const [text, setText] = useState<Partial<Record<Lang, string>>>({});
+  const [title, setTitle] = useState<MsgTexts>({});
+  const [text, setText] = useState<MsgTexts>({});
   const [from, setFrom] = useState(() => localInput(new Date()));
   const [to, setTo] = useState(() => localInput(new Date(Date.now() + 3 * 86_400_000)));
   const [before, setBefore] = useState('');
-  const [link, setLink] = useState('');
   const [festive, setFestive] = useState(false);
   const [theme, setTheme] = useState<Theme>('');
+  const [mode, setMode] = useState<LangMode>('all');
+  const [langs, setLangs] = useState<MsgLang[]>([]);
+  const [position, setPosition] = useState<MsgPosition>('tray');
+  const [size, setSize] = useState<MsgSize>('media');
+  const [w, setW] = useState<number>(MSG_SIZES.media.w);
+  const [h, setH] = useState<number>(MSG_SIZES.media.h);
+  const [icon, setIcon] = useState('');
+  const [buttons, setButtons] = useState<Btn[]>([]);
+  const [series, setSeries] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [langsOpen, setLangsOpen] = useState(false);
-  // lingua della cartolina d'anteprima (chi non ha la sua lingua vede l'inglese o l'italiano, come nell'agente)
-  const [shown, setShown] = useState<Lang>('it');
+  const [shown, setShown] = useState<MsgLang>('it');
 
   const headers = useCallback(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
 
@@ -153,6 +214,8 @@ export function OwnerMessagesTab() {
       const j = (await r.json()) as { messaggi: Msg[] };
       setList(j.messaggi);
       setNote('');
+      const g = await fetch(`${BASE}/registro`, { headers: headers() });
+      if (g.ok) setLog(((await g.json()) as { registro?: LogRow[] }).registro ?? []);
     } catch {
       setNote(t('own.offline'));
     }
@@ -171,6 +234,21 @@ export function OwnerMessagesTab() {
     }
   };
 
+  // la chiave privata: letta dal file scelto, tenuta solo in memoria; deve corrispondere alla chiave pubblica di Aurora
+  const loadKey = async (file: File | undefined) => {
+    setKey(null);
+    if (!file) return;
+    try {
+      const k = await importSigningKey(await file.text());
+      const probe = 'aurora-prova-chiave';
+      const ok = await verifySigned(probe, await signText(k, probe), MESSAGES_PUBLIC_KEY);
+      setKey(ok ? k : null);
+      setKeyNote(ok ? t('own.keyOk') : t('own.keyBad'));
+    } catch {
+      setKeyNote(t('own.keyBad'));
+    }
+  };
+
   const applyTemplate = (id: string) => {
     const m = TEMPLATES.find((x) => x.id === id);
     if (!m) return;
@@ -183,16 +261,38 @@ export function OwnerMessagesTab() {
     setBefore(m.before === 'current' && typeof __AURORA_UI_VERSION__ === 'string' ? __AURORA_UI_VERSION__ : '');
   };
 
-  // come la vedranno gli utenti: la stessa cartolina con il suono e con il collegamento (prima della 1.5.1 l'anteprima lo perdeva), solo su questo PC (non si pubblica niente)
-  const preview = () =>
-    showAgentPopup(
-      { kind: festive ? '✦ IU3WJQ' : 'IU3WJQ', title: title.it ?? '', text: text.it ?? '', primary: link ? t('agent.msg.open') : t('upd.poster.ok'), secondary: link ? t('upd.poster.ok') : '', link: link || undefined, festive, theme },
-      12,
-    );
+  // il messaggio come verra' firmato, con gli stessi controlli di Aurora e del servizio
+  const built = useMemo((): SignedMessage | string => {
+    const d = {
+      v: 2,
+      titolo: clean(title),
+      testo: clean(text),
+      dal: isoOf(from),
+      al: isoOf(to),
+      prima_di: before.trim(),
+      lingue: mode === 'only' ? langs : [],
+      escludi: mode === 'except' ? langs : [],
+      stile: theme,
+      festa: festive,
+      posizione: position,
+      misura: size,
+      larghezza: w,
+      altezza: h,
+      icona: icon.trim(),
+      pulsanti: buttons.map((b) => ({ testo: clean(b.testo), link: b.link.trim() })),
+      serie: series.trim(),
+    };
+    return parseSigned(JSON.stringify(d));
+  }, [title, text, from, to, before, mode, langs, theme, festive, position, size, w, h, icon, buttons, series]);
+  const draft = typeof built === 'string' ? null : built;
+  const problem = typeof built === 'string' ? built : mode !== 'all' && langs.length === 0 ? t('own.langMode') : '';
 
-  // traduzione automatica (servizio dei messaggi, solo con il segreto): dall'italiano alle altre cinque lingue, da ricontrollare
+  const preview = () => {
+    if (draft) showAgentPopup(noticeOf(draft, shown, t), 12);
+  };
+
   const translate = async () => {
-    const others = LANGS.filter((l) => l !== 'it');
+    const others = MSG_LANGS.filter((l) => l !== 'it');
     const already = others.some((l) => (title[l] ?? '').trim() || (text[l] ?? '').trim());
     if (already && !(await askConfirm(t('own.translateAsk')))) return;
     setTranslating(true);
@@ -203,7 +303,7 @@ export function OwnerMessagesTab() {
         setNote(t('own.badToken'));
         return;
       }
-      const j = (await r.json()) as { titolo?: Partial<Record<Lang, string>>; testo?: Partial<Record<Lang, string>> };
+      const j = (await r.json()) as { titolo?: MsgTexts; testo?: MsgTexts };
       const got = others.filter((l) => j.titolo?.[l] || j.testo?.[l]);
       if (got.length === 0) {
         setNote(t('own.translateFail'));
@@ -221,28 +321,44 @@ export function OwnerMessagesTab() {
   };
 
   const duplicate = (m: Msg) => {
-    setTitle(m.titolo);
-    setText(m.testo);
-    setFestive(m.tema === 'festa');
-    setTheme((m.stile ?? '') as Theme);
-    setBefore(m.prima_di);
-    setLink(m.link);
+    const s = m.firmato ? parseSigned(m.firmato) : null;
+    if (s && typeof s !== 'string') {
+      setTitle(s.titolo);
+      setText(s.testo);
+      setFestive(s.festa);
+      setTheme(s.stile);
+      setBefore(s.prima_di);
+      setMode(s.lingue.length ? 'only' : s.escludi.length ? 'except' : 'all');
+      setLangs(s.lingue.length ? s.lingue : s.escludi);
+      setPosition(s.posizione);
+      setSize(s.misura);
+      setW(s.larghezza);
+      setH(s.altezza);
+      setIcon(s.icona);
+      setButtons(s.pulsanti);
+      setSeries(s.serie);
+    } else {
+      setTitle(m.titolo);
+      setText(m.testo);
+      setFestive(m.tema === 'festa');
+      setTheme((MSG_STYLES as readonly string[]).includes(m.stile ?? '') ? (m.stile as Theme) : '');
+      setBefore(m.prima_di);
+      setButtons(m.link ? [{ testo: { it: 'Apri', en: 'Open' }, link: m.link }] : []);
+    }
     setFrom(localInput(new Date()));
     setTo(localInput(new Date(Date.now() + 3 * 86_400_000)));
+    setConfirming(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // secondo passo della conferma: si firma il testo esatto e si manda solo { firmato, firma }
   const publish = async () => {
-    // arriva a tutte le installazioni: si chiede conferma, con a chi va e fino a quando
-    const who = before ? t('own.whoOld', { v: before }) : t('own.whoAll');
-    if (!(await askConfirm(t('own.publishAsk', { title: title.it ?? '', who, until: new Date(to).toLocaleString() })))) return;
+    if (!draft || !key) return;
     setBusy(true);
     try {
-      const r = await fetch(BASE, {
-        method: 'POST',
-        headers: headers(),
-        body: JSON.stringify({ titolo: title, testo: text, dal: new Date(from).toISOString(), al: new Date(to).toISOString(), prima_di: before, link, tema: festive ? 'festa' : 'normale', stile: theme }),
-      });
+      const firmato = canonical(draft);
+      const firma = await signText(key, firmato);
+      const r = await fetch(BASE, { method: 'POST', headers: headers(), body: JSON.stringify({ firmato, firma }) });
       const j = (await r.json().catch(() => ({}))) as { error?: string };
       if (r.ok) {
         setNote(t('own.published'));
@@ -250,6 +366,9 @@ export function OwnerMessagesTab() {
         setText({});
         setTheme('');
         setFestive(false);
+        setButtons([]);
+        setIcon('');
+        setSeries('');
         void load();
       } else {
         setNote(r.status === 401 ? t('own.badToken') : (j.error ?? `${r.status}`));
@@ -258,7 +377,14 @@ export function OwnerMessagesTab() {
       setNote(t('own.offline'));
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
+  };
+
+  const withdraw = async (m: Msg) => {
+    if (!(await askConfirm(t('own.withdrawAsk', { title: m.titolo.it ?? m.titolo.en ?? '' })))) return;
+    await fetch(`${BASE}/${m.id}/ritira`, { method: 'POST', headers: headers() }).catch(() => undefined);
+    void load();
   };
 
   const remove = async (m: Msg) => {
@@ -268,17 +394,24 @@ export function OwnerMessagesTab() {
   };
 
   const now = new Date().toISOString();
-  const pick = (m: Partial<Record<Lang, string>>) => (m[shown] ?? '').trim() || (m.en ?? '').trim() || (m.it ?? '').trim();
-  const cardTitle = pick(title);
-  const cardText = pick(text);
   const who = before ? t('own.whoOld', { v: before }) : t('own.whoAll');
+  const whoLangs = mode === 'all' ? '' : ` · ${mode === 'only' ? '' : '≠ '}${langs.join(', ').toUpperCase()}`;
   const when = (v: string) => (v ? new Date(v).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+  const setBtn = (i: number, b: Partial<Btn>) => setButtons((cur) => cur.map((x, j) => (j === i ? { ...x, ...b } : x)));
+  const canPublish = !!draft && !problem && !!key && token.length >= 16 && !busy;
   return (
     <Page className="own-page">
       <Group title={t('own.token')} className="own-g-token">
         <div className="own-row">
           <input className="agent-input own-token own-input" type="password" autoComplete="off" value={token} placeholder="ADMIN_TOKEN" onChange={(e) => saveToken(e.target.value)} />
           <span className="muted own-hint">{t('own.tokenHint')}</span>
+        </div>
+        <div className="own-row">
+          <label>
+            <span>{t('own.key')}</span>
+            <input type="file" accept=".pem" onChange={(e) => void loadKey(e.target.files?.[0])} />
+          </label>
+          <span className="muted own-hint">{keyNote || t('own.keyHint')}</span>
         </div>
       </Group>
 
@@ -312,7 +445,7 @@ export function OwnerMessagesTab() {
           </div>
           <details className="own-langs" open={langsOpen} onToggle={(e) => setLangsOpen((e.currentTarget as HTMLDetailsElement).open)}>
             <summary className="muted">{t('own.otherLangs')}</summary>
-            {LANGS.filter((l) => l !== 'it').map((l) => (
+            {MSG_LANGS.filter((l) => l !== 'it').map((l) => (
               <div key={l} className="own-lang">
                 <b>{l.toUpperCase()}</b>
                 <input className="agent-input own-wide" placeholder={t('own.title')} value={title[l] ?? ''} onChange={(e) => setTitle({ ...title, [l]: e.target.value })} />
@@ -327,7 +460,7 @@ export function OwnerMessagesTab() {
             </label>
             <label>
               <span>{t('own.to')}</span>
-              <input className="agent-input" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
+              <input className="agent-input" type="datetime-local" required value={to} onChange={(e) => setTo(e.target.value)} title={t('own.maxDays', { n: MSG_MAX_DAYS })} />
             </label>
             <label>
               <span>{t('own.before')}</span>
@@ -340,24 +473,110 @@ export function OwnerMessagesTab() {
             <label>
               <span>{t('own.theme')}</span>
               <select className="agent-input own-select" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-                <option value="">{t('own.theme.none')}</option>
-                {THEMES.map((th) => (
-                  <option key={th} value={th}>
-                    {t(`own.theme.${th}`)}
+                {MSG_STYLES.map((th) => (
+                  <option key={th || 'none'} value={th}>
+                    {th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none')}
                   </option>
                 ))}
               </select>
             </label>
+            <label>
+              <span>{t('own.position')}</span>
+              <select className="agent-input own-select" value={position} onChange={(e) => setPosition(e.target.value as MsgPosition)}>
+                <option value="tray">{t('own.pos.tray')}</option>
+                <option value="centro">{t('own.pos.centro')}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t('own.size')}</span>
+              <select className="agent-input own-select" value={size} onChange={(e) => setSize(e.target.value as MsgSize)}>
+                {(['piccola', 'media', 'grande', 'libera'] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t(`own.size.${s}`)}
+                    {s !== 'libera' ? ` ${MSG_SIZES[s].w}×${MSG_SIZES[s].h}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {size === 'libera' ? (
+              <>
+                <label>
+                  <span>
+                    W {MSG_LIMITS.wMin}–{MSG_LIMITS.wMax}
+                  </span>
+                  <input className="agent-input" type="number" min={MSG_LIMITS.wMin} max={MSG_LIMITS.wMax} value={w} onChange={(e) => setW(Number(e.target.value) || MSG_LIMITS.wMin)} />
+                </label>
+                <label>
+                  <span>
+                    H {MSG_LIMITS.hMin}–{MSG_LIMITS.hMax}
+                  </span>
+                  <input className="agent-input" type="number" min={MSG_LIMITS.hMin} max={MSG_LIMITS.hMax} value={h} onChange={(e) => setH(Number(e.target.value) || MSG_LIMITS.hMin)} />
+                </label>
+              </>
+            ) : null}
+          </div>
+          <div className="own-row">
+            <label>
+              <span>{t('own.langMode')}</span>
+              <select className="agent-input own-select" value={mode} onChange={(e) => setMode(e.target.value as LangMode)}>
+                <option value="all">{t('own.langMode.all')}</option>
+                <option value="only">{t('own.langMode.only')}</option>
+                <option value="except">{t('own.langMode.except')}</option>
+              </select>
+            </label>
+            {mode !== 'all'
+              ? MSG_LANGS.map((l) => (
+                  <label key={l} className="own-check">
+                    <input type="checkbox" checked={langs.includes(l)} onChange={(e) => setLangs((cur) => (e.target.checked ? [...cur, l] : cur.filter((x) => x !== l)))} />
+                    <span>{l.toUpperCase()}</span>
+                  </label>
+                ))
+              : null}
           </div>
           <label>
-            <span>{t('own.link')}</span>
-            <input className="agent-input own-wide" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />
+            <span>{t('own.icon')}</span>
+            <input className="agent-input own-wide" placeholder="🎄 / https://aurora.iu3wjq.com/…" value={icon} onChange={(e) => setIcon(e.target.value)} />
+            {icon.trim() && !validIcon(icon.trim()) ? <small className="muted">{t('own.iconBad')}</small> : null}
+          </label>
+          <div className="own-buttons">
+            <span>{t('own.buttons')}</span>
+            {buttons.map((b, i) => (
+              <div key={i} className="own-row">
+                <input className="agent-input" placeholder={`${t('own.btnText')} (IT)`} value={b.testo.it ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, it: e.target.value } })} />
+                <input className="agent-input" placeholder={`${t('own.btnText')} (EN)`} value={b.testo.en ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, en: e.target.value } })} />
+                <input className="agent-input own-wide" placeholder="https://" value={b.link} onChange={(e) => setBtn(i, { link: e.target.value })} />
+                <button type="button" className="glass" onClick={() => setButtons((cur) => cur.filter((_, j) => j !== i))}>
+                  {t('own.delBtn')}
+                </button>
+              </div>
+            ))}
+            {buttons.length < 3 ? (
+              <button type="button" className="glass chip" onClick={() => setButtons((cur) => [...cur, { testo: {}, link: '' }])}>
+                {t('own.addBtn')}
+              </button>
+            ) : null}
+          </div>
+          <label>
+            <span>{t('own.series')}</span>
+            <input className="agent-input" maxLength={40} placeholder="donazioni-2026" value={series} onChange={(e) => setSeries(e.target.value)} />
           </label>
           <div className="own-actions">
-            <button type="button" className="glass own-publish" disabled={busy || token.length < 16 || !(title.it ?? '').trim() || !(text.it ?? '').trim()} onClick={() => void publish()}>
-              {t('own.publish')}
-            </button>
-            {note ? <span className="muted">{note}</span> : null}
+            {confirming ? (
+              <>
+                <span>{t('own.publishAsk', { title: title.it ?? '', who: who + whoLangs, until: new Date(to).toLocaleString() })}</span>
+                <button type="button" className="glass own-publish" disabled={!canPublish} onClick={() => void publish()}>
+                  {t('own.publish2')}
+                </button>
+                <button type="button" className="glass" onClick={() => setConfirming(false)}>
+                  {t('own.cancel')}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="glass own-publish" disabled={!canPublish} onClick={() => setConfirming(true)}>
+                {t('own.publish')}
+              </button>
+            )}
+            {problem ? <span className="muted">{problem}</span> : note ? <span className="muted">{note}</span> : null}
           </div>
         </div>
       </Group>
@@ -365,45 +584,16 @@ export function OwnerMessagesTab() {
       <Group title={t('own.previewTitle')} className="own-g-preview">
         <div className="own-preview">
           <div className="own-preview-langs" role="group" aria-label={t('own.otherLangs')}>
-            {LANGS.map((l) => (
+            {MSG_LANGS.map((l) => (
               <button key={l} type="button" className={`glass chip${shown === l ? ' own-chip--on' : ''}`} aria-pressed={shown === l} onClick={() => setShown(l)}>
                 {l.toUpperCase()}
                 {l !== 'it' && !(title[l] ?? '').trim() ? <small> ↺</small> : null}
               </button>
             ))}
           </div>
-          {cardTitle ? (
-            <div className={`agent-card agent-card--static${festive ? ' agent-card--festa' : ''}${theme ? ` agent-card--t-${theme}` : ''}`}>
-              <div className="agent-card-band">
-                {theme ? <i className="agent-card-deco" aria-hidden="true" /> : null}
-                <Logo size={46} animated className="agent-card-logo" />
-                <div className="agent-card-brand">
-                  <b>AURORA</b>
-                  <span>{festive ? '✦ IU3WJQ' : 'IU3WJQ'}</span>
-                </div>
-                <span className="agent-card-x" aria-hidden="true">
-                  ×
-                </span>
-              </div>
-              <div className="agent-card-body">
-                <h3>{cardTitle}</h3>
-                <p>{cardText}</p>
-                {linkHost(link) ? (
-                  <span className="agent-card-link">
-                    <span aria-hidden="true">↗</span> {linkHost(link)}
-                  </span>
-                ) : null}
-                <div className="agent-card-actions">
-                  {link ? <span className="agent-card-btn">{t('upd.poster.ok')}</span> : null}
-                  <span className="agent-card-btn agent-card-btn--main">{link ? t('agent.msg.open') : t('upd.poster.ok')}</span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="own-preview-empty muted">{t('own.previewEmpty')}</p>
-          )}
-          <p className="own-preview-who muted">{t('own.previewWho', { who, from: when(from), to: when(to) })}</p>
-          <button type="button" className="glass" disabled={!(title.it ?? '').trim()} onClick={preview}>
+          {draft ? <AgentCard notice={noticeOf(draft, shown, t)} still onLeave={() => undefined} /> : <p className="own-preview-empty muted">{t('own.previewEmpty')}</p>}
+          <p className="own-preview-who muted">{t('own.previewWho', { who: who + whoLangs, from: when(from), to: when(to) })}</p>
+          <button type="button" className="glass" disabled={!draft} onClick={preview}>
             {t('own.previewSound')}
           </button>
         </div>
@@ -417,7 +607,7 @@ export function OwnerMessagesTab() {
         ) : (
           <div className="agent-opts">
             {list.map((m) => {
-              const state = m.dal <= now && m.al >= now ? 'on' : m.al < now ? 'done' : 'wait';
+              const state = m.ritirato ? 'withdrawn' : m.dal <= now && m.al >= now ? 'on' : m.al < now ? 'done' : 'wait';
               return (
                 <div key={m.id} className="agent-opt">
                   <span>
@@ -428,7 +618,7 @@ export function OwnerMessagesTab() {
                       {new Date(m.dal).toLocaleString()} – {new Date(m.al).toLocaleString()}
                       {m.prima_di ? ` · < ${m.prima_di}` : ''}
                       {m.tema === 'festa' ? ' · ✦' : ''}
-                      {m.stile ? ` · ${t(`own.theme.${m.stile}` as 'own.theme.natale')}` : ''}
+                      {m.firmato ? ` · ${t('own.signed')}` : ''}
                     </small>
                     {m.raggiungibili !== undefined ? (
                       <small className="own-reach" title={t('own.reachTip')}>
@@ -440,6 +630,11 @@ export function OwnerMessagesTab() {
                     <button type="button" className="glass" onClick={() => duplicate(m)}>
                       {t('own.duplicate')}
                     </button>
+                    {state === 'on' || state === 'wait' ? (
+                      <button type="button" className="glass" onClick={() => void withdraw(m)}>
+                        {t('own.withdraw')}
+                      </button>
+                    ) : null}
                     <button type="button" className="glass" onClick={() => void remove(m)}>
                       {t('own.remove')}
                     </button>
@@ -450,6 +645,19 @@ export function OwnerMessagesTab() {
           </div>
         )}
       </Group>
+
+      {log.length > 0 ? (
+        <Group title={t('own.log')} className="own-g-log">
+          <div className="agent-opts">
+            {log.slice(0, 50).map((r, i) => (
+              <small key={i} className="muted">
+                {new Date(r.quando).toLocaleString()} · {r.azione} · {r.messaggio}
+                {r.dettaglio ? ` · ${r.dettaglio}` : ''}
+              </small>
+            ))}
+          </div>
+        </Group>
+      ) : null}
 
       <Notes>
         <Help>{t('own.intro')}</Help>

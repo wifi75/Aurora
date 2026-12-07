@@ -58,6 +58,7 @@ agent.try.ignore,Ignore,Negeren
 agent.preview,Preview,Voorbeeld
 agent.previewTip,shows how the card will look,toont hoe de kaart eruit zal zien
 agent.msg.open,Open,Openen
+agent.msg.never,Don't show again,Niet meer tonen
 tag.queued,QUEUE {n},WACHTRIJ {n}
 tag.unconfirmed,worked but not confirmed,gewerkt maar niet bevestigd
 dxp.onAir,ON AIR,IN DE LUCHT
@@ -108,6 +109,39 @@ own.theme.anno,New Year,Nieuwjaar
 own.theme.pasqua,Easter,Pasen
 own.theme.aggiorna,Update,Update
 own.theme.servizio,Service notice,Servicemelding
+own.theme.donazioni,Donations,Donaties
+own.theme.contest,Contest,Contest
+own.langMode,Recipients,Ontvangers
+own.langMode.all,Everyone,Iedereen
+own.langMode.only,Only these languages,Alleen deze talen
+own.langMode.except,Everyone except these languages,Iedereen behalve deze talen
+own.position,Position,Positie
+own.pos.tray,Bottom right,Rechtsonder
+own.pos.centro,Screen centre,Midden van het scherm
+own.size,Size,Grootte
+own.size.piccola,Small,Klein
+own.size.media,Medium,Middel
+own.size.grande,Large,Groot
+own.size.libera,Custom,Vrij
+own.icon,Icon (emoji or https image from the site or GitHub),Pictogram (emoji of https-afbeelding van de site of GitHub)
+own.iconBad,Invalid icon,Ongeldig pictogram
+own.buttons,"Buttons (up to 3, the first is the main one)","Knoppen (maximaal 3, de eerste is de hoofdknop)"
+own.btnText,Button text,Knoptekst
+own.addBtn,Add button,Knop toevoegen
+own.delBtn,Remove,Verwijderen
+own.series,Series for «Don't show again» (empty: none),Reeks voor «Niet meer tonen» (leeg: geen)
+own.key,Signing key,Ondertekeningssleutel
+own.keyHint,private key .pem file: kept in memory only while the page is open,privésleutelbestand .pem: alleen in het geheugen zolang de pagina open is
+own.keyOk,Key loaded and matching,Sleutel geladen en passend
+own.keyBad,Invalid or non-matching key,Ongeldige of niet-passende sleutel
+own.publish2,Confirm: really publish,Bevestigen: echt publiceren
+own.cancel,Cancel,Annuleren
+own.withdraw,Withdraw now,Nu intrekken
+own.withdrawAsk,Withdraw «{title}»? It stops showing at once.,«{title}» intrekken? Het wordt meteen niet meer getoond.
+own.state.withdrawn,withdrawn,ingetrokken
+own.signed,signed,ondertekend
+own.log,Operations log,Logboek van handelingen
+own.maxDays,"The expiry is required, at most {n} days after the start","De vervaldatum is verplicht, hoogstens {n} dagen na het begin"
 own.translate,Translate into all languages,Vertalen naar alle talen
 own.translating,Translating…,Vertalen…
 own.translateHint,"from Italian, with Cloudflare's translator: check the card before publishing","uit het Italiaans, met de vertaler van Cloudflare: controleer de kaart voor het publiceren"

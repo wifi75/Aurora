@@ -58,6 +58,7 @@ agent.try.ignore,Ignore,Пропустить
 agent.preview,Preview,Предпросмотр
 agent.previewTip,shows how the card will look,"показывает, как будет выглядеть карточка"
 agent.msg.open,Open,Открыть
+agent.msg.never,Don't show again,Больше не показывать
 tag.queued,QUEUE {n},ОЧЕРЕДЬ {n}
 tag.unconfirmed,worked but not confirmed,"работал, не подтверждено"
 dxp.onAir,ON AIR,В ЭФИРЕ
@@ -108,6 +109,39 @@ own.theme.anno,New Year,Новый год
 own.theme.pasqua,Easter,Пасха
 own.theme.aggiorna,Update,Обновление
 own.theme.servizio,Service notice,Служебное уведомление
+own.theme.donazioni,Donations,Пожертвования
+own.theme.contest,Contest,Контест
+own.langMode,Recipients,Получатели
+own.langMode.all,Everyone,Все
+own.langMode.only,Only these languages,Только эти языки
+own.langMode.except,Everyone except these languages,"Все, кроме этих языков"
+own.position,Position,Положение
+own.pos.tray,Bottom right,Справа внизу
+own.pos.centro,Screen centre,По центру экрана
+own.size,Size,Размер
+own.size.piccola,Small,Маленький
+own.size.media,Medium,Средний
+own.size.grande,Large,Большой
+own.size.libera,Custom,Свой
+own.icon,Icon (emoji or https image from the site or GitHub),Значок (эмодзи или https-картинка с сайта или GitHub)
+own.iconBad,Invalid icon,Неверный значок
+own.buttons,"Buttons (up to 3, the first is the main one)","Кнопки (до 3, первая — главная)"
+own.btnText,Button text,Текст кнопки
+own.addBtn,Add button,Добавить кнопку
+own.delBtn,Remove,Убрать
+own.series,Series for «Don't show again» (empty: none),Серия для «Больше не показывать» (пусто: нет)
+own.key,Signing key,Ключ подписи
+own.keyHint,private key .pem file: kept in memory only while the page is open,"файл .pem закрытого ключа: хранится только в памяти, пока страница открыта"
+own.keyOk,Key loaded and matching,Ключ загружен и подходит
+own.keyBad,Invalid or non-matching key,Неверный или неподходящий ключ
+own.publish2,Confirm: really publish,Подтвердить: опубликовать
+own.cancel,Cancel,Отмена
+own.withdraw,Withdraw now,Отозвать сейчас
+own.withdrawAsk,Withdraw «{title}»? It stops showing at once.,Отозвать «{title}»? Он сразу перестанет показываться.
+own.state.withdrawn,withdrawn,отозван
+own.signed,signed,подписан
+own.log,Operations log,Журнал операций
+own.maxDays,"The expiry is required, at most {n} days after the start","Срок действия обязателен, не более {n} дней от начала"
 own.translate,Translate into all languages,Перевести на все языки
 own.translating,Translating…,Перевод…
 own.translateHint,"from Italian, with Cloudflare's translator: check the card before publishing","с итальянского, переводчиком Cloudflare: проверьте карточку перед публикацией"

@@ -16,6 +16,16 @@ export interface AgentNotice {
   link?: string;
   /** Cartolina di festa (auguri): colori caldi. */
   festive?: boolean;
+  /** Messaggi dell'autore (dalla 1.5.3): un'emoji o un'immagine https al posto del logo. */
+  icon?: string;
+  /** Piu' pulsanti con collegamento (il primo e' il principale): se ci sono, valgono al posto di `primary`/`link`. */
+  buttons?: { label: string; link: string }[];
+  /** In basso a destra (come nel tray) o al centro dello schermo. */
+  position?: 'tray' | 'centro';
+  /** Misura in px (gia' entro i limiti). */
+  size?: { w: number; h: number };
+  /** «Non mostrare piu'»: testo del pulsante e cosa fare. */
+  never?: { label: string; onClick: () => void };
 }
 
 /** Il nome del sito di un collegamento, da mostrare sotto il testo (solo indirizzi web veri; altrimenti vuoto: niente collegamento). */
@@ -115,19 +125,38 @@ function AgentPopup({ notice, seconds, onClose }: { notice: AgentNotice; seconds
     return () => window.clearTimeout(timer);
   }, [leaving, onClose]);
 
-  const leave = () => setLeaving(true);
+  return <AgentCard notice={notice} leaving={leaving} left={left / (seconds * 1000)} onLeave={() => setLeaving(true)} onHover={(h) => (hover.current = h)} />;
+}
+
+/** La cartolina disegnata (anche ferma, per l'anteprima fedele nella pagina dei messaggi: `still`). */
+export function AgentCard({ notice, leaving = false, left = 1, onLeave, onHover, still = false }: { notice: AgentNotice; leaving?: boolean; left?: number; onLeave: () => void; onHover?: (h: boolean) => void; still?: boolean }) {
+  const leave = onLeave;
   // il collegamento si apre come link vero (target _blank): il programma per Windows lo passa al browser di sistema
-  const host = linkHost(notice.link);
+  const buttons = (notice.buttons ?? []).filter((b) => linkHost(b.link));
+  const host = linkHost(buttons[0]?.link ?? notice.link);
+  const mainLink = buttons[0]?.link ?? notice.link;
+  const icon = notice.icon ?? '';
+  const iconIsImage = /^https:///.test(icon);
+  const style = notice.size ? { width: `${notice.size.w}px`, minHeight: `${notice.size.h}px` } : undefined;
   return (
     <div
-      className={`agent-card${leaving ? ' agent-card--leaving' : ''}${notice.update ? ' agent-card--update' : ''}${notice.festive ? ' agent-card--festa' : ''}${notice.theme ? ` agent-card--t-${notice.theme}` : ''}`}
+      className={`agent-card${still ? ' agent-card--static' : ''}${notice.position === 'centro' && !still ? ' agent-card--center' : ''}${leaving ? ' agent-card--leaving' : ''}${notice.update ? ' agent-card--update' : ''}${notice.festive ? ' agent-card--festa' : ''}${notice.theme ? ` agent-card--t-${notice.theme}` : ''}`}
       role="status"
-      onMouseEnter={() => (hover.current = true)}
-      onMouseLeave={() => (hover.current = false)}
+      style={style}
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
     >
       <div className="agent-card-band">
         {notice.theme ? <i className="agent-card-deco" aria-hidden="true" /> : null}
-        <Logo size={46} animated className="agent-card-logo" />
+        {icon === '' ? (
+          <Logo size={46} animated className="agent-card-logo" />
+        ) : iconIsImage ? (
+          <img className="agent-card-icon" src={icon} alt="" width={46} height={46} referrerPolicy="no-referrer" />
+        ) : (
+          <span className="agent-card-icon agent-card-icon--emoji" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         <div className="agent-card-brand">
           <b>AURORA</b>
           <span>{notice.kind}</span>
@@ -140,19 +169,39 @@ function AgentPopup({ notice, seconds, onClose }: { notice: AgentNotice; seconds
         <h3>{notice.title}</h3>
         <p>{notice.text}</p>
         {host ? (
-          <a className="agent-card-link" href={notice.link} target="_blank" rel="noopener noreferrer" onClick={leave}>
+          <a className="agent-card-link" href={mainLink} target="_blank" rel="noopener noreferrer" onClick={leave}>
             <span aria-hidden="true">↗</span> {host}
           </a>
         ) : null}
         <div className="agent-card-actions">
+          {notice.never ? (
+            <button
+              type="button"
+              className="agent-card-btn agent-card-btn--quiet"
+              onClick={() => {
+                notice.never?.onClick();
+                leave();
+              }}
+            >
+              {notice.never.label}
+            </button>
+          ) : null}
           {notice.secondary ? (
             <button type="button" className="agent-card-btn" onClick={leave}>
               {notice.secondary}
             </button>
           ) : null}
+          {buttons
+            .slice(1)
+            .reverse()
+            .map((b) => (
+              <a key={b.link + b.label} className="agent-card-btn" href={b.link} target="_blank" rel="noopener noreferrer" onClick={leave}>
+                {b.label}
+              </a>
+            ))}
           {host ? (
-            <a className="agent-card-btn agent-card-btn--main" href={notice.link} target="_blank" rel="noopener noreferrer" onClick={leave}>
-              {notice.primary}
+            <a className="agent-card-btn agent-card-btn--main" href={mainLink} target="_blank" rel="noopener noreferrer" onClick={leave}>
+              {buttons[0]?.label ?? notice.primary}
             </a>
           ) : (
             <button type="button" className="agent-card-btn agent-card-btn--main" onClick={leave}>
@@ -161,7 +210,7 @@ function AgentPopup({ notice, seconds, onClose }: { notice: AgentNotice; seconds
           )}
         </div>
       </div>
-      <i className="agent-card-time" style={{ width: `${(left / (seconds * 1000)) * 100}%` }} />
+      {still ? null : <i className="agent-card-time" style={{ width: `${left * 100}%` }} />}
     </div>
   );
 }
