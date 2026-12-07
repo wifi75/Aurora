@@ -1,0 +1,11 @@
+[package]
+name = "mode-dsstv"
+description = "SSTV digitale di Aurora (HamDRM, DRM ridotto su ~2,5 kHz): struttura del segnale, OFDM, codifica di canale e FAC; logica ripresa da Dream (V. Fischer, TU Darmstadt, adattato da PA0MBO) e da QSSTV (J. Maes ON4QZ, M. Bos PA0MBO), GPL 2 o successive"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+rustfft = "6.4.1"

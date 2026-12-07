@@ -41,3 +41,7 @@ opt-level = 2
 # il WEFAX nelle prove elabora minuti di audio: anche in debug va ottimizzato
 [profile.dev.package.mode-wefax]
 opt-level = 2
+
+# l'SSTV digitale (OFDM, Viterbi) nelle prove elabora secondi di audio: anche in debug va ottimizzato
+[profile.dev.package.mode-dsstv]
+opt-level = 2

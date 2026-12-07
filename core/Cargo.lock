@@ -1314,6 +1314,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mode-dsstv"
+version = "1.4.0"
+dependencies = [
+ "rustfft",
+]
+
+[[package]]
 name = "mode-sat"
 version = "1.4.0"
 dependencies = [
