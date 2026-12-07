@@ -23,7 +23,7 @@ export const NOVITA_MAX = 40;
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'new',
     featured: true,
     title: [
@@ -45,7 +45,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Niente secondo RR73 dopo il 73',
@@ -66,7 +66,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'changed',
     title: [
       'LoTW: scarico automatico ogni 30 minuti',
@@ -87,7 +87,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'changed',
     title: [
       'QSL Manager sull’ultimo servizio usato',
@@ -108,7 +108,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Log molto grande senza picchi di memoria',
@@ -129,7 +129,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Foto QRZ: ora si sa perché manca',
@@ -150,7 +150,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Cascata bianca dopo un lampo della finestra',
@@ -171,7 +171,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Stazione vuota con la finestra stretta',
@@ -192,7 +192,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Installatore: Windows a 32 bit e cartelle non adatte',
@@ -213,7 +213,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.4.0',
-    released: '2026-12-07T16:00:00Z',
+    released: '2026-12-07T13:33:44Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
