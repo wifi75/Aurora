@@ -122,6 +122,8 @@ pub const EXTRA_KEYS: &[&str] = &[
     "ExtAdifFile",
     // foto della stazione in QSO dalla ricerca QRZ.com (voce di Aurora, #162, spenta di fabbrica)
     "QrzPhoto",
+    // foto della stazione in QSO dalla ricerca HamQTH (voce di Aurora, #162, spenta di fabbrica; «Data provided by HamQTH.com»)
+    "HamQTHPhoto",
     // ritardo tra PTT e audio (voce di Aurora, «Tx delay» di WSJT-X: `TxDelay`, 0-0,5 s, di fabbrica 0,2)
     "TxDelay",
     // «Tieni i file salvati per N giorni» della scheda Audio (voce di Aurora: periodi salvati e `ALL.TXT`, 0 = per sempre; vedi `engine_native::cleanup`)
@@ -398,7 +400,7 @@ pub fn support(key: &str) -> Support {
         "SeqAnswerCQCount" | "SeqAnswerCQCounterValue" | "SeqAnswerInCallCount" | "SeqAnswerInCallCounterValue" | "SeqSentRReportCount" | "SeqSentRReportCounterValue"
         | "SeqSentRR7373Count" | "SeqSentRR7373CounterValue" | "SeqHaltTxReplyOther" | "StrictDirectionalCQ" | "CallPriorityCQ" | "MaxDistance" => Support::Live(Apply::Now),
         // scheda Generali: periodo di monitoraggio Tx (watchdog), cambi di frequenza Tx durante la trasmissione, filtro del log, non monitorare all'avvio
-        "TxWatchdogTimer" | "TxQSYAllowed" | "SWRLimit" | "AdifAutoSave" | "AdifFolder" | "ExtAdifEnabled" | "ExtAdifFile" | "QrzPhoto" | "TxDelay" | "callsignLogFiltering" | "gridLogFiltering" | "timeFromLogFiltering" => Support::Live(Apply::Now),
+        "TxWatchdogTimer" | "TxQSYAllowed" | "SWRLimit" | "AdifAutoSave" | "AdifFolder" | "ExtAdifEnabled" | "ExtAdifFile" | "QrzPhoto" | "HamQTHPhoto" | "TxDelay" | "callsignLogFiltering" | "gridLogFiltering" | "timeFromLogFiltering" => Support::Live(Apply::Now),
         "MonitorOFF" => Support::Live(Apply::Restart),
         // funzioni di WSJT-X 3.x: momento di avvio della decodifica FT8, full duplex, Wait features, verifica del Fox, Band Hopping
         "SlowPcMode" | "FT8DecoderStart" | "FullDuplex" | "WaitFeaturesEnabled" | "PouncePolicy" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "OTPUrl" | "BandHopping" | "BandHopList" => Support::Live(Apply::Now),
@@ -581,6 +583,8 @@ pub struct Reports {
     pub ext_adif_file: Option<String>,
     /// Foto della stazione in QSO dalla ricerca QRZ.com (`QrzPhoto`, spenta di fabbrica).
     pub qrz_photo: bool,
+    /// Foto della stazione in QSO dalla ricerca HamQTH (`HamQTHPhoto`, spenta di fabbrica): solo se QRZ non ne da' una.
+    pub hamqth_photo: bool,
     /// Ritardo tra PTT e inizio dell'audio, in ms (`TxDelay`, voce di Aurora; «Tx delay» di WSJT-X, 0-500, di fabbrica 200).
     pub tx_delay_ms: u32,
     /// Il filtro del log della scheda Generali.
@@ -829,6 +833,7 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("ExtAdifEnabled", "false"),
         ("ExtAdifFile", ""),
         ("QrzPhoto", "false"),
+        ("HamQTHPhoto", "false"),
         // ritardo tra PTT e audio: come WSJT-X (`TxDelay`, 0,2 s)
         ("TxDelay", "0.2"),
         // valori di fabbrica di WSJT-X 3.3: decodifica «normale» (`m_ft8DecoderStart {3}`, 14,11 s), full duplex spento, Wait features accese (in Aurora spente),
@@ -1109,7 +1114,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
 fn validate_wsjtx3(key: &str, value: &str) -> Option<Result<(), SettingsError>> {
     let bad = |m: &str| Some(Err(SettingsError::BadValue(format!("{key}: {m}"))));
     match key {
-        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "ExtAdifEnabled" | "QrzPhoto" | "LogInEnabled" | "LogInLan" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "ExtAdifEnabled" | "QrzPhoto" | "HamQTHPhoto" | "LogInEnabled" | "LogInLan" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "LogInPort" => if value.trim().parse::<u16>().is_ok_and(|p| p >= 1024) { Some(Ok(())) } else { bad("porta da 1024 a 65535") },
         "PouncePolicy" => if matches!(value, "none" | "first" | "max_dist" | "max_db" | "min_db") { Some(Ok(())) } else { bad("none, first, max_dist, max_db o min_db") },
         "FT8DecoderStart" => if matches!(value, "early" | "normal" | "late") { Some(Ok(())) } else { bad("early, normal o late") },
@@ -1212,6 +1217,7 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         adif_folder: get("AdifFolder").trim().to_string(),
         ext_adif_file: Some(get("ExtAdifFile").trim().to_string()).filter(|f| !f.is_empty() && truthy(values.get("ExtAdifEnabled"))),
         qrz_photo: truthy(values.get("QrzPhoto")),
+        hamqth_photo: truthy(values.get("HamQTHPhoto")),
         swr_limit_centi: values.get("SWRLimit").and_then(|v| parse_swr_limit(v)).unwrap_or(DEFAULT_SWR_LIMIT_CENTI),
         tx_delay_ms: values.get("TxDelay").and_then(|v| parse_tx_delay(v)).unwrap_or(DEFAULT_TX_DELAY_MS),
         log_filter: engine_jtdx::worked::LogFilter {
@@ -1995,7 +2001,7 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
     #[test]
     fn the_external_adif_log_and_the_qrz_photo_are_off_by_default_and_the_file_is_checked() {
         let r = interpret(&defaults());
-        assert!(r.ext_adif_file.is_none() && !r.qrz_photo, "spenti di fabbrica");
+        assert!(r.ext_adif_file.is_none() && !r.qrz_photo && !r.hamqth_photo, "spenti di fabbrica");
         let tmp = std::env::temp_dir();
         let file = tmp.join("log-di-prova.adi").to_string_lossy().to_string();
         assert!(validate("ExtAdifFile", &file).is_ok(), "file nella cartella che c'e', anche se manca");
@@ -2008,6 +2014,9 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
         assert_eq!(interpret(&map(&[("ExtAdifFile", &file)])).ext_adif_file, None, "file scelto ma interruttore spento");
         assert_eq!(interpret(&map(&[("ExtAdifEnabled", "true"), ("ExtAdifFile", &file)])).ext_adif_file, Some(file.clone()));
         assert!(interpret(&map(&[("QrzPhoto", "true")])).qrz_photo);
+        assert!(validate("HamQTHPhoto", "true").is_ok() && validate("HamQTHPhoto", "si").is_err());
+        let h = interpret(&map(&[("HamQTHPhoto", "true")]));
+        assert!(h.hamqth_photo && !h.qrz_photo, "le due foto sono interruttori separati");
     }
 
     #[test]

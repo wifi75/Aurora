@@ -1695,7 +1695,7 @@ async fn dxcc_lookup(State(state): State<AppState>, _: Authed, axum::extract::Pa
 
 /// Paese da `cty.dat` e, se accese, nome e citta' da QRZ.com (prima) o HamQTH (se QRZ e' spento o non lo trova). Del nominativo cercato
 /// si restituiscono solo nome, cognome, citta' e paese. Nessuna richiesta verso internet con le ricerche spente.
-#[utoipa::path(get, path = "/api/v1/callsign/{call}", responses((status = 200, description = "`call`, `dxcc` (come `dxcc/{call}`, o null), `person` (`fname`, `name`, `city`, `country`, `grid` (locatore, vuoto se non c'e'), `lotw`, `eqsl`, `direct`, `bureau` (true/false/null; da HamQTH se QRZ non li da'), `qsl_via`, `source`) o null, `lookup` (`off`, `found`, `not_found`, `error`), `subscriber` (QRZ con abbonamento XML; null se non si sa), `message`, `photo_reason` (perche' manca la foto: `no_qrz`, `no_subscription`, `not_found`, `no_photo`, `error`; null se c'e' o se la foto e' spenta), `lotw_last_upload` (ultimo invio a LoTW dall'elenco dell'ARRL, `AAAA-MM-GG`, o null)"), (status = 400, description = "Nominativo non valido (bad_call)")))]
+#[utoipa::path(get, path = "/api/v1/callsign/{call}", responses((status = 200, description = "`call`, `dxcc` (come `dxcc/{call}`, o null), `person` (`fname`, `name`, `city`, `country`, `grid` (locatore, vuoto se non c'e'), `lotw`, `eqsl`, `direct`, `bureau` (true/false/null; da HamQTH se QRZ non li da'), `qsl_via`, `source`) o null, `lookup` (`off`, `found`, `not_found`, `error`), `subscriber` (QRZ con abbonamento XML; null se non si sa), `message`, `photo_source` (`QRZ.com` o `HamQTH`: da dove viene la foto; null se non c'e'), `photo_reason` (perche' manca la foto di QRZ: `no_qrz`, `no_subscription`, `not_found`, `no_photo`, `error`; null se c'e' una foto o se la foto QRZ e' spenta), `photo_reason_hamqth` (perche' manca la foto di HamQTH: `no_hamqth`, `hamqth_not_found`, `hamqth_no_photo`, `hamqth_error`; null se c'e' una foto o se la foto HamQTH e' spenta), `lotw_last_upload` (ultimo invio a LoTW dall'elenco dell'ARRL, `AAAA-MM-GG`, o null)"), (status = 400, description = "Nominativo non valido (bad_call)")))]
 async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract::Path(call): axum::extract::Path<String>) -> Result<Json<Value>, ApiError> {
     if call.is_empty() || call.len() > 20 || !call.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') {
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_call"));
@@ -1709,10 +1709,15 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
     let now = unix_ms() / 1000;
     // QRZ senza abbonamento non manda le QSL: se mancano si completano con HamQTH (gratis), senza cambiare nome e citta' gia' trovati
     let mut found: Option<(reporting::qrz_xml::Person, &'static str)> = None;
-    // per la foto (#162): esito della sola ricerca QRZ (None = QRZ non configurato), abbonamento e se QRZ ha dato l'indirizzo della foto
+    // per la foto (#162): esito della sola ricerca QRZ (None = QRZ non configurato), abbonamento e se QRZ ha dato l'indirizzo della foto;
+    // lo stesso per HamQTH (la sua foto serve solo se QRZ non ne da' una e «Foto della stazione da HamQTH» e' accesa)
     let (mut qrz_outcome, mut qrz_subscriber, mut qrz_image): (Option<&'static str>, Option<bool>, bool) = (None, None, false);
+    let (mut hamqth_outcome, mut hamqth_image): (Option<&'static str>, bool) = (None, false);
+    let reports = settings.reports();
     for provider in [reporting::qrz_xml::Provider::Qrz, reporting::qrz_xml::Provider::HamQth] {
-        if found.as_ref().is_some_and(|(p, _)| !p.qsl_unknown()) {
+        // HamQTH si chiede anche con le QSL gia' note se serve la sua foto
+        let photo_needed = provider == reporting::qrz_xml::Provider::HamQth && reports.hamqth_photo && !(reports.qrz_photo && qrz_image);
+        if found.as_ref().is_some_and(|(p, _)| !p.qsl_unknown()) && !photo_needed {
             break;
         }
         let Some((user, password)) = settings.lookup_credentials(provider) else { continue };
@@ -1731,6 +1736,15 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
             qrz_outcome = Some(match &result {
                 Ok(reporting::qrz_xml::Found::Yes(p)) => {
                     qrz_image = !p.image.is_empty();
+                    "found"
+                }
+                Ok(reporting::qrz_xml::Found::NotFound) => "not_found",
+                Err(_) => "error",
+            });
+        } else {
+            hamqth_outcome = Some(match &result {
+                Ok(reporting::qrz_xml::Found::Yes(p)) => {
+                    hamqth_image = !p.image.is_empty();
                     "found"
                 }
                 Ok(reporting::qrz_xml::Found::NotFound) => "not_found",
@@ -1757,12 +1771,43 @@ async fn callsign_lookup(State(state): State<AppState>, _: Authed, axum::extract
             }
         }
     }
+    let source_of_photo = photo_source(reports.qrz_photo && qrz_image, reports.hamqth_photo && hamqth_image);
     if let Some((p, source)) = found {
-        out["person"] = json!({ "fname": p.fname, "name": p.name, "city": p.city, "country": p.country, "grid": p.grid, "lotw": p.lotw, "eqsl": p.eqsl, "direct": p.direct, "bureau": p.bureau, "qsl_via": p.qsl_via, "source": source, "photo": !p.image.is_empty() && settings.reports().qrz_photo });
+        out["person"] = json!({ "fname": p.fname, "name": p.name, "city": p.city, "country": p.country, "grid": p.grid, "lotw": p.lotw, "eqsl": p.eqsl, "direct": p.direct, "bureau": p.bureau, "qsl_via": p.qsl_via, "source": source, "photo": source_of_photo.is_some() });
         out["lookup"] = json!("found");
     }
-    out["photo_reason"] = json!(photo_reason(settings.reports().qrz_photo, qrz_outcome, qrz_subscriber, qrz_image));
+    out["photo_source"] = json!(source_of_photo.map(reporting::qrz_xml::Provider::name));
+    let has_photo = source_of_photo.is_some();
+    // con la foto HamQTH accesa, QRZ non configurato non e' un motivo da dire: la foto puo' arrivare da HamQTH
+    let qrz_reason = photo_reason(reports.qrz_photo, qrz_outcome, qrz_subscriber, has_photo).filter(|r| !(reports.hamqth_photo && *r == "no_qrz"));
+    out["photo_reason"] = json!(qrz_reason);
+    out["photo_reason_hamqth"] = json!(photo_reason_hamqth(reports.hamqth_photo, hamqth_outcome, has_photo));
     Ok(Json(out))
+}
+
+/// Da dove viene la foto (#162): QRZ prima, se la sua foto e' accesa e c'e'; altrimenti HamQTH, se accesa e c'e'.
+fn photo_source(qrz: bool, hamqth: bool) -> Option<reporting::qrz_xml::Provider> {
+    if qrz {
+        Some(reporting::qrz_xml::Provider::Qrz)
+    } else if hamqth {
+        Some(reporting::qrz_xml::Provider::HamQth)
+    } else {
+        None
+    }
+}
+
+/// Perche' manca la foto di HamQTH (#162): `None` se la funzione e' spenta o se una foto c'e' (anche da QRZ). HamQTH e' gratuito: nessun
+/// abbonamento, la foto manca solo se la ricerca non e' configurata, se il nominativo non c'e', se non ha foto o per un errore.
+fn photo_reason_hamqth(enabled: bool, hamqth: Option<&str>, has_photo: bool) -> Option<&'static str> {
+    if !enabled || has_photo {
+        return None;
+    }
+    Some(match hamqth {
+        None => "no_hamqth",
+        Some("error") => "hamqth_error",
+        Some("not_found") => "hamqth_not_found",
+        Some(_) => "hamqth_no_photo",
+    })
 }
 
 /// Perche' la foto della stazione non c'e' (#162), da mostrare nella finestrella: `None` se la foto c'e' o la funzione e' spenta.
@@ -1781,8 +1826,9 @@ fn photo_reason(enabled: bool, qrz: Option<&str>, subscriber: Option<bool>, has_
     })
 }
 
-/// La foto della stazione dalla ricerca QRZ.com (#162), solo con «Foto della stazione da QRZ.com» accesa e la ricerca QRZ configurata. La
-/// foto la scarica il motore (User-Agent di Aurora, una volta per foto, in memoria): il programma non chiama mai il sito di QRZ. Senza foto
+/// La foto della stazione dalla ricerca QRZ.com o HamQTH (#162), solo con «Foto della stazione da QRZ.com» o «... da HamQTH» accesa e la
+/// ricerca di quel servizio configurata; QRZ prima. La foto la scarica il motore (User-Agent di Aurora, una volta per foto, in memoria, solo
+/// https sul dominio del servizio): il programma non chiama mai i siti di QRZ o HamQTH. Senza foto
 /// (abbonamento che non la da', nominativo senza foto, errore) risponde 404 senza testo: l'interfaccia non mostra niente.
 #[utoipa::path(get, path = "/api/v1/callsign/{call}/image", responses((status = 200, description = "L'immagine (`image/jpeg`, `image/png`, `image/gif` o `image/webp`, al massimo 2 MB)"), (status = 400, description = "Nominativo non valido (bad_call)"), (status = 404, description = "Nessuna foto o funzione spenta (no_photo)")))]
 async fn callsign_image(State(state): State<AppState>, _: Authed, axum::extract::Path(call): axum::extract::Path<String>) -> Result<axum::response::Response, ApiError> {
@@ -1792,17 +1838,31 @@ async fn callsign_image(State(state): State<AppState>, _: Authed, axum::extract:
     }
     let none = || ApiError::new(StatusCode::NOT_FOUND, "no_photo");
     let settings = state.engine_settings.clone().ok_or_else(none)?;
-    if !settings.reports().qrz_photo {
+    let reports = settings.reports();
+    // QRZ prima (se la sua foto e' accesa e configurata), poi HamQTH (se accesa e configurata): come nel riquadro
+    let mut sources = Vec::new();
+    if reports.qrz_photo
+        && let Some((user, password)) = settings.lookup_credentials(reporting::qrz_xml::Provider::Qrz)
+    {
+        sources.push((std::sync::Arc::clone(&settings.lookups().qrz), user, password));
+    }
+    if reports.hamqth_photo
+        && let Some((user, password)) = settings.lookup_credentials(reporting::qrz_xml::Provider::HamQth)
+    {
+        sources.push((std::sync::Arc::clone(&settings.lookups().hamqth), user, password));
+    }
+    if sources.is_empty() {
         return Err(none());
     }
-    let (user, password) = settings.lookup_credentials(reporting::qrz_xml::Provider::Qrz).ok_or_else(none)?;
-    let (lookup, photos) = (std::sync::Arc::clone(&settings.lookups().qrz), std::sync::Arc::clone(&settings.lookups().photos));
+    let photos = std::sync::Arc::clone(&settings.lookups().photos);
     let call = call.to_uppercase();
     let now = unix_ms() / 1000;
     // la ricerca di solito e' gia' in memoria (il riquadro l'ha appena fatta); la foto si scarica una volta sola
-    let photo = tokio::task::spawn_blocking(move || match lookup.lookup(&user, &password, &call, now) {
-        Ok(reporting::qrz_xml::Found::Yes(p)) if !p.image.is_empty() => photos.get(&p.image, now),
-        _ => None,
+    let photo = tokio::task::spawn_blocking(move || {
+        sources.into_iter().find_map(|(lookup, user, password)| match lookup.lookup(&user, &password, &call, now) {
+            Ok(reporting::qrz_xml::Found::Yes(p)) if !p.image.is_empty() => photos.get(&p.image, now),
+            _ => None,
+        })
     })
     .await
     .ok()
@@ -4056,6 +4116,25 @@ async fn openapi() -> Json<Value> {
 #[cfg(test)]
 mod photo_reason_tests {
     use super::photo_reason;
+
+    #[test]
+    fn the_hamqth_photo_comes_after_qrz_and_says_why_it_is_missing() {
+        use super::{photo_reason_hamqth, photo_source};
+        use reporting::qrz_xml::Provider;
+        assert_eq!(photo_source(true, true), Some(Provider::Qrz), "QRZ prima");
+        assert_eq!(photo_source(false, true), Some(Provider::HamQth), "HamQTH se QRZ non ha la foto");
+        assert_eq!(photo_source(false, false), None);
+        assert_eq!(photo_reason_hamqth(false, Some("found"), false), None, "funzione spenta: niente");
+        assert_eq!(photo_reason_hamqth(true, Some("found"), true), None, "una foto c'e'");
+        assert_eq!(photo_reason_hamqth(true, None, false), Some("no_hamqth"));
+        assert_eq!(photo_reason_hamqth(true, Some("found"), false), Some("hamqth_no_photo"));
+        assert_eq!(photo_reason_hamqth(true, Some("not_found"), false), Some("hamqth_not_found"));
+        assert_eq!(photo_reason_hamqth(true, Some("error"), false), Some("hamqth_error"));
+        // con la sola foto HamQTH accesa il motivo di QRZ non compare (niente «la foto arriva solo da QRZ»)
+        assert_eq!(super::photo_reason(false, None, None, false), None);
+        // la foto di HamQTH c'e': nessun motivo per QRZ
+        assert_eq!(super::photo_reason(true, Some("found"), Some(false), true), None);
+    }
 
     #[test]
     fn the_photo_card_says_why_there_is_no_photo() {

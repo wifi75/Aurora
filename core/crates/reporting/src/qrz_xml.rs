@@ -12,11 +12,11 @@
 //!
 //! Lo stesso servizio fa anche la ricerca su HamQTH (`https://www.hamqth.com/xml.php`, API v1, gratuita con utente e password di HamQTH):
 //! accesso `?u=..&p=..` -> `<session><session_id>`; ricerca `?id=..&callsign=..&prg=..` -> `<search>` (`nick`, `adr_name`, `adr_city`, `qth`,
-//! `country`); errori in `<session><error>`: «Wrong user name or password», «Session does not exist or expired» (la sessione dura un'ora),
+//! `country`, `picture` = indirizzo assoluto della foto); errori in `<session><error>`: «Wrong user name or password», «Session does not exist or expired» (la sessione dura un'ora),
 //! «Callsign not found».
 //!
-//! Del nominativo cercato si tengono **solo** nome, cognome, citta', stato, paese, locatore, le voci sulle QSL e (solo QRZ, #162) l'indirizzo
-//! della foto (`image`, usata solo con «Foto della stazione da QRZ.com» accesa): email, indirizzo, telefono, data di nascita e il resto non si
+//! Del nominativo cercato si tengono **solo** nome, cognome, citta', stato, paese, locatore, le voci sulle QSL e (#162) l'indirizzo
+//! della foto (`image` di QRZ, `picture` di HamQTH, usate solo con «Foto della stazione» accesa per quel servizio): email, indirizzo, telefono, data di nascita e il resto non si
 //! leggono nemmeno. I risultati (anche «non trovato») restano in memoria per [`CACHE_SECS`]; la password non entra mai nel registro.
 
 use std::{
@@ -84,8 +84,8 @@ pub struct Person {
     /// Locatore (`grid` di QRZ e di HamQTH), vuoto se il servizio non lo dice: serve a compilare il log (SSTV).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub grid: String,
-    /// Indirizzo della foto della stazione (`image` di QRZ, solo https su un dominio di QRZ: vedi [`photo_url_ok`]); vuoto se non c'e' o se
-    /// l'abbonamento non la da'. Non si mostra mai nel riquadro: la foto passa dal motore ([`PhotoCache`]).
+    /// Indirizzo della foto della stazione (`image` di QRZ, solo https su un dominio di QRZ, oppure `picture` di HamQTH, solo https su
+    /// hamqth.com: vedi [`qrz_photo_ok`] e [`hamqth_photo_ok`]); vuoto se non c'e' o se l'abbonamento QRZ non la da'. Non si mostra mai nel riquadro: la foto passa dal motore ([`PhotoCache`]).
     #[serde(skip)]
     pub image: String,
 }
@@ -258,8 +258,8 @@ pub fn read_person(body: &str) -> Option<Person> {
             qsl_via: get("qsl_via"),
             bureau: yes_no(tag(h, "qsl")),
             grid: grid_of(&get("grid")),
-            // HamQTH non da' la foto
-            image: String::new(),
+            // la foto della stazione (#162): solo https su hamqth.com, l'indirizzo non si mostra mai
+            image: tag(h, "picture").filter(|u| hamqth_photo_ok(u)).unwrap_or_default(),
         });
     }
     let c = block(body, "Callsign");
@@ -280,19 +280,39 @@ pub fn read_person(body: &str) -> Option<Person> {
         qsl_via: get("qslmgr"),
         bureau: None,
         grid: grid_of(&get("grid")),
-        image: tag(c, "image").filter(|u| photo_url_ok(u)).unwrap_or_default(),
+        image: tag(c, "image").filter(|u| qrz_photo_ok(u)).unwrap_or_default(),
     })
 }
 
-/// L'indirizzo di una foto si scarica solo se e' https su un dominio di QRZ (l'indirizzo arriva dalla risposta: niente richieste verso
-/// indirizzi qualsiasi), senza credenziali, porta o spazi.
-pub fn photo_url_ok(url: &str) -> bool {
+/// L'indirizzo di una foto si scarica solo se e' https su un dominio ammesso (l'indirizzo arriva dalla risposta: niente richieste verso
+/// indirizzi qualsiasi), senza credenziali, porta, spazi, barre rovesciate o caratteri codificati nel nome del server. `domains` sono i
+/// domini ammessi: vale il dominio stesso o un suo sottodominio (`www.`), mai un dominio che lo contiene soltanto (`hamqth.com.evil.tld`).
+fn host_ok(url: &str, domains: &[&str]) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
-    let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_ascii_lowercase();
-    if url.len() > 400 || url.chars().any(|c| c.is_whitespace() || c.is_control()) || host.contains('@') || host.contains(':') {
+    if url.len() > 400 || url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '\\') {
         return false;
     }
-    ["qrz.com", "qrzcdn.com"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_ascii_lowercase();
+    if host.is_empty() || host.contains(['@', ':', '%']) || host.ends_with('.') || host.starts_with('.') || host.contains("..") {
+        return false;
+    }
+    domains.iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
+/// Foto di QRZ: https su `qrz.com` o `qrzcdn.com` (vedi [`host_ok`]).
+pub fn qrz_photo_ok(url: &str) -> bool {
+    host_ok(url, &["qrz.com", "qrzcdn.com"])
+}
+
+/// Foto di HamQTH (`picture`, #162): https solo su `hamqth.com` o un suo sottodominio (vedi [`host_ok`]).
+pub fn hamqth_photo_ok(url: &str) -> bool {
+    host_ok(url, &["hamqth.com"])
+}
+
+/// Un indirizzo di foto ammesso, di QRZ o di HamQTH. Per scaricare si usa il controllo del servizio da cui viene la foto
+/// ([`qrz_photo_ok`] o [`hamqth_photo_ok`]), che vale anche per la redirezione.
+pub fn photo_url_ok(url: &str) -> bool {
+    qrz_photo_ok(url) || hamqth_photo_ok(url)
 }
 
 /// Quanto puo' pesare una foto.
@@ -327,8 +347,10 @@ impl PhotoCache {
     }
 
     /// La foto (bloccante): dalla memoria o scaricata una volta. `None` = nessuna foto (indirizzo non ammesso, errore, non un'immagine).
+    /// La redirezione resta sul servizio da cui viene la foto: una foto di HamQTH non puo' rimandare a QRZ ne' il contrario.
     pub fn get(&self, url: &str, now_secs: u64) -> Option<Photo> {
-        self.get_checked(url, now_secs, photo_url_ok)
+        let check: fn(&str) -> bool = if qrz_photo_ok(url) { qrz_photo_ok } else { hamqth_photo_ok };
+        self.get_checked(url, now_secs, check)
     }
 
     /// Come [`PhotoCache::get`] con il controllo dell'indirizzo a scelta (per le prove con un server finto in chiaro).
@@ -629,6 +651,53 @@ mod tests {
             assert!(!photo_url_ok(bad), "{bad}");
         }
         assert!(serde_json::to_string(&p).map(|j| !j.contains("image")).unwrap_or(false), "l'indirizzo non esce nel riquadro");
+    }
+
+    #[test]
+    fn the_hamqth_picture_is_kept_only_on_hamqth_over_https() {
+        let ok = "https://www.hamqth.com/userfiles/o/ok/ok2cqr/_profile/ok2cqr_nove.jpg";
+        let p = read_person(&format!("<HamQTH><search><callsign>iu3abc</callsign><nick>Mario</nick><picture>{ok}</picture></search></HamQTH>")).unwrap();
+        assert_eq!(p.image, ok);
+        assert!(hamqth_photo_ok(ok) && hamqth_photo_ok("https://hamqth.com/a.png") && photo_url_ok(ok));
+        let long = format!("https://www.hamqth.com/{}.jpg", "a".repeat(400));
+        let bad = [
+            "http://www.hamqth.com/x.jpg",
+            "https://u@www.hamqth.com/x.jpg",
+            "https://www.hamqth.com@evil.tld/x.jpg",
+            "https://www.hamqth.com:443/x.jpg",
+            "https://hamqth.com.evil.tld/x.jpg",
+            "https://evilhamqth.com/x.jpg",
+            "https://evil.tld/#.hamqth.com",
+            "https://evil.tld?.hamqth.com",
+            "https://evil.tld\\.hamqth.com/x.jpg",
+            "https://www.hamqth.com\\@evil.tld/x.jpg",
+            "https://www%2ehamqth.com/x.jpg",
+            "//www.hamqth.com/x.jpg",
+            "/userfiles/x.jpg",
+            "https://hamqth.com./x.jpg",
+            "https://.hamqth.com/x.jpg",
+            "https://www..hamqth.com/x.jpg",
+            "https:///x.jpg",
+            "https://www.hamqth.com/a b.jpg",
+            long.as_str(),
+        ];
+        for b in bad {
+            assert!(!hamqth_photo_ok(b) && !photo_url_ok(b), "{b}");
+            let q = read_person(&format!("<HamQTH><search><callsign>iu3abc</callsign><picture>{b}</picture></search></HamQTH>")).unwrap();
+            assert!(q.image.is_empty(), "{b}");
+        }
+        // i due servizi non si scambiano gli indirizzi: QRZ non da' foto su HamQTH, HamQTH non da' foto su QRZ
+        assert!(read_person(&format!("<Callsign><call>IU3ABC</call><image>{ok}</image></Callsign>")).unwrap().image.is_empty());
+        let q = read_person("<HamQTH><search><callsign>iu3abc</callsign><picture>https://cdn-xml.qrz.com/x.jpg</picture></search></HamQTH>").unwrap();
+        assert!(q.image.is_empty());
+        assert!(!qrz_photo_ok(ok) && !hamqth_photo_ok("https://cdn-xml.qrz.com/x.jpg"));
+        // nessuna foto nel nodo: campo vuoto, e l'indirizzo non esce mai nel riquadro
+        assert!(read_person("<HamQTH><search><callsign>iu3abc</callsign><picture></picture></search></HamQTH>").unwrap().image.is_empty());
+        assert!(serde_json::to_string(&p).map(|j| !j.contains("hamqth.com")).unwrap_or(false));
+        // fill_from non copia la foto (QRZ prima, HamQTH a parte)
+        let mut first = Person { call: "IU3ABC".into(), ..Person::default() };
+        first.fill_from(&p);
+        assert!(first.image.is_empty());
     }
 
     #[test]
