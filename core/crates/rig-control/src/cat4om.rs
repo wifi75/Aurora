@@ -1944,6 +1944,23 @@ impl Cat4omRig {
         Ok(())
     }
 
+    /// «Al clic su uno spot imposta anche il modo della radio» (#175): il modo dello spot (`USB`, `LSB`, `CW`, `FM`, `AM`) col nome che la
+    /// radio dichiara a Cat4OM, sul VFO attivo, se la radio non e' gia' li'; aspetta l'eco come «Modo scritto nella radio». Mai in trasmissione.
+    pub fn set_spot_radio_mode(&self, mode: &str) -> Result<(), RigError> {
+        let inner = &self.inner;
+        inner.connected()?;
+        if inner.ptt() {
+            return Err(RigError("la radio sta trasmettendo: modo non cambiato".into()));
+        }
+        let name = sat_mode_name(inner.view().as_ref(), mode)?;
+        let current = inner.status.lock().ok().and_then(|s| s.mode.clone()).unwrap_or_default();
+        if !mode_satisfied(&name, &current) {
+            inner.command("setMode", json!({ "mode": name }))?;
+            inner.wait_until(inner.timing.echo, |s| s.status.lock().is_ok_and(|st| st.mode.as_deref().is_some_and(|m| mode_satisfied(&name, m))));
+        }
+        Ok(())
+    }
+
     /// Satelliti: il modo del VFO di trasmissione (il secondo VFO), solo se la radio fa lo split vero.
     pub fn set_tracking_tx_mode(&self, mode: &str) -> Result<(), RigError> {
         let inner = &self.inner;
@@ -3119,6 +3136,40 @@ mod tests {
         rig.shutdown();
         assert_eq!(rig.status().state, LinkState::Disconnected);
         assert_eq!(fake.requests().len(), 6, "alla chiusura nulla da rimettere");
+    }
+
+    #[test]
+    fn spot_radio_mode_is_written_around_the_frequency() {
+        // #175: modo dello spot, frequenza (che riporta «Modo scritto nella radio»), di nuovo il modo dello spot
+        let fake = fake(vec![radio("run", &ALL)], None);
+        let rig = rig(&fake, |c| c.cat_mode = CatMode::Data);
+        assert!(wait(|| rig.status().state == LinkState::Connected), "{:?}", rig.status());
+        rig.set_spot_radio_mode("lsb").expect("modo dello spot");
+        assert!(wait(|| rig.status().mode.as_deref() == Some("LSB")), "{:?}", rig.status());
+        rig.set_frequency(3_700_000).expect("frequenza");
+        rig.set_spot_radio_mode("LSB").expect("modo dello spot di nuovo");
+        let writes: Vec<Value> = fake.requests().iter().filter(|r| r["action"] != "getOwnership").map(|r| json!([r["action"], r["params"]])).collect();
+        assert_eq!(
+            writes,
+            vec![
+                json!(["setMode", { "mode": "LSB" }]),
+                json!(["setFrequency", { "frequency": 3_700_000 }]),
+                json!(["setMode", { "mode": "DATA-USB" }]),
+                json!(["setMode", { "mode": "LSB" }]),
+            ]
+        );
+        // gia' in LSB: niente da scrivere
+        assert!(wait(|| rig.status().mode.as_deref() == Some("LSB")));
+        let count = fake.requests().len();
+        rig.set_spot_radio_mode("LSB").expect("gia' a posto");
+        assert_eq!(fake.requests().len(), count);
+        // un modo che la radio non dichiara: errore chiaro
+        assert!(rig.set_spot_radio_mode("FM").expect_err("modo assente").0.contains("FM"));
+        // mai in trasmissione
+        rig.set_ptt(true).expect("PTT");
+        assert!(rig.set_spot_radio_mode("USB").is_err());
+        rig.set_ptt(false).expect("PTT");
+        rig.shutdown();
     }
 
     #[test]

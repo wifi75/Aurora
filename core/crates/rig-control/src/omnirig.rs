@@ -165,6 +165,39 @@ pub fn omnirig_mode(mode: CatMode) -> Option<i32> {
     }
 }
 
+/// Il valore `PM_*` del modo di uno spot del DX Cluster (#175): `USB`, `LSB`, `CW` (CW-U, come «Modo scritto nella radio»), `FM` e `AM`.
+pub fn spot_mode_param(mode: &str) -> Option<i32> {
+    match mode.trim().to_ascii_uppercase().as_str() {
+        "USB" => Some(PM_SSB_U),
+        "LSB" => Some(PM_SSB_L),
+        "CW" => Some(PM_CW_U),
+        "FM" => Some(PM_FM),
+        "AM" => Some(PM_AM),
+        _ => None,
+    }
+}
+
+/// «Al clic su uno spot imposta anche il modo della radio» (#175): scrive in `Mode` il modo dello spot, solo se OmniRig lo rende scrivibile
+/// per questa radio (`WriteableParams`), mai in trasmissione e solo con un collegamento gia' aperto. Errore chiaro se il modo non e'
+/// scrivibile: la frequenza resta comunque cambiata.
+pub fn set_spot_radio_mode(mode: &str) -> Result<(), RigError> {
+    let wanted = spot_mode_param(mode).ok_or_else(|| RigError(format!("OmniRig: modo {mode} non previsto")))?;
+    if PTT_ON.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(RigError("la radio sta trasmettendo: modo non cambiato".into()));
+    }
+    if !workers::MAIN.is_running() {
+        return Err(RigError("OmniRig non collegato".into()));
+    }
+    let outcome = on_rig(&workers::MAIN, move |r| {
+        require_online(r)?;
+        write_mode(r, wanted)
+    })?;
+    match outcome {
+        ModeWrite::Unsupported => Err(RigError(format!("OmniRig non rende scrivibile il modo {} per questa radio", mode_name(wanted).unwrap_or("?")))),
+        _ => Ok(()),
+    }
+}
+
 /// Esito della scrittura del modo scelto.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModeWrite {
@@ -847,6 +880,25 @@ mod tests {
     use std::{cell::RefCell, collections::HashMap};
 
     use super::*;
+
+    #[test]
+    fn spot_modes_have_omnirig_params() {
+        assert_eq!(spot_mode_param("usb"), Some(PM_SSB_U));
+        assert_eq!(spot_mode_param("LSB"), Some(PM_SSB_L));
+        assert_eq!(spot_mode_param("CW"), Some(PM_CW_U));
+        assert_eq!(spot_mode_param("FM"), Some(PM_FM));
+        assert_eq!(spot_mode_param("AM"), Some(PM_AM));
+        assert_eq!(spot_mode_param("PKTUSB"), None);
+    }
+
+    #[test]
+    fn spot_mode_is_written_only_if_writable() {
+        let r = FakeRig::new(&[("WriteableParams", PM_SSB_U | PM_SSB_L), ("Mode", PM_DIG_U)]);
+        assert_eq!(write_mode(&r, PM_SSB_L).ok(), Some(ModeWrite::Written));
+        assert_eq!(r.get("Mode").ok(), Some(PM_SSB_L));
+        assert_eq!(write_mode(&r, PM_SSB_L).ok(), Some(ModeWrite::Already));
+        assert_eq!(write_mode(&r, PM_FM).ok(), Some(ModeWrite::Unsupported));
+    }
 
     /// Una radio di OmniRig finta: le proprieta' scritte si rileggono subito, i comandi si annotano in ordine.
     struct FakeRig {

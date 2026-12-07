@@ -260,6 +260,18 @@ pub fn tci_mode(mode: CatMode) -> Option<&'static str> {
     }
 }
 
+/// Il nome TCI del modo di uno spot del DX Cluster (#175): `USB`, `LSB`, `CW`, `FM` (FM stretta, `nfm`) e `AM`.
+pub fn tci_spot_mode(mode: &str) -> Option<&'static str> {
+    match mode.trim().to_ascii_uppercase().as_str() {
+        "USB" => Some("usb"),
+        "LSB" => Some("lsb"),
+        "CW" => Some("cw"),
+        "FM" => Some("nfm"),
+        "AM" => Some("am"),
+        _ => None,
+    }
+}
+
 /// Una scelta che TCI non sa scrivere (CW inverso, RTTY, RTTY inverso).
 pub fn tci_unsupported(mode: CatMode) -> bool {
     mode != CatMode::None && tci_mode(mode).is_none()
@@ -973,6 +985,21 @@ impl TciRig {
         self.inner.rx
     }
 
+    /// «Al clic su uno spot imposta anche il modo della radio» (#175): scrive il modo dello spot (`USB`, `LSB`, `CW`, `FM`, `AM`) se la radio
+    /// non e' gia' li', con l'eco del server come per «Modo scritto nella radio». Mai in trasmissione.
+    pub fn set_spot_radio_mode(&self, mode: &str) -> Result<(), RigError> {
+        let inner = &self.inner;
+        inner.connected()?;
+        if self.transmitting() {
+            return Err(RigError("la radio sta trasmettendo: modo non cambiato".into()));
+        }
+        let name = tci_spot_mode(mode).ok_or_else(|| RigError(format!("TCI: modo {mode} non previsto")))?;
+        if !inner.mode_is(name) {
+            inner.confirm(&cmd_modulation(inner.rx, name), MODE_ECHO, |s| s.mode_is(name))?;
+        }
+        Ok(())
+    }
+
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
     pub fn set_cw_active(&self, on: bool) {
         let before = self.inner.active_cat_mode();
@@ -1483,6 +1510,16 @@ mod tests {
     use std::net::TcpListener;
 
     use super::*;
+
+    #[test]
+    fn spot_modes_have_tci_names() {
+        assert_eq!(tci_spot_mode("usb"), Some("usb"));
+        assert_eq!(tci_spot_mode("LSB"), Some("lsb"));
+        assert_eq!(tci_spot_mode("CW"), Some("cw"));
+        assert_eq!(tci_spot_mode("FM"), Some("nfm"));
+        assert_eq!(tci_spot_mode("AM"), Some("am"));
+        assert_eq!(tci_spot_mode("FT8"), None);
+    }
 
     #[test]
     fn a_single_drop_is_not_a_warning_but_repeated_drops_are_once() {

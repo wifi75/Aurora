@@ -31,6 +31,17 @@ type ModelsFn = Arc<dyn Fn() -> Result<Vec<RigModel>, RigError> + Send + Sync>;
 type Locator = Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>;
 type TimingFn = Arc<dyn Fn(&RigConfig) -> Timing + Send + Sync>;
 
+/// Perche' il modo di uno spot non si e' scritto (#175): la frequenza resta comunque cambiata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpotModeError {
+    /// Il collegamento scelto non ha il comando del modo (FT-991(A) Link, Ham Radio Deluxe).
+    Unsupported,
+    /// Nessuna radio collegata (o nessun CAT scelto).
+    NotConnected(String),
+    /// La radio o il programma di controllo non hanno accettato il modo.
+    Failed(String),
+}
+
 /// Le parti sostituibili del servizio: nel programma sono quelle di sistema, nelle prove sono finte.
 #[derive(Clone)]
 pub struct CatParts {
@@ -677,6 +688,21 @@ impl CatService {
 
     fn tci_rig(&self) -> Option<Arc<TciRig>> {
         self.tci.lock().ok().and_then(|c| c.clone())
+    }
+
+    /// «Al clic su uno spot imposta anche il modo della radio» (#175) con i collegamenti che non sono Hamlib: Cat4OM (`setMode` col nome che la
+    /// radio dichiara), TCI (`modulation:`) e OmniRig (`Mode`, se scrivibile per la radio). Ognuno salta la scrittura se la radio e' gia' in
+    /// quel modo e rifiuta in trasmissione. Gli altri collegamenti non hanno il comando: [`SpotModeError::Unsupported`].
+    pub fn set_spot_radio_mode(&self, mode: &str) -> Result<(), SpotModeError> {
+        let failed = |e: RigError| SpotModeError::Failed(e.0);
+        match self.backend() {
+            Backend::Cat4om => self.cat4om().map_err(|e| SpotModeError::NotConnected(e.0))?.set_spot_radio_mode(mode).map_err(failed),
+            Backend::Tci => self.tci().map_err(|e| SpotModeError::NotConnected(e.0))?.set_spot_radio_mode(mode).map_err(failed),
+            Backend::Omnirig => crate::omnirig::set_spot_radio_mode(mode).map_err(failed),
+            Backend::Hamlib => self.hamlib().map_err(|e| SpotModeError::NotConnected(e.0))?.set_radio_mode(mode).map_err(failed),
+            Backend::None => Err(SpotModeError::NotConnected("nessun CAT scelto".into())),
+            Backend::Ft991link | Backend::Hrd => Err(SpotModeError::Unsupported),
+        }
     }
 
     /// La radio TCI collegata (PTT, ganci dell'audio).

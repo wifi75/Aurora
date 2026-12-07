@@ -31,6 +31,12 @@ pub enum Backend {
     None,
 }
 
+/// I collegamenti che sanno scrivere il modo di uno spot del DX Cluster (#175): Hamlib, Cat4OM, TCI e OmniRig. FT-991(A) Link e Ham Radio
+/// Deluxe no (l'interfaccia nasconde l'opzione).
+pub fn writes_spot_radio_mode(backend: Backend) -> bool {
+    matches!(backend, Backend::Hamlib | Backend::Cat4om | Backend::Tci | Backend::Omnirig)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Handshake {
@@ -797,6 +803,16 @@ mod tests {
         assert!(net.contains("gia' in funzione"), "{net}");
     }
     use super::*;
+
+    #[test]
+    fn spot_radio_mode_links() {
+        for b in [Backend::Hamlib, Backend::Cat4om, Backend::Tci, Backend::Omnirig] {
+            assert!(writes_spot_radio_mode(b), "{b:?}");
+        }
+        for b in [Backend::Ft991link, Backend::Hrd, Backend::None] {
+            assert!(!writes_spot_radio_mode(b), "{b:?}");
+        }
+    }
 
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("aurora-radio-{name}-{}", std::process::id()));

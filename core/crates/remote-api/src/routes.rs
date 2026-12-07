@@ -1065,28 +1065,51 @@ struct FrequencyBody {
 const SPOT_RADIO_MODES: [&str; 5] = ["USB", "LSB", "CW", "FM", "AM"];
 
 /// Scrive il modo della radio per uno spot attorno al cambio di frequenza: prima il modo (certe radio spostano il dial al cambio di modo),
-/// poi la frequenza, poi di nuovo il modo se il cambio di frequenza lo ha riportato a quello di «Modo scritto nella radio». Solo con Hamlib
-/// (gli altri collegamenti non hanno il comando generico del modo). Restituisce l'esito della frequenza e, a parte, quello del modo.
+/// poi la frequenza, poi di nuovo il modo se il cambio di frequenza lo ha riportato a quello di «Modo scritto nella radio» (lo fanno Hamlib,
+/// Cat4OM, TCI e OmniRig a ogni cambio di frequenza). Con Hamlib, Cat4OM, TCI e OmniRig; FT-991(A) Link e Ham Radio Deluxe non hanno il
+/// comando del modo (`unsupported`). Restituisce l'esito della frequenza e, a parte, quello del modo.
 fn tune_with_radio_mode(state: &AppState, rig: std::sync::Arc<dyn rig_control::Rig>, hz: u64, mode: &str) -> (Result<(), rig_control::RigError>, Result<(), (&'static str, String)>) {
-    let hamlib = match state.cat.as_ref() {
-        Some(cat) if cat.backend() == rig_control::cat_config::Backend::Hamlib => cat.hamlib().map_err(|e| ("not_connected", e.0)),
+    use rig_control::cat::SpotModeError;
+    use rig_control::cat_config::Backend;
+    let Some(cat) = state.cat.as_ref() else {
+        return (rig.set_frequency(hz), Err(("not_connected", "nessun CAT".to_string())));
+    };
+    let backend = cat.backend();
+    if backend == Backend::None {
         // nessun CAT scelto (frequenza a mano o motore senza radio): niente avviso, come senza CAT
-        Some(cat) if cat.backend() == rig_control::cat_config::Backend::None => Err(("not_connected", "nessun CAT scelto".to_string())),
-        Some(_) => Err(("unsupported", "questo collegamento CAT non ha il comando del modo: solo Hamlib".to_string())),
-        None => Err(("not_connected", "nessun CAT".to_string())),
+        return (rig.set_frequency(hz), Err(("not_connected", "nessun CAT scelto".to_string())));
+    }
+    if !rig_control::cat_config::writes_spot_radio_mode(backend) {
+        return (rig.set_frequency(hz), Err(("unsupported", "questo collegamento CAT non ha il comando del modo".to_string())));
+    }
+    if backend == Backend::Hamlib {
+        let hamlib = match cat.hamlib() {
+            Ok(h) => h,
+            Err(e) => return (rig.set_frequency(hz), Err(("not_connected", e.0))),
+        };
+        let first = hamlib.set_radio_mode(mode);
+        let freq = rig.set_frequency(hz);
+        let mode_result = match first {
+            Err(e) => Err(("rig_error", e.0)),
+            Ok(()) => {
+                let now = hamlib.radio_mode().map(|(m, _)| m.trim().to_uppercase()).ok();
+                if freq.is_ok() && now.as_deref().is_some_and(|m| m != mode) { hamlib.set_radio_mode(mode).map_err(|e| ("rig_error", e.0)) } else { Ok(()) }
+            }
+        };
+        return (freq, mode_result);
+    }
+    let to_code = |e: SpotModeError| match e {
+        SpotModeError::Unsupported => ("unsupported", "questo collegamento CAT non ha il comando del modo".to_string()),
+        SpotModeError::NotConnected(d) => ("not_connected", d),
+        SpotModeError::Failed(d) => ("rig_error", d),
     };
-    let hamlib = match hamlib {
-        Ok(h) => h,
-        Err(e) => return (rig.set_frequency(hz), Err(e)),
-    };
-    let first = hamlib.set_radio_mode(mode);
+    // Cat4OM, TCI, OmniRig: ogni scrittura salta se la radio e' gia' nel modo, quindi la seconda costa solo se la frequenza lo ha cambiato
+    let first = cat.set_spot_radio_mode(mode);
     let freq = rig.set_frequency(hz);
     let mode_result = match first {
-        Err(e) => Err(("rig_error", e.0)),
-        Ok(()) => {
-            let now = hamlib.radio_mode().map(|(m, _)| m.trim().to_uppercase()).ok();
-            if freq.is_ok() && now.as_deref().is_some_and(|m| m != mode) { hamlib.set_radio_mode(mode).map_err(|e| ("rig_error", e.0)) } else { Ok(()) }
-        }
+        Err(e) => Err(to_code(e)),
+        Ok(()) if freq.is_ok() => cat.set_spot_radio_mode(mode).map_err(to_code),
+        Ok(()) => Ok(()),
     };
     (freq, mode_result)
 }
