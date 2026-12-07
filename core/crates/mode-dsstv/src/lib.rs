@@ -38,6 +38,7 @@ pub mod ofdm;
 pub mod packet;
 pub mod params;
 pub mod qam;
+pub mod resample;
 pub mod rs;
 pub mod rx;
 pub mod stream;
