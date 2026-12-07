@@ -86,6 +86,32 @@ pub fn demap_axis(coding: MscCoding, x: f32, weight: f32, out: &mut [f32]) {
     }
 }
 
+/// Valore morbido del bit di livello `level` di un asse sapendo gia' i bit dei livelli
+/// precedenti (`known`, livello 0 nel bit piu' alto, `level` bit in tutto): decodifica a stadi
+/// della modulazione multilivello. Con `level = 0` coincide con [`demap_axis`].
+pub fn demap_axis_level(coding: MscCoding, x: f32, weight: f32, level: usize, known: u8) -> f32 {
+    let t = table(coding);
+    let nb = bits_per_axis(coding);
+    if level >= nb {
+        return 0.0;
+    }
+    let shift = nb - 1 - level;
+    let mut d0 = f32::INFINITY;
+    let mut d1 = f32::INFINITY;
+    for (idx, a) in t.iter().enumerate() {
+        if level > 0 && (idx >> (shift + 1)) as u8 != known {
+            continue;
+        }
+        let d = (x - a) * (x - a);
+        if (idx >> shift) & 1 == 0 {
+            d0 = d0.min(d);
+        } else {
+            d1 = d1.min(d);
+        }
+    }
+    (d1 - d0) * weight
+}
+
 /// 4-QAM: due valori morbidi per cella (reale, immaginaria), pesati con `weights[i]`.
 pub fn demap_qam4(cells: &[Complex32], weights: &[f32]) -> Vec<f32> {
     let mut out = Vec::with_capacity(cells.len() * 2);

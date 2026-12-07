@@ -19,6 +19,7 @@
 pub mod cellmap;
 pub mod coding;
 pub mod fac;
+pub mod msc;
 pub mod ofdm;
 pub mod params;
 pub mod qam;
