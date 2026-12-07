@@ -832,9 +832,16 @@ fn reporting_config(r: &remote_api::engine_settings::Reports, tx_power: &str) ->
         clublog: r.clublog.then(|| reporting::ClublogAccount { email: r.clublog_email.clone(), callsign: r.clublog_call.clone() }),
         qrz: r.qrz,
         qrz_call: r.qrz_call.clone(),
-        hrdlog: r.hrdlog.then(|| reporting::HrdlogAccount { callsign: r.hrdlog_call.clone() }),
+        hrdlog: hrdlog_account(r),
         lotw: r.lotw.then(|| reporting::LotwSetup { tqsl: r.lotw_tqsl.clone(), location: r.lotw_location.clone() }),
     }
+}
+
+/// HRDLOG.NET: l'account con le funzioni accese (ognuna con il suo interruttore); `None` se e' tutto spento.
+fn hrdlog_account(r: &remote_api::engine_settings::Reports) -> Option<reporting::HrdlogAccount> {
+    let onair = r.hrdlog_onair.then(|| reporting::HrdlogOnAir { freq_mode: r.hrdlog_onair_freq, radio: r.hrdlog_radio.clone(), lat: r.hrdlog_lat.clone(), lon: r.hrdlog_lon.clone(), status: r.hrdlog_status.clone() });
+    let account = reporting::HrdlogAccount { callsign: r.hrdlog_call.clone(), send: r.hrdlog, update: r.hrdlog_update, delete: r.hrdlog_delete, udp: r.hrdlog_udp && !r.hrdlog, onair };
+    (account.send || account.update || account.delete || account.udp || account.onair.is_some()).then_some(account)
 }
 
 /// Collega alle impostazioni gli invii verso l'esterno (PSK Reporter, spot DXSummit a richiesta, server TCP, eQSL, invio diretto dei QSO con la sua
@@ -847,7 +854,7 @@ fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>,
     store.set_feature(Feature::AllTxt, true);
     let r = store.reports();
     controls.set_all_txt(r.all_txt, r.all_txt_debug);
-    let endpoints = reporting::Endpoints { queue_file: Some(data_dir.join("invii-in-coda.json")), ..reporting::Endpoints::default() };
+    let endpoints = reporting::Endpoints { queue_file: Some(data_dir.join("invii-in-coda.json")), hrdlog_status_file: Some(data_dir.join("hrdlog-ultimo-stato.txt")), ..reporting::Endpoints::default() };
     let service = reporting::Service::spawn(bus, store.status(), secrets, endpoints, Arc::new(unix_secs), reporting_config(&r, &tx_power));
     store.set_reporting(Arc::clone(&service));
     {
@@ -3208,7 +3215,12 @@ pub async fn run(
             // la copia di `AURORA_EXPORT_FILE` la scrive Aurora: i QSO cancellati uno per uno si tolgono anche da li'
             let copy = config.export_file.clone().filter(|f| *f != own_file);
             let live = live_log.clone();
+            let settings = engine_settings.clone();
             Arc::new(move |gone: Option<Vec<logbook::LogEntry>>| {
+                // HRDLOG.NET: solo i QSO cancellati uno per uno (mai «svuota il log» o «nuovo log», che arrivano senza elenco)
+                if let (Some(gone), Some(service)) = (&gone, settings.as_ref().and_then(|s| s.reporting())) {
+                    service.qsos_deleted(gone);
+                }
                 forget_in_own_file(&own_file, gone.as_deref());
                 if let (Some(copy), Some(gone)) = (&copy, &gone) {
                     forget_in_own_file(copy, Some(gone));
@@ -3222,7 +3234,11 @@ pub async fn run(
             let own_file = config.data_dir.join(OWN_LOG_FILE);
             let copy = config.export_file.clone().filter(|f| *f != own_file);
             let live = live_log.clone();
+            let settings = engine_settings.clone();
             Arc::new(move |change: logbook::LogChange| {
+                if let Some(service) = settings.as_ref().and_then(|s| s.reporting()) {
+                    service.qso_edited(&change.old, &change.new);
+                }
                 for file in std::iter::once(&own_file).chain(copy.iter()) {
                     correct_in_own_file(file, &change);
                 }
@@ -3633,6 +3649,10 @@ pub async fn run(
 
     if let Some(store) = &engine_settings {
         wire_reporting(store, &bus, &native_controls, &config.data_dir, config.tx_power.clone().unwrap_or_default(), Arc::clone(&log_prompt), &logbook);
+        // lo stato «in onda» di HRDLOG.NET parte solo con la radio collegata
+        if let (Some(service), Some(cat)) = (store.reporting(), state.cat.clone()) {
+            service.set_rig_probe(Arc::new(move || cat.is_usable()));
+        }
     }
 
     // la lista dei desiderati: guarda messaggi e spot e avvisa (anche a pagina chiusa)

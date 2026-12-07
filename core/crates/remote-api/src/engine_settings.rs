@@ -88,6 +88,20 @@ pub const EXTRA_KEYS: &[&str] = &[
     "HrdlogSend",
     "HrdlogCall",
     "HrdlogCode",
+    // pagina HRDLOG.net: modifica e cancellazione dei QSO gia' inviati, stato «in onda» con i suoi dati (ognuno con il suo interruttore) e
+    // invio via UDP per i contest; tutto spento di fabbrica
+    "HrdlogUpdate",
+    "HrdlogDelete",
+    "HrdlogOnAir",
+    "HrdlogOnAirFreq",
+    "HrdlogOnAirRadio",
+    "HrdlogRadio",
+    "HrdlogOnAirPos",
+    "HrdlogLat",
+    "HrdlogLon",
+    "HrdlogOnAirStatus",
+    "HrdlogStatusText",
+    "HrdlogUdp",
     // spot WSPR/FST4W a WSPRnet («Upload spots» di WSJT-X, spento di fabbrica)
     "WSPRnetUpload",
     // ricerca dei nominativi (tooltip del DX Cluster): QRZ.com XML e HamQTH
@@ -442,7 +456,7 @@ pub fn support(key: &str) -> Support {
         "EQSLSend" | "EQSLUser" | "EQSLPasswd" | "EQSLNick" => Support::Needs(Feature::Secrets, "eqsl", Apply::Now),
         // invio diretto dei QSO: chiavi e password solo nella protezione dei segreti; LoTW usa il certificato di TQSL e non ne ha bisogno
         "WavelogSend" | "WavelogUrl" | "WavelogKey" | "WavelogStation" | "ClublogSend" | "ClublogEmail" | "ClublogPasswd" | "ClublogCall" | "ClublogApiKey" | "ClublogToken" | "QRZLogSend"
-        | "QRZLogKey" | "QRZLogCall" | "HrdlogSend" | "HrdlogCall" | "HrdlogCode" | "QRZLookup" | "QRZUser" | "QRZPasswd" | "HamQTHLookup" | "HamQTHUser" | "HamQTHPasswd" | "LookupToQso" => {
+        | "QRZLogKey" | "QRZLogCall" | "HrdlogSend" | "HrdlogCall" | "HrdlogCode" | "HrdlogUpdate" | "HrdlogDelete" | "HrdlogOnAir" | "HrdlogOnAirFreq" | "HrdlogOnAirRadio" | "HrdlogRadio" | "HrdlogOnAirPos" | "HrdlogLat" | "HrdlogLon" | "HrdlogOnAirStatus" | "HrdlogStatusText" | "HrdlogUdp" | "QRZLookup" | "QRZUser" | "QRZPasswd" | "HamQTHLookup" | "HamQTHUser" | "HamQTHPasswd" | "LookupToQso" => {
             Support::Needs(Feature::Secrets, "upload_secrets", Apply::Now)
         }
         "LoTWSend" | "LoTWTqsl" | "LoTWLocation" => Support::Live(Apply::Now),
@@ -640,6 +654,17 @@ pub struct Reports {
     /// Invio diretto a HRDLOG.NET: nominativo del log (vuoto nelle impostazioni = il proprio); il codice sta nei segreti.
     pub hrdlog: bool,
     pub hrdlog_call: String,
+    /// Pagina HRDLOG.net: modifica e cancellazione dei QSO gia' inviati, invio via UDP (contest).
+    pub hrdlog_update: bool,
+    pub hrdlog_delete: bool,
+    pub hrdlog_udp: bool,
+    /// Stato «in onda»: acceso, frequenza e modo; radio, posizione e messaggio solo con il loro interruttore e se scritti (vuoti altrimenti).
+    pub hrdlog_onair: bool,
+    pub hrdlog_onair_freq: bool,
+    pub hrdlog_radio: String,
+    pub hrdlog_lat: String,
+    pub hrdlog_lon: String,
+    pub hrdlog_status: String,
     /// Ricerca dei nominativi: accesa con l'utente (la password sta nei segreti).
     pub qrz_lookup: bool,
     pub qrz_user: String,
@@ -777,6 +802,18 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("QRZLogCall", ""),
         ("HrdlogSend", "false"),
         ("HrdlogCall", ""),
+        ("HrdlogUpdate", "false"),
+        ("HrdlogDelete", "false"),
+        ("HrdlogOnAir", "false"),
+        ("HrdlogOnAirFreq", "false"),
+        ("HrdlogOnAirRadio", "false"),
+        ("HrdlogRadio", ""),
+        ("HrdlogOnAirPos", "false"),
+        ("HrdlogLat", ""),
+        ("HrdlogLon", ""),
+        ("HrdlogOnAirStatus", "false"),
+        ("HrdlogStatusText", ""),
+        ("HrdlogUdp", "false"),
         // ricerca dei nominativi: spenta di fabbrica
         ("QRZLookup", "false"),
         ("QRZUser", ""),
@@ -1052,7 +1089,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
         && matches!(
             key,
             "MyCall" | "MyGrid" | "BandHopList" | "AdifFolder" | "ExtAdifFile" | "UDPServer" | "UDP2Server" | "TCPServer" | "EQSLUser" | "EQSLNick" | "timeFromLogFiltering" | "SoundInName" | "SoundOutName" | "SaveDir" | "WavelogUrl" | "WavelogStation" | "ClublogEmail" | "ClublogCall"
-                | "LoTWTqsl" | "LoTWLocation" | "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" | "LoTWUser"
+                | "LoTWTqsl" | "LoTWLocation" | "QRZLogCall" | "HrdlogCall" | "QRZUser" | "HamQTHUser" | "LoTWUser" | "HrdlogRadio" | "HrdlogLat" | "HrdlogLon" | "HrdlogStatusText"
         )
     {
         return Ok(());
@@ -1159,7 +1196,7 @@ fn validate_upload(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
     let bad = |m: &str| Some(Err(SettingsError::BadValue(format!("{key}: {m}"))));
     let path_ok = |v: &str| v.chars().count() <= 260 && !v.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '|' | '?' | '*'));
     match key {
-        "WavelogSend" | "ClublogSend" | "QRZLogSend" | "LoTWSend" | "HrdlogSend" | "QRZLookup" | "HamQTHLookup" | "LookupToQso" | "LoTWDownload" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "WavelogSend" | "ClublogSend" | "QRZLogSend" | "LoTWSend" | "HrdlogSend" | "HrdlogUpdate" | "HrdlogDelete" | "HrdlogOnAir" | "HrdlogOnAirFreq" | "HrdlogOnAirRadio" | "HrdlogOnAirPos" | "HrdlogOnAirStatus" | "HrdlogUdp" | "QRZLookup" | "HamQTHLookup" | "LookupToQso" | "LoTWDownload" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "WavelogUrl" if value.chars().count() > 200 || reporting::wavelog::api_base(value).is_none() => bad("serve un indirizzo che comincia con http:// o https://"),
         "WavelogStation" if value.len() > 10 || !value.chars().all(|c| c.is_ascii_digit()) => bad("il numero della stazione ha solo cifre"),
         "ClublogEmail" if value.len() > 100 || !value.contains('@') || value.chars().any(|c| c.is_whitespace() || c.is_control()) => bad("email non valida"),
@@ -1169,11 +1206,24 @@ fn validate_upload(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
         "ClublogCall" if value.len() > 20 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '/') => bad("nominativo non valido"),
         "ClublogToken" if !value.is_empty() && !reporting::clublog::token_looks_valid(value) => bad("il token di Club Log comincia con cl_"),
         "ClublogToken" => Some(Ok(())),
+        // HRDLOG.net, stato «in onda»: testi brevi senza caratteri di controllo, coordinate in gradi decimali
+        "HrdlogRadio" if value.chars().count() > 40 || value.chars().any(char::is_control) => bad("nome della radio fino a 40 caratteri"),
+        "HrdlogStatusText" if value.chars().count() > 100 || value.chars().any(char::is_control) => bad("messaggio fino a 100 caratteri, su una riga"),
+        "HrdlogLat" if coordinate(value, 90.0).is_none() => bad("latitudine in gradi decimali, da -90 a 90 (es. 45.4375)"),
+        "HrdlogLon" if coordinate(value, 180.0).is_none() => bad("longitudine in gradi decimali, da -180 a 180 (es. 12.3358)"),
+        "HrdlogRadio" | "HrdlogStatusText" | "HrdlogLat" | "HrdlogLon" => Some(Ok(())),
         "LoTWTqsl" if !path_ok(value) => bad("percorso non valido"),
         "LoTWLocation" if value.chars().count() > 80 || value.chars().any(|c| c.is_control() || c == '"') => bad("nome della posizione non valido"),
         "WavelogUrl" | "WavelogStation" | "ClublogEmail" | "ClublogCall" | "LoTWTqsl" | "LoTWLocation" => Some(Ok(())),
         _ => None,
     }
+}
+
+/// Una coordinata in gradi decimali entro `max` (punto o virgola), come la scrive l'utente; `None` se non e' valida.
+fn coordinate(value: &str, max: f64) -> Option<String> {
+    let v = value.trim().replace(',', ".");
+    let n: f64 = v.parse().ok()?;
+    (n.is_finite() && n.abs() <= max && v.len() <= 12).then_some(v)
 }
 
 /// Interpreta i valori: indirizzi veri e interruttori.
@@ -1257,6 +1307,15 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         qrz_call: get("QRZLogCall").trim().to_uppercase(),
         hrdlog: truthy(values.get("HrdlogSend")),
         hrdlog_call: if get("HrdlogCall").is_empty() { get("MyCall").to_uppercase() } else { get("HrdlogCall").to_uppercase() },
+        hrdlog_update: truthy(values.get("HrdlogUpdate")),
+        hrdlog_delete: truthy(values.get("HrdlogDelete")),
+        hrdlog_udp: truthy(values.get("HrdlogUdp")),
+        hrdlog_onair: truthy(values.get("HrdlogOnAir")),
+        hrdlog_onair_freq: truthy(values.get("HrdlogOnAirFreq")),
+        hrdlog_radio: if truthy(values.get("HrdlogOnAirRadio")) { get("HrdlogRadio").trim().to_string() } else { String::new() },
+        hrdlog_lat: if truthy(values.get("HrdlogOnAirPos")) { coordinate(get("HrdlogLat"), 90.0).unwrap_or_default() } else { String::new() },
+        hrdlog_lon: if truthy(values.get("HrdlogOnAirPos")) { coordinate(get("HrdlogLon"), 180.0).unwrap_or_default() } else { String::new() },
+        hrdlog_status: if truthy(values.get("HrdlogOnAirStatus")) { get("HrdlogStatusText").trim().to_string() } else { String::new() },
         qrz_lookup: truthy(values.get("QRZLookup")) && !get("QRZUser").trim().is_empty(),
         qrz_user: get("QRZUser").trim().to_string(),
         hamqth_lookup: truthy(values.get("HamQTHLookup")) && !get("HamQTHUser").trim().is_empty(),
@@ -1655,6 +1714,28 @@ impl EngineSettingsStore {
         }
         if touches(&["HrdlogSend", "HrdlogCall", "HrdlogCode", "MyCall"]) && truthy(next.get("HrdlogSend")) && (r.hrdlog_call.is_empty() || !has_secret("HrdlogCode")) {
             return Err(SettingsError::BadValue("HrdlogSend: servono nominativo e codice di caricamento per accendere l'invio".into()));
+        }
+        // HRDLOG.net: ogni funzione accesa ha bisogno di nominativo e codice; l'invio via UDP non va insieme all'invio normale (doppioni)
+        let hrdlog_keys = ["HrdlogSend", "HrdlogCall", "HrdlogCode", "MyCall", "HrdlogUpdate", "HrdlogDelete", "HrdlogOnAir", "HrdlogOnAirFreq", "HrdlogOnAirRadio", "HrdlogRadio", "HrdlogOnAirPos", "HrdlogLat", "HrdlogLon", "HrdlogOnAirStatus", "HrdlogStatusText", "HrdlogUdp"];
+        if touches(&hrdlog_keys) {
+            let on = |k: &str| truthy(next.get(k));
+            for key in ["HrdlogUpdate", "HrdlogDelete", "HrdlogOnAir", "HrdlogUdp"] {
+                if on(key) && (r.hrdlog_call.is_empty() || !has_secret("HrdlogCode")) {
+                    return Err(SettingsError::BadValue(format!("{key}: servono nominativo e codice di caricamento di HRDLOG.NET")));
+                }
+            }
+            if on("HrdlogUdp") && on("HrdlogSend") {
+                return Err(SettingsError::BadValue("HrdlogUdp: l'invio via UDP e l'invio normale dei QSO non vanno insieme (spegni prima l'altro)".into()));
+            }
+            if on("HrdlogOnAirRadio") && r.hrdlog_radio.is_empty() {
+                return Err(SettingsError::BadValue("HrdlogRadio: scrivi il nome della radio per mandarlo".into()));
+            }
+            if on("HrdlogOnAirPos") && (r.hrdlog_lat.is_empty() || r.hrdlog_lon.is_empty()) {
+                return Err(SettingsError::BadValue("HrdlogLat: scrivi latitudine e longitudine per mandare la posizione".into()));
+            }
+            if on("HrdlogOnAirStatus") && r.hrdlog_status.is_empty() {
+                return Err(SettingsError::BadValue("HrdlogStatusText: scrivi il messaggio per mandarlo".into()));
+            }
         }
         if touches(&["QRZLookup", "QRZUser", "QRZPasswd"]) && truthy(next.get("QRZLookup")) && (!r.qrz_lookup || !has_secret("QRZPasswd")) {
             return Err(SettingsError::BadValue("QRZLookup: servono utente e password di QRZ.com per accendere la ricerca".into()));
@@ -2344,6 +2425,42 @@ SaveWav=2
         store.update(&map(&[("LoTWLocation", "Casa"), ("LoTWTqsl", exe.as_str()), ("LoTWSend", "true")])).unwrap();
         let r = store.reports();
         assert_eq!((r.lotw, r.lotw_location.as_str(), r.lotw_tqsl.as_str()), (true, "Casa", exe.as_str()));
+    }
+
+    #[test]
+    fn the_hrdlog_page_is_all_off_by_default_and_every_feature_needs_its_data() {
+        let store = EngineSettingsStore::open(&temp("hrdlog-page"), defaults);
+        let r = store.reports();
+        assert!(!r.hrdlog && !r.hrdlog_update && !r.hrdlog_delete && !r.hrdlog_udp && !r.hrdlog_onair && !r.hrdlog_onair_freq, "tutto spento di fabbrica");
+        assert!(r.hrdlog_radio.is_empty() && r.hrdlog_lat.is_empty() && r.hrdlog_lon.is_empty() && r.hrdlog_status.is_empty());
+        let secrets = Arc::new(reporting::secret::MemorySecrets::default());
+        store.set_secrets(Arc::clone(&secrets) as Arc<dyn SecretStore>);
+        for key in ["HrdlogUpdate", "HrdlogDelete", "HrdlogOnAir", "HrdlogUdp"] {
+            assert!(store.update(&map(&[(key, "true")])).is_err(), "{key} senza nominativo e codice");
+        }
+        for (k, v) in [("HrdlogLat", "91"), ("HrdlogLon", "-181"), ("HrdlogLat", "nord"), ("HrdlogRadio", "a\nb"), ("HrdlogUdp", "si")] {
+            assert!(store.update(&map(&[(k, v)])).is_err(), "{k}={v}");
+        }
+        store.update(&map(&[("MyCall", "IU3ABC"), ("HrdlogCode", "abc123"), ("HrdlogSend", "true"), ("HrdlogUpdate", "true"), ("HrdlogDelete", "true")])).unwrap();
+        let r = store.reports();
+        assert!(r.hrdlog && r.hrdlog_update && r.hrdlog_delete && r.hrdlog_call == "IU3ABC");
+        // UDP e invio normale non vanno insieme
+        assert!(store.update(&map(&[("HrdlogUdp", "true")])).is_err());
+        store.update(&map(&[("HrdlogSend", "false"), ("HrdlogUdp", "true")])).unwrap();
+        assert!(store.reports().hrdlog_udp && !store.reports().hrdlog);
+        // in onda: ogni dato con il suo interruttore, e solo se scritto
+        assert!(store.update(&map(&[("HrdlogOnAirPos", "true")])).is_err(), "posizione accesa senza coordinate");
+        assert!(store.update(&map(&[("HrdlogOnAirStatus", "true")])).is_err(), "messaggio acceso senza testo");
+        assert!(store.update(&map(&[("HrdlogOnAirRadio", "true")])).is_err(), "radio accesa senza nome");
+        store.update(&map(&[("HrdlogOnAir", "true"), ("HrdlogLat", "45,44"), ("HrdlogLon", "12.34"), ("HrdlogRadio", "IC-7300"), ("HrdlogStatusText", "QRV FT8")])).unwrap();
+        let r = store.reports();
+        assert!(r.hrdlog_onair && !r.hrdlog_onair_freq);
+        assert!(r.hrdlog_radio.is_empty() && r.hrdlog_lat.is_empty() && r.hrdlog_status.is_empty(), "scritti ma con gli interruttori spenti: non partono");
+        store.update(&map(&[("HrdlogOnAirFreq", "true"), ("HrdlogOnAirPos", "true"), ("HrdlogOnAirRadio", "true"), ("HrdlogOnAirStatus", "true")])).unwrap();
+        let r = store.reports();
+        assert_eq!((r.hrdlog_lat.as_str(), r.hrdlog_lon.as_str(), r.hrdlog_radio.as_str(), r.hrdlog_status.as_str()), ("45.44", "12.34", "IC-7300", "QRV FT8"));
+        let file = std::fs::read_to_string(temp_path_of(&store)).unwrap();
+        assert!(!file.contains("abc123"), "il codice resta nei segreti");
     }
 
     #[test]

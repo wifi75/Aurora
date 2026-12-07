@@ -85,13 +85,34 @@ pub enum Outcome {
     Rejected(String),
 }
 
-/// Un QSO che aspetta di partire verso un servizio. `record` e' il record ADIF senza credenziali.
+/// Cosa fare con un QSO in coda: inserirlo (tutti i servizi) o, solo per HRDLOG.NET, modificarlo o cancellarlo. `key` e' la chiave ADIF
+/// (nominativo, data e ora di inizio) del QSO com'e' sul servizio.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Op {
+    #[default]
+    Insert,
+    Update { key: String },
+    Delete { key: String },
+}
+
+impl Op {
+    pub fn is_insert(&self) -> bool {
+        matches!(self, Op::Insert)
+    }
+}
+
+/// Un QSO che aspetta di partire verso un servizio. `record` e' il record ADIF senza credenziali (i dati nuovi per la modifica, vuoto per la
+/// cancellazione).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {
     pub id: u64,
     pub target: Target,
     pub call: String,
     pub record: String,
+    /// Le code salvate prima della modifica e della cancellazione non hanno il campo: sono inserimenti.
+    #[serde(default, skip_serializing_if = "Op::is_insert")]
+    pub op: Op,
     /// Secondi Unix.
     pub queued_at: u64,
     pub attempts: u32,
@@ -174,10 +195,15 @@ impl Queue {
 
     /// Mette in coda un QSO per un servizio, da mandare subito.
     pub fn push(&self, target: Target, call: &str, record: String, now: u64) {
+        self.push_op(target, call, record, Op::Insert, now);
+    }
+
+    /// Mette in coda un'operazione (inserimento, modifica o cancellazione), da fare subito.
+    pub fn push_op(&self, target: Target, call: &str, record: String, op: Op, now: u64) {
         {
             let mut items = self.lock();
             let id = items.iter().map(|p| p.id).max().unwrap_or(0) + 1;
-            items.push(Pending { id, target, call: call.to_string(), record, queued_at: now, attempts: 0, next_at: now });
+            items.push(Pending { id, target, call: call.to_string(), record, op, queued_at: now, attempts: 0, next_at: now });
             let count = items.iter().filter(|p| p.target == target).count();
             if count > MAX_PER_TARGET
                 && let Some(i) = items.iter().position(|p| p.target == target)
@@ -192,7 +218,51 @@ impl Queue {
 
     /// I QSO pronti da mandare adesso (al piu' `max`), dal piu' vecchio.
     pub fn due(&self, target: Target, now: u64, max: usize) -> Vec<Pending> {
-        self.lock().iter().filter(|p| p.target == target && p.next_at <= now).take(max).cloned().collect()
+        self.due_where(target, now, max, |_| true)
+    }
+
+    /// Come [`Queue::due`], solo le voci che `keep` accetta (le altre restano in coda).
+    pub fn due_where(&self, target: Target, now: u64, max: usize, keep: impl Fn(&Pending) -> bool) -> Vec<Pending> {
+        self.lock().iter().filter(|p| p.target == target && p.next_at <= now && keep(p)).take(max).cloned().collect()
+    }
+
+    /// Un QSO corretto prima di partire: l'inserimento (o la modifica) ancora in coda con la chiave `old_key` prende i dati nuovi. Ritorna
+    /// `true` se ha trovato la voce (allora non serve un'altra modifica).
+    pub fn replace_pending(&self, target: Target, old_key: &str, call: &str, record: &str) -> bool {
+        let found = {
+            let mut items = self.lock();
+            let hit = items.iter_mut().find(|p| p.target == target && !matches!(p.op, Op::Delete { .. }) && crate::hrdlog::record_key(&p.record).as_deref() == Some(old_key));
+            let found = hit.map(|p| {
+                p.record = record.to_string();
+                p.call = call.to_string();
+            });
+            if found.is_some() {
+                self.save(&items);
+            }
+            found.is_some()
+        };
+        if found {
+            self.bump();
+        }
+        found
+    }
+
+    /// Un QSO cancellato dal log: toglie dalla coda il suo inserimento o la sua modifica ancora da fare (chiave `key` dei dati da mandare).
+    /// `None` = niente in coda; `Some(None)` = era un inserimento (non serve cancellare da remoto); `Some(Some(chiave))` = era una modifica: si
+    /// cancella con la chiave del QSO com'e' sul servizio.
+    pub fn take_pending(&self, target: Target, key: &str) -> Option<Option<String>> {
+        let taken = {
+            let mut items = self.lock();
+            let i = items.iter().position(|p| p.target == target && !matches!(p.op, Op::Delete { .. }) && crate::hrdlog::record_key(&p.record).as_deref() == Some(key))?;
+            let p = items.remove(i);
+            self.save(&items);
+            match p.op {
+                Op::Update { key } => Some(key),
+                _ => None,
+            }
+        };
+        self.bump();
+        Some(taken)
     }
 
     /// Toglie i QSO piu' vecchi di [`MAX_AGE_SECS`]: restituisce i nominativi scartati.
@@ -290,14 +360,33 @@ pub(crate) fn short(text: &str, max: usize) -> String {
     joined.chars().take(max).collect()
 }
 
-/// Il servizio e' acceso nelle impostazioni.
+/// L'invio dei QSO nuovi al servizio e' acceso nelle impostazioni.
 pub fn enabled(config: &Config, target: Target) -> bool {
     match target {
         Target::Wavelog => config.wavelog.is_some(),
         Target::Clublog => config.clublog.is_some(),
         Target::Qrz => config.qrz,
         Target::Lotw => config.lotw.is_some(),
+        Target::Hrdlog => config.hrdlog.as_ref().is_some_and(|a| a.send),
+    }
+}
+
+/// L'attivita' del servizio lavora: per HRDLOG.NET basta una funzione accesa (invio, modifica o cancellazione); gli inserimenti partono solo
+/// con l'invio acceso (vedi [`may_send`]).
+pub fn active(config: &Config, target: Target) -> bool {
+    match target {
         Target::Hrdlog => config.hrdlog.is_some(),
+        _ => enabled(config, target),
+    }
+}
+
+/// Questa voce della coda puo' partire con le impostazioni di adesso.
+fn may_send(config: &Config, p: &Pending) -> bool {
+    match (&p.op, &config.hrdlog) {
+        (Op::Insert, _) => enabled(config, p.target),
+        (Op::Update { .. }, Some(a)) => a.update,
+        (Op::Delete { .. }, Some(a)) => a.delete,
+        (_, None) => false,
     }
 }
 
@@ -326,8 +415,8 @@ pub(crate) async fn worker(service: Arc<Service>, target: Target) {
             service.status.fail_coded(kind, "upload_expired", &[("calls", call.as_str())], format!("QSO con {call} scartato: in coda da piu' di sette giorni"));
         }
         service.status.set_pending(kind, queue.count(target) as u64);
-        if enabled(&config, target) && !queue.is_blocked(target) {
-            let items = queue.due(target, now, target.batch());
+        if active(&config, target) && !queue.is_blocked(target) {
+            let items = queue.due_where(target, now, target.batch(), |p| may_send(&config, p));
             if !items.is_empty() {
                 let (outcome, code, detail) = send(&service, target, &config, &items).await;
                 settle(&service, target, &items, outcome, code, &detail);
@@ -360,7 +449,14 @@ fn settle(service: &Service, target: Target, items: &[Pending], outcome: Outcome
     let ids: Vec<u64> = items.iter().map(|p| p.id).collect();
     let calls = items.iter().map(|p| p.call.as_str()).collect::<Vec<_>>().join(", ");
     let queue = &service.queue;
-    if matches!(outcome, Outcome::Sent(_) | Outcome::Duplicate(_)) {
+    // la modifica e la cancellazione non cambiano lo stato «inviata» del log
+    let insert = items.iter().all(|p| p.op.is_insert());
+    let (done, already) = match items.first().map(|p| &p.op) {
+        Some(Op::Update { .. }) => ("modificato", "non trovato"),
+        Some(Op::Delete { .. }) => ("cancellato", "gia' assente"),
+        _ => ("inviato", "gia' presente"),
+    };
+    if insert && matches!(outcome, Outcome::Sent(_) | Outcome::Duplicate(_)) {
         // inviata (o gia' presente nel servizio): il log segna «inviata» per quel servizio
         let key = match target {
             Target::Lotw => Some("lotw"),
@@ -377,11 +473,11 @@ fn settle(service: &Service, target: Target, items: &[Pending], outcome: Outcome
     match outcome {
         Outcome::Sent(msg) => {
             queue.remove(&ids);
-            service.status.ok_coded(kind, code, &[("calls", &calls), ("detail", detail)], with_detail(&format!("QSO con {calls} inviato"), &msg));
+            service.status.ok_coded(kind, code, &[("calls", &calls), ("detail", detail)], with_detail(&format!("QSO con {calls} {done}"), &msg));
         }
         Outcome::Duplicate(msg) => {
             queue.remove(&ids);
-            service.status.ok_coded(kind, code, &[("calls", &calls), ("detail", detail)], with_detail(&format!("QSO con {calls} gia' presente"), &msg));
+            service.status.ok_coded(kind, code, &[("calls", &calls), ("detail", detail)], with_detail(&format!("QSO con {calls} {already}"), &msg));
         }
         Outcome::Retry(msg) => {
             let at = queue.later(&ids, (service.now)());
@@ -413,6 +509,7 @@ async fn send(service: &Service, target: Target, config: &Config, items: &[Pendi
     let records: Vec<String> = items.iter().map(|p| p.record.clone()).collect();
     let work_dir = endpoints.queue_file.as_deref().and_then(Path::parent).map_or_else(std::env::temp_dir, Path::to_path_buf);
     let id = items.first().map_or(0, |p| p.id);
+    let op = items.first().map(|p| p.op.clone()).unwrap_or_default();
     tokio::task::spawn_blocking(move || {
         let record = records.first().map_or("", String::as_str);
         let plain = |o: Outcome| (o, "", String::new());
@@ -451,7 +548,11 @@ async fn send(service: &Service, target: Target, config: &Config, items: &[Pendi
                     return (Outcome::Blocked("manca il nominativo del log di HRDLOG.NET".into()), "hrdlog_call_missing", String::new());
                 }
                 let code = code.trim();
-                crate::hrdlog::upload_coded(&endpoints.hrdlog_url, &call, code, record, endpoints.hrdlog_timeout, &endpoints.user_agent)
+                match &op {
+                    Op::Insert => crate::hrdlog::upload_coded(&endpoints.hrdlog_url, &call, code, record, endpoints.hrdlog_timeout, &endpoints.user_agent),
+                    Op::Update { key } => crate::hrdlog::command_coded(&endpoints.hrdlog_url, crate::hrdlog::Command::Update, &call, code, key, record, endpoints.hrdlog_timeout, &endpoints.user_agent),
+                    Op::Delete { key } => crate::hrdlog::command_coded(&endpoints.hrdlog_url, crate::hrdlog::Command::Delete, &call, code, key, "", endpoints.hrdlog_timeout, &endpoints.user_agent),
+                }
             }
             Target::Lotw => {
                 let Some(setup) = &config.lotw else { return plain(Outcome::Blocked("LoTW spento".into())) };
@@ -510,7 +611,7 @@ pub(crate) async fn test(service: &Service, target: Target) -> Result<String, St
             crate::qrz::status(&endpoints.qrz_url, &key, endpoints.upload_timeout, &endpoints.user_agent)
         }
         Target::Hrdlog => {
-            let account = config.hrdlog.as_ref().ok_or("accendi l'invio a HRDLOG.NET")?;
+            let account = config.hrdlog.as_ref().ok_or("accendi almeno una funzione di HRDLOG.NET")?;
             let call = if account.callsign.is_empty() { config.call.clone() } else { account.callsign.clone() };
             crate::hrdlog::check(&call, secrets.has(crate::HRDLOG_SECRET))
         }
@@ -561,6 +662,40 @@ mod tests {
         assert_eq!(again.expire(Target::Qrz, 1001 + MAX_AGE_SECS + 1), vec!["K2ABC".to_string()]);
         assert_eq!((again.count(Target::Qrz), again.count(Target::Lotw)), (0, 1));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn old_queue_files_load_as_inserts_and_hrdlog_operations_are_found() {
+        // una coda salvata prima della modifica e della cancellazione non ha `op`
+        let old = r#"{"version":1,"items":[{"id":1,"target":"hrdlog","call":"IU3XYZ","record":"<CALL:6>IU3XYZ <QSO_DATE:8>20261207 <TIME_ON:6>101500 <EOR>","queued_at":5,"attempts":0,"next_at":5}]}"#;
+        let file: QueueFile = serde_json::from_str(old).unwrap();
+        assert_eq!(file.items[0].op, Op::Insert);
+        assert!(!serde_json::to_string(&file.items[0]).unwrap().contains("\"op\""), "l'inserimento si salva come prima");
+        let q = Queue::open(None);
+        q.push(Target::Hrdlog, "IU3XYZ", file.items[0].record.clone(), 10);
+        let key = crate::hrdlog::key_of("IU3XYZ", "20261207", "101500");
+        // corretto prima di partire: l'inserimento prende i dati nuovi
+        let fixed = "<CALL:6>IU3XYW <QSO_DATE:8>20261207 <TIME_ON:6>101500 <EOR>";
+        assert!(q.replace_pending(Target::Hrdlog, &key, "IU3XYW", fixed));
+        assert_eq!(q.due(Target::Hrdlog, 10, 5)[0].record, fixed);
+        assert!(!q.replace_pending(Target::Hrdlog, &key, "IU3XYW", fixed), "la chiave vecchia non c'e' piu'");
+        // cancellato prima di partire: l'inserimento esce dalla coda, niente da cancellare sul servizio
+        let new_key = crate::hrdlog::key_of("IU3XYW", "20261207", "101500");
+        assert_eq!(q.take_pending(Target::Hrdlog, &new_key), Some(None));
+        assert_eq!(q.count(Target::Hrdlog), 0);
+        // una modifica in coda cancellata: si cancella con la chiave di com'e' sul servizio
+        q.push_op(Target::Hrdlog, "IU3XYW", fixed.into(), Op::Update { key: key.clone() }, 11);
+        assert_eq!(q.take_pending(Target::Hrdlog, &new_key), Some(Some(key.clone())));
+        assert_eq!(q.take_pending(Target::Hrdlog, &new_key), None);
+        // le operazioni partono solo con la loro funzione accesa
+        let mut config = Config::default();
+        let insert = Pending { id: 1, target: Target::Hrdlog, call: "X".into(), record: String::new(), op: Op::Insert, queued_at: 0, attempts: 0, next_at: 0 };
+        let update = Pending { op: Op::Update { key: key.clone() }, ..insert.clone() };
+        let delete = Pending { op: Op::Delete { key }, ..insert.clone() };
+        assert!(!may_send(&config, &insert) && !may_send(&config, &update) && !active(&config, Target::Hrdlog));
+        config.hrdlog = Some(crate::HrdlogAccount { update: true, ..Default::default() });
+        assert!(active(&config, Target::Hrdlog) && !enabled(&config, Target::Hrdlog));
+        assert!(!may_send(&config, &insert) && may_send(&config, &update) && !may_send(&config, &delete));
     }
 
     #[test]

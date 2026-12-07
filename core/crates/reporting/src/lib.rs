@@ -53,10 +53,35 @@ pub const QRZ_SECRET: &str = "qrz";
 /// Il codice di caricamento («upload code») di HRDLOG.NET.
 pub const HRDLOG_SECRET: &str = "hrdlog";
 
-/// HRDLOG.NET: nominativo del log (vuoto = il proprio); il codice di caricamento sta nei segreti.
+/// HRDLOG.NET: nominativo del log (vuoto = il proprio) e le funzioni accese, ognuna con il suo interruttore (tutte spente di fabbrica tranne
+/// quello che l'utente aveva gia'); il codice di caricamento sta nei segreti. `Some` nella configurazione solo con almeno una funzione accesa.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HrdlogAccount {
     pub callsign: String,
+    /// Invio automatico di ogni QSO registrato (`HrdlogSend`).
+    pub send: bool,
+    /// Modifica su HRDLOG.NET dei QSO gia' inviati quando si correggono nel log (`HrdlogUpdate`).
+    pub update: bool,
+    /// Cancellazione da HRDLOG.NET dei QSO gia' inviati quando si cancellano dal log (`HrdlogDelete`).
+    pub delete: bool,
+    /// Invio dei QSO via UDP, per i contest (`HrdlogUdp`): mai insieme a `send`.
+    pub udp: bool,
+    /// Stato «in onda» (`HrdlogOnAir`).
+    pub onair: Option<HrdlogOnAir>,
+}
+
+/// Cosa dire nello stato «in onda»: ogni dato ha il suo interruttore; radio, posizione e messaggio solo se scritti dall'utente.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HrdlogOnAir {
+    /// Frequenza e modo della radio (`HrdlogOnAirFreq`).
+    pub freq_mode: bool,
+    /// Il nome della radio (`HrdlogOnAirRadio` + `HrdlogRadio`); vuoto = non mandato.
+    pub radio: String,
+    /// Latitudine e longitudine (`HrdlogOnAirPos` + `HrdlogLat`, `HrdlogLon`); vuote = non mandate.
+    pub lat: String,
+    pub lon: String,
+    /// Il messaggio per la chat pubblica (`HrdlogOnAirStatus` + `HrdlogStatusText`); vuoto = non mandato. Parte una volta per testo.
+    pub status: String,
 }
 
 /// Wavelog o Cloudlog: indirizzo e numero della stazione (la chiave API sta nei segreti).
@@ -117,7 +142,7 @@ pub struct Config {
 impl Config {
     /// C'e' almeno un destinatario dei QSO registrati.
     fn wants_qsos(&self) -> bool {
-        self.tcp.is_some() || self.eqsl.is_some() || upload::Target::ALL.into_iter().any(|t| upload::enabled(self, t))
+        self.tcp.is_some() || self.eqsl.is_some() || upload::Target::ALL.into_iter().any(|t| upload::enabled(self, t)) || self.hrdlog.as_ref().is_some_and(|a| a.udp)
     }
 }
 
@@ -146,6 +171,12 @@ pub struct Endpoints {
     pub hrdlog_url: String,
     /// HRDLOG.NET e' lento e a volte impiega piu' di 20 secondi a rispondere: attesa propria.
     pub hrdlog_timeout: Duration,
+    /// Lo stato «in onda» di HRDLOG.NET, `host:porta` dei pacchetti UDP e ogni quanto si guarda se mandarlo.
+    pub hrdlog_onair_url: String,
+    pub hrdlog_udp_target: String,
+    pub hrdlog_onair_tick: Duration,
+    /// Dove si ricorda l'ultimo messaggio mandato alla chat pubblica (per non ripeterlo a ogni avvio); `None` = solo in memoria.
+    pub hrdlog_status_file: Option<PathBuf>,
     pub upload_timeout: Duration,
     pub lotw_timeout: Duration,
     pub user_agent: String,
@@ -174,6 +205,10 @@ impl Default for Endpoints {
             qrz_url: qrz::URL.to_string(),
             hrdlog_url: hrdlog::URL.to_string(),
             hrdlog_timeout: hrdlog::TIMEOUT,
+            hrdlog_onair_url: hrdlog::ONAIR_URL.to_string(),
+            hrdlog_udp_target: hrdlog::UDP_TARGET.to_string(),
+            hrdlog_onair_tick: Duration::from_secs(5),
+            hrdlog_status_file: None,
             upload_timeout: upload::HTTP_TIMEOUT,
             lotw_timeout: lotw::TIMEOUT,
             user_agent: format!("Aurora/{}", aurora_core::version::APP_VERSION),
@@ -203,7 +238,12 @@ pub struct Service {
     wsprnet_wake: tokio::sync::Notify,
     /// Chi segna nel log i QSO partiti (servizio del log: `lotw`, `qrz`, `clublog`, `hrdlog`; record ADIF inviati).
     uploaded: Mutex<Option<UploadedHook>>,
+    /// Dice se la radio e' collegata e risponde (stato «in onda» di HRDLOG.NET); senza, lo stato non parte.
+    rig_probe: Mutex<Option<RigProbe>>,
 }
+
+/// La domanda «la radio e' collegata?».
+pub type RigProbe = Arc<dyn Fn() -> bool + Send + Sync>;
 
 /// Avviso dei QSO partiti verso un servizio: nome del servizio nel log e record ADIF.
 pub type UploadedHook = Arc<dyn Fn(&str, &[String]) + Send + Sync>;
@@ -334,6 +374,56 @@ impl Service {
         *self.uploaded.lock().unwrap_or_else(|p| p.into_inner()) = Some(hook);
     }
 
+    /// Imposta chi dice se la radio e' collegata (lo stato «in onda» di HRDLOG.NET parte solo con la radio collegata).
+    pub fn set_rig_probe(&self, probe: RigProbe) {
+        *self.rig_probe.lock().unwrap_or_else(|p| p.into_inner()) = Some(probe);
+    }
+
+    fn rig_ready(&self) -> bool {
+        let probe = self.rig_probe.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        probe.is_some_and(|p| p())
+    }
+
+    /// Un QSO corretto nel log: con «Aggiorna su HRDLOG.NET» acceso, se il QSO risulta inviato a HRDLOG.NET parte la modifica (chiave = com'era
+    /// prima); se e' ancora in coda prende solo i dati nuovi. Un QSO mai inviato non si tocca sul servizio.
+    pub fn qso_edited(&self, old: &logbook::LogEntry, new: &logbook::LogEntry) {
+        let config = self.config.borrow().clone();
+        let Some(account) = config.hrdlog.as_ref().filter(|a| a.update) else { return };
+        let station = if account.callsign.trim().is_empty() { config.call.trim().to_uppercase() } else { account.callsign.trim().to_uppercase() };
+        let old_key = hrdlog::entry_key(old);
+        let record = hrdlog::entry_record(new, &station);
+        let target = upload::Target::Hrdlog;
+        if self.queue.replace_pending(target, &old_key, &new.call, &record) {
+            tracing::info!("HRDLOG.NET: QSO con {} corretto prima di partire", new.call);
+            return;
+        }
+        if !sent_to_hrdlog(old) {
+            tracing::debug!("HRDLOG.NET: QSO con {} corretto ma mai inviato, niente da modificare", old.call);
+            return;
+        }
+        self.queue.push_op(target, &new.call, record, upload::Op::Update { key: old_key }, (self.now)());
+    }
+
+    /// QSO cancellati dal log uno per uno (mai «svuota il log» ne' «nuovo log»): con «Cancella anche da HRDLOG.NET» acceso, quelli che risultano
+    /// inviati si cancellano anche dal servizio; quelli ancora in coda escono dalla coda. Un QSO mai inviato non si cancella da remoto.
+    pub fn qsos_deleted(&self, gone: &[logbook::LogEntry]) {
+        let config = self.config.borrow().clone();
+        if !config.hrdlog.as_ref().is_some_and(|a| a.delete) {
+            return;
+        }
+        let target = upload::Target::Hrdlog;
+        let now = (self.now)();
+        for e in gone {
+            let key = hrdlog::entry_key(e);
+            match self.queue.take_pending(target, &key) {
+                Some(None) => tracing::info!("HRDLOG.NET: QSO con {} cancellato prima di partire, tolto dalla coda", e.call),
+                Some(Some(remote)) => self.queue.push_op(target, &e.call, String::new(), upload::Op::Delete { key: remote }, now),
+                None if sent_to_hrdlog(e) => self.queue.push_op(target, &e.call, String::new(), upload::Op::Delete { key }, now),
+                None => tracing::debug!("HRDLOG.NET: QSO con {} cancellato ma mai inviato, niente da cancellare", e.call),
+            }
+        }
+    }
+
     pub(crate) fn notify_uploaded(&self, service: &str, records: &[String]) {
         let hook = self.uploaded.lock().unwrap_or_else(|p| p.into_inner()).clone();
         if let Some(hook) = hook {
@@ -365,10 +455,12 @@ impl Service {
             wsprnet: Mutex::new(wsprnet::Queue::default()),
             wsprnet_wake: tokio::sync::Notify::new(),
             uploaded: Mutex::new(None),
+            rig_probe: Mutex::new(None),
         });
         let events = bus.subscribe_events();
         tokio::spawn(run(Arc::clone(&service), events, rx, flush_rx));
         tokio::spawn(wsprnet_worker(Arc::clone(&service)));
+        tokio::spawn(hrdlog_onair_worker(Arc::clone(&service)));
         for target in upload::Target::ALL {
             tokio::spawn(upload::worker(Arc::clone(&service), target));
         }
@@ -858,6 +950,97 @@ async fn wsprnet_worker(service: Arc<Service>) {
     }
 }
 
+/// Il QSO risulta inviato a HRDLOG.NET nel log (scheda QSL del QSO).
+fn sent_to_hrdlog(e: &logbook::LogEntry) -> bool {
+    logbook::qsl::find(&e.services, "hrdlog").is_some_and(|s| s.sent.eq_ignore_ascii_case("Y"))
+}
+
+/// Dopo quanto si manda di nuovo lo stato «in onda» se frequenza o modo cambiano, e il battito quando non cambia niente (secondi).
+const ONAIR_MIN_GAP_SECS: u64 = 30;
+const ONAIR_HEARTBEAT_SECS: u64 = 300;
+
+/// Va mandato lo stato «in onda» adesso? Al cambio di frequenza o modo (al piu' una volta ogni 30 s: l'ultimo valore parte comunque, a fine
+/// sintonia), altrimenti un battito ogni 5 minuti. `last_attempt` e `last_ok` in secondi Unix (0 = mai).
+fn onair_due(changed: bool, now: u64, last_attempt: u64, last_ok: u64) -> bool {
+    let gap_ok = now.saturating_sub(last_attempt) >= ONAIR_MIN_GAP_SECS;
+    gap_ok && (changed || now.saturating_sub(last_ok) >= ONAIR_HEARTBEAT_SECS)
+}
+
+/// Lo stato «in onda» di HRDLOG.NET: parte solo con la funzione accesa, la radio collegata e una frequenza nota; il messaggio della chat pubblica
+/// parte una volta per testo (ricordato in un file, anche dopo un riavvio). «Unknown user» lo ferma finche' non cambiano impostazioni o codice.
+async fn hrdlog_onair_worker(service: Arc<Service>) {
+    let mut last_sent: Option<(u64, String)> = None;
+    let (mut last_attempt, mut last_ok) = (0u64, 0u64);
+    let status_file = service.endpoints.hrdlog_status_file.clone();
+    let mut posted = status_file.as_deref().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
+    let mut blocked: Option<String> = None;
+    let mut tick = tokio::time::interval(service.endpoints.hrdlog_onair_tick);
+    loop {
+        tick.tick().await;
+        let config = service.config.borrow().clone();
+        let Some(account) = config.hrdlog.clone() else { continue };
+        let Some(onair) = account.onair.clone() else {
+            last_sent = None;
+            continue;
+        };
+        // dopo un rifiuto delle credenziali si riparte solo quando cambiano le impostazioni o il codice
+        let part = format!("{account:?}{}", service.secrets.has(HRDLOG_SECRET));
+        if blocked.as_deref() == Some(part.as_str()) {
+            continue;
+        }
+        blocked = None;
+        let (dial_hz, mode) = {
+            let live = service.live.lock().unwrap_or_else(|p| p.into_inner());
+            (live.dial_hz, live.mode.clone())
+        };
+        if !service.rig_ready() || dial_hz == 0 {
+            last_sent = None;
+            continue;
+        }
+        let current = if onair.freq_mode { (dial_hz, mode) } else { (0, String::new()) };
+        let now = (service.now)();
+        if !onair_due(last_sent.as_ref() != Some(&current), now, last_attempt, last_ok) {
+            continue;
+        }
+        last_attempt = now;
+        let call = if account.callsign.trim().is_empty() { config.call.trim().to_uppercase() } else { account.callsign.trim().to_uppercase() };
+        let Some(code) = service.secrets.get(HRDLOG_SECRET) else {
+            service.status.fail_coded("hrdlogair", "hrdlog_code_missing", &[], "codice di caricamento di HRDLOG.NET non impostato");
+            continue;
+        };
+        let message = if !onair.status.is_empty() && onair.status != posted { onair.status.clone() } else { String::new() };
+        let state = hrdlog::OnAir { frequency_hz: current.0, mode: current.1.clone(), radio: onair.radio.clone(), lat: onair.lat.clone(), lon: onair.lon.clone(), status: message.clone() };
+        let (url, timeout, agent) = (service.endpoints.hrdlog_onair_url.clone(), service.endpoints.hrdlog_timeout, service.endpoints.user_agent.clone());
+        let reply = tokio::task::spawn_blocking(move || hrdlog::onair_coded(&url, &call, code.trim(), &state, timeout, &agent))
+            .await
+            .unwrap_or_else(|e| (upload::Outcome::Retry(format!("invio interrotto: {e}")), "", String::new()));
+        let (outcome, code, detail) = reply;
+        let freq = if current.0 > 0 { format!("{:.3} MHz {}", current.0 as f64 / 1e6, current.1) } else { String::new() };
+        match outcome {
+            upload::Outcome::Sent(_) | upload::Outcome::Duplicate(_) => {
+                last_sent = Some(current);
+                last_ok = now;
+                if !message.is_empty() {
+                    posted = message;
+                    if let Some(f) = &status_file
+                        && let Err(e) = std::fs::write(f, &posted)
+                    {
+                        tracing::warn!("HRDLOG.NET: ultimo messaggio di stato non ricordato: {e}");
+                    }
+                }
+                service.status.ok_coded("hrdlogair", code, &[("detail", freq.as_str())], format!("stato in onda inviato {freq}"));
+            }
+            upload::Outcome::Blocked(msg) => {
+                blocked = Some(part);
+                service.status.fail_coded("hrdlogair", code, &[("detail", detail.as_str())], format!("{msg}; stato in onda fermo finche' non cambi le impostazioni"));
+            }
+            upload::Outcome::Retry(msg) | upload::Outcome::Rejected(msg) => {
+                service.status.fail_coded("hrdlogair", code, &[("detail", detail.as_str()), ("time", "")], msg);
+            }
+        }
+    }
+}
+
 /// Un QSO registrato: lo si manda al server TCP e a eQSL, ognuno in un'attivita' a parte, e lo si mette in coda per l'invio diretto.
 fn dispatch_qso(service: &Arc<Service>, config: Config, q: QsoRecord) {
     let now = (service.now)();
@@ -867,6 +1050,26 @@ fn dispatch_qso(service: &Arc<Service>, config: Config, q: QsoRecord) {
     let record = adif::jtdx_record(&q, &station, &today);
     for target in upload::Target::ALL.into_iter().filter(|t| upload::enabled(&config, *t)) {
         service.queue.push(target, &q.call, record.clone(), now);
+    }
+    // HRDLOG.NET via UDP (contest): senza risposta, senza coda e senza «inviata» nel log; mai insieme all'invio normale
+    if let Some(account) = config.hrdlog.as_ref().filter(|a| a.udp && !a.send) {
+        let owner = if account.callsign.trim().is_empty() { config.call.trim().to_uppercase() } else { account.callsign.trim().to_uppercase() };
+        let (secrets, status, target, app) = (Arc::clone(&service.secrets), Arc::clone(&service.status), service.endpoints.hrdlog_udp_target.clone(), service.endpoints.user_agent.clone());
+        let (record, call) = (record.clone(), q.call.clone());
+        tokio::task::spawn_blocking(move || {
+            let Some(code) = secrets.get(HRDLOG_SECRET) else {
+                status.fail_coded("hrdlogudp", "hrdlog_code_missing", &[], "codice di caricamento di HRDLOG.NET non impostato");
+                return;
+            };
+            let Some(packet) = hrdlog::udp_packet(&record, &owner, code.trim(), &app) else {
+                status.fail_coded("hrdlogudp", "hrdlog_udp_incomplete", &[("calls", call.as_str())], format!("QSO con {call} senza nominativo, data o ora: non inviato via UDP"));
+                return;
+            };
+            match hrdlog::send_udp(&target, &packet) {
+                Ok(()) => status.ok_coded("hrdlogudp", "hrdlog_udp_sent", &[("calls", call.as_str())], format!("QSO con {call} inviato via UDP")),
+                Err(e) => status.fail_coded("hrdlogudp", "hrdlog_udp_failed", &[("detail", e.as_str())], e.clone()),
+            }
+        });
     }
     if let Some(addr) = config.tcp {
         let record = adif::jtdx_record_with(&q, &station, &today, config.eqsl.is_some().then_some(today.as_str()));
@@ -911,6 +1114,45 @@ mod tests {
         assert_eq!(spot_mode("fst4w-120"), "FST4W");
         assert_eq!(spot_mode("FT4"), "FT4");
         assert_eq!(spot_mode("FT8"), "FT8");
+    }
+
+    #[test]
+    fn onair_is_sent_on_change_at_most_every_30_s_and_with_a_heartbeat() {
+        assert!(onair_due(true, 1000, 0, 0), "la prima volta parte subito");
+        assert!(!onair_due(true, 1010, 1000, 1000), "sintonia: non piu' di una volta ogni 30 s");
+        assert!(onair_due(true, 1030, 1000, 1000), "a fine sintonia parte l'ultimo valore");
+        assert!(!onair_due(false, 1100, 1030, 1030), "niente di nuovo: si aspetta il battito");
+        assert!(onair_due(false, 1330, 1030, 1030), "battito ogni 5 minuti");
+        assert!(!onair_due(false, 1340, 1330, 1030), "dopo un errore si riprova non prima di 30 s");
+    }
+
+    #[tokio::test]
+    async fn hrdlog_edits_and_deletes_only_touch_qsos_sent_with_the_option_on() {
+        let bus = Bus::new(64);
+        let endpoints = Endpoints { hrdlog_url: "http://127.0.0.1:9/x".into(), hrdlog_onair_url: "http://127.0.0.1:9/y".into(), hrdlog_udp_target: "127.0.0.1:9".into(), ..Endpoints::default() };
+        // invio spento, modifica e cancellazione spente: niente in coda
+        let config = Config { call: "IU3ABC".into(), hrdlog: Some(HrdlogAccount::default()), ..Config::default() };
+        let service = Service::spawn(&bus, Arc::new(ReportStatus::new()), Arc::new(secret::MemorySecrets::default()), endpoints, Arc::new(|| 1_000), config.clone());
+        let sent = |yes: bool| {
+            let mut services = logbook::qsl::empty();
+            if let Some(s) = services.iter_mut().find(|s| s.service == "hrdlog") {
+                s.sent = if yes { "Y".into() } else { String::new() };
+            }
+            logbook::LogEntry { id: 1, date: "20261207".into(), time: "101500".into(), call: "IU3XYZ".into(), band: "20m".into(), mode: "FT8".into(), services, ..Default::default() }
+        };
+        let (old, new) = (sent(true), logbook::LogEntry { call: "IU3XYW".into(), ..sent(true) });
+        service.qso_edited(&old, &new);
+        service.qsos_deleted(std::slice::from_ref(&old));
+        assert_eq!(service.pending(upload::Target::Hrdlog), 0, "funzioni spente");
+        // accese: solo i QSO inviati
+        let on = HrdlogAccount { update: true, delete: true, ..HrdlogAccount::default() };
+        service.set_config(Config { hrdlog: Some(on), ..config });
+        service.qso_edited(&sent(false), &new);
+        service.qsos_deleted(&[sent(false)]);
+        assert_eq!(service.pending(upload::Target::Hrdlog), 0, "mai inviato: niente da modificare ne' cancellare");
+        service.qso_edited(&old, &new);
+        service.qsos_deleted(&[sent(true)]);
+        assert_eq!(service.pending(upload::Target::Hrdlog), 2);
     }
 
     use super::*;
