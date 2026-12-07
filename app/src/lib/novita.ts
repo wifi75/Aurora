@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'fixed',
     title: [
       'Log SSTV: frequenza giusta e banda anche senza CAT',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'fixed',
     title: [
       'Avviso «PC lento»: chiuso resta chiuso',
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'changed',
     title: [
       'Pagina SSTV centrata, sintonia più larga',
@@ -115,7 +115,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'new',
     title: [
       "Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig",
@@ -136,7 +136,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'fixed',
     title: [
       "WSPR e FST4W: Attività di banda di nuovo piena",
@@ -157,7 +157,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'changed',
     title: [
       "La richiesta di donazioni si può spegnere",
@@ -178,7 +178,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
+    released: '2026-12-07T20:45:14Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
