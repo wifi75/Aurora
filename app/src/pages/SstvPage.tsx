@@ -216,7 +216,7 @@ function SstvBody({ solo }: { solo: boolean }) {
                 setSendRequest((n) => n + 1);
               }}
               onListen={onListen}
-              tuning={familyOf(data) === 'digital' ? <DigitalRxPanel snap={data} /> : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
+              tuning={familyOf(data) === 'digital' ? <DigitalRxPanel snap={data} onChanged={refresh} /> : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
               log={<SstvLogCard dialHz={dialHz} />}
             />
           </div>

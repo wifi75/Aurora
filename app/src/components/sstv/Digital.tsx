@@ -1,4 +1,4 @@
-import { putSstv, type SstvBandwidth, type SstvDigitalSettings, type SstvFamily, type SstvRobustness, type SstvSnapshot } from '../../api/client';
+import { putSstv, sstvTransmitBsr, type SstvBandwidth, type SstvDigitalSettings, type SstvFamily, type SstvRobustness, type SstvSnapshot } from '../../api/client';
 import { useT, type Key } from '../../i18n';
 import { toast } from '../../lib/toast';
 
@@ -73,7 +73,7 @@ export function DigitalModeFields({ snap, onChanged, disabled }: { snap: SstvSna
 }
 
 /** Lo stato della ricezione digitale, al posto del riquadro di sintonia dell'analogico (che non serve: l'OFDM si aggancia da solo). */
-export function DigitalRxPanel({ snap }: { snap: SstvSnapshot }) {
+export function DigitalRxPanel({ snap, onChanged }: { snap: SstvSnapshot; onChanged?: () => void }) {
   const t = useT();
   if (!snap.digital_rx_available) {
     return (
@@ -97,6 +97,20 @@ export function DigitalRxPanel({ snap }: { snap: SstvSnapshot }) {
       ) : (
         <p className="sstv-digital-state sstv-hint">{t('sstv.dig.waiting')}</p>
       )}
+      {!d?.locked && d?.bsr_ready ? (
+        <div className="sstv-digital-quality">
+          <span title={(d.missing_list ?? []).join(', ')}>{t('sstv.dig.missing', { n: d.missing ?? 0, total: d.total })}</span>
+          <button
+            type="button"
+            className="glass sstv-btn"
+            title={t('sstv.dig.sendBsrTip')}
+            disabled={!snap.can_transmit || !snap.digital_tx_available || snap.tx.state === 'sending'}
+            onClick={() => sstvTransmitBsr().then(() => onChanged?.(), () => toast(t('sstv.dig.bsrError'), 'error'))}
+          >
+            {t('sstv.dig.sendBsr')}
+          </button>
+        </div>
+      ) : null}
       {d?.locked ? (
         <>
           <div className="sstv-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}>

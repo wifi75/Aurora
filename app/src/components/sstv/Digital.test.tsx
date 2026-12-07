@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SstvSnapshot } from '../../api/client';
 
-vi.mock('../../api/client', () => ({ putSstv: vi.fn(() => Promise.resolve()) }));
-import { putSstv } from '../../api/client';
+vi.mock('../../api/client', () => ({ putSstv: vi.fn(() => Promise.resolve()), sstvTransmitBsr: vi.fn(() => Promise.resolve({})) }));
+import { putSstv, sstvTransmitBsr } from '../../api/client';
 import { DigitalRxPanel, FamilySwitch, digitalOf, familyOf } from './Digital';
 
 const SNAP: SstvSnapshot = {
@@ -48,6 +48,22 @@ describe('SSTV digitale', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
     expect(screen.getByText('Segmenti 12 su 40')).toBeInTheDocument();
     expect(screen.getByText('83%')).toBeInTheDocument();
+  });
+
+  it('shows the missing segments of an incomplete file and sends the BSR', async () => {
+    const changed = vi.fn();
+    const snap: SstvSnapshot = { ...SNAP, digital_rx_available: true, digital_tx_available: true, rx: { ...SNAP.rx, digital: { locked: false, robustness: null, bandwidth: null, received: 30, total: 40, quality: 0.5, call: null, missing: 10, missing_list: [3, 4, 5], bsr_ready: true } } };
+    render(<DigitalRxPanel snap={snap} onChanged={changed} />);
+    expect(screen.getByText('File incompleto: mancano 10 segmenti su 40')).toHaveAttribute('title', '3, 4, 5');
+    fireEvent.click(screen.getByRole('button', { name: 'Invia BSR' }));
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    expect(sstvTransmitBsr).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no BSR while sending or without a transmitter', () => {
+    const snap: SstvSnapshot = { ...SNAP, digital_rx_available: true, digital_tx_available: true, tx: { ...SNAP.tx, state: 'sending' }, rx: { ...SNAP.rx, digital: { locked: false, robustness: null, bandwidth: null, received: 1, total: 2, quality: 0, call: null, missing: 1, bsr_ready: true } } };
+    render(<DigitalRxPanel snap={snap} />);
+    expect(screen.getByRole('button', { name: 'Invia BSR' })).toBeDisabled();
   });
 
   it('waits for a signal when nothing is locked', () => {

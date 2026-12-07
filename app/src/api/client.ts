@@ -1940,6 +1940,11 @@ export interface SstvDigitalRx {
   total: number;
   quality: number;
   call: string | null;
+  /** Segmenti mancanti del file in arrivo (o di quello rimasto incompleto) e i primi per numero. */
+  missing?: number;
+  missing_list?: number[];
+  /** File rimasto incompleto: il BSR (richiesta di ripetizione) e' pronto da mandare. */
+  bsr_ready?: boolean;
 }
 
 export interface SstvRxStatus {
@@ -2101,6 +2106,12 @@ export async function sstvTransmit(mode: string, png: Blob, call?: string | null
   if (call) q.set('call', call);
   if (tone) q.set('tone', 'true');
   const res = await request(`/sstv/tx?${q.toString()}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
+  return ((await res.json()) as { tx: SstvTxStatus }).tx;
+}
+
+/** SSTV digitale: manda al corrispondente il BSR (segmenti mancanti) dell'ultimo file rimasto incompleto. */
+export async function sstvTransmitBsr(): Promise<SstvTxStatus> {
+  const res = await request(`/sstv/tx?mode=${SSTV_DIGITAL_MODE}&bsr=true`, { method: 'POST' });
   return ((await res.json()) as { tx: SstvTxStatus }).tx;
 }
 

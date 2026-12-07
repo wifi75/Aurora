@@ -510,4 +510,22 @@ export const sstvStrings = {
   'sstv.dig.segmentsOpen': ['Segmenti ricevuti: {done}', 'Segments received: {done}', 'Empfangene Segmente: {done}', 'Segments reçus : {done}', 'Segmentos recibidos: {done}', 'Segmentos recebidos: {done}'],
   'sstv.dig.quality': ['Qualità', 'Quality', 'Qualität', 'Qualité', 'Calidad', 'Qualidade'],
   'sstv.dig.from': ['Da {call}', 'From {call}', 'Von {call}', 'De {call}', 'De {call}', 'De {call}'],
+  'sstv.dig.missing': [
+    'File incompleto: mancano {n} segmenti su {total}',
+    'Incomplete file: {n} of {total} segments missing',
+    'Datei unvollständig: {n} von {total} Segmenten fehlen',
+    'Fichier incomplet : il manque {n} segments sur {total}',
+    'Archivo incompleto: faltan {n} de {total} segmentos',
+    'Ficheiro incompleto: faltam {n} de {total} segmentos',
+  ],
+  'sstv.dig.sendBsr': ['Invia BSR', 'Send BSR', 'BSR senden', 'Envoyer le BSR', 'Enviar BSR', 'Enviar BSR'],
+  'sstv.dig.sendBsrTip': [
+    'Trasmette al corrispondente la richiesta dei segmenti mancanti (BSR), con la robustezza e la banda scelte: se la sua stazione la gestisce, ripete solo quei segmenti.',
+    'Transmits the request for the missing segments (BSR) to the other station, with the chosen robustness and bandwidth: if their station supports it, it repeats only those segments.',
+    'Sendet der Gegenstation die Anforderung der fehlenden Segmente (BSR) mit der gewählten Robustheit und Bandbreite: Unterstützt ihre Station das, wiederholt sie nur diese Segmente.',
+    'Émet vers le correspondant la demande des segments manquants (BSR), avec la robustesse et la bande choisies : si sa station le gère, elle ne répète que ces segments.',
+    'Transmite al corresponsal la petición de los segmentos que faltan (BSR), con la robustez y el ancho de banda elegidos: si su estación lo admite, repite solo esos segmentos.',
+    'Transmite ao correspondente o pedido dos segmentos em falta (BSR), com a robustez e a banda escolhidas: se a estação dele o suportar, repete só esses segmentos.',
+  ],
+  'sstv.dig.bsrError': ['BSR non trasmesso', 'BSR not transmitted', 'BSR nicht gesendet', 'BSR non émis', 'BSR no transmitido', 'BSR não transmitido'],
 } as const;
