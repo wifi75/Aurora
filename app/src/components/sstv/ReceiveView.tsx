@@ -35,6 +35,7 @@ export function ReceiveView({
   log?: ReactNode;
 }) {
   const t = useT();
+  const digital = snap.settings.family === 'digital';
   const canvas = useRef<HTMLCanvasElement>(null);
   const image = useRef<ImageData | null>(null);
   // un'immagine nuova arrivata prima della risposta di `rx/current`: quella risposta (vecchia) non deve coprirla
@@ -195,7 +196,7 @@ export function ReceiveView({
             />
           ) : null}
           {rx.receiving ? <div className="sstv-scanline" style={{ top: `${(rows / Math.max(1, total)) * 100}%` }} aria-hidden="true" /> : null}
-          {!rx.receiving && rows === 0 ? <p className="sstv-screen-msg">{rx.listening ? t('sstv.rx.waiting') : t('sstv.rx.offHint')}</p> : null}
+          {!rx.receiving && rows === 0 ? <p className="sstv-screen-msg">{rx.listening ? (digital ? t('sstv.dig.waiting') : t('sstv.rx.waiting')) : t('sstv.rx.offHint')}</p> : null}
           {/* il nominativo dell'FSK ID, accanto all'immagine come nell'MMSSTV */}
           {fskCall ? (
             <span className="sstv-fskid" title={t('sstv.rx.fskIdHint')}>
@@ -327,6 +328,8 @@ export function ReceiveView({
           </button>
         </div>
 
+        {/* in digitale non c'e' un modo analogico da forzare: HamDRM si aggancia da solo */}
+        {digital ? null : (
         <div className="sstv-force">
           <label>
             <span>{t('sstv.rx.mode')}</span>
@@ -351,6 +354,7 @@ export function ReceiveView({
           </button>
           <p className="sstv-hint">{t('sstv.rx.forceHint')}</p>
         </div>
+        )}
       </aside>
       {log}
     </section>

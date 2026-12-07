@@ -180,7 +180,7 @@ function SstvBody({ solo }: { solo: boolean }) {
           </span>
         ) : null}
         {/* banda e frequenze SSTV dal piano di banda IARU */}
-        <FreqPicker bands={visibleBands(chosenBands, dialHz > 0 ? bandOf(dialHz) : null)} dialHz={dialHz} mode="SSTV" rows={bandPlanRows(data && familyOf(data) === 'digital' ? 'DSSTV' : 'SSTV')} locked={sending} onPick={(hz) => void postFrequency(hz).catch(() => undefined)} />
+        <FreqPicker bands={visibleBands(chosenBands, dialHz > 0 ? bandOf(dialHz) : null)} dialHz={dialHz} mode="SSTV" rows={data && familyOf(data) === 'digital' ? bandPlanRows('DSSTV').map((r) => ({ ...r, mode: 'SSTV' })) : bandPlanRows('SSTV')} locked={sending} onPick={(hz) => void postFrequency(hz).catch(() => undefined)} />
         {data ? <FamilySwitch snap={data} onChanged={refresh} disabled={sending} /> : null}
         <div className="sstv-views" role="tablist">
           <button type="button" role="tab" aria-selected={view === 'rx'} className={view === 'rx' ? 'on' : ''} onClick={() => setView('rx')}>
