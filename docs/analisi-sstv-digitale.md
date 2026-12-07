@@ -117,6 +117,24 @@ Letti in QSSTV `src/drmtx/common` (Dream adattato) e `src/drmrx` (PA0MBO):
   HamDRM di QSSTV e sul ricevitore di PA0MBO. Le frequenze del par. 4 restano da confrontare col band plan.
 - Il Reed-Solomon a livello di file e il BSR non sono ancora stati letti (prossimi passi).
 
+### Verificato sui sorgenti il 2026-12-07 (secondo blocco: MSC e sincronismo) [letto]
+Letti in QSSTV `src/drmtx/common`: `mlc/MLC.cpp`, `mlc/ChannelCode.cpp`, `mlc/ConvEncoder.cpp`, `mlc/QAMMapping.cpp`,
+`mlc/BitInterleaver.cpp`, `tables/TableMLC.h`, `interleaver/SymbolInterleaver.{cpp,h}`, `interleaver/BlockInterleaver.cpp`; in
+`src/drmrx`: `channeldecode.cpp`.
+- HamDRM usa solo la parte B del MSC (N1 = 0, nessuna gerarchia, nessun VSPP). Bit per livello: RX * floor((2N - 12) / RY),
+  parametro della coda 2N per tutti i livelli; ogni livello produce esattamente 2N bit in tutti i modi e bande (prova).
+- Velocita': 4-QAM codice 6 (3/5); 16-QAM {2, 7} protezione 0, {4, 9} protezione 1; 64-QAM {0, 4, 9} e {2, 7, 10}
+  (la protezione nel FAC e' un bit: le righe 3 e 4 di `iCodRateCombMSC64SM` non si usano). Uguali a `RatesSM16/64` di PA0MBO.
+- Interleaver dei bit: 4-QAM t0 = 21; 16-QAM livello 0 t0 = 13, livello 1 t0 = 21; 64-QAM livello 0 nessuno, 1 t0 = 13, 2 t0 = 21.
+- Mappatura: in ogni livello i bit pari vanno sull'asse reale, i dispari sull'immaginario; livello 0 nel bit alto dell'indice.
+  La mappatura e' a partizione d'insiemi (non Gray): il livello 0 va deciso per primo, poi gli altri sapendo i bit decisi.
+- Lunghezze del 4-QAM di PA0MBO (`L[1]` = 768/837, 537/627, 399/435 per A/B/E e SO_0/SO_1) ritrovate esattamente.
+- Interleaver delle celle: tabella t0 = 5 sulle N celle della trama, profondita' 1 (corto) o 5 (lungo); la cella i della trama
+  trasmessa viene dalla trama logica di (i mod D) trame prima. Le trame MSC sono fette consecutive di N celle lungo la
+  supertrama, con le celle fittizie in fondo: non coincidono con le trame OFDM, serve l'allineamento alla supertrama (FAC).
+- Sincronismo e stima del canale scritti da capo (nessun file di `drmrx` usato; `lubksb`, `ludcmp`, `nrutil` mai aperti).
+- Non letti ancora: `datadecoding/DABMOT.cpp`, `MOTSlideShow.cpp`, `DataDecoder.cpp` (prossimo passo: MOT e pacchetti).
+
 ### Cosa va scritto da zero in Rust (stima onesta, uno sviluppatore esperto di DSP)
 
 | Pezzo | Contenuto | Stima |
