@@ -5,6 +5,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 import { useT, type Key } from '../i18n';
 import { attach, groupFromUrl, markClosed, restoreGroup, updateGroup, useGroups, type ItemId } from '../lib/detached';
 import { Live } from '../pages/Live';
+import { QslManagerPage } from '../pages/QslManagerPage';
 import { PropagationPage } from '../pages/PropagationPage';
 import { RotatorPage } from '../pages/RotatorPage';
 import { SstvPage } from '../pages/SstvPage';
@@ -29,6 +30,7 @@ export const ITEM_TITLE: Record<ItemId, Key> = {
   rotator: 'nav.rotator',
   sstv: 'nav.sstv',
   wefax: 'nav.wefax',
+  qsl: 'qslm.title',
 };
 
 function Item({ item }: { item: ItemId }) {
@@ -39,6 +41,7 @@ function Item({ item }: { item: ItemId }) {
   if (item === 'rotator') return <RotatorPage solo />;
   if (item === 'sstv') return <SstvPage solo />;
   if (item === 'wefax') return <WefaxPage solo />;
+  if (item === 'qsl') return <QslManagerPage solo />;
   // Bande aperte della Stazione (nella Stazione il suo blocco si chiama `dxmap` per storia, ma staccato e' lei, non la Mappa DX)
   if (item === 'bands') {
     return (

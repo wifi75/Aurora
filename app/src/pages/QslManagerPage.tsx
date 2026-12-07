@@ -2,6 +2,9 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useDeferredValue, useMemo, useState } from 'react';
 import { ApiError, markQsl, searchQsl, type LogQso, type QslFlag, type QslSearchFilter, type QslServiceKey, type QslStateFilter } from '../api/client';
 import { askConfirm } from '../components/ConfirmHost';
+import { DetachButton } from '../components/DetachButton';
+import { DetachedNote } from '../components/DetachedNote';
+import { useGroups } from '../lib/detached';
 import { useT } from '../i18n';
 import { BAND_NAMES } from '../lib/format';
 import { coreQslDate, flagClass, QSL_SERVICES, QSL_VIAS, servicesOf, shownQslDate } from '../lib/qslServices';
@@ -403,7 +406,15 @@ function CardsTab() {
 }
 
 /** QSL Manager (menu Log › QSL, solo sul PC): ricerca e cambio a gruppi, cartoline per nominativo, scarico da LoTW. */
-export function QslManagerPage() {
+/** Con `solo` sta in una finestra a parte (secondo schermo); nella finestra principale resta una nota. */
+export function QslManagerPage({ solo = false }: { solo?: boolean } = {}) {
+  const groups = useGroups();
+  const elsewhere = groups.some((g) => g.open && g.items.includes('qsl'));
+  if (elsewhere && !solo) return <DetachedNote item="qsl" />;
+  return <QslManagerBody solo={solo} />;
+}
+
+function QslManagerBody({ solo }: { solo: boolean }) {
   const t = useT();
   const [tab, setTab] = useState<Tab>('search');
   const tabs: { id: Tab; label: string }[] = [
@@ -422,9 +433,14 @@ export function QslManagerPage() {
     <div className="export-page qslm-page">
       <div className="export-head">
         <h1 className="page-title">{t('qslm.title')}</h1>
-        <a className="glass export-back" href="#/esporta">
-          {t('qslm.backLog')}
-        </a>
+        {solo ? null : (
+          <>
+            <a className="glass export-back" href="#/esporta">
+              {t('qslm.backLog')}
+            </a>
+            <DetachButton item="qsl" />
+          </>
+        )}
       </div>
       <p className="muted export-help">{t('qslm.help')}</p>
       <div className="qslm-tabs" role="tablist" aria-label={t('qslm.title')}>

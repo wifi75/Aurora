@@ -7,7 +7,7 @@ import { useRotorCardVisible } from '../components/rotor/RotorCard';
 import { useState } from 'react';
 import { Actions, Group } from './layout';
 
-const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax'];
+const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax', 'qsl'];
 
 /**
  * Dove sta ogni elemento (Impostazioni › Finestre): nella finestra principale, in una finestra a parte (nuova o accanto a un'altra) o
@@ -33,7 +33,7 @@ export function WhereGroups() {
       if (rotorOnStation === want) setRotorOnStation(!want);
       return;
     }
-    if (item === 'map' || item === 'dxmap' || item === 'bands' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax') return;
+    if (item === 'map' || item === 'dxmap' || item === 'bands' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax' || item === 'qsl') return;
     if (hidden.includes(item) !== want) {
       const next = toggleHidden(layout, item);
       saveLayout(browserStorage(), next);
@@ -62,7 +62,7 @@ export function WhereGroups() {
         <div className="where-list">
           {ITEMS.map((item) => {
             const place = placeOf(item);
-            const page = item === 'map' || item === 'dxmap' || item === 'propagation' || item === 'display';
+            const page = item === 'map' || item === 'dxmap' || item === 'propagation' || item === 'display' || item === 'qsl';
             return (
               <label key={item} className="where-row" data-place={place === 'main' ? 'main' : place === 'hidden' ? 'hidden' : 'away'}>
                 <span>{t(ITEM_TITLE[item])}</span>
