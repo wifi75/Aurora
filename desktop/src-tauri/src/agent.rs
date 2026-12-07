@@ -851,7 +851,7 @@ fn check(app: &AppHandle, asked: bool) {
                 if seen.messages.iter().any(|s| s == id) {
                     return None;
                 }
-                message_card(m, l8, MESSAGES_KEY).filter(|c| c.series.is_empty() || !hidden.iter().any(|h| *h == c.series)).map(|c| (id.to_string(), c))
+                message_card(m, l8, MESSAGES_KEY).filter(|c| c.series.is_empty() || !hidden.contains(&c.series)).map(|c| (id.to_string(), c))
             })
         });
         if let Some((id, c)) = next {
@@ -1121,7 +1121,7 @@ fn message_card(m: &serde_json::Value, lang: &str, key: &str) -> Option<MessageC
             festive: f.get("festa").and_then(|v| v.as_bool()) == Some(true),
             centre: g("posizione") == "centro",
             size,
-            icon: valid_icon(g("icona")).then(|| g("icona").to_string()).unwrap_or_default(),
+            icon: if valid_icon(g("icona")) { g("icona").to_string() } else { String::new() },
             series: g("serie").chars().take(40).collect(),
         });
     }
