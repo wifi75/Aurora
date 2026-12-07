@@ -102,6 +102,63 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Receção e composição ficam no centro da janela e o indicador «Sintonia» é tão largo como a imagem, com um histórico mais alto. Proposta de Luc, ON7KEC (#171).',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      "Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig",
+      "Radio mode from the spot also with Cat4OM, TCI and OmniRig",
+      "Funkmodus vom Spot auch mit Cat4OM, TCI und OmniRig",
+      "Mode de la radio depuis le spot aussi avec Cat4OM, TCI et OmniRig",
+      "Modo de la radio desde el spot también con Cat4OM, TCI y OmniRig",
+      "Modo do rádio a partir do spot também com Cat4OM, TCI e OmniRig",
+    ],
+    text: [
+      "L’opzione che porta la radio sul modo dello spot (SSB, CW, FM, AM) quando clicchi nel DX Cluster ora funziona anche con Cat4OM, TCI e OmniRig, non solo con Hamlib. Resta spenta di fabbrica (#175).",
+      "The option that puts the radio on the spot’s mode (SSB, CW, FM, AM) when you click in the DX Cluster now works with Cat4OM, TCI and OmniRig too, not only with Hamlib. It stays off by default (#175).",
+      "Die Option, die das Funkgerät beim Klick im DX-Cluster auf den Modus des Spots stellt (SSB, CW, FM, AM), funktioniert jetzt auch mit Cat4OM, TCI und OmniRig, nicht nur mit Hamlib. Sie bleibt ab Werk aus (#175).",
+      "L’option qui met la radio sur le mode du spot (SSB, CW, FM, AM) quand vous cliquez dans le DX Cluster fonctionne maintenant aussi avec Cat4OM, TCI et OmniRig, pas seulement avec Hamlib. Elle reste désactivée d’usine (#175).",
+      "La opción que pone la radio en el modo del spot (SSB, CW, FM, AM) al hacer clic en el DX Cluster ahora funciona también con Cat4OM, TCI y OmniRig, no solo con Hamlib. Sigue apagada de fábrica (#175).",
+      "A opção que põe o rádio no modo do spot (SSB, CW, FM, AM) quando clicas no DX Cluster agora funciona também com Cat4OM, TCI e OmniRig, não só com Hamlib. Continua desligada de fábrica (#175).",
+    ],
+  },
+  {
+    kind: 'fixed',
+    title: [
+      "WSPR e FST4W: Attività di banda di nuovo piena",
+      "WSPR and FST4W: Band activity full again",
+      "WSPR und FST4W: Bandaktivität wieder gefüllt",
+      "WSPR et FST4W : Activité de bande de nouveau remplie",
+      "WSPR y FST4W: Actividad de banda llena de nuevo",
+      "WSPR e FST4W: Atividade da banda de novo cheia",
+    ],
+    text: [
+      "Con filtri pensati per i QSO («solo CQ», «nascondi non standard», «ha locatore») la lista dei beacon WSPR e FST4W restava vuota. In questi modi quei filtri ora si ignorano; gli altri restano (#172).",
+      "With filters meant for QSOs (“only CQ”, “hide non-standard”, “has locator”) the list of WSPR and FST4W beacons stayed empty. In these modes those filters are now ignored; the others stay (#172).",
+      "Mit Filtern für QSOs („nur CQ“, „Nicht-Standard ausblenden“, „hat Locator“) blieb die Liste der WSPR- und FST4W-Baken leer. In diesen Modi werden diese Filter jetzt ignoriert; die anderen bleiben (#172).",
+      "Avec des filtres pensés pour les QSO (« seulement CQ », « masquer non standard », « a un locator ») la liste des balises WSPR et FST4W restait vide. Dans ces modes ces filtres sont maintenant ignorés ; les autres restent (#172).",
+      "Con filtros pensados para los QSO («solo CQ», «ocultar no estándar», «tiene locator») la lista de balizas WSPR y FST4W se quedaba vacía. En estos modos esos filtros ahora se ignoran; los demás se mantienen (#172).",
+      "Com filtros pensados para os QSO («só CQ», «esconder não padrão», «tem locator») a lista de balizas WSPR e FST4W ficava vazia. Nestes modos esses filtros agora são ignorados; os outros mantêm-se (#172).",
+    ],
+  },
+  {
+    kind: 'fixed',
+    title: [
+      "Correzioni di bug minori e piccoli miglioramenti",
+      "Minor bug fixes and small improvements",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
+      "Corrections de bugs mineurs et petites améliorations",
+      "Correcciones de errores menores y pequeñas mejoras",
+      "Correções de erros menores e pequenas melhorias",
+    ],
+    text: [
+      "Correzioni di bug minori e piccoli miglioramenti.",
+      "Minor bug fixes and small improvements.",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Corrections de bugs mineurs et petites améliorations.",
+      "Correcciones de errores menores y pequeñas mejoras.",
+      "Correções de erros menores e pequenas melhorias.",
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [
