@@ -1405,3 +1405,7 @@ html:root:root .band-row .mode-switch-btn { height: 28px !important; min-height:
 .agent-card--t-contest .agent-card-band { background: repeating-linear-gradient(90deg, #0b2a4a 0 18px, #0a2340 18px 36px); border-bottom-color: #1c3f66; }
 .agent-card--t-contest .agent-card-deco::after { content: '🏆'; }
 .agent-card--t-contest .agent-card-btn--main { background: #27a0f5; border-color: #27a0f5; color: #04223a; }
+/* 1.5.3: animazione leggera dell'icona dei messaggi dell'autore (ferma con «riduci movimento») */
+.agent-card-icon { animation: agent-bob 3.2s ease-in-out infinite; }
+@keyframes agent-bob { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .agent-card-icon { animation: none; } }

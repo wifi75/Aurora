@@ -268,6 +268,14 @@ html.sw-lock,html.sw-lock body{overflow:hidden}
 .own-state--on { background: color-mix(in srgb, #2cf5a4 22%, transparent); color: #0b7f4a; }
 .own-state--wait { background: color-mix(in srgb, #27a0f5 22%, transparent); }
 .own-state--done { opacity: 0.6; }
+.own-state--withdrawn { background: color-mix(in srgb, #e5484d 20%, transparent); }
+/* 1.5.3: chiave di firma, pulsanti, destinatari e registro */
+.own-g-token label { display: flex; align-items: center; gap: 8px; }
+.own-g-token label > span, .own-buttons > span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.own-buttons { display: grid; gap: 6px; justify-items: start; }
+.own-buttons > .own-row { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(12rem, 2fr) auto; width: 100%; gap: 6px; }
+.own-buttons > .own-row .agent-input { width: 100% !important; text-align: left !important; }
+.own-g-log .agent-opts { display: grid; gap: 2px; max-height: 16rem; overflow-y: auto; }
 .agent-opt input.agent-input, .own-form input.agent-input { box-sizing: border-box; height: 32px; padding: 0 10px; border: var(--border-width, 1px) solid var(--border, #a3b3ca); border-radius: 8px; background: var(--input-bg, var(--bg)); color: var(--text); font: inherit; font-size: 14px; }
 
 /* pagina «Messaggi agli utenti» (aperta solo dall'icona sul desktop dell'autore) */

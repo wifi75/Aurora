@@ -34,4 +34,15 @@ describe('cartolina dei messaggi', () => {
     expect(document.querySelector('.agent-card a')).toBeNull();
     expect(document.querySelector('button.agent-card-btn--main')?.textContent).toBe('OK');
   });
+  it("l'icona: un'emoji resta testo, un indirizzo https diventa immagine", async () => {
+    await act(async () => {
+      showAgentPopup({ kind: 'IU3WJQ', title: 'T', text: 'x', primary: 'OK', secondary: '', icon: '🎄' }, 20);
+    });
+    expect(document.querySelector('.agent-card-icon--emoji')?.textContent).toBe('🎄');
+    expect(document.querySelector('img.agent-card-icon')).toBeNull();
+    await act(async () => {
+      showAgentPopup({ kind: 'IU3WJQ', title: 'T', text: 'x', primary: 'OK', secondary: '', icon: 'https://aurora.iu3wjq.com/logo.png' }, 20);
+    });
+    expect(document.querySelector('img.agent-card-icon')?.getAttribute('src')).toBe('https://aurora.iu3wjq.com/logo.png');
+  });
 });

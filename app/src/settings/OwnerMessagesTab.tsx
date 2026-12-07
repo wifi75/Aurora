@@ -576,7 +576,7 @@ export function OwnerMessagesTab() {
                 {t('own.publish')}
               </button>
             )}
-            {problem ? <span className="muted">{problem}</span> : note ? <span className="muted">{note}</span> : null}
+            {problem ? <span className="muted">{problem}</span> : note ? <span className="muted">{note}</span> : !key ? <span className="muted">{t('own.key')}: {t('own.keyHint')}</span> : null}
           </div>
         </div>
       </Group>

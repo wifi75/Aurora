@@ -136,7 +136,7 @@ export function AgentCard({ notice, leaving = false, left = 1, onLeave, onHover,
   const host = linkHost(buttons[0]?.link ?? notice.link);
   const mainLink = buttons[0]?.link ?? notice.link;
   const icon = notice.icon ?? '';
-  const iconIsImage = /^https:///.test(icon);
+  const iconIsImage = icon.startsWith('https://');
   const style = notice.size ? { width: `${notice.size.w}px`, minHeight: `${notice.size.h}px` } : undefined;
   return (
     <div

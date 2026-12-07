@@ -284,6 +284,7 @@ fn tr_in(lang: usize, key: &str) -> &'static str {
         "fail" => ["Controllo non riuscito", "Check failed", "Prüfung fehlgeschlagen", "Vérification impossible", "Comprobación fallida", "Verificação falhou"],
         "fail_t" => ["GitHub in questo momento non risponde. Riprova tra qualche minuto: Aurora controlla comunque da sola.", "GitHub is not answering right now. Try again in a few minutes: Aurora checks by itself anyway.", "GitHub antwortet gerade nicht. In ein paar Minuten erneut versuchen: Aurora prüft ohnehin selbst.", "GitHub ne répond pas pour le moment. Réessaie dans quelques minutes : Aurora vérifie de toute façon toute seule.", "GitHub no responde en este momento. Inténtalo en unos minutos: Aurora comprueba sola de todos modos.", "O GitHub não responde neste momento. Tenta daqui a uns minutos: o Aurora verifica sozinho de qualquer forma."],
         "open_btn" => ["Apri", "Open", "Öffnen", "Ouvrir", "Abrir", "Abrir"],
+        "never" => ["Non mostrare più", "Don't show again", "Nicht mehr zeigen", "Ne plus afficher", "No mostrar más", "Não mostrar mais"],
         "k_prop" => ["Propagazione", "Propagation", "Ausbreitung", "Propagation", "Propagación", "Propagação"],
         "storm" => ["Tempesta geomagnetica (K {v})", "Geomagnetic storm (K {v})", "Geomagnetischer Sturm (K {v})", "Tempête géomagnétique (K {v})", "Tormenta geomagnética (K {v})", "Tempestade geomagnética (K {v})"],
         "storm_t" => ["Le bande HF sono disturbate: meglio le bande basse e i segnali forti.", "The HF bands are disturbed: better the low bands and strong signals.", "Die KW-Bänder sind gestört: besser die unteren Bänder und starke Signale.", "Les bandes HF sont perturbées : mieux vaut les bandes basses et les signaux forts.", "Las bandas HF están perturbadas: mejor las bandas bajas y las señales fuertes.", "As bandas HF estão perturbadas: melhor as bandas baixas e os sinais fortes."],
@@ -343,6 +344,7 @@ fn tr_ru(key: &str) -> &'static str {
         "fail" => "Проверка не удалась",
         "fail_t" => "GitHub сейчас не отвечает. Повторите через несколько минут: Aurora всё равно проверяет сама.",
         "open_btn" => "Открыть",
+        "never" => "Больше не показывать",
         "k_prop" => "Прохождение",
         "storm" => "Геомагнитная буря (K {v})",
         "storm_t" => "КВ-диапазоны возмущены: лучше низкие диапазоны и сильные сигналы.",
@@ -842,19 +844,21 @@ fn check(app: &AppHandle, asked: bool) {
     let l8 = LANGS8[ui_lang8().min(7)];
     if !shown && !open && let Some(list) = get_json(&format!("{MESSAGES_PORTAL}?v={VERSION}&l={l8}")).or_else(|| get_json(&format!("{MESSAGES}?v={VERSION}&l={l8}"))) {
         // il primo messaggio non ancora visto che passa i controlli: firma dell'autore (dalla 1.5.3), lingua, messaggi vecchi solo se di prima
+        let hidden = hidden_series();
         let next = list.get("messaggi").and_then(|m| m.as_array()).and_then(|a| {
             a.iter().find_map(|m| {
                 let id = m.get("id").and_then(|i| i.as_str())?;
                 if seen.messages.iter().any(|s| s == id) {
                     return None;
                 }
-                message_card(m, l8, MESSAGES_KEY).map(|c| (id.to_string(), c))
+                message_card(m, l8, MESSAGES_KEY).filter(|c| c.series.is_empty() || !hidden.iter().any(|h| *h == c.series)).map(|c| (id.to_string(), c))
             })
         });
         if let Some((id, c)) = next {
             // il collegamento prima della cartolina: la cartolina lo mostra (nome del sito) sotto il testo
             LINK.lock().map(|mut l| *l = c.link.clone()).ok();
             LAYOUT.lock().map(|mut l| *l = Some((c.size, c.centre))).ok();
+            EXTRA.lock().map(|mut e| *e = (c.series.clone(), c.icon.clone())).ok();
             show_card(app, Card {
                 kind: if c.festive { "✦ IU3WJQ" } else { "IU3WJQ" },
                 title: c.title,
@@ -947,12 +951,86 @@ fn check(app: &AppHandle, asked: bool) {
 
 static LINK: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 /// Misura (larghezza, altezza) e «al centro dello schermo» del prossimo messaggio dell'autore; vuoto: la cartolina di sempre.
+/// Serie della cartolina aperta, per il pulsante «Non mostrare piu'».
+static NEVER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 static LAYOUT: std::sync::Mutex<Option<((f64, f64), bool)>> = std::sync::Mutex::new(None);
 
 /// Chiave pubblica Ed25519 dei messaggi dell'autore (la privata resta sul suo PC): uguale a MESSAGES_PUBLIC_KEY di Aurora.
 const MESSAGES_KEY: &str = "034fb6f92a41efe0f8e49b12651e0d9b3441e1a77b346583fb7fd0fb35434ca9";
 /// I messaggi senza firma valgono solo se creati prima di questa data (quelli vecchi ancora in corso).
 const UNSIGNED_UNTIL: &str = "2026-12-08T00:00:00";
+/// Le serie nascoste con «Non mostrare piu'»: le stesse di Aurora (`aurora-messaggi-serie-nascoste` in `ui-settings.json`).
+const NEVER_KEY: &str = "aurora-messaggi-serie-nascoste";
+/// Serie e icona della cartolina del prossimo messaggio dell'autore.
+static EXTRA: std::sync::Mutex<(String, String)> = std::sync::Mutex::new((String::new(), String::new()));
+
+fn ui_settings_file() -> Option<PathBuf> {
+    std::env::var_os("AURORA_DATA_DIR")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("APPDATA").map(|b| PathBuf::from(b).join("Aurora")))
+        .map(|d| d.join("ui-settings.json"))
+}
+
+fn series_in(all: &serde_json::Value) -> Vec<String> {
+    all.get("desktop")
+        .and_then(|d| d.get(NEVER_KEY))
+        .and_then(|v| v.as_str())
+        .and_then(|t| serde_json::from_str::<Vec<String>>(t).ok())
+        .unwrap_or_default()
+}
+
+fn hidden_series() -> Vec<String> {
+    ui_settings_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .map(|v| series_in(&v))
+        .unwrap_or_default()
+}
+
+/// Aggiunge la serie a quelle nascoste (solo con Aurora chiusa: aperta, il motore tiene il file in memoria e lo riscriverebbe).
+fn with_series(mut all: serde_json::Value, series: &str) -> serde_json::Value {
+    let mut list = series_in(&all);
+    if !list.iter().any(|s| s == series) {
+        list.push(series.to_string());
+    }
+    let keep = list.len().saturating_sub(100);
+    list.drain(..keep);
+    if !all.is_object() {
+        all = serde_json::json!({});
+    }
+    if !all.get("desktop").is_some_and(|d| d.is_object()) {
+        all["desktop"] = serde_json::json!({});
+    }
+    all["desktop"][NEVER_KEY] = serde_json::Value::String(serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()));
+    all
+}
+
+fn hide_series(series: &str) {
+    if series.is_empty() || aurora_open() {
+        return;
+    }
+    let Some(file) = ui_settings_file() else { return };
+    let all = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_else(|| serde_json::json!({}));
+    let tmp = file.with_extension("json.tmp");
+    if std::fs::write(&tmp, with_series(all, series).to_string()).is_ok() {
+        let _ = std::fs::rename(&tmp, &file);
+    }
+}
+
+/// Le stesse regole di Aurora: un'emoji corta oppure un'immagine https dal sito di Aurora o da GitHub.
+fn valid_icon(v: &str) -> bool {
+    if v.is_empty() {
+        return false;
+    }
+    if v.chars().count() <= 4 && !v.chars().any(|c| matches!(c, '<' | '>' | '"' | '\'' | '&') || c.is_whitespace()) && !v.to_ascii_lowercase().starts_with("http") {
+        return true;
+    }
+    let Some(rest) = v.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    matches!(host, "aurora.iu3wjq.com" | "raw.githubusercontent.com" | "github.com" | "user-images.githubusercontent.com" | "avatars.githubusercontent.com")
+        && !v.chars().any(|c| matches!(c, '<' | '>' | '"' | '\'') || c.is_whitespace())
+}
+
 const LANGS8: [&str; 8] = ["it", "en", "de", "fr", "es", "pt", "nl", "ru"];
 const STYLES: [&str; 7] = ["natale", "anno", "pasqua", "aggiorna", "servizio", "donazioni", "contest"];
 
@@ -966,6 +1044,10 @@ struct MessageCard {
     festive: bool,
     centre: bool,
     size: (f64, f64),
+    /// Un'emoji o un'immagine https (solo dal sito di Aurora o da GitHub); vuoto: il logo.
+    icon: String,
+    /// «Non mostrare piu'»: serie del messaggio (vuoto: senza il pulsante).
+    series: String,
 }
 
 fn hex_bytes(s: &str) -> Option<Vec<u8>> {
@@ -1036,6 +1118,8 @@ fn message_card(m: &serde_json::Value, lang: &str, key: &str) -> Option<MessageC
             festive: f.get("festa").and_then(|v| v.as_bool()) == Some(true),
             centre: g("posizione") == "centro",
             size,
+            icon: valid_icon(g("icona")).then(|| g("icona").to_string()).unwrap_or_default(),
+            series: g("serie").chars().take(40).collect(),
         });
     }
     let created = s("creato");
@@ -1051,6 +1135,8 @@ fn message_card(m: &serde_json::Value, lang: &str, key: &str) -> Option<MessageC
         festive: s("tema") == "festa",
         centre: false,
         size: (0.0, 0.0),
+        icon: String::new(),
+        series: String::new(),
     })
 }
 
@@ -1159,7 +1245,22 @@ fn link_host(url: &str) -> String {
 fn show_card(app: &AppHandle, card: Card) {
     let host = if card.main_action == "link" { LINK.lock().map(|l| link_host(&l)).unwrap_or_default() } else { String::new() };
     let link_row = if host.is_empty() { String::new() } else { format!("<a class=\"lk\" href=\"#\" onclick=\"go('link');return false\">&#8599; {}</a>", esc(&host)) };
+    // serie e icona valgono solo per la cartolina del messaggio appena scelto
+    let (series, icon) = EXTRA.lock().map(|mut e| std::mem::take(&mut *e)).unwrap_or_default();
+    let never = if series.is_empty() { String::new() } else { format!("<button class=\"n q\" onclick=\"go('never')\">{}</button>", esc(tr("never"))) };
+    let logo = if icon.is_empty() {
+        "<div class=\"l\"></div>".to_string()
+    } else if icon.starts_with("https://") {
+        format!("<img class=\"ic\" src=\"{}\" alt=\"\" referrerpolicy=\"no-referrer\">", esc(&icon))
+    } else {
+        format!("<span class=\"ic e\">{}</span>", esc(&icon))
+    };
+    if !series.is_empty() {
+        NEVER.lock().map(|mut n| *n = series).ok();
+    }
     let html = CARD_HTML
+        .replace("<div class=\"l\"></div>", &logo)
+        .replace("{NEVER}", &never)
         .replace("{LINKROW}", &link_row)
         .replace("{KIND}", &esc(card.kind))
         .replace("{TITLE}", &esc(&card.title))
@@ -1229,6 +1330,10 @@ fn show_card(app: &AppHandle, card: Card) {
                                 std::thread::spawn(move || install_update(app));
                                 return;
                             }
+                            "aurora-never" => {
+                                let series = NEVER.lock().map(|mut n| std::mem::take(&mut *n)).unwrap_or_default();
+                                std::thread::spawn(move || hide_series(&series));
+                            }
                             "aurora-link" => {
                                 if let Ok(l) = LINK.lock()
                                     && !l.is_empty()
@@ -1285,12 +1390,12 @@ html,body{margin:0;background:transparent;font:13px system-ui,sans-serif;color:#
 .d{padding:10px 16px 12px}h3{margin:0 0 5px;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere;padding-right:4px}p{margin:0;font-size:12.5px;line-height:1.45;color:#c3cdd8;max-height:56px;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-line;scrollbar-width:thin;scrollbar-color:#2a3850 transparent}.lk{display:inline-block;max-width:100%;margin-top:7px;padding:2px 9px;border-radius:99px;border:1px solid #2a3850;color:#7fd8ff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}.lk:hover{border-color:#7fd8ff;text-decoration:underline}
 .a{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}button.n{height:28px;padding:0 14px;border-radius:8px;border:1px solid #2a3850;background:none;color:#dbe6f2;font-weight:600;cursor:pointer}
 button.m{flex:1;height:32px;background:#2cf5a4;border-color:#2cf5a4;color:#04342c}.t{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#2cf5a4,#27a0f5);width:100%}
-@keyframes in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}.ic{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;animation:bob 3.2s ease-in-out infinite}.ic.e{display:grid;place-items:center;font-size:30px;line-height:1}@keyframes bob{50%{transform:translateY(-2px)}}button.q{border-color:transparent;color:#8fa0b5;margin-right:auto;padding:0 6px;font-weight:500}@media (prefers-reduced-motion:reduce){.c,.ic,.l,.dc:before{animation:none!important}}.donazioni{border-color:#34c172}.donazioni .b{background:radial-gradient(circle at 18% 50%,#0f5132,#06231a 72%)}.donazioni .dc:after{content:'\1F49A'}.donazioni button.m{background:#15803d;border-color:#15803d;color:#fff}.contest{border-color:#27a0f5}.contest .b{background:repeating-linear-gradient(90deg,#0b2a4a 0 18px,#0a2340 18px 36px)}.contest .dc:after{content:'\1F3C6'}.contest button.m{background:#27a0f5;border-color:#27a0f5;color:#04223a}@keyframes spin{to{transform:rotate(360deg)}}
 .b{position:relative;isolation:isolate}.b>*:not(.dc):not(.x){position:relative;z-index:1}.x{z-index:2}.dc{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}.dc:before{content:'';position:absolute;inset:0}.dc:after{position:absolute;right:46px;top:50%;transform:translateY(-50%);font-size:32px;line-height:1;filter:drop-shadow(0 2px 6px rgb(0 0 0/.45))}.natale{border-color:#e8c063;overflow:visible;top:46px;left:44px}.natale .b{background:radial-gradient(circle at 18% 50%,#8a1626,#3a0b14 72%);border-radius:13px 13px 0 0}.natale .dc:before{background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 30% 70%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 35%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 80%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 88% 25%,#fff 50%,transparent 51%);animation:snow 6s linear infinite;opacity:.85}.natale .dc:after{content:'🎄'}.natale .k b{background:linear-gradient(100deg,#ffe08a,#fff4d6 50%,#e8c063);-webkit-background-clip:text;background-clip:text}.natale button.m{background:#e8c063;border-color:#e8c063;color:#3a0b14}.natale .t{background:linear-gradient(90deg,#d6303f,#e8c063);border-radius:0 0 0 13px}.natale:before{content:'';position:absolute;z-index:3;left:-35px;top:-45px;width:70px;height:58px;transform:rotate(-45deg);pointer-events:none;filter:drop-shadow(0 4px 6px rgb(0 0 0/.45));background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4d5e'/%3E%3Cstop offset='1' stop-color='%23b3121f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M14 78 C26 40 52 14 82 10 C98 8 108 18 104 30 C100 22 90 20 80 26 C66 36 64 60 66 78 Z' fill='url(%23r)'/%3E%3Cpath d='M18 60 C30 44 46 34 60 32' stroke='%23ffffff' stroke-opacity='.18' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Crect x='6' y='70' width='70' height='20' rx='10' fill='%23f7f7f2'/%3E%3Cpath d='M12 76 h58' stroke='%23d9d9d0' stroke-width='3' stroke-linecap='round' stroke-dasharray='2 6'/%3E%3Ccircle cx='106' cy='32' r='11' fill='%23f7f7f2'/%3E%3Ccircle cx='103' cy='29' r='4' fill='%23ffffff'/%3E%3C/svg%3E")}.anno{border-color:#b48cff}.anno .b{background:radial-gradient(circle at 18% 50%,#2b1a5e,#0a0820 72%)}.anno .dc:before{background-image:radial-gradient(2px 2px at 15% 30%,#ffd76a 50%,transparent 51%),radial-gradient(2.5px 2.5px at 38% 65%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 60% 22%,#c9a8ff 50%,transparent 51%),radial-gradient(2px 2px at 78% 70%,#ffd76a 50%,transparent 51%);animation:tw 1.8s ease-in-out infinite alternate}.anno .dc:after{content:'🥂'}.anno .k b{background:linear-gradient(100deg,#ffd76a,#c9a8ff 55%,#8e7bff);-webkit-background-clip:text;background-clip:text}.anno button.m{background:#ffd76a;border-color:#ffd76a;color:#2a1a00}.pasqua{border-color:#f7a8c8}.pasqua .b{background:radial-gradient(circle at 18% 50%,#2f5a3a,#13261b 72%)}.pasqua .dc:before{background-image:radial-gradient(3px 3px at 14% 28%,#f7a8c8 50%,transparent 51%),radial-gradient(3px 3px at 34% 72%,#ffe58a 50%,transparent 51%),radial-gradient(3px 3px at 56% 30%,#c9b6ff 50%,transparent 51%),radial-gradient(3px 3px at 74% 74%,#9ee6b0 50%,transparent 51%);animation:tw 2.6s ease-in-out infinite alternate}.pasqua .dc:after{content:'🐣'}.pasqua .k b{background:linear-gradient(100deg,#f7a8c8,#ffe58a 50%,#9ee6b0);-webkit-background-clip:text;background-clip:text}.pasqua button.m{background:#9ee6b0;border-color:#9ee6b0;color:#0f2e19}.aggiorna .b{background:radial-gradient(circle at 18% 50%,#0f4a44,#071a20 72%)}.aggiorna .dc:before{background:repeating-linear-gradient(0deg,transparent 0 14px,rgb(44 245 164/.07) 14px 15px);animation:up 2.4s linear infinite}.aggiorna .dc:after{content:'⬆';color:#2cf5a4;font-weight:700}.servizio{border-color:#f5a524}.servizio .b{background:repeating-linear-gradient(135deg,#3a2806 0 14px,#2a1d04 14px 28px)}.servizio .dc:after{content:'⚠️'}.servizio .k b{background:linear-gradient(100deg,#ffc65c,#f5a524 60%,#ff8a3d);-webkit-background-clip:text;background-clip:text}.servizio button.m{background:#f5a524;border-color:#f5a524;color:#2a1800}@keyframes snow{from{background-position:0 -60px}to{background-position:0 60px}}@keyframes tw{from{opacity:.35}to{opacity:1}}@keyframes up{from{background-position:0 0}to{background-position:0 -30px}}
 .pg{display:none}.on .pg{display:block}.on #tx,.on #ac,.on .lk{display:none}.br{height:7px;border-radius:99px;background:#1e2c44;overflow:hidden;margin:6px 0 7px}#bf{display:block;height:100%;width:0;background:linear-gradient(90deg,#2cf5a4,#27a0f5);border-radius:inherit;transition:width .3s}#bf.w{width:35%;animation:wt 1.2s ease-in-out infinite}#bf.ko{background:#e5484d}@keyframes wt{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 .mt{font-size:12px;color:#aab6c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.mt.ko{color:#ffb4a8;white-space:normal;max-height:32px}.ps{display:flex;align-items:center;gap:3px;white-space:nowrap;margin-top:9px;font-size:11.5px}.ps span{padding:3px 7px;border-radius:99px;border:1px solid #2a3850;color:#8fa0b5}.ps span.cur{border-color:#2cf5a4;color:#2cf5a4;background:rgb(44 245 164/.12);font-weight:600}.ps span.ok{color:#dbe6f2;border-color:#24533f}.ps span.ko{border-color:#e5484d;color:#ffb4a8}.ps b{color:#4a5a72;font-weight:400}#ra{display:none;margin-top:8px}.ps{display:none!important}
 </style></head><body><div class="c {THEME}" id="c"><div class="b"><i class="dc"></i><div class="l"></div><div class="k"><b>AURORA</b><span>{KIND}</span></div><button class="x" onclick="go('close')">×</button></div>
-<div class="d"><h3>{TITLE}</h3><p id="tx">{TEXT}</p>{LINKROW}<div class="a" id="ac"><button class="n" onclick="go('close')">{L_CLOSE}</button><button class="n m" onclick="go('{ACTION}')">{MAIN}</button></div>
+<div class="d"><h3>{TITLE}</h3><p id="tx">{TEXT}</p>{LINKROW}<div class="a" id="ac">{NEVER}<button class="n" onclick="go('close')">{L_CLOSE}</button><button class="n m" onclick="go('{ACTION}')">{MAIN}</button></div>
 <div class="pg" id="pg"><div class="br"><i id="bf"></i></div><div class="mt" id="mt">{L_START}</div><div class="ps" id="ps"></div><div class="a" id="ra"><button class="n" onclick="go('close')">{L_CLOSE}</button><button class="n m" onclick="go('update')">{L_RETRY}</button></div></div></div><i class="t" id="t"></i></div>
 <script>
 var L={L_JSON},prog=false,last=0,STEPS=L.steps;
@@ -1352,6 +1457,26 @@ mod tests {
     }
 
     #[test]
+    fn le_serie_nascoste_sono_quelle_di_aurora_e_le_icone_seguono_le_stesse_regole() {
+        let all = serde_json::json!({ "desktop": { "aurora-tema": "scuro", "aurora-messaggi-serie-nascoste": "[\"a\"]" }, "mobile": {} });
+        assert_eq!(super::series_in(&all), vec!["a".to_string()]);
+        let after = super::with_series(all, "donazioni-2026");
+        assert_eq!(super::series_in(&after), vec!["a".to_string(), "donazioni-2026".to_string()]);
+        assert_eq!(after["desktop"]["aurora-tema"], "scuro");
+        assert_eq!(super::series_in(&super::with_series(serde_json::json!({}), "x")), vec!["x".to_string()]);
+        assert!(super::valid_icon("🎄"));
+        assert!(super::valid_icon("https://aurora.iu3wjq.com/logo.png"));
+        assert!(!super::valid_icon("https://evil.example/x.png"));
+        assert!(!super::valid_icon("<b>"));
+        assert!(!super::valid_icon("https://aurora.iu3wjq.com/\"onerror=x"));
+        let body = serde_json::json!({ "v": 2, "titolo": { "it": "Ciao" }, "testo": { "it": "t" }, "icona": "https://evil.example/x.png", "serie": "s1" });
+        let (m, key) = signed(&body);
+        let c = super::message_card(&m, "it", &key).unwrap();
+        assert_eq!(c.icon, "");
+        assert_eq!(c.series, "s1");
+    }
+
+    #[test]
     fn i_messaggi_senza_firma_solo_se_creati_prima_della_1_5_3() {
         let old = serde_json::json!({ "id": "0000abcd", "titolo": { "it": "Vecchio" }, "testo": { "it": "t" }, "creato": "2026-12-01T10:00:00.000Z", "link": "javascript:x" });
         let c = super::message_card(&old, "it", super::MESSAGES_KEY).unwrap();
@@ -1409,7 +1534,7 @@ mod tests {
     fn ogni_testo_c_e_in_tutte_e_sei_le_lingue() {
         let keys = [
             "open", "check", "quit", "err_tx", "err_local", "err_noinstall", "err_status", "err_noresp", "k_update", "upd_ready", "upd_now",
-            "k_updates", "uptodate", "uptodate_t", "fail", "fail_t", "open_btn", "k_prop", "storm", "storm_t", "ten", "ten_t", "dxped",
+            "k_updates", "uptodate", "uptodate_t", "fail", "fail_t", "open_btn", "never", "k_prop", "storm", "storm_t", "ten", "ten_t", "dxped",
             "k_daily", "daily", "daily_t", "close", "retry", "start", "s1", "s2", "s3", "s4", "left", "p_opening", "p_preparing",
             "p_downloading", "p_verifying", "p_ready", "p_installing", "p_restart", "p_failed",
         ];
