@@ -7,10 +7,15 @@
 //! - [`coding`]: dispersione di energia, CRC-8, codice convoluzionale perforato, Viterbi,
 //!   interleaver dei bit;
 //! - [`fac`]: canale di controllo (parametri e nominativo);
-//! - [`ofdm`]: modulatore a 48 kHz e demodulatore a tempo noto a 12 kHz.
+//! - [`ofdm`]: modulatore a 48 kHz e demodulatore a tempo noto a 12 kHz;
+//! - [`msc`]: codifica multilivello del canale principale, decodifica a stadi, interleaver
+//!   delle celle;
+//! - [`channel`]: stima del canale a due dimensioni ed equalizzazione;
+//! - [`sync`]: modo, tempo, deriva del campionamento, frequenza fine e intera, inizio trama;
+//! - [`rx`]: trasmettitore di trame MSC e ricevitore completo.
 //!
-//! Mancano: sincronismo (tempo, frequenza, modo), MSC completo con interleaver delle celle,
-//! trasporto MOT, JPEG2000, trasmissione dall'interfaccia, richiesta di ripetizione (BSR).
+//! Mancano: trasporto MOT, JPEG2000, Reed-Solomon dei file, trasmissione dall'interfaccia,
+//! richiesta di ripetizione (BSR), inseguimento continuo per segnali lunghi.
 //!
 //! Crediti: Dream (Volker Fischer, Alexander Kurpiers e altri, TU Darmstadt), adattato
 //! all'uso radioamatoriale da Ties Bos PA0MBO e Cesco HB9TLK; ricevitore RXAMADRM di PA0MBO e
@@ -24,6 +29,8 @@ pub mod msc;
 pub mod ofdm;
 pub mod params;
 pub mod qam;
+pub mod rx;
+pub mod sync;
 
 use rustfft::num_complex::Complex32;
 
