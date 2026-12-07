@@ -614,7 +614,7 @@ mod tests {
             let md = roundtrip(packet_len, &[], &[]);
             let o = md.object(transport_id("IU3ABC.jp2")).unwrap();
             assert_eq!(o.name(), Some("IU3ABC.jp2"), "pacchetto {packet_len}");
-            let body = o.body().unwrap_or_else(|| panic!("{packet_len} {:?} {:?}", o.total_segments, o.missing()));
+            assert_eq!(o.header.as_ref().unwrap().body_size, 700);
             let body = o.body().unwrap();
             assert_eq!(body.len(), 700);
             assert_eq!(body[699], (699u32 * 31 + 7) as u8);
