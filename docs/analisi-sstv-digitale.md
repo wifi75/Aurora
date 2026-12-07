@@ -257,6 +257,42 @@ versione, quindi anche la 3). Crediti in `THIRD-PARTY-NOTICES.md`.
   letto); profilo JPEG2000 di EasyPal non verificato; inseguimento non provato con evanescenza ne' con frequenza che
   cambia durante la trasmissione; la decodifica RS si ritenta a ogni supertrama (costo con file grandi).
 
+### Quarto blocco: trasmissione vera (2026-12-07, `tx.rs`) [letto e provato]
+Letti in QSSTV `drmtx/common/util/Utilities.cpp` (`CDRMBandpassFilt`, V. Fischer, GPL-2+),
+`drmtx/common/matlib/MatlibSigProToolbox.cpp` (`FirLP`, `Nuttallwin`) e `drmtx/common/DRMSignalIO.cpp`.
+- **Filtro di Dream**: sinc a finestra di Nuttall lungo un simbolo, banda `rBPFiltBW` a due lati, spostato col coseno,
+  applicato con la FFT. In QSSTV `BPFilter` e' solo inizializzato e mai applicato **[letto]**: il trasmettitore
+  radioamatoriale di QSSTV non filtra, Aurora si'. La tabella SO_0 di PA0MBO (450-2450 Hz) taglierebbe le ultime
+  portanti di A (2600 Hz) ed E (2525 Hz): i bordi si ricavano dalle portanti vere (`bandpass_edges_hz`: portanti
+  estreme + mezza spaziatura + 4 righe della finestra + 25 Hz, sempre sotto 3,1 kHz); coseno centrato, guadagno 1.
+  Che `Sinc` di matlib sia sin(pi x)/(pi x) come in Matlab e' **[ricordo]** (la definizione non e' nei file letti).
+- **Cresta**: taglio del modulo dell'inviluppo complesso di ogni simbolo e ripulitura delle portanti non usate
+  (quattro giri), poi passa-banda, guadagno fisso (soglia di taglio = 0,8 del picco) e limite di sicurezza a `peak`
+  con contatore (nelle prove sempre zero). Cresta di fabbrica 7/8/9,5 dB per 4/16/64-QAM. Misure: cresta reale da
+  12-14 dB a 8,3-10,1 dB, MER del MSC dopo il taglio 17,8 / 21,7 / 29,4 dB; potenza fuori banda (oltre i bordi +-300 Hz)
+  da circa -27 dB senza filtro (salti fra i simboli) a meno di -110 dB col filtro; valore efficace uguale in tutti i
+  modi a parita' di cresta (normalizzazione con la potenza media per simbolo, come `rAvPowPerSymbol` di Dream).
+- **API per il collegamento** (commento di modulo in `core/crates/mode-dsstv/src/tx.rs`):
+  - `TxConfig` (robustezza, banda, interleaver, QAM, protezione, nominativo, `rs: Option<RsType>`, `passes`,
+    `run_in`/`run_out`, `crest_db`, `peak`, `bandpass`; `Default` = B, SO_1, corto, 16-QAM, RS2, 24/10, picco 0,8);
+  - `estimate_seconds(&cfg, nome, byte)` durata senza codificare; `cfg.bits_per_second()`;
+  - `TxPlan::from_image(&cfg, "IU3ABC", &RgbImage, &ImageLimits)`: riduce alla misura massima (media delle aree),
+    cerca la compressione JPEG2000 sulla durata misurata (ricerca binaria sui byte, al massimo 8 codifiche per misura,
+    poi misura ridotta di un quarto fino a quattro volte), `TxError::TooLong` se non entra; `TxPlan::from_file` per
+    file qualunque; `seconds()`/`total_samples()` esatti, filtro compreso; `image()` misura e JP2 scelti;
+  - `plan.start()` -> `TxStream`: `next_block()` (un simbolo OFDM, 20-27 ms) o `fill(&mut [f32])` di qualunque
+    misura, `progress()`, `clamped()`; interrompere = lasciar cadere il generatore; audio 48 kHz mono in `[-peak, peak]`;
+  - uscita a 12 kHz (tratto `DigitalBackend`): dopo il passa-banda basta un campione ogni quattro;
+  - `plan.repeat(testo_bsr)`: soli segmenti chiesti, stessi byte e parametri, run-in/out al massimo 8/4; rifiuta
+    BSR con altro identificativo di trasporto o altra misura dei segmenti (`bsr::Request.segment_size`, nuovo).
+- **Prove** (`tests/catena_tx.rs`, `tx::tests`): immagine 120x90 -> piano in 30 s (64x48) -> generatore a blocchi
+  casuali -> eco, sintonia, rumore -> ricevitore a flusso -> JP2 identico per A/SO_0/4-QAM 12 dB, B/SO_1/16-QAM 18 dB,
+  E/SO_1/64-QAM 26 dB; spettro, cresta, livello e lettura senza errori del 64-QAM limitato; tre secondi di silenzio ->
+  BSR -> nuovo invio -> file completo; due passate richiudono lo stesso buco senza BSR; durata stimata = durata vera.
+- **Rischi**: soglie di cresta scelte sulle prove sintetiche (da verificare con un trasmettitore vero: ALC e
+  compressori della radio); niente prove con evanescenza; la scelta della compressione dipende da `layer_rate` di
+  openjp2 (approssimato, compensato dalla misura).
+
 ---
 
 ## Fonti
