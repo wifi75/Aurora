@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { addLogQso, getCallsign, type CallsignInfo } from '../../api/client';
 import { useT } from '../../i18n';
-import { bandOf } from '../../lib/format';
+import { BAND_NAMES, bandOf } from '../../lib/format';
 import { replyErrorMessage } from '../../lib/replyError';
 import { onSstv } from '../../lib/sstvBus';
 import { toast } from '../../lib/toast';
@@ -42,7 +42,20 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
   const auto = useRef<Partial<Form>>({});
   const form = useRef(f);
   form.current = f;
+  // frequenza e ora del QSO: quelle del momento in cui arriva il nominativo (FSK ID o primo tasto), non quelle del salvataggio
+  const at = useRef<{ hz: number; when: Date } | null>(null);
+  const dial = useRef(dialHz);
+  dial.current = dialHz;
+  const mark = () => {
+    if (!at.current) at.current = { hz: dial.current, when: new Date() };
+  };
+  // senza CAT (frequenza 0) la banda si sceglie a mano
+  const [band, setBand] = useState('');
   const set = (k: keyof Form, v: string) => {
+    if (k === 'call') {
+      if (v.trim() === '') at.current = null;
+      else mark();
+    }
     if (auto.current[k] !== undefined && auto.current[k] !== v) delete auto.current[k];
     setF((p) => ({ ...p, [k]: v }));
   };
@@ -56,6 +69,8 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
         if (now !== '' && auto.current.call !== now) return;
         const call = ev.call.toUpperCase();
         auto.current.call = call;
+        at.current = null;
+        mark();
         setF((p) => ({ ...p, call }));
       }),
     [],
@@ -100,6 +115,7 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
 
   const clear = () => {
     auto.current = {};
+    at.current = null;
     setInfo(null);
     setF(EMPTY);
   };
@@ -110,15 +126,21 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
       toast(t('sstv.log.needCall'), 'error');
       return;
     }
-    const now = new Date();
+    const hz = at.current && at.current.hz > 0 ? at.current.hz : dialHz;
+    const qsoBand = hz > 0 ? (bandOf(hz) ?? '') : band;
+    if (!qsoBand) {
+      toast(t('sstv.log.needBand'), 'error');
+      return;
+    }
+    const now = at.current?.when ?? new Date();
     setBusy(true);
     try {
       await addLogQso({
         call,
         date: now.toISOString().slice(0, 10),
         time: now.toISOString().slice(11, 16),
-        band: bandOf(dialHz) ?? '',
-        freq_hz: dialHz,
+        band: qsoBand,
+        freq_hz: hz,
         mode: 'SSTV',
         rst_sent: f.sent.trim(),
         rst_rcvd: f.rcvd.trim(),
@@ -178,6 +200,19 @@ export function SstvLogCard({ dialHz }: { dialHz: number }) {
         <span>{t('sstv.log.grid')}</span>
         <input value={f.grid} onChange={(e) => set('grid', e.target.value)} spellCheck={false} maxLength={8} />
       </label>
+      {dialHz <= 0 && !(at.current && at.current.hz > 0) ? (
+        <label className="sstv-log-f">
+          <span>{t('exp.f.band')}</span>
+          <select value={band} onChange={(e) => setBand(e.target.value)}>
+            <option value="" />
+            {BAND_NAMES.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="sstv-log-f sstv-log-note">
         <span>{t('sstv.log.note')}</span>
         <input value={f.note} onChange={(e) => set('note', e.target.value)} />

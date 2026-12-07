@@ -368,6 +368,7 @@ export const sstvStrings = {
   'sstv.log.note': ["Note","Note","Notiz","Note","Nota","Nota"],
   'sstv.log.save': ["Metti a log","Log QSO","Ins Log","Enregistrer","Guardar en el log","Gravar no log"],
   'sstv.log.clear': ["Pulisci","Clear","Leeren","Effacer","Limpiar","Limpar"],
+  'sstv.log.needBand': ["Senza CAT scegli la banda","Without CAT, choose the band","Ohne CAT das Band wählen","Sans CAT, choisissez la bande","Sin CAT, elige la banda","Sem CAT, escolha a banda"],
   'sstv.log.needCall': ["Scrivi il nominativo","Enter the callsign","Rufzeichen eingeben","Saisissez l’indicatif","Escribe el indicativo","Escreva o indicativo"],
   'sstv.log.saved': ["QSO con {call} messo a log","QSO with {call} logged","QSO mit {call} geloggt","QSO avec {call} enregistré","QSO con {call} guardado","QSO com {call} gravado"],
   'sstv.set.txFolder': ["Cartella delle foto da trasmettere","Folder of photos to send","Ordner der zu sendenden Fotos","Dossier des photos à émettre","Carpeta de las fotos a transmitir","Pasta das fotos a transmitir"],

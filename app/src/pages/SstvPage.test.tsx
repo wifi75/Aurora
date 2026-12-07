@@ -27,6 +27,7 @@ import { emitSstv } from '../lib/sstvBus';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { usePrefs } from '../lib/prefs';
 import { spectrumListenerCount } from '../lib/spectrumFeed';
+import { useStation } from '../state/station';
 import { SstvPage } from './SstvPage';
 
 const SNAP: SstvSnapshot = {
@@ -51,6 +52,8 @@ beforeEach(() => {
   usePrefs.getState().reset();
   vi.mocked(getSstv).mockReset().mockResolvedValue(SNAP);
   vi.mocked(openSettingsWindow).mockReset();
+  vi.mocked(addLogQso).mockReset().mockResolvedValue(undefined as never);
+  vi.mocked(getCallsign).mockReset().mockResolvedValue({ call: '', dxcc: null, person: null, lookup: 'off', subscriber: null, message: null });
   // jsdom non disegna: niente contesto 2D (e niente avvisi «not implemented»)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
@@ -91,9 +94,26 @@ describe('SstvPage, ricezione', () => {
     const state = within(log).getByLabelText('Stato (USA)');
     fireEvent.change(state, { target: { value: 'o-h' } });
     expect(state).toHaveValue('OH');
+    // senza CAT (frequenza 0) la banda si sceglie a mano: senza banda non si salva
+    fireEvent.click(within(log).getByRole('button', { name: 'Metti a log' }));
+    expect(vi.mocked(addLogQso)).not.toHaveBeenCalled();
+    fireEvent.change(within(log).getByLabelText('Banda'), { target: { value: '20m' } });
     fireEvent.click(within(log).getByRole('button', { name: 'Metti a log' }));
     await vi.waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
-    expect(vi.mocked(addLogQso).mock.calls.at(-1)?.[0]).toMatchObject({ call: 'K1ABC', state: 'OH', mode: 'SSTV' });
+    expect(vi.mocked(addLogQso).mock.calls.at(-1)?.[0]).toMatchObject({ call: 'K1ABC', state: 'OH', mode: 'SSTV', band: '20m', freq_hz: 0 });
+  });
+
+  it('logs the frequency of the moment the callsign arrived, not the one at save time', async () => {
+    act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 14_230_000 } as never }));
+    page();
+    await screen.findByText(/^Martin 1\s+1:54$/);
+    const log = screen.getByRole('region', { name: 'Log QSO' });
+    fireEvent.change(within(log).getByLabelText('Nominativo'), { target: { value: 'K1ABC' } });
+    act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 7_165_000 } as never }));
+    fireEvent.click(within(log).getByRole('button', { name: 'Metti a log' }));
+    await vi.waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
+    expect(vi.mocked(addLogQso).mock.calls.at(-1)?.[0]).toMatchObject({ band: '20m', freq_hz: 14_230_000 });
+    act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 0 } as never }));
   });
 
   it('keeps only the operating controls on the page; the settings are behind the gear', async () => {
