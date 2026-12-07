@@ -316,6 +316,29 @@ Letti in QSSTV `drmtx/common/util/Utilities.cpp` (`CDRMBandpassFilt`, V. Fischer
 - **Manca**: ripetizione dei segmenti chiesti da un BSR ricevuto (`TxPlan::repeat` c'e', serve un comando dell'operatore
   nella pagina); scelta del tempo massimo e del QAM nelle impostazioni; prove in aria con EasyPal e QSSTV.
 
+### Prima prova con registrazioni vere (2026-12-07) [provato]
+
+Due registrazioni fatte in radio da un radioamatore (WAV mono 16 bit a 44,1 kHz, circa 249 e 255 s, trasmissioni
+normali di una foto ciascuna). I file restano fuori dal repository; gli output in una cartella di prova locale.
+
+- **Strumenti**: `mode_dsstv::resample::Resampler` (polifase razionale, sinc con finestra di Kaiser, 44,1 -> 48 kHz =
+  160/147, prova del tono a oltre 60 dB) e l'esempio `cargo run -j 2 --release -p mode-dsstv --example prova_wav --
+  <file.wav> <cartella>` (stato ogni secondo, file ricevuti, immagine PPM).
+- **Spettro**: segnale continuo per tutta la durata, occupato da circa 350 a 2500 Hz, con i piloti di frequenza
+  visibili circa 25-28 Hz sotto i valori nominali (sintonia del ricevitore); ronzio di rete a 50 Hz e armoniche, pendenza
+  di circa 8 dB verso gli acuti. E' HamDRM, non c'e' traccia del modo «ibrido» (rimando a un server) in questi due file.
+- **Ricevitore a flusso**: aggancio dopo 3 s alla prima finestra, un solo aggancio per file (nessuna perdita fino alla
+  fine del segnale); FAC: modo B, SO_0, nominativo presente (qui IU3ABC); oggetti MOT `.rs4` (Reed-Solomon 4) di 597
+  segmenti, nome con data e titolo come li scrive EasyPal/QSSTV.
+  - file 1: trame buone/cattive circa 392/219 a fine registrazione; file `.jp2` di 15800 byte ricostruito dal
+    Reed-Solomon a 211 s con circa 320 segmenti su 597; immagine 720x480 corretta.
+  - file 2: 557/63; file di 15831 byte ricostruito a 133 s; immagine 856x480 corretta.
+- **Cosa non torna**: la deriva stimata (`clock_ppm`) oscilla fra circa -250 e +300 ppm nel giro di pochi secondi,
+  troppo per una scheda audio vera: l'anello di tempo e' rumoroso (guadagni da rivedere su segnali veri, con la media
+  come fa Dream). Nel file 1 quasi due trame su cinque hanno il CRC sbagliato: non si e' ancora capito se per il
+  canale (evanescenze) o per l'inseguimento; il Reed-Solomon le copre. MER non misurato (lo stato non lo espone).
+- **Non provato**: modo ibrido, modi A ed E, SO_1, interleaver lungo, 64-QAM, file non JPEG2000, BSR verso EasyPal.
+
 ---
 
 ## Fonti
