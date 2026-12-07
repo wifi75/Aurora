@@ -16,9 +16,11 @@
 //! - [`packet`], [`mot`]: pacchetti con CRC-16 e trasporto MOT dei file;
 //! - [`rs`], [`bsr`]: Reed-Solomon dei file e richiesta di ripetizione dei segmenti persi;
 //! - [`image`]: JPEG2000 (openjp2, Rust puro);
-//! - [`stream`]: ricevitore a flusso con inseguimento, file e immagine.
+//! - [`stream`]: ricevitore a flusso con inseguimento, file e immagine;
+//! - [`tx`]: trasmissione vera (parametri, durata, immagine nel tempo massimo, audio a blocchi
+//!   con limitazione della cresta e passa-banda, passate, ripetizione dal BSR).
 //!
-//! Mancano: trasmissione vera dall'interfaccia, collegamento al servizio, prove con file veri.
+//! Mancano: collegamento al servizio e all'interfaccia, prove con file veri di QSSTV/EasyPal.
 //!
 //! Crediti: Dream (Volker Fischer, Alexander Kurpiers e altri, TU Darmstadt), adattato
 //! all'uso radioamatoriale da Ties Bos PA0MBO e Cesco HB9TLK; ricevitore RXAMADRM di PA0MBO e
@@ -40,6 +42,7 @@ pub mod rs;
 pub mod rx;
 pub mod stream;
 pub mod sync;
+pub mod tx;
 
 use rustfft::num_complex::Complex32;
 
