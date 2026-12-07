@@ -417,6 +417,21 @@ mod tests {
     }
 
     #[test]
+    fn dispersione_di_energia_come_il_ricevitore_di_pa0mbo() {
+        // msdhardfac.cpp: PRBS_INIT 511, bit = (reg ^ reg >> 4) & 1, reg = (bit << 8) | (reg >> 1)
+        let mut reg: u32 = 511;
+        let mut theirs = Vec::new();
+        for _ in 0..200 {
+            let bit = (reg ^ (reg >> 4)) & 1;
+            theirs.push(bit as u8);
+            reg = (bit << 8) | (reg >> 1);
+        }
+        let mut ours = vec![0u8; 200];
+        energy_dispersal(&mut ours, 0);
+        assert_eq!(ours, theirs);
+    }
+
+    #[test]
     fn dispersione_di_energia_si_annulla() {
         let mut v: Vec<u8> = vec![0; 64];
         energy_dispersal(&mut v, 0);

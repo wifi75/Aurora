@@ -105,12 +105,16 @@ Letti in QSSTV `src/drmtx/common` (Dream adattato) e `src/drmrx` (PA0MBO):
   riga successiva che rimette 6000 tocca solo una copia nel trasmettitore). Portanti: A 2..54 (SO_0) / 2..58
   (SO_1), B 1..45 / 1..51, E 1..29 / 1..31: segnale fra circa 400 e 2770 Hz.
 - Non c'e' SDC; il FAC di HamDRM e' di **48 bit** (non 72), 45 celle 4-QAM, codice 3/5, interleaver t0 = 21,
-  dispersione di energia prima della codifica, CRC-8 x^8+x^4+x^3+x^2+1. Campi: identita' della trama,
+  dispersione di energia prima della codifica (anche sul CRC; il ricevitore di PA0MBO la toglie in
+  `msdhardfac.cpp` con la stessa sequenza), CRC-8 x^8+x^4+x^3+x^2+1. Campi: identita' della trama,
   banda (1 bit), interleaver, modo MSC (bit 4 + bit 9 «esteso» per il 4-QAM), protezione, dati, pacchetto,
   tre caratteri del nominativo da 7 bit per trama (9 caratteri in una supertrama), 9 bit a zero, CRC.
 - Il modo di robustezza non e' nel FAC: il ricevitore lo riconosce dal segnale (rapporto della guardia).
 - Interleaver dei bit: Dream calcola s come «bit piu' alto + 1», cioe' il doppio per lunghezze potenza di due;
-  PA0MBO e la norma usano 2^ceil(log2). Coincidono per il FAC (90); per il MSC va controllato quando si scrive.
+  PA0MBO e la norma usano 2^ceil(log2). Coincidono sempre in HamDRM: FAC lungo 90 e MSC lungo 2 x celle per
+  trama, mai potenza di due in nessun modo e banda (prova `interleaver_msc_mai_su_potenze_di_due`).
+- Non letti: la norma ETSI ES 201 980 e il Dream originale (`Drm-tools/dream`); tutto e' verificato sulla copia
+  HamDRM di QSSTV e sul ricevitore di PA0MBO. Le frequenze del par. 4 restano da confrontare col band plan.
 - Il Reed-Solomon a livello di file e il BSR non sono ancora stati letti (prossimi passi).
 
 ### Cosa va scritto da zero in Rust (stima onesta, uno sviluppatore esperto di DSP)

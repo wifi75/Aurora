@@ -555,6 +555,18 @@ mod tests {
     }
 
     #[test]
+    fn interleaver_msc_mai_su_potenze_di_due() {
+        // Dream e PA0MBO calcolano s in modo diverso solo per lunghezze potenza di due: con
+        // parte A vuota (HamDRM) l'interleaver del MSC e' lungo 2 * celle per trama.
+        for mode in RobustnessMode::ALL {
+            for so in SpectrumOccupancy::ALL {
+                let n = 2 * CellMap::new(mode, so).msc_cells_per_frame;
+                assert!(!n.is_power_of_two(), "{mode:?} {so:?} {n}");
+            }
+        }
+    }
+
+    #[test]
     fn piloti_con_potenza_giusta() {
         for mode in RobustnessMode::ALL {
             for so in SpectrumOccupancy::ALL {
