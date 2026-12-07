@@ -421,6 +421,14 @@ export const GUIDE_PAGINE: readonly GuideSection[] = [
     ],
     steps: [
       [
+        '«[[qslm.tab.search]]» si apre sull’ultimo servizio che hai scelto (Aurora lo ricorda fra un’apertura e l’altra); la prima volta si apre su LoTW. La scheda «[[qslm.tab.cards]]» resta sempre sulla QSL di carta.',
+        '“[[qslm.tab.search]]” opens on the last service you chose (Aurora remembers it between openings); the first time it opens on LoTW. The “[[qslm.tab.cards]]” tab always stays on the paper QSL.',
+        '„[[qslm.tab.search]]“ öffnet sich mit dem zuletzt gewählten Dienst (Aurora merkt ihn sich zwischen den Aufrufen); beim ersten Mal mit LoTW. Der Reiter „[[qslm.tab.cards]]“ bleibt immer bei der Papier-QSL.',
+        '« [[qslm.tab.search]] » s’ouvre sur le dernier service choisi (Aurora s’en souvient d’une ouverture à l’autre) ; la première fois, il s’ouvre sur LoTW. L’onglet « [[qslm.tab.cards]] » reste toujours sur la QSL papier.',
+        '«[[qslm.tab.search]]» se abre en el último servicio que elegiste (Aurora lo recuerda entre una apertura y otra); la primera vez se abre en LoTW. La pestaña «[[qslm.tab.cards]]» se queda siempre en la QSL de papel.',
+        '«[[qslm.tab.search]]» abre no último serviço que escolheste (o Aurora lembra-se dele entre aberturas); da primeira vez abre no LoTW. O separador «[[qslm.tab.cards]]» fica sempre na QSL de papel.',
+      ],
+      [
         'Ricerca: «[[exp.qsl.service]]» (QSL di carta, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), «[[exp.qsl.sent]]» e «[[exp.qsl.rcvd]]» (Sì, No, Richiesta, In coda, Ignora, «[[qslm.f.none]]» o «[[qslm.f.noty]]»; HamQTH, HRDLog e Club Log non hanno la ricevuta), date, banda, modo e nominativo anche in parte. La tabella mostra inviata, ricevuta, via e date del servizio scelto.',
         'Search: “[[exp.qsl.service]]” (paper QSL, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), “[[exp.qsl.sent]]” and “[[exp.qsl.rcvd]]” (Yes, No, Requested, Queued, Ignore, “[[qslm.f.none]]” or “[[qslm.f.noty]]”; HamQTH, HRDLog and Club Log have no receipt), dates, band, mode and callsign, even partial. The table shows sent, received, route and dates of the chosen service.',
         'Suche: „[[exp.qsl.service]]“ (Papier-QSL, eQSL, LoTW, QRZ.com, HamQTH, HRDLog, Club Log), „[[exp.qsl.sent]]“ und „[[exp.qsl.rcvd]]“ (Ja, Nein, Angefordert, In Warteschlange, Ignorieren, „[[qslm.f.none]]“ oder „[[qslm.f.noty]]“; HamQTH, HRDLog und Club Log haben keinen Empfang), Datum, Band, Betriebsart und Rufzeichen, auch teilweise. Die Tabelle zeigt gesendet, erhalten, Weg und Datum des gewählten Dienstes.',
