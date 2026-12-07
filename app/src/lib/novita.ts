@@ -82,6 +82,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Nova página «HRDLOG.net» nas Definições (Log, cluster e serviços): além do envio dos QSO, a alteração e a eliminação no HRDLOG.NET dos QSO já enviados quando os corriges ou eliminas no log, o estado «no ar» com o rádio ligado (frequência e modo, rádio, posição e mensagem, cada um com o seu interruptor) e o envio por UDP para concursos. Tudo desligado de fábrica; o envio dos QSO fica como estava.',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      'Spot del cluster: anche il modo della radio, se lo vuoi',
+      'Cluster spots: the radio mode too, if you want',
+      'Cluster-Spots: auf Wunsch auch die Betriebsart des Funkgeräts',
+      'Spots du cluster : aussi le mode de la radio, si tu veux',
+      'Spots del clúster: también el modo de la radio, si quieres',
+      'Spots do cluster: também o modo do rádio, se quiseres',
+    ],
+    text: [
+      'Nuova opzione «Al clic su uno spot imposta anche il modo della radio» in Impostazioni › Stazione › Radio (solo con Hamlib, spenta di fabbrica): un clic su uno spot SSB, CW, FM o AM porta la radio sulla frequenza e nel modo dello spot, SSB in LSB sotto i 10 MHz (60 m in USB) e in USB sopra. FT8, FT4 e gli altri modi digitali restano come prima. Mai in trasmissione.',
+      'New option “When you click a spot, also set the radio mode” in Settings › Station › Radio (Hamlib only, off by default): clicking an SSB, CW, FM or AM spot puts the radio on the spot frequency and mode, SSB in LSB below 10 MHz (60 m in USB) and in USB above. FT8, FT4 and the other digital modes stay as before. Never while transmitting.',
+      'Neue Option „Beim Klick auf einen Spot auch die Betriebsart des Funkgeräts setzen“ unter Einstellungen › Station › Funkgerät (nur mit Hamlib, ab Werk aus): ein Klick auf einen SSB-, CW-, FM- oder AM-Spot bringt das Funkgerät auf Frequenz und Betriebsart des Spots, SSB unter 10 MHz in LSB (60 m in USB), darüber in USB. FT8, FT4 und die anderen Digitalmodi bleiben wie bisher. Nie während des Sendens.',
+      'Nouvelle option « Au clic sur un spot, régler aussi le mode de la radio » dans Réglages › Station › Radio (Hamlib seulement, désactivée d’usine) : un clic sur un spot SSB, CW, FM ou AM met la radio sur la fréquence et le mode du spot, SSB en LSB sous 10 MHz (60 m en USB) et en USB au-dessus. FT8, FT4 et les autres modes numériques restent comme avant. Jamais en émission.',
+      'Nueva opción «Al pulsar un spot, poner también el modo de la radio» en Ajustes › Estación › Radio (solo con Hamlib, apagada de fábrica): un clic en un spot SSB, CW, FM o AM lleva la radio a la frecuencia y al modo del spot, SSB en LSB por debajo de 10 MHz (60 m en USB) y en USB por encima. FT8, FT4 y los demás modos digitales siguen como antes. Nunca transmitiendo.',
+      'Nova opção «Ao clicar num spot, definir também o modo do rádio» em Definições › Estação › Rádio (só com Hamlib, desligada de fábrica): um clique num spot SSB, CW, FM ou AM leva o rádio à frequência e ao modo do spot, SSB em LSB abaixo de 10 MHz (60 m em USB) e em USB acima. FT8, FT4 e os outros modos digitais ficam como antes. Nunca a transmitir.',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

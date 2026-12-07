@@ -205,6 +205,19 @@ export async function postFrequency(hz: number, receiveOnly = false): Promise<{ 
   return (await (await request('/commands/frequency', jsonInit(receiveOnly ? { hz, receive_only: true } : { hz }))).json()) as { dial_hz?: number };
 }
 
+/** Esito di uno spot con il modo della radio (#175): la frequenza e' cambiata; `radio_mode_error` dice perche' il modo no. */
+export interface SpotTuneResult {
+  dial_hz?: number;
+  radio_mode?: string;
+  radio_mode_error?: 'unsupported' | 'not_connected' | 'rig_error';
+  radio_mode_detail?: string;
+}
+
+/** Porta la radio sulla frequenza di uno spot e nel suo modo (USB, LSB, CW, FM, AM): «Al clic su uno spot imposta anche il modo della radio». */
+export async function postFrequencyWithRadioMode(hz: number, radioMode: string): Promise<SpotTuneResult> {
+  return (await (await request('/commands/frequency', jsonInit({ hz, radio_mode: radioMode }))).json()) as SpotTuneResult;
+}
+
 export async function postMode(mode: string): Promise<void> {
   await request('/commands/mode', jsonInit({ mode }));
 }

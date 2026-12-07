@@ -28,3 +28,43 @@ export function pageForSpot(textMode: string | null, spotMode: string | null | u
   const m = (spotMode ?? '').toUpperCase();
   return m === 'FT8' || m === 'FT4' ? 'main' : 'none';
 }
+
+const RADIO_MODE_KEY = 'aurora.spot.radioMode';
+
+/**
+ * «Al clic su uno spot imposta anche il modo della radio» (#175): con la scelta accesa un clic su uno spot SSB, CW, FM o AM porta la radio
+ * anche nel modo dello spot, oltre che sulla sua frequenza. Spenta di fabbrica: Aurora non cambia da sola lo stato della radio. Resta su
+ * questo dispositivo (il telefono la ha spenta).
+ */
+export function readSpotRadioMode(): boolean {
+  try {
+    return browserStorage()?.getItem(RADIO_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeSpotRadioMode(on: boolean): void {
+  try {
+    browserStorage()?.setItem(RADIO_MODE_KEY, on ? '1' : '0');
+  } catch {
+    // senza archivio la scelta non si ricorda: resta spenta
+  }
+}
+
+/** I 60 m (5,25-5,45 MHz): si lavorano in USB anche se sono sotto i 10 MHz. */
+function isSixtyMetres(hz: number): boolean {
+  return hz >= 5_250_000 && hz <= 5_450_000;
+}
+
+/**
+ * Il modo della radio per uno spot (#175): SSB in LSB sotto i 10 MHz (60 m in USB) e in USB da 10 MHz in su, CW, FM e AM come sono.
+ * `null` per tutti gli altri modi (FT8, FT4, RTTY, PSK...) e per gli spot senza modo: li' vale il comportamento di sempre e «Modo scritto
+ * nella radio».
+ */
+export function radioModeForSpot(spotMode: string | null | undefined, hz: number): 'USB' | 'LSB' | 'CW' | 'FM' | 'AM' | null {
+  const m = (spotMode ?? '').trim().toUpperCase();
+  if (m === 'SSB' || m === 'PH' || m === 'PHONE') return hz < 10_000_000 && !isSixtyMetres(hz) ? 'LSB' : 'USB';
+  if (m === 'USB' || m === 'LSB' || m === 'CW' || m === 'FM' || m === 'AM') return m;
+  return null;
+}

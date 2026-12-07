@@ -35,6 +35,7 @@ import { TxCheck } from './TxCheck';
 import { Actions, Cell, Cells, Field, Group, Message, Notes, Page } from './layout';
 import { useAutosave } from './useAutosave';
 import { selectSettingsTab } from '../lib/settingsWindow';
+import { readSpotRadioMode, writeSpotRadioMode } from '../lib/spotOptions';
 
 const STATE_KEY: Record<CatState, Key> = {
   disconnected: 'cat.state.disconnected',
@@ -275,6 +276,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
   const [picked, setPicked] = useState('');
   const [detection, setDetection] = useState<CatDetection | null>(null);
   const [cat4omFound, setCat4omFound] = useState<Cat4omSearch | null>(null);
+  const [spotRadioMode, setSpotRadioMode] = useState(readSpotRadioMode);
 
   const config: CatConfig | null = draft ?? snap.data?.config ?? null;
   const hamlib = config?.backend === 'hamlib';
@@ -878,6 +880,8 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
           <Check label={t('cat.txPower')} hint={t('tip.cat.txPower')} checked={config.read_tx_power !== false} onChange={(v) => { set({ read_tx_power: v }); saveNow.mutate({ read_tx_power: v }); }} />
           <Check label={t('cat.txSwr')} hint={t('tip.cat.txSwr')} checked={config.read_tx_swr !== false} onChange={(v) => { set({ read_tx_swr: v }); saveNow.mutate({ read_tx_swr: v }); }} />
           <Check label={t('cat.txAlc')} hint={t('tip.cat.txAlc')} checked={config.read_tx_alc === true} onChange={(v) => { set({ read_tx_alc: v }); saveNow.mutate({ read_tx_alc: v }); }} />
+          {/* #175: il modo dello spot (SSB, CW, FM, AM) si scrive solo con Hamlib; la scelta resta su questo dispositivo */}
+          {hamlib ? <Check label={t('cat.spotRadioMode')} hint={t('tip.cat.spotRadioMode')} checked={spotRadioMode} onChange={(v) => { writeSpotRadioMode(v); setSpotRadioMode(v); }} /> : null}
           {hamlib ? <Check label={t('cat.pttData')} hint={t('tip.cat.pttData')} checked={config.ptt_data === true} onChange={(v) => { set({ ptt_data: v }); saveNow.mutate({ ptt_data: v }); }} /> : null}
           {/* «Accendi» e «Spegni» di JTDX: con Hamlib, con TCI (`start;`/`stop;`) e con FT-991(A) Link (`PS1;`/`PS0;`); con OmniRig JTDX le spegne */}
           {hamlib || config.backend === 'tci' || config.backend === 'ft991link' ? (

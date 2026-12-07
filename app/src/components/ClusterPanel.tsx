@@ -1,10 +1,10 @@
 import { toast } from '../lib/toast';
 import { setPendingSpot, textModeOfSpot } from '../lib/spotMode';
-import { pageForSpot, readOpenModePage, writeOpenModePage } from '../lib/spotOptions';
+import { pageForSpot, radioModeForSpot, readOpenModePage, readSpotRadioMode, writeOpenModePage } from '../lib/spotOptions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, memo } from 'react';
 import { createPortal } from 'react-dom';
-import { ApiError, deleteSplitDx, getClusterSpots, getDxcc, getDxped, getSplitDx, getStationInfo, postFrequency, postMode, postSplitDx, rotatorGoto, type ClusterSpot, type SplitDx } from '../api/client';
+import { ApiError, deleteSplitDx, getClusterSpots, getDxcc, getDxped, getSplitDx, getStationInfo, postFrequency, postFrequencyWithRadioMode, postMode, postSplitDx, rotatorGoto, type ClusterSpot, type SplitDx, type SpotTuneResult } from '../api/client';
 import { bearingDeg, gridCenter, type Point } from '../lib/geo';
 import { normalizeAz } from '../lib/rotator';
 import { CLUSTER_COLUMNS, useClusterOptions, type ClusterColumn, type ClusterOptions } from '../lib/clusterOptions';
@@ -12,7 +12,7 @@ import { CLUSTER_COL_EM, CLUSTER_COLS_KEY } from '../lib/clusterColumns';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from './MovableColumns';
 import { dxpedState, today } from './DxpedPanel';
 import { inkFor, useDxpedColor } from '../lib/dxpedColor';
-import { useT, type Key } from '../i18n';
+import { translate, useLang, useT, type Key } from '../i18n';
 import { MultiPick } from './MultiPick';
 import { SpotDialog } from './digi/SpotDialog';
 import { ClusterOptionsDialog, ClusterOptionsFields } from './digi/ClusterOptionsDialog';
@@ -74,6 +74,27 @@ export async function tuneSpot(spot: ClusterSpot): Promise<void> {
   }
   const hz = Math.round(spot.freq_khz * 1000);
   const before = useStation.getState().status?.dial_hz;
+  // «Al clic su uno spot imposta anche il modo della radio» (#175, spenta di fabbrica): solo per SSB, CW, FM e AM; mai in trasmissione
+  // (il core lo rifiuta comunque). Il core scrive il modo, poi la frequenza, poi di nuovo il modo se la frequenza lo ha riportato a quello di
+  // «Modo scritto nella radio»: con il modo prima e basta, il cambio di frequenza lo annullava
+  const radioMode = readSpotRadioMode() && useStation.getState().status?.transmitting !== true ? radioModeForSpot(spot.mode, hz) : null;
+  if (radioMode !== null) {
+    useStation.getState().patchStatus({ dial_hz: hz });
+    let done: SpotTuneResult;
+    try {
+      done = await postFrequencyWithRadioMode(hz, radioMode);
+    } catch (error) {
+      if (before !== undefined) useStation.getState().revertStatus(['dial_hz'], { dial_hz: before });
+      throw error;
+    }
+    if (done.dial_hz) useStation.getState().patchStatus({ dial_hz: done.dial_hz });
+    // la frequenza e' cambiata comunque; senza CAT (frequenza a mano) non si dice niente
+    if (done.radio_mode_error === 'unsupported' || done.radio_mode_error === 'rig_error') {
+      const lang = useLang.getState().lang;
+      toast(done.radio_mode_error === 'unsupported' ? translate(lang, 'cluster.radioMode.unsupported', { mode: radioMode }) : translate(lang, 'cluster.radioMode.failed', { mode: radioMode, why: done.radio_mode_detail ?? '' }), 'error');
+    }
+    return;
+  }
   useStation.getState().patchStatus({ dial_hz: hz });
   try {
     const want = (spot.mode ?? '').toUpperCase();
