@@ -25,8 +25,14 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+];
+
+export const NOVITA: readonly Novita[] = [
   {
+    version: '1.5.0',
+    released: '2026-12-07T18:00:00Z',
     kind: 'new',
+    featured: true,
     title: [
       'SSTV digitale (HamDRM) nella pagina SSTV',
       'Digital SSTV (HamDRM) on the SSTV page',
@@ -45,6 +51,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.0',
+    released: '2026-12-07T18:00:00Z',
     kind: 'new',
     title: [
       'Foto della stazione anche da HamQTH',
@@ -64,6 +72,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.0',
+    released: '2026-12-07T18:00:00Z',
     kind: 'new',
     title: [
       'Pagina HRDLOG.net: tutte le funzioni del servizio',
@@ -83,6 +93,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.0',
+    released: '2026-12-07T18:00:00Z',
     kind: 'new',
     title: [
       'Spot del cluster: anche il modo della radio, se lo vuoi',
@@ -101,9 +113,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Nova opção «Ao clicar num spot, definir também o modo do rádio» em Definições › Estação › Rádio (só com Hamlib, desligada de fábrica): um clique num spot SSB, CW, FM ou AM leva o rádio à frequência e ao modo do spot, SSB em LSB abaixo de 10 MHz (60 m em USB) e em USB acima. FT8, FT4 e os outros modos digitais ficam como antes. Nunca a transmitir.',
     ],
   },
-];
-
-export const NOVITA: readonly Novita[] = [
+  {
+    version: '1.5.0',
+    released: '2026-12-07T18:00:00Z',
+    kind: 'fixed',
+    title: [
+      'Correzioni di bug minori e piccoli miglioramenti',
+      'Minor bug fixes and small improvements',
+      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
+      'Corrections de bugs mineurs et petites améliorations',
+      'Correcciones de errores menores y pequeñas mejoras',
+      'Correções de erros menores e pequenas melhorias',
+    ],
+    text: [
+      'Correzioni di bug minori e piccoli miglioramenti.',
+      'Minor bug fixes and small improvements.',
+      'Kleinere Fehlerbehebungen und kleine Verbesserungen.',
+      'Corrections de bugs mineurs et petites améliorations.',
+      'Correcciones de errores menores y pequeñas mejoras.',
+      'Correções de erros menores e pequenas melhorias.',
+    ],
+  },
   {
     version: '1.4.0',
     released: '2026-12-07T13:33:44Z',
@@ -845,113 +875,6 @@ export const NOVITA: readonly Novita[] = [
       'Sur le téléphone la taille automatique ne réduit plus la page compacte, Activité de la bande affiche au plus 5 lignes et la barre du haut ne se chevauche plus. En Olivia et Contestia le texte reçu ne revient plus à la ligne à chaque bloc. Sous Linux les Paramètres s’ouvrent comme un panneau dans la fenêtre principale, ainsi Enregistrer est visible. Dans le cadre Émission, plus de contour bleu clair autour du DX jaune.',
       'En el teléfono el tamaño automático ya no reduce la página compacta, Actividad de banda muestra como máximo 5 filas y la barra superior ya no se superpone. En Olivia y Contestia el texto recibido ya no salta de línea en cada bloque. En Linux los Ajustes se abren como panel en la ventana principal, así Guardar se ve. En el recuadro Transmisión ya no hay contorno celeste alrededor del DX amarillo.',
       'No telefone o tamanho automático já não reduz a página compacta, Atividade da banda mostra no máximo 5 linhas e a barra de cima já não se sobrepõe. Em Olivia e Contestia o texto recebido já não muda de linha a cada bloco. No Linux as Definições abrem como painel na janela principal, assim Guardar vê-se. No quadro Transmissão já não há contorno azul-claro à volta do DX amarelo.',
-    ],
-  },
-  {
-    version: '0.11.398',
-    released: '2026-12-04T18:01:51Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Piccole correzioni e rifiniture in tutto il programma, che non meritano una voce a parte.',
-      'Small fixes and refinements throughout the program that do not deserve an entry of their own.',
-      'Kleine Korrekturen und Feinschliffe im ganzen Programm, die keinen eigenen Eintrag verdienen.',
-      'Petites corrections et finitions dans tout le programme, qui ne méritent pas une entrée à part.',
-      'Pequeñas correcciones y retoques en todo el programa, que no merecen una entrada aparte.',
-      'Pequenas correções e retoques em todo o programa, que não merecem uma entrada própria.',
-    ],
-  },
-  {
-    version: '0.11.397',
-    released: '2026-12-04T13:26:01Z',
-    kind: 'fixed',
-    featured: true,
-    title: [
-      'Memoria che cresceva senza fine',
-      'Memory that kept growing',
-      'Ständig wachsender Speicher',
-      'Mémoire qui grandissait sans fin',
-      'Memoria que crecía sin fin',
-      'Memória que crescia sem fim',
-    ],
-    text: [
-      'Su alcuni PC la memoria cresceva di circa 10 MB al minuto. Le code dell’audio d’ingresso verso cascata, SSTV, WEFAX, modi testuali e motore hanno ora un tetto: se chi legge resta indietro si buttano blocchi, con un avviso nel registro che dice quale tratto è fermo.',
-      'On some PCs memory grew by about 10 MB per minute. The input audio queues towards the waterfall, SSTV, WEFAX, text modes and the engine now have a limit: if a reader falls behind, blocks are dropped, with a warning in the log saying which part is stuck.',
-      'Auf manchen PCs wuchs der Speicher um etwa 10 MB pro Minute. Die Warteschlangen des Eingangsaudios zu Wasserfall, SSTV, WEFAX, Textmodi und Engine haben jetzt eine Obergrenze: bleibt ein Leser zurück, werden Blöcke verworfen, mit einer Warnung im Protokoll, welcher Teil hängt.',
-      'Sur certains PC la mémoire augmentait d’environ 10 Mo par minute. Les files de l’audio d’entrée vers la cascade, SSTV, WEFAX, les modes texte et le moteur ont maintenant une limite : si un lecteur prend du retard, des blocs sont abandonnés, avec un avertissement dans le journal indiquant quelle partie est bloquée.',
-      'En algunos PC la memoria crecía unos 10 MB por minuto. Las colas del audio de entrada hacia la cascada, SSTV, WEFAX, los modos de texto y el motor tienen ahora un límite: si un lector se queda atrás se descartan bloques, con un aviso en el registro que indica qué parte está parada.',
-      'Em alguns PC a memória crescia cerca de 10 MB por minuto. As filas do áudio de entrada para a cascata, SSTV, WEFAX, modos de texto e motor têm agora um limite: se um leitor fica para trás, são descartados blocos, com um aviso no registo que indica qual parte está parada.',
-    ],
-  },
-  {
-    version: '0.11.397',
-    released: '2026-12-04T13:26:01Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Piccole correzioni e rifiniture in tutto il programma, che non meritano una voce a parte.',
-      'Small fixes and refinements throughout the program that do not deserve an entry of their own.',
-      'Kleine Korrekturen und Feinschliffe im ganzen Programm, die keinen eigenen Eintrag verdienen.',
-      'Petites corrections et finitions dans tout le programme, qui ne méritent pas une entrée à part.',
-      'Pequeñas correcciones y retoques en todo el programa, que no merecen una entrada aparte.',
-      'Pequenas correções e retoques em todo o programa, que não merecem uma entrada própria.',
-    ],
-  },
-  {
-    version: '0.11.396',
-    released: '2026-12-04T12:57:03Z',
-    kind: 'new',
-    featured: true,
-    title: [
-      'EME (Moon Tracking) nella scheda Luna',
-      'EME (Moon Tracking) in the Moon card',
-      'EME (Moon Tracking) in der Mond-Karte',
-      'EME (Moon Tracking) dans la carte Lune',
-      'EME (Moon Tracking) en la tarjeta Luna',
-      'EME (Moon Tracking) no cartão Lua',
-    ],
-    text: [
-      'La scheda Luna mostra le coordinate geocentriche (RA, DEC, GHA) e topocentriche (RA, DEC, LHA), la sequenza RX/TX con timer sul ciclo di due minuti (Est nel primo minuto, Ovest nel secondo, scelta dalla longitudine del DX o a mano) e, con il locatore del DX, il suo sorgere e tramonto della Luna, il Doppler reciproco e l’offset di polarizzazione. Solo lettura: la radio non viene toccata.',
-      'The Moon card shows geocentric (RA, DEC, GHA) and topocentric (RA, DEC, LHA) coordinates, the RX/TX sequence with a timer on the two-minute cycle (East in the first minute, West in the second, chosen from the DX longitude or by hand) and, with the DX locator, the DX moonrise and moonset, the mutual Doppler and the polarization offset. Read only: the radio is not touched.',
-      'Die Mond-Karte zeigt geozentrische (RA, DEC, GHA) und topozentrische (RA, DEC, LHA) Koordinaten, die RX/TX-Folge mit Timer im Zwei-Minuten-Zyklus (Ost in der ersten Minute, West in der zweiten, aus der Länge des DX oder von Hand gewählt) und, mit dem Locator des DX, dessen Mondauf- und -untergang, den gegenseitigen Doppler und den Polarisationsversatz. Nur Anzeige: das Funkgerät wird nicht verändert.',
-      'La carte Lune affiche les coordonnées géocentriques (RA, DEC, GHA) et topocentriques (RA, DEC, LHA), la séquence RX/TX avec minuterie sur le cycle de deux minutes (Est dans la première minute, Ouest dans la seconde, choisi selon la longitude du DX ou à la main) et, avec le locator du DX, son lever et coucher de Lune, le Doppler réciproque et le décalage de polarisation. Lecture seule : la radio n’est pas modifiée.',
-      'La tarjeta Luna muestra las coordenadas geocéntricas (RA, DEC, GHA) y topocéntricas (RA, DEC, LHA), la secuencia RX/TX con temporizador en el ciclo de dos minutos (Este en el primer minuto, Oeste en el segundo, elegido según la longitud del DX o a mano) y, con el locator del DX, su salida y puesta de la Luna, el Doppler recíproco y el desfase de polarización. Solo lectura: la radio no se toca.',
-      'O cartão Lua mostra as coordenadas geocêntricas (RA, DEC, GHA) e topocêntricas (RA, DEC, LHA), a sequência RX/TX com temporizador no ciclo de dois minutos (Este no primeiro minuto, Oeste no segundo, escolhido pela longitude do DX ou à mão) e, com o locator do DX, o seu nascer e pôr da Lua, o Doppler recíproco e o desvio de polarização. Só leitura: o rádio não é alterado.',
-    ],
-  },
-  {
-    version: '0.11.396',
-    released: '2026-12-04T12:57:03Z',
-    kind: 'changed',
-    title: [
-      'Zoom della cascata con la rotella',
-      'Waterfall zoom with the mouse wheel',
-      'Wasserfall-Zoom mit dem Mausrad',
-      'Zoom de la cascade à la molette',
-      'Zoom de la cascada con la rueda',
-      'Zoom da cascata com a roda',
-    ],
-    text: [
-      'Nella cascata dei modi digitali la rotella del mouse cambia lo zoom di un passo (×1 ↔ ×2 ↔ ×4), senza girare in tondo e senza far scorrere la pagina.',
-      'In the digital modes waterfall the mouse wheel changes the zoom one step at a time (×1 ↔ ×2 ↔ ×4), without wrapping around and without scrolling the page.',
-      'Im Wasserfall der Digitalmodi ändert das Mausrad den Zoom um eine Stufe (×1 ↔ ×2 ↔ ×4), ohne Umlauf und ohne die Seite zu scrollen.',
-      'Dans la cascade des modes numériques, la molette de la souris change le zoom d’un cran (×1 ↔ ×2 ↔ ×4), sans boucler et sans faire défiler la page.',
-      'En la cascada de los modos digitales la rueda del ratón cambia el zoom un paso (×1 ↔ ×2 ↔ ×4), sin dar la vuelta y sin desplazar la página.',
-      'Na cascata dos modos digitais a roda do rato muda o zoom um passo (×1 ↔ ×2 ↔ ×4), sem dar a volta e sem deslocar a página.',
     ],
   },
 ];
