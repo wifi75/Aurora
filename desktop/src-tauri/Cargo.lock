@@ -336,6 +336,7 @@ dependencies = [
  "online-info",
  "remote-api",
  "rfd",
+ "ring",
  "serde",
  "serde_json",
  "tauri",

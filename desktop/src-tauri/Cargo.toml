@@ -29,6 +29,8 @@ online-info = { path = "../../core/crates/online-info" }
 tokio = { version = "1", features = ["sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# firma Ed25519 dei messaggi dell'autore (gia' presente tramite rustls)
+ring = "0.17"
 # l'agente nel tray chiede le versioni e i messaggi
 ureq = { version = "3.5.0", default-features = false, features = ["rustls", "json"] }
 tracing = "0.1"

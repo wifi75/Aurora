@@ -839,33 +839,30 @@ fn check(app: &AppHandle, asked: bool) {
         show_card(app, Card { kind: tr("k_updates"), title: tr("fail").into(), text: tr("fail_t").into(), main: "OK", main_action: "close", update: false, theme: String::new() });
         shown = true;
     }
-    if !shown && !open && let Some(list) = get_json(&format!("{MESSAGES_PORTAL}?v={VERSION}")).or_else(|| get_json(&format!("{MESSAGES}?v={VERSION}"))) {
+    let l8 = LANGS8[ui_lang8().min(7)];
+    if !shown && !open && let Some(list) = get_json(&format!("{MESSAGES_PORTAL}?v={VERSION}&l={l8}")).or_else(|| get_json(&format!("{MESSAGES}?v={VERSION}&l={l8}"))) {
+        // il primo messaggio non ancora visto che passa i controlli: firma dell'autore (dalla 1.5.3), lingua, messaggi vecchi solo se di prima
         let next = list.get("messaggi").and_then(|m| m.as_array()).and_then(|a| {
-            a.iter().find(|m| m.get("id").and_then(|i| i.as_str()).is_some_and(|id| !seen.messages.iter().any(|s| s == id)))
+            a.iter().find_map(|m| {
+                let id = m.get("id").and_then(|i| i.as_str())?;
+                if seen.messages.iter().any(|s| s == id) {
+                    return None;
+                }
+                message_card(m, l8, MESSAGES_KEY).map(|c| (id.to_string(), c))
+            })
         });
-        if let Some(m) = next {
-            let id = m.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
-            let text = |key: &str| {
-                let t = m.get(key);
-                t.and_then(|t| t.get(["it", "en", "de", "fr", "es", "pt"][lang()])).or_else(|| t.and_then(|t| t.get("en"))).or_else(|| t.and_then(|t| t.get("it"))).and_then(|v| v.as_str()).unwrap_or("").to_string()
-            };
-            let link = m.get("link").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let festive = m.get("tema").and_then(|v| v.as_str()) == Some("festa");
+        if let Some((id, c)) = next {
             // il collegamento prima della cartolina: la cartolina lo mostra (nome del sito) sotto il testo
-            LINK.lock().map(|mut l| *l = link.clone()).ok();
+            LINK.lock().map(|mut l| *l = c.link.clone()).ok();
+            LAYOUT.lock().map(|mut l| *l = Some((c.size, c.centre))).ok();
             show_card(app, Card {
-                kind: if festive { "✦ IU3WJQ" } else { "IU3WJQ" },
-                title: text("titolo"),
-                text: text("testo"),
-                main: if link.is_empty() { "OK" } else { tr("open_btn") },
-                main_action: if link.is_empty() { "close" } else { "link" },
+                kind: if c.festive { "✦ IU3WJQ" } else { "IU3WJQ" },
+                title: c.title,
+                text: c.text,
+                main: if c.link.is_empty() { "OK" } else { tr("open_btn") },
+                main_action: if c.link.is_empty() { "close" } else { "link" },
                 update: false,
-                theme: m
-                    .get("stile")
-                    .and_then(|v| v.as_str())
-                    .filter(|t| matches!(*t, "natale" | "anno" | "pasqua" | "aggiorna" | "servizio"))
-                    .unwrap_or("")
-                    .to_string(),
+                theme: c.theme,
             });
             report_seen(&id);
             seen.messages.push(id);
@@ -949,6 +946,113 @@ fn check(app: &AppHandle, asked: bool) {
 }
 
 static LINK: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+/// Misura (larghezza, altezza) e «al centro dello schermo» del prossimo messaggio dell'autore; vuoto: la cartolina di sempre.
+static LAYOUT: std::sync::Mutex<Option<((f64, f64), bool)>> = std::sync::Mutex::new(None);
+
+/// Chiave pubblica Ed25519 dei messaggi dell'autore (la privata resta sul suo PC): uguale a MESSAGES_PUBLIC_KEY di Aurora.
+const MESSAGES_KEY: &str = "034fb6f92a41efe0f8e49b12651e0d9b3441e1a77b346583fb7fd0fb35434ca9";
+/// I messaggi senza firma valgono solo se creati prima di questa data (quelli vecchi ancora in corso).
+const UNSIGNED_UNTIL: &str = "2026-12-08T00:00:00";
+const LANGS8: [&str; 8] = ["it", "en", "de", "fr", "es", "pt", "nl", "ru"];
+const STYLES: [&str; 7] = ["natale", "anno", "pasqua", "aggiorna", "servizio", "donazioni", "contest"];
+
+/// Un messaggio dell'autore pronto per la cartolina.
+#[derive(Debug, PartialEq)]
+struct MessageCard {
+    title: String,
+    text: String,
+    link: String,
+    theme: String,
+    festive: bool,
+    centre: bool,
+    size: (f64, f64),
+}
+
+fn hex_bytes(s: &str) -> Option<Vec<u8>> {
+    if s.is_empty() || !s.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| s.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok())).collect()
+}
+
+/// La firma Ed25519 `sig_hex` vale per il testo esatto `text` con la chiave `key_hex`?
+fn signature_ok(text: &str, sig_hex: &str, key_hex: &str) -> bool {
+    let (Some(sig), Some(key)) = (hex_bytes(sig_hex), hex_bytes(key_hex)) else { return false };
+    if sig.len() != 64 || key.len() != 32 {
+        return false;
+    }
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(text.as_bytes(), &sig).is_ok()
+}
+
+/// Il testo nella lingua chiesta, altrimenti inglese, altrimenti italiano.
+fn in_lang(v: Option<&serde_json::Value>, lang: &str) -> String {
+    let pick = |l: &str| v.and_then(|t| t.get(l)).and_then(|s| s.as_str()).map(str::trim).filter(|s| !s.is_empty());
+    pick(lang).or_else(|| pick("en")).or_else(|| pick("it")).unwrap_or("").to_string()
+}
+
+fn langs(v: Option<&serde_json::Value>) -> Vec<String> {
+    v.and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default()
+}
+
+/// Dal messaggio del servizio alla cartolina: i messaggi firmati (formato 2) solo con la firma giusta e per questa lingua; quelli
+/// senza firma solo se creati prima della 1.5.3. `None`: da non mostrare.
+fn message_card(m: &serde_json::Value, lang: &str, key: &str) -> Option<MessageCard> {
+    let s = |k: &str| m.get(k).and_then(|v| v.as_str()).unwrap_or("");
+    let (signed, sig) = (s("firmato"), s("firma"));
+    if !signed.is_empty() || !sig.is_empty() {
+        if !signature_ok(signed, sig, key) {
+            return None;
+        }
+        let f: serde_json::Value = serde_json::from_str(signed).ok()?;
+        if f.get("v").and_then(|v| v.as_i64()) != Some(2) {
+            return None;
+        }
+        let (yes, no) = (langs(f.get("lingue")), langs(f.get("escludi")));
+        if (!yes.is_empty() && !yes.iter().any(|l| l == lang)) || no.iter().any(|l| l == lang) {
+            return None;
+        }
+        let g = |k: &str| f.get(k).and_then(|v| v.as_str()).unwrap_or("");
+        let link = f
+            .get("pulsanti")
+            .and_then(|p| p.as_array())
+            .and_then(|p| p.first())
+            .and_then(|b| b.get("link"))
+            .and_then(|l| l.as_str())
+            .filter(|l| l.starts_with("https://"))
+            .unwrap_or("")
+            .to_string();
+        let num = |k: &str, d: f64| f.get(k).and_then(|v| v.as_f64()).unwrap_or(d);
+        let size = match g("misura") {
+            "piccola" => (340.0, 210.0),
+            "grande" => (480.0, 330.0),
+            "libera" => (num("larghezza", 390.0).clamp(300.0, 640.0), num("altezza", 250.0).clamp(180.0, 520.0)),
+            _ => (390.0, 250.0),
+        };
+        return Some(MessageCard {
+            title: in_lang(f.get("titolo"), lang),
+            text: in_lang(f.get("testo"), lang),
+            link,
+            theme: STYLES.iter().find(|t| **t == g("stile")).map(|t| t.to_string()).unwrap_or_default(),
+            festive: f.get("festa").and_then(|v| v.as_bool()) == Some(true),
+            centre: g("posizione") == "centro",
+            size,
+        });
+    }
+    let created = s("creato");
+    if created.is_empty() || created >= UNSIGNED_UNTIL {
+        return None;
+    }
+    let link = s("link");
+    Some(MessageCard {
+        title: in_lang(m.get("titolo"), lang),
+        text: in_lang(m.get("testo"), lang),
+        link: if link.starts_with("https://") { link.to_string() } else { String::new() },
+        theme: STYLES[..5].iter().find(|t| **t == s("stile")).map(|t| t.to_string()).unwrap_or_default(),
+        festive: s("tema") == "festa",
+        centre: false,
+        size: (0.0, 0.0),
+    })
+}
 
 struct Card {
     kind: &'static str,
@@ -1079,6 +1183,8 @@ fn show_card(app: &AppHandle, card: Card) {
     let hat = card.theme == "natale";
     let has_link = !host.is_empty();
     let tall = card.update;
+    // misura e posizione del messaggio dell'autore (valgono una volta sola)
+    let layout = LAYOUT.lock().ok().and_then(|mut l| l.take()).filter(|((w, _), _)| *w > 0.0);
     let app2 = app.clone();
     let r = app.run_on_main_thread(move || {
         agent_log("cartolina: thread principale");
@@ -1089,7 +1195,7 @@ fn show_card(app: &AppHandle, card: Card) {
         // i passi Scarico › Controllo › Installo › Riavvio non si vedono piu' (la cartolina si chiudeva prima che si accendessero): basta l'altezza normale
         // con il collegamento (riga del sito sotto il testo) un po' piu' alta, cosi' testo, collegamento e pulsanti ci stanno senza tagli
         let extra = if has_link { 30.0 } else { 0.0 };
-        let (w, h) = if hat { (430.0, 272.0 + extra) } else if tall { (390.0, 236.0) } else { (390.0, 246.0 + extra) };
+        let (w, h) = if let Some(((w, h), _)) = layout { (w, h) } else if hat { (430.0, 272.0 + extra) } else if tall { (390.0, 236.0) } else { (390.0, 246.0 + extra) };
         let built = WebviewWindowBuilder::new(&app2, "cartolina", WebviewUrl::External(url))
             .title("Aurora")
             .decorations(false)
@@ -1152,8 +1258,12 @@ fn show_card(app: &AppHandle, card: Card) {
             let scale = m.scale_factor();
             let size = m.size();
             let pos = m.position();
-            let x = pos.x + size.width as i32 - ((w + 16.0) * scale) as i32;
-            let y = pos.y + size.height as i32 - ((h + 56.0) * scale) as i32;
+            let centre = layout.is_some_and(|(_, c)| c);
+            let (x, y) = if centre {
+                (pos.x + (size.width as i32 - (w * scale) as i32) / 2, pos.y + (size.height as i32 - (h * scale) as i32) / 2)
+            } else {
+                (pos.x + size.width as i32 - ((w + 16.0) * scale) as i32, pos.y + size.height as i32 - ((h + 56.0) * scale) as i32)
+            };
             let _ = window.set_position(PhysicalPosition::new(x, y));
         }
         let shown = window.show();
@@ -1209,6 +1319,50 @@ n.forEach(function(f,i){var at=s+i*.085,g=x.createGain(),v=x.createOscillator();
 
 #[cfg(test)]
 mod tests {
+    fn signed(body: &serde_json::Value) -> (serde_json::Value, String) {
+        use ring::signature::KeyPair;
+        let rng = ring::rand::SystemRandom::new();
+        let pkcs8 = ring::signature::Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
+        let pair = ring::signature::Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
+        let key: String = pair.public_key().as_ref().iter().map(|b| format!("{b:02x}")).collect();
+        let text = body.to_string();
+        let sig: String = pair.sign(text.as_bytes()).as_ref().iter().map(|b| format!("{b:02x}")).collect();
+        (serde_json::json!({ "id": "0000abcd", "firmato": text, "firma": sig }), key)
+    }
+
+    #[test]
+    fn i_messaggi_firmati_valgono_solo_con_la_firma_giusta_e_per_la_lingua() {
+        let body = serde_json::json!({ "v": 2, "titolo": { "it": "Ciao", "en": "Hello" }, "testo": { "it": "Testo" }, "lingue": ["it", "en"],
+            "posizione": "centro", "misura": "libera", "larghezza": 9999, "altezza": 10, "stile": "donazioni",
+            "pulsanti": [{ "testo": { "it": "Apri" }, "link": "https://aurora.iu3wjq.com/sostieni/" }] });
+        let (m, key) = signed(&body);
+        let c = super::message_card(&m, "en", &key).unwrap();
+        assert_eq!(c.title, "Hello");
+        assert_eq!(c.text, "Testo");
+        assert_eq!(c.link, "https://aurora.iu3wjq.com/sostieni/");
+        assert!(c.centre);
+        assert_eq!(c.size, (640.0, 180.0));
+        assert_eq!(c.theme, "donazioni");
+        assert!(super::message_card(&m, "fr", &key).is_none());
+        // altra chiave (quella vera dell'autore) o testo cambiato: niente cartolina
+        assert!(super::message_card(&m, "it", super::MESSAGES_KEY).is_none());
+        let mut bad = m.clone();
+        bad["firmato"] = serde_json::Value::String(m["firmato"].as_str().unwrap().replace("Ciao", "Truffa"));
+        assert!(super::message_card(&bad, "it", &key).is_none());
+    }
+
+    #[test]
+    fn i_messaggi_senza_firma_solo_se_creati_prima_della_1_5_3() {
+        let old = serde_json::json!({ "id": "0000abcd", "titolo": { "it": "Vecchio" }, "testo": { "it": "t" }, "creato": "2026-12-01T10:00:00.000Z", "link": "javascript:x" });
+        let c = super::message_card(&old, "it", super::MESSAGES_KEY).unwrap();
+        assert_eq!(c.title, "Vecchio");
+        assert_eq!(c.link, "");
+        let new = serde_json::json!({ "id": "0000abcd", "titolo": { "it": "Nuovo" }, "testo": { "it": "t" }, "creato": "2026-12-09T10:00:00.000Z" });
+        assert!(super::message_card(&new, "it", super::MESSAGES_KEY).is_none());
+        let none = serde_json::json!({ "id": "0000abcd", "titolo": { "it": "x" }, "testo": { "it": "t" } });
+        assert!(super::message_card(&none, "it", super::MESSAGES_KEY).is_none());
+    }
+
     #[test]
     fn il_numero_della_release_si_legge_dal_reindirizzamento() {
         assert_eq!(super::tag_from_location("https://github.com/wifi75/Aurora/releases/tag/v0.11.328").as_deref(), Some("v0.11.328"));
