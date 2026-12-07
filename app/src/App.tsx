@@ -57,6 +57,7 @@ import { FilesMissingBanner } from './components/FilesMissingBanner';
 import { ReportsNotice } from './components/ReportsNotice';
 import { LogPrompt } from './components/LogPrompt';
 import { FirstRun } from './components/FirstRun';
+import { DonationPoster } from './components/DonationPoster';
 import { UpdatePoster } from './components/UpdatePoster';
 import { SatAlertEngine } from './components/sat/SatAlertEngine';
 import { SatDopplerLed } from './components/sat/SatDopplerLed';
@@ -300,6 +301,8 @@ export function App() {
       {session.data ? <LogPrompt /> : null}
       {/* i messaggi del proprietario (auguri, avvisi): sempre accesi, solo sul PC */}
       {session.data && !REMOTE ? <OwnerMessages /> : null}
+      {/* la locandina delle donazioni: solo sul PC, mai sul telefono (dal telefono si trasmette e si riceve) */}
+      {session.data && !REMOTE ? <DonationPoster /> : null}
     </div>
     {/* senza una pagina richiesta le Impostazioni si aprono su Informazioni, con l'albero tutto chiuso */}
     {settingsOpen ? <SettingsWindow embedded initialTab={route.name === 'settings' ? route.tab : undefined} onClose={() => { location.hash = beforeSettings.current; }} /> : null}

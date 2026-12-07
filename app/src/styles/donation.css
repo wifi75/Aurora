@@ -1,0 +1,25 @@
+/* Locandina delle donazioni: stessa base della prima configurazione (.first-run), colori solo da variabili del tema. */
+:root { --don-go: #15803d; --don-go-hover: #166534; --don-go-text: #ffffff; }
+:root[data-theme='light'] { --don-go: #15803d; --don-go-hover: #166534; --don-go-text: #ffffff; }
+
+.don .don-card { width: min(31rem, 100%); }
+.don-head { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 1rem 1.3rem 0.4rem; }
+.don-brand { display: flex; flex-direction: column; line-height: 1.1; }
+.don-brand b { font-family: var(--font-data, monospace); letter-spacing: 0.32em; color: var(--accent); font-size: 1.05rem; }
+.don-brand span { font-size: 0.72rem; letter-spacing: 0.12em; color: var(--text-muted); }
+.don-x { margin-left: auto; width: 2rem; height: 2rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--text-muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.don-x:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.don-body { position: relative; overflow-y: auto; padding: 0.4rem 1.6rem 1.4rem; color: var(--text); }
+.don-title { margin: 0.2rem 0 0.7rem; font-size: 1.75rem; line-height: 1.15; }
+.don-lead, .don-star { margin: 0 0 0.7rem; line-height: 1.5; }
+.don-list { margin: 0 0 0.9rem; padding-left: 1.2rem; line-height: 1.5; }
+.don-list li { margin: 0.15rem 0; }
+.don-star { color: var(--text-muted); }
+.don-sign { margin: 0 0 1.1rem; font-weight: 600; }
+.don-paypal { display: block; padding: 0.85rem 1rem; border-radius: 0.7rem; background: var(--don-go); color: var(--don-go-text); font-weight: 700; font-size: 1.05rem; text-align: center; text-decoration: none; }
+.don-paypal:hover { background: var(--don-go-hover); }
+.don-more { display: flex; justify-content: center; gap: 1.4rem; margin-top: 0.8rem; }
+.don-link { border: 0; background: none; padding: 0.3rem 0.2rem; color: var(--text-muted); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.don-link:hover { color: var(--text); }
+.don :is(.don-x, .don-paypal, .don-link):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 30rem) { .don-title { font-size: 1.4rem; } }

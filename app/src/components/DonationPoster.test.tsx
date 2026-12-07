@@ -1,0 +1,55 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readDonationState } from '../lib/donationPoster';
+import { useStation } from '../state/station';
+import { DonationPoster, stationIdle } from './DonationPoster';
+
+type Status = NonNullable<ReturnType<typeof useStation.getState>['status']>;
+const setStatus = (s: Partial<Status> | null) => useStation.setState({ status: s as Status | null });
+
+describe('locandina delle donazioni (componente)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setStatus(null);
+  });
+
+  it('niente trasmissione e niente QSO: Tx spenta, o nessuno stato dal motore', () => {
+    expect(stationIdle(null)).toBe(true);
+    expect(stationIdle({ transmitting: false, tx_enabled: true })).toBe(false);
+    expect(stationIdle({ transmitting: true, tx_enabled: false })).toBe(false);
+    expect(stationIdle({ transmitting: false, tx_enabled: false })).toBe(true);
+  });
+
+  it('durante un QSO aspetta; finito compare, Esc la chiude e conta come «piu tardi»', () => {
+    setStatus({ transmitting: false, tx_enabled: true });
+    render(<DonationPoster />);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => setStatus({ transmitting: false, tx_enabled: false }));
+    act(() => void vi.advanceTimersByTime(9_000));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const paypal = screen.getByRole('link');
+    expect(paypal.getAttribute('href')).toBe('https://aurora.iu3wjq.com/sostieni/');
+    expect(document.activeElement).toBe(paypal);
+    expect(readDonationState(localStorage).shown).toBe(1);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(readDonationState(localStorage).donated).toBe(false);
+  });
+
+  it('«Ho gia donato» la spegne per sempre', () => {
+    setStatus({ transmitting: false, tx_enabled: false });
+    render(<DonationPoster />);
+    act(() => void vi.advanceTimersByTime(9_000));
+    const buttons = screen.getAllByRole('button');
+    const done = buttons[buttons.length - 1];
+    if (!done) throw new Error('pulsante mancante');
+    fireEvent.click(done);
+    expect(readDonationState(localStorage).donated).toBe(true);
+  });
+});
