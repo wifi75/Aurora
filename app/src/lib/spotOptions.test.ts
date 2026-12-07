@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageForSpot, radioModeForSpot, readOpenModePage, readSpotRadioMode, writeOpenModePage, writeSpotRadioMode } from './spotOptions';
+import { pageForSpot, radioModeForSpot, writesSpotRadioMode, readOpenModePage, readSpotRadioMode, writeOpenModePage, writeSpotRadioMode } from './spotOptions';
 
 describe('apri la pagina del modo', () => {
   it('di base e\' spento e si ricorda', () => {
@@ -45,5 +45,10 @@ describe('modo della radio dallo spot (#175)', () => {
     expect(radioModeForSpot('FT8', 14_074_000)).toBeNull();
     expect(radioModeForSpot('RTTY', 14_080_000)).toBeNull();
     expect(radioModeForSpot(null, 14_200_000)).toBeNull();
+  });
+
+  it('si scrive con Hamlib, Cat4OM, OmniRig e TCI; non con FT-991(A) Link, HRD e senza CAT', () => {
+    for (const b of ['hamlib', 'cat4om', 'omnirig', 'tci']) expect(writesSpotRadioMode(b)).toBe(true);
+    for (const b of ['ft991link', 'hrd', 'none', undefined]) expect(writesSpotRadioMode(b)).toBe(false);
   });
 });

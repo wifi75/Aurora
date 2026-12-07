@@ -31,6 +31,11 @@ export function pageForSpot(textMode: string | null, spotMode: string | null | u
 
 const RADIO_MODE_KEY = 'aurora.spot.radioMode';
 
+/** I collegamenti CAT che sanno scrivere il modo di uno spot (#175): Hamlib, Cat4OM, OmniRig e TCI. FT-991(A) Link e Ham Radio Deluxe no. */
+export function writesSpotRadioMode(backend: string | null | undefined): boolean {
+  return backend === 'hamlib' || backend === 'cat4om' || backend === 'omnirig' || backend === 'tci';
+}
+
 /**
  * «Al clic su uno spot imposta anche il modo della radio» (#175): con la scelta accesa un clic su uno spot SSB, CW, FM o AM porta la radio
  * anche nel modo dello spot, oltre che sulla sua frequenza. Spenta di fabbrica: Aurora non cambia da sola lo stato della radio. Resta su
