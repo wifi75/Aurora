@@ -2271,6 +2271,7 @@ export const NL_UI: Record<string, string> = {
   "ens.g.wavelog": "Rechtstreeks uploaden naar Wavelog / Cloudlog",
   "ens.g.wsprnet": "Spots naar WSPRnet",
   "ens.gen.help": "Roepnaam en locator horen bij Aurora: ze komen in de ADIF-records, de stroom naar GridTracker en het zenden.",
+  "ens.hamqth.credit": "Data provided by HamQTH.com",
   "ens.hidden": "Niet beschikbaar in Aurora ({n})",
   "ens.info": "Informatie",
   "ens.k.AcceptUDPReplyMessages": "UDP-antwoordberichten geaccepteerd",

@@ -1550,6 +1550,8 @@
 .svc-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem 0.75rem; min-width: 0; }
 .svc-side { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 1rem; min-width: 0; font-size: 0.8rem; }
 .svc-side .ens-reason { margin: 0; }
+/* attribuzione chiesta dal servizio (HamQTH), sempre visibile */
+.svc-credit { color: var(--text-muted); font-size: 0.75rem; }
 /* ogni campo: etichetta corta sopra, controllo sotto; niente testo tagliato */
 .sx-body .svc-fields .jx-row.svc-field,
 .svc-fields .jx-row.svc-field { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 0.15rem; padding: 0; border: 0; background: none; box-shadow: none; }

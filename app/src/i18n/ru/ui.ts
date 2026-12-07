@@ -2271,6 +2271,7 @@ export const RU_UI: Record<string, string> = {
   "ens.g.wavelog": "Прямая отправка в Wavelog / Cloudlog",
   "ens.g.wsprnet": "Споты в WSPRnet",
   "ens.gen.help": "Позывной и локатор задаются в Aurora: они попадают в записи ADIF, в поток для GridTracker и в передачу.",
+  "ens.hamqth.credit": "Data provided by HamQTH.com",
   "ens.hidden": "Недоступно в Aurora ({n})",
   "ens.info": "Сведения",
   "ens.k.AcceptUDPReplyMessages": "Принимать ответы UDP",

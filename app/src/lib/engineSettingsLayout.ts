@@ -46,6 +46,8 @@ export interface SettingGroup {
   help?: Key;
   /** Una riga breve sotto le voci (per esempio il rimando a un'altra pagina). */
   note?: Key;
+  /** L'attribuzione che il servizio chiede, sempre visibile nel riquadro (per esempio «Data provided by HamQTH.com»). */
+  credit?: Key;
 }
 
 /** Scheda «Servizi di log»: un riquadro per servizio esterno, in ordine. */
@@ -209,6 +211,7 @@ export const LOOKUP_GROUPS: readonly SettingGroup[] = [
   {
     title: 'ens.g.hamqth',
     upload: { service: 'hamqth', help: 'ens.up.hamqth.help' },
+    credit: 'ens.hamqth.credit',
     rows: [
       { key: 'HamQTHLookup', kind: 'bool' },
       { key: 'HamQTHUser', kind: 'text' },

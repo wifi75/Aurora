@@ -428,6 +428,7 @@ export function SettingGroups({ groups, doc, draft, span = 1, layout = 'boxes' }
               </div>
               <div className="svc-side">
                 {test}
+                {group.credit ? <small className="svc-credit">{t(group.credit)}</small> : null}
                 {kinds.map((k) => (
                   <SendStatus key={k} doc={doc} kind={k} compact />
                 ))}
@@ -443,6 +444,7 @@ export function SettingGroups({ groups, doc, draft, span = 1, layout = 'boxes' }
               ))}
             </Cells>
             {test}
+            {group.credit ? <small className="svc-credit">{t(group.credit)}</small> : null}
             {kinds.map((k) => (
               <SendStatus key={k} doc={doc} kind={k} />
             ))}
