@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DecodedMessage } from '../api/schemas';
-import { applyActivityFilters, applyFilters, callOf, isFilterHighlight, isRecentQso, lastQsoYear, recentDates, defaultFilters, readFilters, saveFilters, useFilters, type Filters } from './filters';
+import { applyActivityFilters, applyFilters, beaconFilters, callOf, isFilterHighlight, isRecentQso, lastQsoYear, recentDates, defaultFilters, readFilters, saveFilters, useFilters, type Filters } from './filters';
 
 const d = (id: number, text: string, over: Partial<DecodedMessage> = {}): DecodedMessage => ({
   id, time_ms: id, snr: -10, delta_time: 0, freq_hz: 1500, text, tag: null, country: null, continent: null, ...over,
@@ -195,5 +195,18 @@ describe('applyActivityFilters: nuove sulla banda', () => {
   });
   it('«nuova griglia» da sola non comprende quella solo nuova sulla banda', () => {
     expect(ids(applyActivityFilters(list, f({ tags: ['new_grid'] }), ctx))).toEqual([1]);
+  });
+});
+
+describe('filtri nei modi beacon (issue #172)', () => {
+  const wspr = [d(1, 'G0ABC IO91 37'), d(2, 'IU3ABC JN65 23', { snr: -25 })];
+  const ctx = { band: '20m', isToMe: () => false, distance: () => null };
+  it('i filtri pensati per i QSO nascondono ogni riga WSPR', () => {
+    const fl = f({ only: 'cq', hideNonStandard: true, hasGrid: true, tags: ['cq'] });
+    expect(applyActivityFilters(applyFilters(wspr, fl, null), fl, ctx)).toEqual([]);
+  });
+  it('con beaconFilters le righe WSPR restano, gli altri filtri valgono ancora', () => {
+    const fl = beaconFilters(f({ only: 'cq', hideNonStandard: true, hasGrid: true, tags: ['new_dxcc'], showOnlyCalls: ['JA*'], minSnr: -20 }));
+    expect(ids(applyActivityFilters(applyFilters(wspr, fl, null), fl, ctx))).toEqual([1]);
   });
 });

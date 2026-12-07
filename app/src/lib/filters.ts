@@ -264,6 +264,13 @@ export function hasActiveFilters(f: Filters): boolean {
 /** I filtri come li vede la lista di Attivita' di banda: in pausa passa tutto (il bypass), senza toccare i filtri salvati. */
 export const listFilters = (f: Filters, paused: boolean): Filters => (paused && !f.bypass ? { ...f, bypass: true } : f);
 
+/**
+ * Nei modi beacon (WSPR, FST4W) il messaggio e' «NOMINATIVO LOCATORE POTENZA»: non ci sono CQ, secondo nominativo
+ * ne' locatore dopo due nominativi, quindi «solo CQ», «nascondi non standard», «ha locatore», le novita' e la
+ * Whitelist nasconderebbero ogni riga (issue #172). Per questi modi la lista li ignora; gli altri filtri restano.
+ */
+export const beaconFilters = (f: Filters): Filters => ({ ...f, only: 'all', hideNonStandard: false, hasGrid: false, tags: [], showOnlyCalls: [] });
+
 interface PauseState {
   paused: boolean;
   setPaused(paused: boolean): void;

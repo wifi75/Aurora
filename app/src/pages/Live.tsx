@@ -52,7 +52,7 @@ import { subjectBand, subjectMode } from '../lib/dxccCard';
 import { Waterfall } from '../components/Waterfall';
 import { WaterfallToolbar } from '../components/WaterfallToolbar';
 import { useT } from '../i18n';
-import { applyActivityFilters, applyFilters, callOf, hasActiveFilters, listFilters, useFilterPause, useFilters } from '../lib/filters';
+import { applyActivityFilters, applyFilters, beaconFilters, callOf, hasActiveFilters, listFilters, useFilterPause, useFilters } from '../lib/filters';
 import { useAlertPrefs } from '../lib/alerts';
 import { pickSoundEvent, ringState, soundFor } from '../lib/soundAssign';
 import { markSpecial, pickSpecialCq, specialYieldsTo } from '../lib/specialCqSound';
@@ -197,7 +197,11 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const filters = useFilters((s) => s.filters);
   // «Pausa filtri»: la lista mostra tutto, i filtri salvati (e quelli delle Automazioni) restano com'erano
   const filtersPaused = useFilterPause((s) => s.paused) && hasActiveFilters(filters) && !filters.bypass;
-  const listF = useMemo(() => listFilters(filters, filtersPaused), [filters, filtersPaused]);
+  const beacon = isBeaconMode(status?.mode ?? '');
+  const listF = useMemo(() => {
+    const f = listFilters(filters, filtersPaused);
+    return beacon ? beaconFilters(f) : f;
+  }, [filters, filtersPaused, beacon]);
   const cqPrefs = useCqPrefs((s) => s.prefs);
   const shown = useMemo(() => applyFilters(decodes, listF, status?.own_continent), [decodes, listF, status?.own_continent]);
   // Attivita' di banda: in piu' le novita' scelte, SNR, distanza, bande e messaggi a me (ricalcolato solo quando cambia qualcosa)
