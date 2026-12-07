@@ -4042,6 +4042,43 @@ mod tests {
         assert_eq!(notes.iter().map(|n| (n.text.as_str(), n.retransmit)).collect::<Vec<_>>(), vec![("CQ IU3ABC IO91", false), ("K1ABC IU3ABC -10", true)]);
     }
 
+    /// #170: dopo il nostro RR73 (a log) il periodo di trasmissione seguente comincia (avvio anticipato) prima che arrivi la decodifica con il
+    /// suo 73. Prima ripartiva un secondo RR73, lasciato finire quando la decodifica chiudeva il QSO; ora non parte niente e il PTT non si muove.
+    #[test]
+    fn after_our_rr73_an_early_start_waits_for_the_decode_that_brings_the_73() {
+        let mut b = Bench::new();
+        b.d.handle(TxCommand::CallCq { modifier: None }, BASE + 14.9);
+        b.d.begin_slot(SLOT_MS, BASE + 15.1, 14_074_000, "20m");
+        b.d.after_slot(SLOT_MS, &[], BASE + 16.5, 14_074_000, "20m");
+        // periodo pari +30 s: CQ, poi la decodifica porta il chiamante (Tx2 in ritrasmissione)
+        b.d.begin_slot(SLOT_MS + 15_000, BASE + 29.1, 14_074_000, "20m");
+        b.d.after_slot(SLOT_MS + 15_000, &[("IU3ABC K1ABC FN42".to_string(), -10, 1200)], BASE + 30.4, 14_074_000, "20m");
+        b.d.begin_slot(SLOT_MS + 30_000, BASE + 44.1, 14_074_000, "20m");
+        b.d.after_slot(SLOT_MS + 30_000, &[], BASE + 44.2, 14_074_000, "20m");
+        // periodo pari +60 s: parte il Tx2, la decodifica porta R-07 e il messaggio diventa RR73 (a log)
+        b.d.begin_slot(SLOT_MS + 45_000, BASE + 59.1, 14_074_000, "20m");
+        let (mut qsos, log) = b.d.after_slot(SLOT_MS + 45_000, &[("IU3ABC K1ABC R-07".to_string(), -10, 1200)], BASE + 60.4, 14_074_000, "20m");
+        assert!(log.iter().any(|l| l.contains("K1ABC IU3ABC RR73")), "{log:?}");
+        b.d.begin_slot(SLOT_MS + 60_000, BASE + 74.1, 14_074_000, "20m");
+        let (q, _) = b.d.after_slot(SLOT_MS + 60_000, &[], BASE + 74.2, 14_074_000, "20m");
+        qsos.extend(q);
+        let requests = b.requests().len();
+        let replaced = b.port.replaced.lock().expect("sostituzioni").len();
+        let halts = *b.port.halts.lock().expect("halt");
+        // periodo pari +90 s: comincia a 14,1 s del periodo dispari, prima della sua decodifica
+        let (q, log) = b.d.begin_slot(SLOT_MS + 75_000, BASE + 89.1, 14_074_000, "20m");
+        qsos.extend(q);
+        assert_eq!(b.requests().len(), requests, "nessun secondo RR73 prima della decodifica: {log:?}");
+        // la decodifica (~15,4 s) porta il suo 73: il QSO e' finito, niente trasmissione e niente PTT acceso e spento
+        let (q, log) = b.d.after_slot(SLOT_MS + 75_000, &[("IU3ABC K1ABC 73".to_string(), -10, 1200)], BASE + 90.4, 14_074_000, "20m");
+        qsos.extend(q);
+        assert_eq!(b.requests().len(), requests, "{log:?}");
+        assert_eq!(b.port.replaced.lock().expect("sostituzioni").len(), replaced);
+        assert_eq!(*b.port.halts.lock().expect("halt"), halts, "{log:?}");
+        // («si lascia finire» puo' ancora comparire: `on_air_tx` ricorda l'RR73 del periodo prima, ma non c'e' niente in onda ne' da fermare)
+        assert_eq!(qsos.iter().filter(|r| r.call == "K1ABC").count(), 1, "{qsos:?}");
+    }
+
     /// Una decodifica che non cambia il messaggio non fa ripartire niente.
     #[test]
     fn a_decode_that_keeps_the_message_does_not_replace_the_transmission() {

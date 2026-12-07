@@ -1727,3 +1727,104 @@ fn the_manual_log_button_logs_even_without_a_received_report() {
     assert_eq!(records[0].rst_rcvd, "");
 }
 
+
+// ---------------------------------------------------------------------------------------
+// #170: avvio anticipato (AutoSeq 3) dopo il nostro RR73/RRR
+// ---------------------------------------------------------------------------------------
+//
+// Nel motore il periodo di trasmissione comincia a 14,1 s del periodo di ricezione (`begin_slot`), prima che la sua decodifica arrivi
+// (~15,4 s). Qui: `early(n)` chiede la trasmissione del periodo `n` 0,9 s prima del suo inizio, poi arriva la decodifica del periodo `n - 1`,
+// poi la sequenza ripianifica (`after_slot`, `late(n)` a 0,5 s).
+
+impl Bench {
+    fn early(&mut self, slot: u64) -> Option<String> {
+        self.tx_at(slot, -0.9).map(|t| t.text)
+    }
+
+    fn late(&mut self, slot: u64) -> Option<String> {
+        self.tx_at(slot, 0.5).map(|t| t.text)
+    }
+
+    /// QSO da chiamante di CQ fino al nostro messaggio di chiusura nel periodo 4; il periodo 4 (nostra trasmissione) passa senza decodifica.
+    fn close_with_tx4(&mut self) -> Option<String> {
+        self.seq.call_cq(None).expect("cq");
+        self.tx(0);
+        self.rx(1, &[("IU3ABC LZ2KSQ IO91", -12)]);
+        self.tx(2);
+        self.rx(3, &[("IU3ABC LZ2KSQ R-10", -12)]);
+        let sent = self.tx(4);
+        self.idle(4);
+        sent
+    }
+}
+
+/// Il caso della segnalazione: RR73 a log, il suo 73 arriva nella decodifica che finisce dopo l'inizio del nostro periodo. Prima partiva un
+/// secondo RR73 (lasciato finire); ora la trasmissione aspetta la decodifica e non parte.
+#[test]
+fn early_start_does_not_repeat_rr73_when_the_73_arrives_late() {
+    let mut b = Bench::ft8(Options { autolog: true, ..opts() });
+    assert_eq!(b.close_with_tx4().as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    assert_eq!(b.early(6), None, "prima della decodifica non riparte la chiusura");
+    b.rx(5, &[("IU3ABC LZ2KSQ 73", -12)]);
+    assert_eq!(b.late(6), None, "arrivato il 73 il QSO e' finito");
+    assert_eq!(b.records().len(), 1);
+    assert!(b.stops().contains(&StopReason::QsoFinished));
+}
+
+/// RR73 a log e dall'altro non arriva niente: come la regola della 0.11.184 (`hold_slot`), anche con l'avvio anticipato l'RR73 non si ripete.
+#[test]
+fn early_start_keeps_the_rr73_hold_when_nothing_arrives() {
+    let mut b = Bench::ft8(Options { autolog: true, ..opts() });
+    assert_eq!(b.close_with_tx4().as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    for slot in [6, 8] {
+        assert_eq!(b.early(slot), None, "periodo {slot}: niente avvio anticipato");
+        b.idle(slot - 1);
+        assert_eq!(b.late(slot), None, "periodo {slot}: l'RR73 non si ripete");
+        b.idle(slot);
+    }
+    assert_eq!(b.records().len(), 1);
+}
+
+/// L'altro non ha ricevuto il nostro RR73 e ripete R+rapporto: l'RR73 riparte dopo la decodifica (avvio tardivo, come prima la ritrasmissione).
+#[test]
+fn early_start_answers_a_repeated_r_report_after_the_decode() {
+    let mut b = Bench::ft8(Options { autolog: true, ..opts() });
+    assert_eq!(b.close_with_tx4().as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    assert_eq!(b.early(6), None);
+    b.rx(5, &[("IU3ABC LZ2KSQ R-10", -12)]);
+    assert_eq!(b.late(6).as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    assert_eq!(b.records().len(), 1, "nessuna seconda registrazione");
+}
+
+/// Con la casella RRR: il suo 73 decodificato dopo l'inizio del periodo chiude il QSO senza un secondo RRR.
+#[test]
+fn early_start_does_not_repeat_rrr_when_the_73_arrives_late() {
+    let mut b = Bench::ft8(Options { autolog: true, use_rrr: true, ..opts() });
+    assert_eq!(b.close_with_tx4().as_deref(), Some("LZ2KSQ IU3ABC RRR"));
+    assert_eq!(b.early(6), None, "prima della decodifica non riparte l'RRR");
+    b.rx(5, &[("IU3ABC LZ2KSQ 73", -12)]);
+    assert_eq!(b.late(6), None, "arrivato il 73 il QSO e' finito");
+    assert_eq!(b.records().len(), 1);
+}
+
+/// Con la casella RRR e il 73 che non arriva l'RRR si ripete come prima (WSJT-X: finche' non arriva il 73), ma parte dopo la decodifica.
+#[test]
+fn early_start_repeats_rrr_after_the_decode_when_no_73() {
+    let mut b = Bench::ft8(Options { autolog: true, use_rrr: true, ..opts() });
+    assert_eq!(b.close_with_tx4().as_deref(), Some("LZ2KSQ IU3ABC RRR"));
+    assert_eq!(b.early(6), None);
+    b.idle(5);
+    assert_eq!(b.late(6).as_deref(), Some("LZ2KSQ IU3ABC RRR"));
+}
+
+/// Fuori dalla chiusura l'avvio anticipato resta com'era: il rapporto parte prima della decodifica.
+#[test]
+fn early_start_is_unchanged_before_the_closing() {
+    let mut b = Bench::ft8(Options { autolog: true, ..opts() });
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC LZ2KSQ IO91", -12)]);
+    assert_eq!(b.tx(2).as_deref(), Some("LZ2KSQ IU3ABC -12"));
+    b.idle(2);
+    assert_eq!(b.early(4).as_deref(), Some("LZ2KSQ IU3ABC -12"), "il rapporto ripetuto parte subito");
+}

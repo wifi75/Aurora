@@ -1517,6 +1517,13 @@ impl Sequencer {
                 return None;
             }
         }
+        // avvio anticipato (AutoSeq 3, `begin_slot` a 14,1 s) con la nostra chiusura gia' partita (RR73 o RRR) e da ripetere: la decodifica
+        // del periodo appena finito non e' ancora arrivata (~15,4 s) e puo' portare proprio il suo 73. Si aspetta lei: a fine decodifica
+        // `after_slot` richiama `next_tx` e la chiusura riparte solo se serve (#170: partiva un secondo RR73/RRR, lasciato finire dalla #71)
+        if self.closing_repeat_waits_for_decode(slot) {
+            self.note_state();
+            return None;
+        }
         // in attesa della risposta al nostro RR73: per tutto questo periodo non si trasmette
         if self.hold_slot {
             self.note_state();
@@ -1525,6 +1532,17 @@ impl Sequencer {
         let tx = self.emit_tx(slot, now, false);
         self.note_state();
         tx
+    }
+
+    /// Il Tx4 (RR73 o RRR) e' gia' partito in un periodo precedente (anche come ritrasmissione) ed e' di nuovo il prossimo messaggio, ma
+    /// `process_Auto` della decodifica del periodo precedente non ha ancora girato: con AutoSeq la ripetizione della chiusura aspetta quella
+    /// decodifica (vedi `next_tx`).
+    fn closing_repeat_waits_for_decode(&self, slot: Slot) -> bool {
+        self.auto_seq_effective()
+            && !self.process_auto_done
+            && !self.his_call.is_empty()
+            && self.ntx == 4
+            && self.last_tx.as_ref().is_some_and(|(s, tx)| tx.n == 4 && s.0 < slot.0)
     }
 
     /// L'inizio (o la ripartenza) di una trasmissione nel periodo `slot`: genera il messaggio, lo registra nella memoria (`displayTransmittedText`),
