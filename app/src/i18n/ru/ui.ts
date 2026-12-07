@@ -5009,6 +5009,7 @@ export const RU_UI: Record<string, string> = {
   "sstv.log.his": "Отправлено",
   "sstv.log.my": "Принято",
   "sstv.log.name": "Имя",
+  "sstv.log.needBand": "Без CAT выберите диапазон",
   "sstv.log.needCall": "Введите позывной",
   "sstv.log.notFound": "Не найдено в поиске",
   "sstv.log.note": "Примечание",

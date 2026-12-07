@@ -25,6 +25,83 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+  {
+    kind: 'new',
+    featured: true,
+    title: [
+      'Messaggi dell’autore più belli e più sicuri',
+      'Nicer and safer messages from the author',
+      'Schönere und sicherere Nachrichten des Autors',
+      'Des messages de l’auteur plus beaux et plus sûrs',
+      'Mensajes del autor más bonitos y más seguros',
+      'Mensagens do autor mais bonitas e mais seguras',
+    ],
+    text: [
+      'Le cartoline dell’autore possono avere un’icona, nuovi temi, più pulsanti, una misura più grande e comparire al centro dello schermo, anche nell’agente del tray. Ogni messaggio è firmato dall’autore e Aurora lo mostra solo se la firma è giusta. «Non mostrare più» nasconde per sempre i messaggi della stessa serie.',
+      'The author’s cards can have an icon, new themes, more buttons, a larger size and can appear in the middle of the screen, in the tray agent too. Every message is signed by the author and Aurora shows it only if the signature is right. “Don’t show again” hides the messages of the same series for good.',
+      'Die Karten des Autors können ein Symbol, neue Themen, mehr Schaltflächen und eine größere Größe haben und in der Bildschirmmitte erscheinen, auch im Tray-Agenten. Jede Nachricht ist vom Autor signiert und Aurora zeigt sie nur, wenn die Signatur stimmt. „Nicht mehr zeigen“ blendet die Nachrichten derselben Serie dauerhaft aus.',
+      'Les cartes de l’auteur peuvent avoir une icône, de nouveaux thèmes, plus de boutons, une taille plus grande et apparaître au centre de l’écran, aussi dans l’agent de la barre des tâches. Chaque message est signé par l’auteur et Aurora ne l’affiche que si la signature est correcte. « Ne plus afficher » masque pour toujours les messages de la même série.',
+      'Las tarjetas del autor pueden tener un icono, temas nuevos, más botones, un tamaño mayor y aparecer en el centro de la pantalla, también en el agente de la bandeja. Cada mensaje está firmado por el autor y Aurora solo lo muestra si la firma es correcta. «No mostrar más» oculta para siempre los mensajes de la misma serie.',
+      'Os cartões do autor podem ter um ícone, temas novos, mais botões, um tamanho maior e aparecer no centro do ecrã, também no agente da bandeja. Cada mensagem é assinada pelo autor e o Aurora só a mostra se a assinatura estiver certa. «Não mostrar mais» esconde para sempre as mensagens da mesma série.',
+    ],
+  },
+  {
+    kind: 'fixed',
+    title: [
+      'Log SSTV: frequenza giusta e banda anche senza CAT',
+      'SSTV log: right frequency and band even without CAT',
+      'SSTV-Log: richtige Frequenz und Band auch ohne CAT',
+      'Journal SSTV : bonne fréquence et bande même sans CAT',
+      'Log SSTV: frecuencia correcta y banda también sin CAT',
+      'Log SSTV: frequência certa e banda mesmo sem CAT',
+    ],
+    text: [
+      'Il QSO SSTV prende frequenza e ora di quando arriva il nominativo, non di quando premi «Metti a log». Senza CAT (frequenza 0) la scheda chiede la banda, invece di salvare il QSO senza banda.',
+      'The SSTV QSO takes the frequency and time of when the callsign arrives, not of when you press “Log QSO”. Without CAT (frequency 0) the box asks for the band, instead of saving the QSO without a band.',
+      'Das SSTV-QSO übernimmt Frequenz und Uhrzeit vom Eintreffen des Rufzeichens, nicht vom Drücken auf „Ins Log“. Ohne CAT (Frequenz 0) fragt das Feld nach dem Band, statt das QSO ohne Band zu speichern.',
+      'Le QSO SSTV prend la fréquence et l’heure de l’arrivée de l’indicatif, pas du moment où vous appuyez sur « Enregistrer ». Sans CAT (fréquence 0) la fiche demande la bande, au lieu d’enregistrer le QSO sans bande.',
+      'El QSO SSTV toma la frecuencia y la hora de cuando llega el indicativo, no de cuando pulsas «Guardar en el log». Sin CAT (frecuencia 0) la ficha pide la banda, en lugar de guardar el QSO sin banda.',
+      'O QSO SSTV fica com a frequência e a hora de quando chega o indicativo, não de quando carrega em «Gravar no log». Sem CAT (frequência 0) a ficha pede a banda, em vez de guardar o QSO sem banda.',
+    ],
+  },
+  {
+    kind: 'fixed',
+    title: [
+      'Avviso «PC lento»: chiuso resta chiuso',
+      '“Slow PC” notice: once closed it stays closed',
+      'Hinweis „Langsamer PC“: geschlossen bleibt geschlossen',
+      'Avis « PC lent » : fermé, il reste fermé',
+      'Aviso «PC lento»: cerrado sigue cerrado',
+      'Aviso «PC lento»: fechado continua fechado',
+    ],
+    text: [
+      'Chi è già alla profondità Veloce vedeva la scheda gialla «il PC decodifica lentamente» a ogni avvio. Ora, chiusa, non torna per una settimana alla stessa profondità, anche dopo il riavvio (#174).',
+      'If you were already at the Fast depth, the yellow “the PC decodes slowly” box came back at every start. Now, once closed, it does not return for a week at the same depth, even after a restart (#174).',
+      'Wer schon auf der Tiefe Schnell war, sah das gelbe Feld „Der PC dekodiert langsam“ bei jedem Start. Jetzt kommt es nach dem Schließen eine Woche lang bei derselben Tiefe nicht wieder, auch nach einem Neustart (#174).',
+      'Si vous étiez déjà à la profondeur Rapide, la fiche jaune « le PC décode lentement » revenait à chaque démarrage. Désormais, une fois fermée, elle ne revient pas pendant une semaine à la même profondeur, même après un redémarrage (#174).',
+      'Quien ya estaba en la profundidad Rápida veía la ficha amarilla «el PC decodifica lento» en cada inicio. Ahora, una vez cerrada, no vuelve durante una semana con la misma profundidad, ni siquiera tras reiniciar (#174).',
+      'Quem já estava na profundidade Rápida via a ficha amarela «o PC descodifica devagar» a cada arranque. Agora, depois de fechada, não volta durante uma semana na mesma profundidade, mesmo depois de reiniciar (#174).',
+    ],
+  },
+  {
+    kind: 'changed',
+    title: [
+      'Pagina SSTV centrata, sintonia più larga',
+      'SSTV page centred, wider tuning',
+      'SSTV-Seite zentriert, breitere Abstimmung',
+      'Page SSTV centrée, accord plus large',
+      'Página SSTV centrada, sintonía más ancha',
+      'Página SSTV centrada, sintonia mais larga',
+    ],
+    text: [
+      'Ricezione e composizione stanno al centro della finestra e l’indicatore «Sintonia» è largo come l’immagine, con uno storico più alto. Proposta di Luc, ON7KEC (#171).',
+      'Reception and composing sit in the middle of the window and the “Tuning” indicator is as wide as the image, with a taller history. Suggested by Luc, ON7KEC (#171).',
+      'Empfang und Gestaltung stehen in der Fenstermitte und die Anzeige „Abstimmung“ ist so breit wie das Bild, mit höherem Verlauf. Vorschlag von Luc, ON7KEC (#171).',
+      'Réception et composition sont au centre de la fenêtre et l’indicateur « Accord » est aussi large que l’image, avec un historique plus haut. Proposition de Luc, ON7KEC (#171).',
+      'Recepción y composición quedan en el centro de la ventana y el indicador «Sintonía» es tan ancho como la imagen, con un historial más alto. Propuesta de Luc, ON7KEC (#171).',
+      'Receção e composição ficam no centro da janela e o indicador «Sintonia» é tão largo como a imagem, com um histórico mais alto. Proposta de Luc, ON7KEC (#171).',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

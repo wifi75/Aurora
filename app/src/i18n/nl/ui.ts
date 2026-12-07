@@ -5009,6 +5009,7 @@ export const NL_UI: Record<string, string> = {
   "sstv.log.his": "Gegeven",
   "sstv.log.my": "Ontvangen",
   "sstv.log.name": "Naam",
+  "sstv.log.needBand": "Zonder CAT kies je de band",
   "sstv.log.needCall": "Vul de roepnaam in",
   "sstv.log.notFound": "Niet gevonden bij het opzoeken",
   "sstv.log.note": "Notitie",

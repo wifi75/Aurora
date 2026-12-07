@@ -2,6 +2,12 @@
 
 ## Non rilasciato
 
+- **Messaggi dell'autore firmati e piu' ricchi**: formato 2 firmato Ed25519 con la chiave dell'autore (privata fuori dal repository, pubblica in `lib/ownerMessage.ts`, `servizi/rapporti/src/firmati.ts` e `agent.rs`); Aurora, l'agente nel tray e il servizio controllano la firma; i messaggi senza firma valgono solo se creati prima del 2026-12-08. Destinatari per lingua (tutti, solo queste, tutte tranne), 8 temi (in piu' donazioni e contest), posizione in basso a destra o al centro, misure piccola/media/grande o libere 300-640 x 180-520, icona (emoji o immagine dal sito o da GitHub), fino a 3 pulsanti, «Non mostrare piu'» per serie condiviso fra Aurora e tray (`aurora-messaggi-serie-nascoste` in `ui-settings.json`), scadenza obbligatoria entro 60 giorni, animazione leggera (ferma con «riduci movimento»).
+- **Pagina «Messaggi agli utenti»**: chiave di firma da file `.pem` tenuta solo in memoria, anteprima fedele (stessa cartolina) in tutte le otto lingue, prova solo su questo PC, conferma in due passi, ritiro rapido, registro delle operazioni.
+- **Servizio dei messaggi** (`servizi/rapporti`): migrazione additiva `0007_messaggi_firmati.sql`, `?l=` per la lingua (le versioni vecchie ricevono solo i messaggi per tutti), `POST /v1/messaggi/<id>/ritira`, `GET /v1/messaggi/registro`; le colonne di sempre restano riempite per le versioni gia' installate.
+- **Corretto: icona emoji delle cartoline trattata come immagine** (espressione regolare in `AgentPopup.tsx`).
+- **Log SSTV: frequenza e ora del momento in cui arriva il nominativo**, non del salvataggio; senza CAT (frequenza 0) si sceglie la banda invece di salvare il QSO senza banda (`components/sstv/LogCard.tsx`).
+- Novita' per #174 (avviso PC lento) e #171 (pagina SSTV centrata), gia' nel CHANGELOG della 1.5.0.
 - **WSPR/FST4W, Attivita' di banda vuota con i filtri accesi (#172)**: i messaggi beacon («NOMINATIVO LOCATORE POTENZA») non hanno CQ ne' secondo nominativo, quindi «solo CQ», «nascondi non standard», «ha locatore», le novita' e la Whitelist nascondevano ogni riga; nei modi beacon la lista ora li ignora (`beaconFilters`), gli altri filtri restano. Prova vitest.
 
 ## 1.5.2 - 2026-12-07
