@@ -25,7 +25,12 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+];
+
+export const NOVITA: readonly Novita[] = [
   {
+    version: '1.5.2',
+    released: '2026-12-07T23:00:00Z',
     kind: 'new',
     title: [
       "Aurora ha bisogno di te",
@@ -44,9 +49,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       "Ao arrancar, na página Estação e nunca durante uma transmissão ou um QSO, um cartaz pede apoio: «Doar com PayPal» abre a página do site, «Talvez mais tarde» adia-o 3 meses, «Já doei» desliga-o. No máximo 4 vezes ao todo, nunca no telemóvel.",
     ],
   },
-];
-
-export const NOVITA: readonly Novita[] = [
+  {
+    version: '1.5.2',
+    released: '2026-12-07T23:00:00Z',
+    kind: 'fixed',
+    title: [
+      'Correzioni di bug minori e piccoli miglioramenti',
+      'Minor bug fixes and small improvements',
+      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
+      'Corrections de bugs mineurs et petites améliorations',
+      'Correcciones de errores menores y pequeñas mejoras',
+      'Correções de erros menores e pequenas melhorias',
+    ],
+    text: [
+      'Correzioni di bug minori e piccoli miglioramenti.',
+      'Minor bug fixes and small improvements.',
+      'Kleinere Fehlerbehebungen und kleine Verbesserungen.',
+      'Corrections de bugs mineurs et petites améliorations.',
+      'Correcciones de errores menores y pequeñas mejoras.',
+      'Correções de erros menores e pequenas melhorias.',
+    ],
+  },
   {
     version: '1.5.1',
     released: '2026-12-07T18:53:11Z',
@@ -850,48 +873,6 @@ export const NOVITA: readonly Novita[] = [
       'Les boutons Run, S&P et Chat ne sont plus au-dessus des macros : on les choisit seulement dans le menu Mode.',
       'Los botones Run, S&P y Chat ya no están sobre las macros: se eligen solo en el menú Modo.',
       'Os botões Run, S&P e Chat já não estão sobre as macros: escolhem-se só no menu Modo.',
-    ],
-  },
-  {
-    version: '0.11.400',
-    released: '2026-12-05T11:46:35Z',
-    kind: 'fixed',
-    title: [
-      'Trasmissione senza ritardo in split e rifiniture su Windows',
-      'No transmit delay in split and Windows refinements',
-      'Senden ohne Verzögerung im Split und Feinschliffe unter Windows',
-      'Émission sans retard en split et finitions sous Windows',
-      'Transmisión sin retraso en split y retoques en Windows',
-      'Transmissão sem atraso em split e retoques no Windows',
-    ],
-    text: [
-      'Con «Split: Radio» su radio che non rispondono al comando del modo del VFO di trasmissione (FT-2000 con Hamlib) la trasmissione partiva con 5 secondi di ritardo: ora, se la scrittura va in timeout, per 10 minuti non si riprova. Su Windows niente più lampo vuoto aprendo le Impostazioni (le finestre a parte si mostrano a pagina caricata) e l’etichetta DX non ha più il bordo celeste al passaggio del mouse. In «Bande aperte», le più lontane: il nome del paese è più a sinistra e più piccolo.',
-      'With “Split: Radio” on radios that do not answer the transmit-VFO mode command (FT-2000 with Hamlib) transmission started 5 seconds late: now, if the write times out, it is not retried for 10 minutes. On Windows no more blank flash when opening Settings (separate windows are shown once the page is loaded) and the DX label no longer has a light blue border on mouse hover. In “Open bands”, the farthest ones: the country name is further left and smaller.',
-      'Mit „Split: Radio“ startete das Senden bei Funkgeräten, die den Befehl für den Modus des Sende-VFO nicht beantworten (FT-2000 mit Hamlib), 5 Sekunden zu spät: jetzt wird bei einem Timeout des Schreibens 10 Minuten lang nicht erneut versucht. Unter Windows kein leeres Aufblitzen mehr beim Öffnen der Einstellungen (separate Fenster erscheinen bei geladener Seite) und das DX-Etikett hat beim Überfahren mit der Maus keinen hellblauen Rand mehr. In „Offene Bänder“, die weitesten: der Ländername steht weiter links und ist kleiner.',
-      'Avec « Split: Radio » sur des radios qui ne répondent pas à la commande du mode du VFO d’émission (FT-2000 avec Hamlib), l’émission partait avec 5 secondes de retard : maintenant, si l’écriture expire, on ne réessaie pas pendant 10 minutes. Sous Windows plus d’éclair vide à l’ouverture des Paramètres (les fenêtres à part s’affichent une fois la page chargée) et l’étiquette DX n’a plus de bord bleu clair au survol de la souris. Dans « Bandes ouvertes », les plus lointaines : le nom du pays est plus à gauche et plus petit.',
-      'Con «Split: Radio» en radios que no responden al comando del modo del VFO de transmisión (FT-2000 con Hamlib) la transmisión salía con 5 segundos de retraso: ahora, si la escritura da timeout, no se reintenta durante 10 minutos. En Windows ya no hay destello vacío al abrir los Ajustes (las ventanas aparte se muestran con la página cargada) y la etiqueta DX ya no tiene borde celeste al pasar el ratón. En «Bandas abiertas», las más lejanas: el nombre del país está más a la izquierda y es más pequeño.',
-      'Com «Split: Radio» em rádios que não respondem ao comando do modo do VFO de transmissão (FT-2000 com Hamlib) a transmissão arrancava com 5 segundos de atraso: agora, se a escrita der timeout, não se repete durante 10 minutos. No Windows já não há clarão vazio ao abrir as Definições (as janelas à parte mostram-se com a página carregada) e a etiqueta DX já não tem borda azul-clara ao passar o rato. Em «Bandas abertas», as mais distantes: o nome do país está mais à esquerda e é mais pequeno.',
-    ],
-  },
-  {
-    version: '0.11.400',
-    released: '2026-12-05T11:46:35Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Piccole correzioni e rifiniture in tutto il programma, che non meritano una voce a parte.',
-      'Small fixes and refinements throughout the program that do not deserve an entry of their own.',
-      'Kleine Korrekturen und Feinschliffe im ganzen Programm, die keinen eigenen Eintrag verdienen.',
-      'Petites corrections et finitions dans tout le programme, qui ne méritent pas une entrée à part.',
-      'Pequeñas correcciones y retoques en todo el programa, que no merecen una entrada aparte.',
-      'Pequenas correções e retoques em todo o programa, que não merecem uma entrada própria.',
     ],
   },
 ];

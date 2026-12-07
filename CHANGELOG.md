@@ -2,7 +2,10 @@
 
 ## Non rilasciato
 
-- **Locandina delle donazioni all'avvio** (per la 1.5.2): finestra al centro con sfondo scurito (`DonationPoster.tsx`, `lib/donationPoster.ts`, `styles/donation.css`), testo approvato in otto lingue, «Dona con PayPal» apre https://aurora.iu3wjq.com/sostieni/ nel browser. «Magari piu' tardi», × o Esc = di nuovo fra 90 giorni; «Ho gia' donato» = mai piu'; al massimo 4 comparse; la comparsa si conta quando si mostra (chiudere il programma vale «piu' tardi»). Solo nella finestra principale del PC, solo sulla pagina Stazione, con Tx spenta e nessuna trasmissione per 8 s e nessun'altra finestra modale aperta (aspetta che si chiuda); mai sul telefono. Esc chiude senza fermare l'evento (resta lo STOP TX). Stato nell'archivio locale `aurora-locandina-donazioni`. Prove vitest con orologio finto.
+## 1.5.2 - 2026-12-07
+
+- **Locandina delle donazioni all'avvio**: finestra al centro con sfondo scurito (`DonationPoster.tsx`, `lib/donationPoster.ts`, `styles/donation.css`), testo approvato in otto lingue, «Dona con PayPal» apre https://aurora.iu3wjq.com/sostieni/ nel browser. «Magari piu' tardi», × o Esc = di nuovo fra 90 giorni; «Ho gia' donato» = mai piu'; al massimo 4 comparse; la comparsa si conta quando si mostra (chiudere il programma vale «piu' tardi»). Solo nella finestra principale del PC, solo sulla pagina Stazione, con Tx spenta e nessuna trasmissione per 8 s e nessun'altra finestra modale aperta (aspetta che si chiuda); mai sul telefono. Esc chiude senza fermare l'evento (resta lo STOP TX). Stato nell'archivio locale `aurora-locandina-donazioni`. Prove vitest con orologio finto.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.5.1 - 2026-12-07
 

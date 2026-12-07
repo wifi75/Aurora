@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3093%20Rust%20%C2%B7%202290%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3094%20Rust%20%C2%B7%202330%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.5.1: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.5.2: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.5.1–1.5.2**: QSL Manager numa janela à parte (segundo ecrã); cartões das mensagens com ligação visível e clicável; SSTV digital só nas frequências IARU R1; ao arrancar um cartaz para donativos (no máximo 4 vezes, nunca durante TX ou QSO, nunca no telemóvel).
 - **Estação**: lista de mensagens como no JTDX (país com bandeira, distância, linhas coloridas por tipo, indicativo chamado e chamadas dirigidas a você em destaque), cascata WebGPU/WebGL2 com barras Rx/Tx arrastáveis, Tx1–Tx6 com a fase do QSO, barra de bandas e modo (FT8/FT4) com troca pela própria página.
 - **Fila de chamadores**: clique direito em uma estação que chama para colocá-la na fila (etiqueta «IN CODA» com a posição); com o QSO registrado, o Aurora responde à primeira; o interruptor «Risp. a tutti» coloca na fila automaticamente quem chama você; «Canc DX» interrompe a transmissão na hora. Somente com o motor próprio.
 - **Modos**: pelo seletor FT8, FT4, JT65 (submodos A/B/C com média dos períodos, para EME), JT9, JT4 (A–G), Q65, MSK144 (5/10/15/30 s e mensagens «Sh»), FST4 e FST4W (períodos de 15 s a 30 min), WSPR-2 (baliza com percentagem de Tx), JTTY (teclado a teclado em 4-GFSK a 31,25 baud, tramas de 1,888 s, com botões Run / S&P / Chat e macros F1-F8; etiquetas dos indicativos na cascata, um clique define o DX Call e, à escolha, a frequência Tx; desde o WSJT-X 3.3.0), além das páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia, SSTV, WEFAX (cartas meteorológicas, só receção) e Satélites (rastreamento, Doppler, rotor); interruptor «JT65+JT9» para decodificá-los juntos (depois de trocar de modo, esperar de um a dois minutos); Fox/Hound (também UltraFOX) com saltos de frequência e «Filtro» (só descodifica ±60 Hz em torno de Rx, ±290 Hz em Hound, em FT8); modo SWL como no JTDX. Estado e paridade com o JTDX em `docs/2026-10-26-jt65-jt9.md` (documentação em italiano).
