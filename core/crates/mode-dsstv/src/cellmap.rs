@@ -328,6 +328,9 @@ pub struct CellMap {
     pub msc_cells_per_frame: usize,
     /// Celle MSC fittizie alla fine della supertrama.
     pub msc_dummy_cells: usize,
+    /// Passo dei piloti sparsi in frequenza (portanti) e nel tempo (simboli).
+    pub scattered_freq_step: usize,
+    pub scattered_time_step: usize,
 }
 
 impl CellMap {
@@ -467,6 +470,8 @@ impl CellMap {
             msc_per_symbol,
             msc_cells_per_frame: per_frame,
             msc_dummy_cells: dummy,
+            scattered_freq_step: scat.freq_int as usize,
+            scattered_time_step: scat.time_int as usize,
         }
     }
 
@@ -493,6 +498,15 @@ impl CellMap {
     /// Celle MSC utili del simbolo (le fittizie dell'ultimo simbolo escluse).
     pub fn msc_cells_in_symbol(&self, sym: usize) -> usize {
         self.msc_per_symbol[sym % self.msc_per_symbol.len()]
+    }
+
+    /// Portanti (indice da 0) con un pilota in ogni simbolo: i piloti di frequenza.
+    pub fn continual_pilots(&self) -> Vec<usize> {
+        (0..self.num_carriers())
+            .filter(|&c| {
+                (0..self.num_symbols()).all(|s| matches!(self.kind(s, c), CellKind::Pilot { .. }))
+            })
+            .collect()
     }
 
     /// Posizioni FAC di una trama (simbolo nella trama, indice portante), in ordine di invio.

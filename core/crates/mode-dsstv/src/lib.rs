@@ -17,6 +17,7 @@
 //! QSSTV di Johan Maes ON4QZ. GPL 2 o successive, compatibili con la GPL 3 di Aurora.
 
 pub mod cellmap;
+pub mod channel;
 pub mod coding;
 pub mod fac;
 pub mod msc;

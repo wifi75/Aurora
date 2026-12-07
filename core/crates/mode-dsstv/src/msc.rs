@@ -57,10 +57,7 @@ impl MscParams {
         let (rates, t0s): (Vec<usize>, Vec<Option<usize>>) = match coding {
             MscCoding::Qam4 => (vec![RATE_4SM], vec![Some(21)]),
             MscCoding::Qam16 => (RATES_16SM.get(p)?.to_vec(), vec![Some(13), Some(21)]),
-            MscCoding::Qam64 => (
-                RATES_64SM.get(p)?.to_vec(),
-                vec![None, Some(13), Some(21)],
-            ),
+            MscCoding::Qam64 => (RATES_64SM.get(p)?.to_vec(), vec![None, Some(13), Some(21)]),
         };
         let avail = (2 * n_mux).checked_sub(12)?;
         let mut levels = Vec::with_capacity(rates.len());

@@ -73,12 +73,20 @@ pub struct Modulator {
     guard: usize,
     amp: f32,
     ifft: Arc<dyn Fft<f32>>,
-    /// Campioni gia' prodotti (fase dello spostamento a 350 Hz).
-    sample_count: u64,
+    /// Passo di fase dello spostamento in frequenza (radianti per campione).
+    step: f64,
+    /// Fase corrente dello spostamento, in [0, 2 pi).
+    phase: f64,
 }
 
 impl Modulator {
     pub fn new(map: &CellMap) -> Self {
+        Self::with_frequency_offset(map, 0.0)
+    }
+
+    /// Come [`Modulator::new`], con la portante 0 a `350 + offset_hz` Hz: simula l'errore di
+    /// sintonia di una radio in SSB.
+    pub fn with_frequency_offset(map: &CellMap, offset_hz: f64) -> Self {
         let fft_size = map.mode.fft_size_tx();
         let mut planner = FftPlanner::new();
         Modulator {
@@ -88,7 +96,8 @@ impl Modulator {
             // valore efficace dell'audio intorno a 0,2 (picchi OFDM fino a ~1)
             amp: 0.3 / (map.num_carriers() as f32).sqrt(),
             ifft: planner.plan_fft_inverse(fft_size),
-            sample_count: 0,
+            step: 2.0 * std::f64::consts::PI * (DC_FREQ_HZ + offset_hz) / f64::from(SAMPLE_RATE_TX),
+            phase: 0.0,
         }
     }
 
@@ -103,13 +112,11 @@ impl Modulator {
         }
         self.ifft.process(&mut buf);
         let mut out = Vec::with_capacity(n + self.guard);
-        let w = 2.0 * std::f64::consts::PI * DC_FREQ_HZ / f64::from(SAMPLE_RATE_TX);
         for i in 0..n + self.guard {
             let z = buf[(i + n - self.guard) % n];
-            let ph = w * (self.sample_count % u64::from(SAMPLE_RATE_TX)) as f64;
-            let (s, c) = ph.sin_cos();
+            let (s, c) = self.phase.sin_cos();
             out.push(z.re * c as f32 - z.im * s as f32);
-            self.sample_count += 1;
+            self.phase = (self.phase + self.step) % (2.0 * std::f64::consts::PI);
         }
         out
     }
