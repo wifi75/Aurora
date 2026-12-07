@@ -9,3 +9,4 @@ publish = false
 
 [dependencies]
 rustfft = "6.4.1"
+openjp2 = { version = "0.7.2", default-features = false }
