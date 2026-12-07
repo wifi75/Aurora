@@ -1070,6 +1070,8 @@ const SPOT_RADIO_MODES: [&str; 5] = ["USB", "LSB", "CW", "FM", "AM"];
 fn tune_with_radio_mode(state: &AppState, rig: std::sync::Arc<dyn rig_control::Rig>, hz: u64, mode: &str) -> (Result<(), rig_control::RigError>, Result<(), (&'static str, String)>) {
     let hamlib = match state.cat.as_ref() {
         Some(cat) if cat.backend() == rig_control::cat_config::Backend::Hamlib => cat.hamlib().map_err(|e| ("not_connected", e.0)),
+        // nessun CAT scelto (frequenza a mano o motore senza radio): niente avviso, come senza CAT
+        Some(cat) if cat.backend() == rig_control::cat_config::Backend::None => Err(("not_connected", "nessun CAT scelto".to_string())),
         Some(_) => Err(("unsupported", "questo collegamento CAT non ha il comando del modo: solo Hamlib".to_string())),
         None => Err(("not_connected", "nessun CAT".to_string())),
     };
