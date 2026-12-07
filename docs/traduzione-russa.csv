@@ -9230,12 +9230,12 @@ t.ldbu6owk6m,"Radio mode from the spot also with Cat4OM, TCI and OmniRig","Ре�
 t.xvn3gz2lz8,"The option that puts the radio on the spot’s mode (SSB, CW, FM, AM) when you click in the DX Cluster now works with Cat4OM, TCI and OmniRig too, not only with Hamlib. It stays off by default (#175).","Опция, которая ставит радио в режим спота (SSB, CW, FM, AM) при щелчке в DX-кластере, теперь работает и с Cat4OM, TCI и OmniRig, а не только с Hamlib. По умолчанию она выключена (#175)."
 t.24o43fzqaib,WSPR and FST4W: Band activity full again,WSPR и FST4W: «Активность на диапазоне» снова заполнена
 t.1km3d84o838,"With filters meant for QSOs (“only CQ”, “hide non-standard”, “has locator”) the list of WSPR and FST4W beacons stayed empty. In these modes those filters are now ignored; the others stay (#172).","С фильтрами для QSO («только CQ», «скрывать нестандартные», «есть локатор») список маяков WSPR и FST4W оставался пустым. В этих режимах такие фильтры теперь не учитываются; остальные действуют (#172)."
+t.21vzj6hjcr1,The donation request can be turned off,Просьбу о пожертвовании можно отключить
+t.1dgdcwypvdb,"In Settings › About the “Show the donation request at start-up” box (on by default) turns the poster off on this device. Turned back on, it follows the same rules as before.","В Настройки › О программе флажок «Показывать просьбу о пожертвовании при запуске» (включён по умолчанию) отключает окно на этом устройстве. Если снова включить, действуют прежние правила."
 t.wu1r4g51l2,Minor bug fixes and small improvements,Исправления мелких ошибок и небольшие улучшения
 t.2eb0zzldnlv,Minor bug fixes and small improvements.,Мелкие исправления ошибок и небольшие улучшения.
 t.ha1smtqd8e,Aurora needs you,Aurora нуждается в вас
 t.1xheofuh9kb,"At start-up, on the Station page and never during a transmission or a QSO, a poster asks for support: “Donate with PayPal” opens the site page, “Maybe later” postpones it by 3 months, “I have already donated” turns it off. At most 4 times in all, never on the phone.","При запуске, на странице «Станция» и никогда во время передачи или QSO, плакат просит о поддержке: «Пожертвовать через PayPal» открывает страницу сайта, «Может быть, позже» откладывает его на 3 месяца, «Я уже пожертвовал» отключает его. Всего не больше 4 раз, никогда на телефоне."
-t.21vzj6hjcr1,The donation request can be turned off,Просьбу о пожертвовании можно отключить
-t.1dgdcwypvdb,"In Settings › About the “Show the donation request at start-up” box (on by default) turns the poster off on this device. Turned back on, it follows the same rules as before.","В Настройки › О программе флажок «Показывать просьбу о пожертвовании при запуске» (включён по умолчанию) отключает окно на этом устройстве. Если снова включить, действуют прежние правила."
 t.v68amzrc7k,your callsign,Ваш позывной
 t.dw2fq6eg5o,"your callsign without /P, /M...","Ваш позывной без /P, /M..."
 t.klukfbk9vr,your name,Ваше имя

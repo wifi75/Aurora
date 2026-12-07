@@ -158,6 +158,27 @@ export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.3',
     released: '2026-12-07T20:28:50Z',
+    kind: 'changed',
+    title: [
+      "La richiesta di donazioni si può spegnere",
+      "The donation request can be turned off",
+      "Die Spendenbitte lässt sich abschalten",
+      "La demande de don peut être désactivée",
+      "La petición de donación se puede apagar",
+      "O pedido de donativo pode ser desligado",
+    ],
+    text: [
+      "In Impostazioni › Informazioni la casella «Mostra la richiesta di donazioni all’avvio» (accesa di fabbrica) spegne la locandina su questo dispositivo. Riaccesa, segue le regole di prima.",
+      "In Settings › About the “Show the donation request at start-up” box (on by default) turns the poster off on this device. Turned back on, it follows the same rules as before.",
+      "In Einstellungen › Info schaltet das Feld „Spendenbitte beim Start zeigen“ (ab Werk an) das Plakat auf diesem Gerät ab. Wieder an, gelten die Regeln wie vorher.",
+      "Dans Réglages › À propos la case « Afficher la demande de don au démarrage » (activée d’usine) désactive l’affiche sur cet appareil. Réactivée, elle suit les mêmes règles qu’avant.",
+      "En Ajustes › Acerca de la casilla «Mostrar la petición de donación al iniciar» (activada de fábrica) apaga el cartel en este dispositivo. Si la vuelves a activar, sigue las reglas de antes.",
+      "Em Definições › Sobre a caixa «Mostrar o pedido de donativo ao arrancar» (ligada de fábrica) desliga o cartaz neste dispositivo. Voltando a ligá-la, segue as regras de antes.",
+    ],
+  },
+  {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
@@ -195,27 +216,6 @@ export const NOVITA: readonly Novita[] = [
       "Au démarrage, sur la page Station et jamais pendant une émission ou un QSO, une affiche demande un soutien : « Faire un don avec PayPal » ouvre la page du site, « Peut-être plus tard » la reporte de 3 mois, « J’ai déjà fait un don » la désactive. Au plus 4 fois en tout, jamais sur le téléphone.",
       "Al iniciar, en la página Estación y nunca durante una transmisión o un QSO, un cartel pide apoyo: «Donar con PayPal» abre la página del sitio, «Quizás más tarde» lo aplaza 3 meses, «Ya he donado» lo apaga. Como máximo 4 veces en total, nunca en el teléfono.",
       "Ao arrancar, na página Estação e nunca durante uma transmissão ou um QSO, um cartaz pede apoio: «Doar com PayPal» abre a página do site, «Talvez mais tarde» adia-o 3 meses, «Já doei» desliga-o. No máximo 4 vezes ao todo, nunca no telemóvel.",
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:28:50Z',
-    kind: 'changed',
-    title: [
-      "La richiesta di donazioni si può spegnere",
-      "The donation request can be turned off",
-      "Die Spendenbitte lässt sich abschalten",
-      "La demande de don peut être désactivée",
-      "La petición de donación se puede apagar",
-      "O pedido de donativo pode ser desligado",
-    ],
-    text: [
-      "In Impostazioni › Informazioni la casella «Mostra la richiesta di donazioni all’avvio» (accesa di fabbrica) spegne la locandina su questo dispositivo. Riaccesa, segue le regole di prima.",
-      "In Settings › About the “Show the donation request at start-up” box (on by default) turns the poster off on this device. Turned back on, it follows the same rules as before.",
-      "In Einstellungen › Info schaltet das Feld „Spendenbitte beim Start zeigen“ (ab Werk an) das Plakat auf diesem Gerät ab. Wieder an, gelten die Regeln wie vorher.",
-      "Dans Réglages › À propos la case « Afficher la demande de don au démarrage » (activée d’usine) désactive l’affiche sur cet appareil. Réactivée, elle suit les mêmes règles qu’avant.",
-      "En Ajustes › Acerca de la casilla «Mostrar la petición de donación al iniciar» (activada de fábrica) apaga el cartel en este dispositivo. Si la vuelves a activar, sigue las reglas de antes.",
-      "Em Definições › Sobre a caixa «Mostrar o pedido de donativo ao arrancar» (ligada de fábrica) desliga o cartaz neste dispositivo. Voltando a ligá-la, segue as regras de antes.",
     ],
   },
   {
@@ -872,27 +872,6 @@ export const NOVITA: readonly Novita[] = [
       'Avec QRZ.com ou HamQTH configurés, « Ajouter nom et QTH aux QSO » écrit aussi dans le journal le locator, l’état et le pays quand ils manquent. Nouvelle option « Photo de la station en QSO (QRZ.com) », éteinte par défaut, dans Services en ligne : pendant un QSO la photo de la station apparaît dans une petite fenêtre en bas à droite ; × la masque.',
       'Con QRZ.com o HamQTH configurados, «Añadir nombre y QTH a los QSO» escribe en el log también el locator, el estado y el país cuando faltan. Nueva opción «Foto de la estación en QSO (QRZ.com)», apagada de fábrica, en Servicios en línea: durante un QSO la foto de la estación aparece en una ventanita abajo a la derecha; × la oculta.',
       'Com QRZ.com ou HamQTH configurados, «Adicionar nome e QTH aos QSO» escreve no log também o locator, o estado e o país quando faltam. Nova opção «Foto da estação em QSO (QRZ.com)», desligada de fábrica, em Serviços online: durante um QSO a foto da estação aparece numa pequena janela em baixo à direita; × esconde-a.',
-    ],
-  },
-  {
-    version: '1.1.0',
-    released: '2026-12-05T16:57:07Z',
-    kind: 'changed',
-    title: [
-      'Pulsante SPLIT: un clic accende o spegne',
-      'SPLIT button: one click turns it on or off',
-      'SPLIT-Taste: ein Klick schaltet ein oder aus',
-      'Bouton SPLIT : un clic l’allume ou l’éteint',
-      'Botón SPLIT: un clic lo enciende o lo apaga',
-      'Botão SPLIT: um clique liga ou desliga',
-    ],
-    text: [
-      'Con uno split scelto nelle impostazioni CAT, il pulsante SPLIT sotto TUNE c’è sempre: giallo quando la radio è in split, neutro quando è in simplex. Un clic spegne lo split o lo accende.',
-      'With a split chosen in the CAT settings, the SPLIT button under TUNE is always there: yellow when the radio is in split, neutral when it is in simplex. One click turns split off or on.',
-      'Mit einem in den CAT-Einstellungen gewählten Split ist die SPLIT-Taste unter TUNE immer da: gelb, wenn das Funkgerät im Split ist, neutral im Simplex. Ein Klick schaltet Split aus oder ein.',
-      'Avec un split choisi dans les réglages CAT, le bouton SPLIT sous TUNE est toujours présent : jaune quand la radio est en split, neutre en simplex. Un clic éteint ou allume le split.',
-      'Con un split elegido en los ajustes CAT, el botón SPLIT bajo TUNE está siempre: amarillo cuando la radio está en split, neutro en simplex. Un clic apaga o enciende el split.',
-      'Com um split escolhido nas definições CAT, o botão SPLIT sob TUNE está sempre presente: amarelo quando o rádio está em split, neutro em simplex. Um clique desliga ou liga o split.',
     ],
   },
 ];
