@@ -12,10 +12,13 @@
 //!   delle celle;
 //! - [`channel`]: stima del canale a due dimensioni ed equalizzazione;
 //! - [`sync`]: modo, tempo, deriva del campionamento, frequenza fine e intera, inizio trama;
-//! - [`rx`]: trasmettitore di trame MSC e ricevitore completo.
+//! - [`rx`]: trasmettitore di trame MSC e ricevitore completo;
+//! - [`packet`], [`mot`]: pacchetti con CRC-16 e trasporto MOT dei file;
+//! - [`rs`], [`bsr`]: Reed-Solomon dei file e richiesta di ripetizione dei segmenti persi;
+//! - [`image`]: JPEG2000 (openjp2, Rust puro);
+//! - [`stream`]: ricevitore a flusso con inseguimento, file e immagine.
 //!
-//! Mancano: trasporto MOT, JPEG2000, Reed-Solomon dei file, trasmissione dall'interfaccia,
-//! richiesta di ripetizione (BSR), inseguimento continuo per segnali lunghi.
+//! Mancano: trasmissione vera dall'interfaccia, collegamento al servizio, prove con file veri.
 //!
 //! Crediti: Dream (Volker Fischer, Alexander Kurpiers e altri, TU Darmstadt), adattato
 //! all'uso radioamatoriale da Ties Bos PA0MBO e Cesco HB9TLK; ricevitore RXAMADRM di PA0MBO e

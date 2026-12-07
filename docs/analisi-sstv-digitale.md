@@ -115,7 +115,7 @@ Letti in QSSTV `src/drmtx/common` (Dream adattato) e `src/drmrx` (PA0MBO):
   trama, mai potenza di due in nessun modo e banda (prova `interleaver_msc_mai_su_potenze_di_due`).
 - Non letti: la norma ETSI ES 201 980 e il Dream originale (`Drm-tools/dream`); tutto e' verificato sulla copia
   HamDRM di QSSTV e sul ricevitore di PA0MBO. Le frequenze del par. 4 restano da confrontare col band plan.
-- Il Reed-Solomon a livello di file e il BSR non sono ancora stati letti (prossimi passi).
+- Il Reed-Solomon a livello di file e il BSR: letti nel terzo blocco (sotto).
 
 ### Verificato sui sorgenti il 2026-12-07 (secondo blocco: MSC e sincronismo) [letto]
 Letti in QSSTV `src/drmtx/common`: `mlc/MLC.cpp`, `mlc/ChannelCode.cpp`, `mlc/ConvEncoder.cpp`, `mlc/QAMMapping.cpp`,
@@ -218,6 +218,44 @@ Con stazione vera (proprietario):
 ### Raccomandazione
 Fattibile e legalmente pulito. Procedere **prima con la sola ricezione** (decodifica di WAV QSSTV/EasyPal), poi la
 trasmissione, poi il BSR. Chiedere subito a ON7KEC registrazioni WAV di trasmissioni EasyPal.
+
+### Terzo blocco: trasporto, file e ricezione a flusso (2026-12-07) [letto e provato]
+Letti in QSSTV: `drmtx/common/datadecoding/DataDecoder.cpp` e `DABMOT.cpp` (Dream, GPL-2+), `drmrx/sourcedecoder.cpp`
+e `crc16_bytewise.cpp` (Maes GPL-2+, Schorr GPL-2+), `utils/reedsolomoncoder.cpp` e `drmtx/drmtx.cpp` (senza
+intestazione: GPL-3 del repository), `utils/rs.cpp` (Phil Karn, «GNU public license» senza versione: vale qualunque
+versione, quindi anche la 3). Crediti in `THIRD-PARTY-NOTICES.md`.
+- **Pacchetti** (`packet.rs`): un pacchetto per trama logica, `input_bits/8` byte (intestazione, dati, CRC-16
+  X.25 con complemento, verificato con «123456789» = 0xD64E e con il controllo di PA0MBO). Dream scrive i byte utili
+  del pacchetto riempito in 8 bit: oltre 255 resta il byte basso (anche QSSTV legge solo quello); Aurora scrive come
+  Dream e in ricezione sceglie la lunghezza n + 256k che fa tornare il CRC del gruppo.
+- **MOT** (`mot.rs`): segmento del corpo = byte del pacchetto - 14 (un segmento per trama); intestazione a 98
+  byte per segmento, ContentName per ultimo (il ricevitore di QSSTV legge il parametro PLI=3 male e prende il nome
+  fino in fondo: va per ultimo); identificativo di trasporto dal nome (xor e somma, `<= 2` -> `+ lunghezza`); ordine di
+  invio di QSSTV (run-in 24, intestazione ogni 50, run-out 10). Nella ripetizione dei segmenti Dream usa un contatore
+  fermo per l'intestazione: qui ogni 30.
+- **Reed-Solomon** (`rs.rs`): RS(255, 224/192/160/128), GF(256) 0x11D, B0 = 1; il blocco [dati, parita'] e' una
+  rotazione ciclica della parola del codificatore di Karn, quindi valida per il suo decodificatore. Intestazione di 7
+  byte; QSSTV calcola la misura del file con `blocchi*k - eccedenza`, giusta solo in certi casi (poi taglia): qui si
+  ricava la sola misura coerente con eccedenza e blocchi (provato a tutte le misure di confine).
+- **BSR** (`bsr.rs`): formato di `storeBSR`/`processFIX`; QSSTV chiude una serie con il numero successivo (chiede
+  segmenti in piu'), Aurora scrive l'ultimo della serie; il lettore accetta entrambe le forme.
+- **JPEG2000** (`image.rs`): `openjp2` 0.7.2 senza funzioni predefinite: nessun codice C, nessuno script di
+  compilazione, niente `rayon` (`cargo tree` verificato). Codifica JP2 a tre strati (9/7, MCT), decodifica non
+  stretta con limiti (4096 px, 256 MB): un file tagliato a meta' da' ancora l'immagine (PSNR > 18 dB nella prova).
+- **Ricezione a flusso** (`stream.rs`, nostro): banda base a blocchi uguale campione per campione a quella del blocco
+  intero; aggancio su 3 s con `rx::acquire`; poi per ogni supertrama campioni presi con interpolazione cubica a passo
+  variabile e oscillatore a fase assoluta, errore di tempo e residuo di frequenza dalla guardia, anello
+  proporzionale-integrale sul passo; stima del canale con una trama di contesto prima e dopo; ritorno alla ricerca
+  dopo due supertrame senza FAC o se cambiano i parametri; file completi e immagine (anche parziale per i file senza RS).
+- **Prove** (`tests/catena_file.rs`, ricevitore a flusso con blocchi di misura casuale): immagine -> JP2 -> `.rs2` ->
+  audio con eco 1 ms, +23 Hz, deriva da -100 a +200 ppm, 18 dB -> file identico byte per byte; trasmissione di 55 s con
+  deriva da -700 a +700 ppm, eco, +61 Hz, 16 dB; trame perse ricostruite dal RS; troppe trame perse -> BSR con i
+  segmenti giusti -> ripetizione dei soli segmenti -> file completo; due trasmissioni separate da 5 s su frequenze
+  diverse -> due file con riaggancio. Anche il ricevitore a blocco unico regge la deriva variabile provata (guardia
+  larga del modo B): il vantaggio del flusso e' la memoria limitata, i blocchi e il riaggancio.
+- **Non fatto / rischi**: nessun file vero di EasyPal/QSSTV (MOT, RS e BSR provati contro se stessi e contro il codice
+  letto); profilo JPEG2000 di EasyPal non verificato; inseguimento non provato con evanescenza ne' con frequenza che
+  cambia durante la trasmissione; la decodifica RS si ritenta a ogni supertrama (costo con file grandi).
 
 ---
 
