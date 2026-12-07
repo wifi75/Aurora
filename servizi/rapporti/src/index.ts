@@ -5,7 +5,7 @@
  * - POST /v1/bundle  pacchetto zip senza dati personali (livello 1 e scheda Assistenza), al massimo 10 MB
  * - POST /v1/attivo  «sono attiva oggi»: codice casuale dell'installazione, versione, sistema, antivirus, computer (processore, core, memoria) e, facoltativo, il codice della persona
  *   (SHA-256 del nominativo fatto sul PC, salvato solo dopo un HMAC con PERSONA_SEGRETO); una riga al giorno
- * - GET  /v1/messaggi  messaggi del proprietario da mostrare ora (pubblico; ?v=versione); scritti da /admin/messaggi con ADMIN_TOKEN
+ * - GET  /v1/messaggi  messaggi del proprietario da mostrare ora (pubblico; ?v=versione&l=lingua); scritti da /admin/messaggi con ADMIN_TOKEN
  * - GET  /v1/vai/<id>?a=<indirizzo>  conta il clic sul pulsante del messaggio <id> (solo il conto per giorno) e rimanda all'indirizzo (solo GitHub di Aurora e il sito)
  * - POST /v1/messaggi/<id>/visto  «cartolina mostrata»: solo il codice anonimo dell'installazione (chiave d'ingresso pubblica)
  * - POST /v1/messaggi/traduci  traduce titolo e testo dall'italiano nelle altre lingue (protetto da ADMIN_TOKEN, Workers AI)
@@ -516,7 +516,9 @@ export default {
       // messaggi del proprietario: pubblici da leggere, solo l'amministratore li scrive e li toglie
       if (req.method === 'GET' && url.pathname === '/v1/messaggi') {
         const ver = (url.searchParams.get('v') ?? '').slice(0, 20);
-        const r = risposta(200, { messaggi: await messaggi.attivi(env.INDICE, ver) });
+        // ?l=lingua dell'interfaccia (dalla 1.5.3): i messaggi per lingua arrivano solo a chi la dice
+        const lang = (url.searchParams.get('l') ?? '').slice(0, 2).toLowerCase();
+        const r = risposta(200, { messaggi: await messaggi.attivi(env.INDICE, ver, /^[a-z]{2}$/.test(lang) ? lang : '') });
         // la finestra di Aurora (pagina locale) li legge direttamente: lettura pubblica, nessun dato personale
         r.headers.set('Access-Control-Allow-Origin', '*');
         r.headers.set('Cache-Control', 'public, max-age=300');
@@ -602,6 +604,15 @@ export default {
           return conCors(risposta(400, { error: 'json' }));
         }
         return conCors(risposta(200, await messaggi.traduci(env.AI, String(dati.titolo ?? '').slice(0, 120), String(dati.testo ?? '').slice(0, 1200))));
+      }
+      if (req.method === 'GET' && url.pathname === '/v1/messaggi/registro') {
+        return conCors(amministratore(req, env) ? risposta(200, { registro: await messaggi.registro(env.INDICE) }) : risposta(401, { error: 'segreto' }));
+      }
+      // ritiro rapido: il messaggio smette subito di comparire (resta nell'elenco e nel registro)
+      const ritiro = /^\/v1\/messaggi\/([0-9a-f]{8})\/ritira$/.exec(url.pathname);
+      if (req.method === 'POST' && ritiro) {
+        if (!amministratore(req, env)) return conCors(risposta(401, { error: 'segreto' }));
+        return conCors(risposta(200, { ok: await messaggi.ritira(env.INDICE, ritiro[1]) }));
       }
       const togli = /^\/v1\/messaggi\/([0-9a-f]{8})$/.exec(url.pathname);
       if (req.method === 'DELETE' && togli) {

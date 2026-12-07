@@ -4,6 +4,8 @@
  * Nessun dato di chi li legge: la richiesta porta solo la versione del programma, per i messaggi rivolti alle versioni vecchie.
  */
 
+import { firmaValida, leggiFirmato, perLingua } from './firmati';
+
 const LINGUE = ['it', 'en', 'de', 'fr', 'es', 'pt'] as const;
 type Lingua = (typeof LINGUE)[number];
 
@@ -22,6 +24,13 @@ export interface Messaggio {
   /** Tema grafico della cartolina (dalla 0.11.179): natale, anno, pasqua, aggiorna, servizio; vuoto = normale. Le versioni vecchie lo ignorano. */
   stile: Stile;
   creato: string;
+  /** Formato 2 (dalla 1.5.3): il messaggio intero firmato dall'autore e la firma Ed25519 (esadecimale); vuoti nei messaggi vecchi. */
+  firmato: string;
+  firma: string;
+  lingue: string[];
+  escludi: string[];
+  /** Ritirato (ISO): non si mostra piu'. */
+  ritirato: string;
 }
 
 const STILI = ['natale', 'anno', 'pasqua', 'aggiorna', 'servizio'] as const;
@@ -45,20 +54,13 @@ function piuVecchia(a: string, b: string): boolean {
   return false;
 }
 
-function testi(v: unknown, max: number): Partial<Record<Lingua, string>> {
-  const out: Partial<Record<Lingua, string>> = {};
-  if (typeof v !== 'object' || v === null) return out;
-  for (const l of LINGUE) {
-    const t = (v as Record<string, unknown>)[l];
-    if (typeof t === 'string' && t.trim() !== '') out[l] = t.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
+function lista(v: unknown): string[] {
+  try {
+    const x: unknown = JSON.parse(String(v || '[]'));
+    return Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : [];
+  } catch {
+    return [];
   }
-  return out;
-}
-
-function data(v: unknown): string | null {
-  if (typeof v !== 'string' || v === '') return null;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 export function daRiga(r: Record<string, unknown>): Messaggio {
@@ -73,14 +75,48 @@ export function daRiga(r: Record<string, unknown>): Messaggio {
     tema: r.tema === 'festa' ? 'festa' : 'normale',
     stile: stile(r.stile),
     creato: String(r.creato),
+    firmato: String(r.firmato ?? ''),
+    firma: String(r.firma ?? ''),
+    lingue: lista(r.lingue),
+    escludi: lista(r.escludi),
+    ritirato: String(r.ritirato ?? ''),
   };
 }
 
-/** I messaggi da mostrare adesso a una certa versione (pubblico). */
-export async function attivi(db: D1Database, ver: string): Promise<Messaggio[]> {
+/**
+ * I messaggi da mostrare adesso a una certa versione e lingua (pubblico). Senza lingua (versioni prima della 1.5.3) solo quelli per tutti:
+ * cosi' un messaggio «solo per gli italiani» non arriva a tutti dalle versioni vecchie. I ritirati non escono piu'.
+ */
+export async function attivi(db: D1Database, ver: string, lang = ''): Promise<Messaggio[]> {
   const ora = new Date().toISOString();
-  const { results } = await db.prepare('SELECT * FROM messaggi WHERE dal <= ?1 AND al >= ?1 ORDER BY dal DESC LIMIT 20').bind(ora).all();
-  return results.map(daRiga).filter((m) => m.prima_di === '' || ver === '' || piuVecchia(ver, m.prima_di));
+  const { results } = await db.prepare("SELECT * FROM messaggi WHERE dal <= ?1 AND al >= ?1 AND ritirato = '' ORDER BY dal DESC LIMIT 20").bind(ora).all();
+  return results
+    .map(daRiga)
+    .filter((m) => m.prima_di === '' || ver === '' || piuVecchia(ver, m.prima_di))
+    .filter((m) => perLingua(m.lingue, m.escludi, lang));
+}
+
+/** Una riga nel registro delle operazioni sui messaggi (chi le fa e' sempre l'amministratore). */
+async function annota(db: D1Database, azione: string, id: string, dettaglio = ''): Promise<void> {
+  try {
+    await db.prepare('INSERT INTO messaggi_registro (quando, azione, messaggio, dettaglio) VALUES (?1, ?2, ?3, ?4)').bind(new Date().toISOString(), azione, id, dettaglio.slice(0, 300)).run();
+  } catch {
+    // il registro non deve impedire l'operazione
+  }
+}
+
+/** Il registro (amministratore): le ultime 200 operazioni. */
+export async function registro(db: D1Database): Promise<{ quando: string; azione: string; messaggio: string; dettaglio: string }[]> {
+  const { results } = await db.prepare('SELECT quando, azione, messaggio, dettaglio FROM messaggi_registro ORDER BY quando DESC LIMIT 200').all<{ quando: string; azione: string; messaggio: string; dettaglio: string }>();
+  return results;
+}
+
+/** Ritiro rapido: il messaggio non si mostra piu' (resta nell'elenco e nel registro). */
+export async function ritira(db: D1Database, id: string): Promise<boolean> {
+  const r = await db.prepare("UPDATE messaggi SET ritirato = ?2 WHERE id = ?1 AND ritirato = ''").bind(id, new Date().toISOString()).run();
+  const fatto = (r.meta?.changes ?? 0) > 0;
+  if (fatto) await annota(db, 'ritirato', id);
+  return fatto;
 }
 
 /** Le versioni che sanno ricevere i messaggi (la 0.11.168 e' la prima). */
@@ -129,31 +165,30 @@ export async function visto(db: D1Database, id: string, installazione: string): 
   return true;
 }
 
-/** Crea un messaggio dal corpo JSON (amministratore). Restituisce l'errore in chiaro se manca qualcosa. */
+/**
+ * Crea un messaggio (amministratore): dalla 1.5.3 solo nel formato 2, firmato dall'autore ({ firmato, firma }). La firma si verifica qui
+ * con la chiave pubblica; le colonne di sempre si riempiono dal testo firmato per le versioni di Aurora gia' installate.
+ */
 export async function crea(db: D1Database, corpo: unknown): Promise<Messaggio | string> {
   if (typeof corpo !== 'object' || corpo === null) return 'corpo non valido';
   const c = corpo as Record<string, unknown>;
-  const titolo = testi(c.titolo, 120);
-  const testo = testi(c.testo, 1200);
-  if (!titolo.it && !titolo.en) return 'serve almeno il titolo in italiano o in inglese';
-  if (!testo.it && !testo.en) return 'serve almeno il testo in italiano o in inglese';
-  const dal = data(c.dal) ?? new Date().toISOString();
-  const al = data(c.al);
-  if (!al || al <= dal) return 'la data di fine deve venire dopo quella di inizio';
-  const prima = typeof c.prima_di === 'string' && /^\d+(\.\d+){0,3}$/.test(c.prima_di.trim()) ? c.prima_di.trim() : '';
-  const link = typeof c.link === 'string' && /^https:\/\/[^\s"'<>]{3,300}$/.test(c.link.trim()) ? c.link.trim() : '';
-  const tema = c.tema === 'festa' ? 'festa' : 'normale';
-  const st = stile(c.stile);
+  if (typeof c.firmato !== 'string' || typeof c.firma !== 'string') return 'serve il messaggio firmato con la chiave dell’autore';
+  const f = leggiFirmato(c.firmato);
+  if (typeof f === 'string') return f;
+  if (!(await firmaValida(c.firmato, c.firma))) return 'firma non valida';
   const id = crypto.randomUUID().slice(0, 8);
   const creato = new Date().toISOString();
+  const stileVecchio = stile(f.stile);
   await db
-    .prepare('INSERT INTO messaggi (id, titolo, testo, dal, al, prima_di, link, tema, stile, creato) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
-    .bind(id, JSON.stringify(titolo), JSON.stringify(testo), dal, al, prima, link, tema, st, creato)
+    .prepare('INSERT INTO messaggi (id, titolo, testo, dal, al, prima_di, link, tema, stile, creato, firmato, firma, lingue, escludi) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)')
+    .bind(id, JSON.stringify(f.titolo), JSON.stringify(f.testo), f.dal, f.al, f.prima_di, f.link, f.festa ? 'festa' : 'normale', stileVecchio, creato, c.firmato, c.firma.toLowerCase(), JSON.stringify(f.lingue), JSON.stringify(f.escludi))
     .run();
-  return { id, titolo, testo, dal, al, prima_di: prima, link, tema, stile: st, creato };
+  await annota(db, 'pubblicato', id, `${f.dal} → ${f.al}${f.lingue.length ? ' solo ' + f.lingue.join(',') : ''}${f.escludi.length ? ' tranne ' + f.escludi.join(',') : ''}`);
+  return { ...daRiga({ id, titolo: JSON.stringify(f.titolo), testo: JSON.stringify(f.testo), dal: f.dal, al: f.al, prima_di: f.prima_di, link: f.link, tema: f.festa ? 'festa' : 'normale', stile: stileVecchio, creato, firmato: c.firmato, firma: c.firma, lingue: JSON.stringify(f.lingue), escludi: JSON.stringify(f.escludi), ritirato: '' }) };
 }
 
 export async function togli(db: D1Database, id: string): Promise<void> {
+  await annota(db, 'cancellato', id);
   await db.prepare('DELETE FROM messaggi WHERE id = ?1').bind(id).run();
   await db.prepare('DELETE FROM messaggi_visti WHERE messaggio = ?1').bind(id).run();
 }
