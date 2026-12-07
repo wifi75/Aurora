@@ -292,6 +292,7 @@ html.sw-lock,html.sw-lock body{overflow:hidden}
 .own-page .own-g-new { grid-column: 1; }
 .own-page .own-g-preview { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; }
 .own-page .own-g-list { grid-column: 1 / -1; }
+.own-page .own-g-styles { grid-column: 1 / -1; }
 @media (max-width: 900px) {
   .sx-page.own-page { grid-template-columns: minmax(0, 1fr); }
   .own-page .own-g-token, .own-page .own-g-new, .own-page .own-g-preview, .own-page .own-g-list { grid-column: 1; grid-row: auto; position: static; }
@@ -542,3 +543,13 @@ html[data-theme='light'] .sw-l2.sw-on, html[data-theme='light'] .sw-l3.sw-on { b
 .sw-sub { margin: 0; padding-left: 0; border-left: 0; }
 .sw-fam-wrap.sw-open { background: linear-gradient(var(--fam), var(--fam)) 15px 50px / 2px calc(100% - 54px) no-repeat; }
 .sw-fam-wrap.sw-open > .sw-l2, .sw-fam-wrap.sw-open > .sw-sub { margin-left: 26px; width: calc(100% - 26px); }
+/* 1.5.3: miniature delle grafiche delle cartoline */
+.own-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; width: 100%; }
+.own-style { display: grid; gap: 4px; justify-items: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
+.own-style:hover { border-color: var(--border); }
+.own-style:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.own-style--on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.own-style > small { font-size: 12px; color: var(--text); text-align: center; }
+.own-style-mini { display: block; width: 144px; height: 92px; overflow: hidden; position: relative; pointer-events: none; }
+.own-style-mini .agent-card { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 360px; transform: scale(0.4); transform-origin: top left; animation: none; }
+.own-style-mini .agent-card.agent-card--t-natale { overflow: hidden; }

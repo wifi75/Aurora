@@ -599,6 +599,37 @@ export function OwnerMessagesTab() {
         </div>
       </Group>
 
+      <Group title={t('own.styles')} className="own-g-styles">
+        {/* una miniatura vera (la stessa cartolina, rimpicciolita) per ogni grafica: un clic la sceglie */}
+        <div className="own-styles" role="radiogroup" aria-label={t('own.styles')}>
+          {MSG_STYLES.map((th) => {
+            const name = th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none');
+            const pick = () => setTheme(th);
+            return (
+              <div
+                key={th || 'none'}
+                role="radio"
+                tabIndex={0}
+                aria-checked={theme === th}
+                className={`own-style${theme === th ? ' own-style--on' : ''}`}
+                onClick={pick}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    pick();
+                  }
+                }}
+              >
+                <span className="own-style-mini" aria-hidden="true" inert>
+                  <AgentCard notice={{ kind: 'IU3WJQ', title: draft ? inLang(draft.titolo, shown) : name, text: draft ? inLang(draft.testo, shown) : '', primary: 'OK', secondary: '', theme: th || undefined, festive: festive }} still onLeave={() => undefined} />
+                </span>
+                <small>{name}</small>
+              </div>
+            );
+          })}
+        </div>
+      </Group>
+
       <Group title={t('own.list')} className="own-g-list">
         {list === null ? (
           <p className="muted">{t('own.needToken')}</p>

@@ -15,7 +15,10 @@ export const MSG_LANGS = ['it', 'en', 'de', 'fr', 'es', 'pt', 'nl', 'ru'] as con
 export type MsgLang = (typeof MSG_LANGS)[number];
 export type MsgTexts = Partial<Record<MsgLang, string>>;
 
-export const MSG_STYLES = ['', 'natale', 'anno', 'pasqua', 'aggiorna', 'servizio', 'donazioni', 'contest'] as const;
+export const MSG_STYLES = [
+  '', 'natale', 'anno', 'pasqua', 'aggiorna', 'servizio', 'donazioni', 'contest', 'compleanno', 'novita', 'grazie', 'urgente', 'meteo', 'estate', 'notte', 'minimal',
+  'vintage', 'boreale', 'evento', 'sondaggio',
+] as const;
 export type MsgStyle = (typeof MSG_STYLES)[number];
 
 export type MsgPosition = 'tray' | 'centro';
