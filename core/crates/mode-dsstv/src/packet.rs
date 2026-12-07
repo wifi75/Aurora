@@ -105,7 +105,7 @@ impl PacketEncoder {
             self.continuity = (self.continuity + 1) & 7;
             if padded {
                 // primo byte: quanti byte utili seguono, poi riempimento con zeri
-                p.push(remain as u8);
+                p.push((remain & 0xFF) as u8);
                 p.extend_from_slice(&unit[pos..]);
                 p.resize(self.data_len + 1, 0);
             } else {
@@ -151,12 +151,6 @@ impl PacketDecoder {
         let ppi = h & 0x08 != 0;
         let ci = h & 7;
         let body = &packet[1..packet.len() - 2];
-        let useful: &[u8] = if ppi {
-            let n = usize::from(body[0]).min(body.len() - 1);
-            &body[1..1 + n]
-        } else {
-            body
-        };
         if first {
             self.holding.clear();
         } else {
@@ -169,7 +163,23 @@ impl PacketDecoder {
             }
         }
         self.last_ci = Some(ci);
-        self.holding.extend_from_slice(useful);
+        if ppi {
+            // Dream scrive i byte utili in 8 bit: oltre 255 resta solo il byte basso. Fra le
+            // lunghezze possibili (n + 256 k) si sceglie quella che fa tornare il CRC del gruppo.
+            let room = body.len() - 1;
+            let mut n = usize::from(body[0]);
+            let mut cand = n;
+            while cand <= room {
+                if last && crc16_ok(&[&self.holding[..], &body[1..1 + cand]].concat()) {
+                    n = cand;
+                    break;
+                }
+                cand += 256;
+            }
+            self.holding.extend_from_slice(&body[1..1 + n.min(room)]);
+        } else {
+            self.holding.extend_from_slice(body);
+        }
         if last {
             self.last_ci = None;
             return Some(std::mem::take(&mut self.holding));
@@ -233,6 +243,20 @@ mod tests {
             }
             assert_eq!(got.as_deref(), Some(&unit[..]), "lunghezza {len}");
         }
+    }
+
+    #[test]
+    fn riempimento_oltre_255_byte() {
+        // pacchetto di 600 byte, gruppo di 300: il byte dei dati utili vale 300 & 0xFF
+        let mut enc = PacketEncoder::new(600, 0).unwrap();
+        let unit: Vec<u8> = (0..300u32).map(|i| (i * 3) as u8).collect();
+        let mut g = unit.clone();
+        let crc = crc16(&g);
+        g.extend_from_slice(&crc.to_be_bytes());
+        let p = enc.packets(&g);
+        assert_eq!(p[0][1], (302 & 0xFF) as u8);
+        let mut dec = PacketDecoder::new();
+        assert_eq!(dec.push(&p[0]), Some(g));
     }
 
     #[test]

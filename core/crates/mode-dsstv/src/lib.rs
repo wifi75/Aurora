@@ -25,6 +25,7 @@ pub mod cellmap;
 pub mod channel;
 pub mod coding;
 pub mod fac;
+pub mod mot;
 pub mod msc;
 pub mod ofdm;
 pub mod packet;
