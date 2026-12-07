@@ -30,7 +30,7 @@ fn service(state: &AppState) -> Result<Arc<SstvService>, ApiError> {
 fn api_error(e: SstvError) -> ApiError {
     let status = match e {
         SstvError::NotFound => StatusCode::NOT_FOUND,
-        SstvError::Busy | SstvError::NoTransmitter => StatusCode::CONFLICT,
+        SstvError::Busy | SstvError::NoTransmitter | SstvError::DigitalUnavailable => StatusCode::CONFLICT,
         SstvError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
         SstvError::Tx(_) => StatusCode::BAD_GATEWAY,
         _ => StatusCode::BAD_REQUEST,
@@ -262,14 +262,19 @@ pub(crate) struct TxQuery {
 /// Trasmette un'immagine (corpo: PNG o JPEG; `?mode=PD120&call=IU3ABC`). Se non e' alla risoluzione del modo la si adatta; con l'FSK ID
 /// acceso (impostazioni SSTV) dopo l'immagine va il nominativo della stazione in FSK, nel formato di MMSSTV. Con `&tone=true` prima
 /// dell'immagine va il tono di accesso al ripetitore delle impostazioni (rifiutato se l'opzione e' spenta).
-#[utoipa::path(post, path = "/api/v1/sstv/tx", responses((status = 200, description = "Trasmissione partita: stato `tx`"), (status = 400, description = "Immagine o modo non validi, o tono di accesso spento (bad_image, unknown_mode)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione o catena non pronta (busy, no_transmitter)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
+#[utoipa::path(post, path = "/api/v1/sstv/tx", responses((status = 200, description = "Trasmissione partita: stato `tx`"), (status = 400, description = "Immagine o modo non validi, o tono di accesso spento (bad_image, unknown_mode)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione, catena non pronta o SSTV digitale non ancora disponibile con `mode=hamdrm` (busy, no_transmitter, digital_unavailable)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
 pub(crate) async fn sstv_tx(State(state): State<AppState>, _: Authed, headers: HeaderMap, Query(q): Query<TxQuery>, body: Bytes) -> Result<Json<Value>, ApiError> {
     let svc = service(&state)?;
     check_tx_allowed(&state, &headers)?;
-    let mode = SstvMode::from_id(&q.mode).ok_or_else(|| api_error(SstvError::UnknownMode(q.mode.clone())))?;
     let call = q.call.filter(|c| c.len() <= 16 && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '/'));
-    // il nominativo della stazione per l'FSK ID: lo stesso che va nei QSO a log
+    // il nominativo della stazione per l'FSK ID (o per il FAC in digitale): lo stesso che va nei QSO a log
     let station = state.log_station.as_ref().map(|s| s().call).filter(|c| !c.trim().is_empty());
+    // SSTV digitale (HamDRM): robustezza e banda dalle impostazioni, niente tono di accesso
+    if q.mode == mode_sstv::digital::DIGITAL_MODE_ID {
+        let status = blocking(move || svc.transmit_digital(&body, call, station.as_deref())).await?.map_err(api_error)?;
+        return Ok(Json(json!({ "tx": status })));
+    }
+    let mode = SstvMode::from_id(&q.mode).ok_or_else(|| api_error(SstvError::UnknownMode(q.mode.clone())))?;
     let status = blocking(move || svc.transmit(mode, &body, call, station.as_deref(), q.tone)).await?.map_err(api_error)?;
     Ok(Json(json!({ "tx": status })))
 }

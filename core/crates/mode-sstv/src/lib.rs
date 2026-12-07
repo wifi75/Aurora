@@ -15,6 +15,7 @@ pub mod color;
 pub mod decoder;
 pub mod demod;
 pub mod denoise;
+pub mod digital;
 pub mod encoder;
 pub mod fskid;
 pub mod image_io;
@@ -50,6 +51,8 @@ pub enum SstvError {
     NoTransmitter,
     Tx(String),
     Io(String),
+    /// SSTV digitale non ancora disponibile (ricevitore o trasmettitore provvisorio).
+    DigitalUnavailable,
 }
 
 impl SstvError {
@@ -64,6 +67,7 @@ impl SstvError {
             SstvError::NoTransmitter => "no_transmitter",
             SstvError::Tx(_) => "tx_failed",
             SstvError::Io(_) => "write_failed",
+            SstvError::DigitalUnavailable => "digital_unavailable",
         }
     }
 }
@@ -79,6 +83,7 @@ impl std::fmt::Display for SstvError {
             SstvError::NoTransmitter => write!(f, "trasmissione non disponibile"),
             SstvError::Tx(e) => write!(f, "trasmissione non riuscita: {e}"),
             SstvError::Io(e) => write!(f, "scrittura non riuscita: {e}"),
+            SstvError::DigitalUnavailable => write!(f, "SSTV digitale non ancora disponibile"),
         }
     }
 }

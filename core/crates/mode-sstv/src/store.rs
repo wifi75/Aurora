@@ -7,7 +7,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{RgbImage, SstvError, SstvMode, image_io::encode_png};
+use crate::{RgbImage, SstvError, image_io::encode_png};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ImageEntry {
@@ -15,7 +15,8 @@ pub struct ImageEntry {
     pub file: String,
     /// `rx` o `tx`.
     pub direction: String,
-    pub mode: SstvMode,
+    /// Id del modo (`martin1`, ... o `hamdrm` per l'SSTV digitale).
+    pub mode: String,
     pub width: u32,
     pub height: u32,
     /// Millisecondi dal 1970 (UTC).
@@ -109,14 +110,14 @@ impl ImageStore {
         std::fs::rename(&tmp, self.dir.join("index.json")).map_err(|e| SstvError::Io(e.to_string()))
     }
 
-    pub fn add(&mut self, direction: &str, mode: SstvMode, img: &RgbImage, extra: EntryExtra) -> Result<ImageEntry, SstvError> {
+    pub fn add(&mut self, direction: &str, mode: &str, img: &RgbImage, extra: EntryExtra) -> Result<ImageEntry, SstvError> {
         self.add_at(direction, mode, img, extra, now_ms())
     }
 
     /// Come `add`, con l'ora data (le immagini di esempio sembrano arrivate un po' di tempo fa).
-    pub fn add_at(&mut self, direction: &str, mode: SstvMode, img: &RgbImage, extra: EntryExtra, time_ms: u64) -> Result<ImageEntry, SstvError> {
+    pub fn add_at(&mut self, direction: &str, mode: &str, img: &RgbImage, extra: EntryExtra, time_ms: u64) -> Result<ImageEntry, SstvError> {
         std::fs::create_dir_all(&self.dir).map_err(|e| SstvError::Io(e.to_string()))?;
-        let base = format!("{}_{}_{}", stamp(time_ms), direction, mode.id().replace('-', ""));
+        let base = format!("{}_{}_{}", stamp(time_ms), direction, mode.replace('-', ""));
         let mut id = base.clone();
         let mut n = 2;
         while self.entries.iter().any(|e| e.id == id) {
@@ -129,7 +130,7 @@ impl ImageStore {
             id,
             file,
             direction: direction.to_string(),
-            mode,
+            mode: mode.to_string(),
             width: img.width,
             height: img.height,
             time_ms,
@@ -194,7 +195,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let mut store = ImageStore::open(&dir);
         let img = RgbImage { width: 2, height: 1, data: vec![1, 2, 3, 4, 5, 6] };
-        let e = store.add("rx", SstvMode::Martin1, &img, EntryExtra { call: Some("iu3abc".into()), complete: true, ..EntryExtra::default() }).expect("salvata");
+        let e = store.add("rx", crate::SstvMode::Martin1.id(), &img, EntryExtra { call: Some("iu3abc".into()), complete: true, ..EntryExtra::default() }).expect("salvata");
         assert_eq!(e.call.as_deref(), Some("IU3ABC"));
         let again = ImageStore::open(&dir);
         assert_eq!(again.list().len(), 1);
@@ -206,9 +207,9 @@ mod tests {
         store.delete(&e.id).expect("cancellata");
         assert!(ImageStore::open(&dir).list().is_empty());
         // le trasmesse oltre la ventesima si tolgono, le ricevute restano
-        store.add("rx", SstvMode::Martin1, &img, EntryExtra::default()).expect("ricevuta");
+        store.add("rx", crate::SstvMode::Martin1.id(), &img, EntryExtra::default()).expect("ricevuta");
         for _ in 0..MAX_SENT + 3 {
-            store.add("tx", SstvMode::Robot36, &img, EntryExtra::default()).expect("trasmessa");
+            store.add("tx", crate::SstvMode::Robot36.id(), &img, EntryExtra::default()).expect("trasmessa");
         }
         let all = store.list();
         assert_eq!(all.iter().filter(|e| e.direction == "tx").count(), MAX_SENT);

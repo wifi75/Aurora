@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Decoder, DecoderConfig, DecoderEvent, RATE, RgbImage, SstvError, SstvMode,
+    digital::{Bandwidth, DIGITAL_HEIGHT, DIGITAL_MODE_ID, DIGITAL_WIDTH, DigitalBackend, DigitalEvent, DigitalSettings, PendingDigital, Robustness, SstvFamily},
     encoder::encode_with_id,
     image_io::{decode_image, encode_png, fit_cover},
     resample::Resampler,
@@ -67,6 +68,10 @@ pub struct SstvSettings {
     pub repeater_tone_hz: f32,
     /// Durata del tono di accesso (secondi).
     pub repeater_tone_s: f32,
+    /// Analogico o digitale (HamDRM): si sceglie a mano, HamDRM non ha VIS.
+    pub family: SstvFamily,
+    /// Robustezza e banda della trasmissione digitale.
+    pub digital: DigitalSettings,
 }
 
 impl Default for SstvSettings {
@@ -87,6 +92,8 @@ impl Default for SstvSettings {
             repeater_tone: false,
             repeater_tone_hz: crate::repeater::DEFAULT_HZ,
             repeater_tone_s: crate::repeater::DEFAULT_SECONDS,
+            family: SstvFamily::Analog,
+            digital: DigitalSettings::default(),
         }
     }
 }
@@ -128,6 +135,24 @@ pub struct RxStatus {
     pub tune_hz: f32,
     /// Istogramma dei livelli degli ultimi secondi (256 cassetti da 6,25 Hz, 1900 Hz = 128, valori 0-40).
     pub hist: Vec<u8>,
+    /// Ricezione digitale (solo con la famiglia digitale): aggancio, avanzamento e qualita'.
+    pub digital: Option<DigitalRx>,
+}
+
+/// Lo stato della ricezione digitale per l'interfaccia.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct DigitalRx {
+    /// Segnale agganciato (FAC letto).
+    pub locked: bool,
+    pub robustness: Option<Robustness>,
+    pub bandwidth: Option<Bandwidth>,
+    /// Segmenti del file ricevuti e attesi (0 se non ancora noti).
+    pub received: u32,
+    pub total: u32,
+    /// Qualita' 0..1.
+    pub quality: f32,
+    /// Nominativo letto dal FAC.
+    pub call: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -149,6 +174,10 @@ pub struct Snapshot {
     pub folder: String,
     pub can_transmit: bool,
     pub modes: Vec<crate::ModeInfo>,
+    /// Il ricevitore digitale riceve davvero (con l'implementazione provvisoria no).
+    pub digital_rx_available: bool,
+    /// Il trasmettitore digitale e' pronto.
+    pub digital_tx_available: bool,
 }
 
 enum Msg {
@@ -156,6 +185,7 @@ enum Msg {
     Force(SstvMode),
     Cancel,
     Config(DecoderConfig),
+    Family(SstvFamily),
     Tune(i32),
 }
 
@@ -173,6 +203,8 @@ struct Inner {
     port: Mutex<Option<Arc<dyn SstvTxPort>>>,
     emit: Mutex<Option<Emitter>>,
     store: Mutex<ImageStore>,
+    /// Ricevitore e trasmettitore digitale (provvisorio finche' `mode-dsstv` non e' pronto).
+    digital: Mutex<Box<dyn DigitalBackend>>,
     /// Le pagine SSTV aperte (finestra principale, staccata, telefono): lasciata l'ultima, l'ascolto si spegne.
     users: aurora_core::users::PageUsers,
 }
@@ -207,7 +239,7 @@ fn seed_demo(store: &mut ImageStore, history: &Path) {
         let Some(img) = std::fs::read(dir.join(file)).ok().and_then(|b| decode_image(&b).ok()) else { continue };
         let ago = item["minutes_ago"].as_u64().unwrap_or(0) * 60_000;
         let extra = EntryExtra { sync_quality: item["sync_quality"].as_f64().map(|q| q as f32), complete: true, call: item["call"].as_str().map(str::to_string), ..EntryExtra::default() };
-        let _ = store.add_at("rx", mode, &img, extra, now.saturating_sub(ago));
+        let _ = store.add_at("rx", mode.id(), &img, extra, now.saturating_sub(ago));
     }
     let _ = std::fs::create_dir_all(history);
     let _ = std::fs::write(marker, b"demo");
@@ -353,11 +385,13 @@ impl SstvService {
             port: Mutex::new(None),
             emit: Mutex::new(None),
             store: Mutex::new(store),
+            digital: Mutex::new(Box::new(PendingDigital)),
             users: aurora_core::users::PageUsers::new(aurora_core::users::PAGE_TTL),
         });
         let worker = Arc::clone(&inner);
         let cfg = settings.decoder();
-        if let Err(e) = std::thread::Builder::new().name("aurora-sstv".into()).spawn(move || rx_loop(&worker, rx, cfg)) {
+        let family = settings.family;
+        if let Err(e) = std::thread::Builder::new().name("aurora-sstv".into()).spawn(move || rx_loop(&worker, rx, cfg, family)) {
             tracing::error!("SSTV: thread di ricezione non avviato: {e}");
         }
         SstvService { inner }
@@ -369,6 +403,11 @@ impl SstvService {
 
     pub fn set_tx_port(&self, port: Arc<dyn SstvTxPort>) {
         *lock(&self.inner.port) = Some(port);
+    }
+
+    /// Sostituisce il ricevitore e trasmettitore digitale (all'avvio: quello provvisorio non riceve e non trasmette).
+    pub fn set_digital_backend(&self, backend: Box<dyn DigitalBackend>) {
+        *lock(&self.inner.digital) = backend;
     }
 
     /// Una copia dell'audio d'ingresso (frequenza della scheda). Con l'ascolto spento non costa niente.
@@ -388,6 +427,10 @@ impl SstvService {
 
     pub fn snapshot(&self) -> Snapshot {
         let settings = lock(&self.inner.settings).clone();
+        let (digital_rx_available, digital_tx_available) = {
+            let d = lock(&self.inner.digital);
+            (d.rx_available(), d.tx_available())
+        };
         Snapshot {
             rx: lock(&self.inner.rx).clone(),
             tx: lock(&self.inner.tx).clone(),
@@ -395,6 +438,8 @@ impl SstvService {
             settings,
             can_transmit: lock(&self.inner.port).is_some(),
             modes: crate::mode_infos(),
+            digital_rx_available,
+            digital_tx_available,
         }
     }
 
@@ -482,6 +527,7 @@ impl SstvService {
             }
         }
         let _ = self.inner.queue.send(Msg::Config(s.decoder()));
+        let _ = self.inner.queue.send(Msg::Family(s.family));
         *lock(&self.inner.settings) = s;
         Ok(())
     }
@@ -510,6 +556,10 @@ impl SstvService {
 
     /// Ricezione subito nel modo dato, senza aspettare il VIS (immagine gia' cominciata).
     pub fn force_rx(&self, mode: SstvMode) {
+        // in digitale non c'e' un modo analogico da forzare
+        if lock(&self.inner.settings).family == SstvFamily::Digital {
+            return;
+        }
         self.start_rx();
         let _ = self.inner.queue.send(Msg::Force(mode));
     }
@@ -583,7 +633,7 @@ impl SstvService {
             fsk_id.as_deref().map(|c| format!(", FSK ID {c}")).unwrap_or_default()
         );
         if settings.save_tx
-            && let Err(e) = lock(&self.inner.store).add("tx", mode, &img, EntryExtra { complete: true, call, ..EntryExtra::default() })
+            && let Err(e) = lock(&self.inner.store).add("tx", mode.id(), &img, EntryExtra { complete: true, call, ..EntryExtra::default() })
         {
             tracing::warn!("SSTV: immagine trasmessa non salvata: {e}");
         }
@@ -601,6 +651,27 @@ impl SstvService {
         let wave = crate::repeater::access_tone(settings.repeater_tone_hz, settings.repeater_tone_s, RATE)?;
         self.start_wave(&port, wave, None)?;
         tracing::info!("SSTV: tono di accesso {:.0} Hz per {} s", settings.repeater_tone_hz, settings.repeater_tone_s);
+        Ok(lock(&self.inner.tx).clone())
+    }
+
+    /// Trasmette un'immagine in SSTV digitale (HamDRM) con robustezza e banda delle impostazioni. Il nominativo della stazione
+    /// viaggia nel FAC (niente FSK ID); niente tono di accesso. Rifiutata finche' il trasmettitore digitale non e' pronto.
+    pub fn transmit_digital(&self, bytes: &[u8], call: Option<String>, station: Option<&str>) -> Result<TxStatus, SstvError> {
+        if !lock(&self.inner.digital).tx_available() {
+            return Err(SstvError::DigitalUnavailable);
+        }
+        let port = self.free_port()?;
+        let img = fit_cover(&decode_image(bytes)?, DIGITAL_WIDTH, DIGITAL_HEIGHT);
+        let settings = self.settings();
+        let station = station.and_then(crate::fskid::clean_call).unwrap_or_default();
+        let wave = lock(&self.inner.digital).encode(&img, settings.digital, &station).map_err(SstvError::Tx)?;
+        let total = self.start_wave(&port, wave, None)?;
+        tracing::info!("SSTV: trasmissione digitale {:?} {:?} ({total:.0} s)", settings.digital.robustness, settings.digital.bandwidth);
+        if settings.save_tx
+            && let Err(e) = lock(&self.inner.store).add("tx", DIGITAL_MODE_ID, &img, EntryExtra { complete: true, call, ..EntryExtra::default() })
+        {
+            tracing::warn!("SSTV: immagine trasmessa non salvata: {e}");
+        }
         Ok(lock(&self.inner.tx).clone())
     }
 
@@ -686,13 +757,13 @@ fn tx_monitor(inner: &Arc<Inner>, port: &Arc<dyn SstvTxPort>, total: f32) {
     inner.tx_event();
 }
 
-fn rows_event(mode: SstvMode, img: &RgbImage, first: u32, count: u32) -> SstvEvent {
+fn rows_event(mode: &str, img: &RgbImage, first: u32, count: u32) -> SstvEvent {
     let row_bytes = (img.width * 3) as usize;
     let from = first as usize * row_bytes;
     let to = ((first + count) as usize * row_bytes).min(img.data.len());
     SstvEvent {
         kind: "rx_rows".into(),
-        mode: Some(mode.id().to_string()),
+        mode: Some(mode.to_string()),
         width: Some(img.width),
         height: Some(img.height),
         first_row: Some(first),
@@ -717,8 +788,10 @@ const STATUS_EVERY: Duration = Duration::from_millis(400);
 /// L'istogramma della sintonia parte da solo, piu' spesso dello stato (e' leggero: 256 byte), e solo se e' cambiato.
 const HIST_EVERY: Duration = Duration::from_millis(100);
 
-fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
+fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig, family: SstvFamily) {
     let mut decoder = Decoder::new(cfg);
+    let mut family = family;
+    let mut digital_level_db = -120.0f32;
     let mut memory = RxMemory::default();
     let mut resampler: Option<Resampler> = None;
     let mut audio = Vec::new();
@@ -741,7 +814,15 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
                 };
                 audio.clear();
                 r.process(&samples, &mut audio);
-                events = decoder.push(&audio);
+                if family == SstvFamily::Digital {
+                    digital_level_db = level_db_of(&audio).unwrap_or(digital_level_db);
+                    let evs = lock(&inner.digital).push(&audio);
+                    for ev in evs {
+                        handle_digital(inner, ev);
+                    }
+                } else {
+                    events = decoder.push(&audio);
+                }
             }
             Some(Msg::Force(mode)) => {
                 decoder.cancel();
@@ -752,12 +833,29 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
                     decoder.cancel();
                     events.push(DecoderEvent::Lost);
                 }
+                if family == SstvFamily::Digital {
+                    lock(&inner.digital).reset();
+                    digital_lost(inner);
+                }
             }
             Some(Msg::Config(c)) => decoder.set_config(c),
+            Some(Msg::Family(f)) if f != family => {
+                // cambio di famiglia: l'immagine in corso si butta e il ricevitore digitale riparte da capo
+                if decoder.is_receiving() {
+                    decoder.cancel();
+                    events.push(DecoderEvent::Lost);
+                }
+                lock(&inner.digital).reset();
+                family = f;
+                let mut st = lock(&inner.rx);
+                st.receiving = false;
+                st.digital = (f == SstvFamily::Digital).then(DigitalRx::default);
+            }
+            Some(Msg::Family(_)) => {}
             Some(Msg::Tune(steps)) => {
                 if let Some((mode, img, _live)) = decoder.set_tune(steps) {
                     *lock(&inner.current) = Some(img.clone());
-                    inner.emit(rows_event(mode, &img, 0, img.height));
+                    inner.emit(rows_event(mode.id(), &img, 0, img.height));
                 }
                 lock(&inner.rx).tune_hz = decoder.tune_hz();
                 last_status = Instant::now().checked_sub(STATUS_EVERY).unwrap_or_else(Instant::now);
@@ -777,7 +875,11 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
         // lo stato va all'interfaccia solo con l'ascolto acceso: prima partiva un evento ogni 0,7 s verso ogni client anche in FT8
         if last_status.elapsed() >= STATUS_EVERY && inner.listening.load(Ordering::Relaxed) {
             last_status = Instant::now();
-            {
+            if family == SstvFamily::Digital {
+                let mut st = lock(&inner.rx);
+                st.level_db = digital_level_db;
+                st.digital.get_or_insert_with(DigitalRx::default);
+            } else {
                 let mut st = lock(&inner.rx);
                 st.level_db = decoder.level_db();
                 st.receiving = decoder.is_receiving();
@@ -789,7 +891,7 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
             }
             inner.rx_status_event();
         }
-        if last_hist.elapsed() >= HIST_EVERY && inner.listening.load(Ordering::Relaxed) {
+        if family == SstvFamily::Analog && last_hist.elapsed() >= HIST_EVERY && inner.listening.load(Ordering::Relaxed) {
             last_hist = Instant::now();
             let hist = decoder.histogram();
             if hist != last_hist_sent {
@@ -798,6 +900,97 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig) {
                 last_hist_sent = hist;
             }
         }
+    }
+}
+
+/// Livello di un blocco in dB sul fondo scala, `None` se vuoto.
+fn level_db_of(samples: &[f32]) -> Option<f32> {
+    let finite: Vec<f32> = samples.iter().copied().filter(|v| v.is_finite()).collect();
+    if finite.is_empty() {
+        return None;
+    }
+    let power = finite.iter().map(|v| v * v).sum::<f32>() / finite.len() as f32;
+    Some((10.0 * power.max(1e-12).log10()).max(-120.0))
+}
+
+/// Segnale digitale perso (o ricezione annullata): lo stato torna da capo.
+fn digital_lost(inner: &Arc<Inner>) {
+    let was = {
+        let mut st = lock(&inner.rx);
+        let was = st.receiving;
+        st.receiving = false;
+        if let Some(d) = st.digital.as_mut() {
+            *d = DigitalRx::default();
+        }
+        was
+    };
+    if was {
+        inner.emit(SstvEvent { kind: "rx_lost".into(), ..SstvEvent::default() });
+    }
+}
+
+/// Gli eventi del ricevitore digitale: l'immagine finita entra nella stessa cronologia dell'analogico (modo `hamdrm`).
+fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
+    match ev {
+        DigitalEvent::Locked { robustness, bandwidth, call } => {
+            {
+                let mut st = lock(&inner.rx);
+                st.receiving = true;
+                st.mode = None;
+                st.source = Some("digital".into());
+                st.digital = Some(DigitalRx { locked: true, robustness: Some(robustness), bandwidth: Some(bandwidth), call, ..DigitalRx::default() });
+            }
+            inner.rx_status_event();
+        }
+        DigitalEvent::Progress { received, total, quality } => {
+            let q = if quality.is_finite() { quality.clamp(0.0, 1.0) } else { 0.0 };
+            let mut st = lock(&inner.rx);
+            st.sync = q;
+            let d = st.digital.get_or_insert_with(DigitalRx::default);
+            d.received = received;
+            d.total = total;
+            d.quality = q;
+        }
+        DigitalEvent::Finished { image, call, quality } => {
+            let q = if quality.is_finite() { quality.clamp(0.0, 1.0) } else { 0.0 };
+            let call = call.filter(|c| !c.trim().is_empty());
+            *lock(&inner.current) = Some(image.clone());
+            let auto_save = lock(&inner.settings).auto_save;
+            let saved = if auto_save {
+                let extra = EntryExtra { sync_quality: Some(q), complete: true, call: call.clone(), ..EntryExtra::default() };
+                match lock(&inner.store).add("rx", DIGITAL_MODE_ID, &image, extra) {
+                    Ok(e) => Some(e.id),
+                    Err(e) => {
+                        tracing::warn!("SSTV: immagine digitale non salvata: {e}");
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            {
+                let mut st = lock(&inner.rx);
+                st.receiving = false;
+                st.width = image.width;
+                st.height = image.height;
+                st.rows = image.height;
+                st.sync = q;
+                if call.is_some() {
+                    st.last_call.clone_from(&call);
+                }
+                if saved.is_some() {
+                    st.last_image.clone_from(&saved);
+                }
+                if let Some(d) = st.digital.as_mut() {
+                    d.quality = q;
+                    d.locked = false;
+                }
+            }
+            inner.emit(SstvEvent { kind: "rx_start".into(), mode: Some(DIGITAL_MODE_ID.into()), width: Some(image.width), height: Some(image.height), message: Some("digital".into()), ..SstvEvent::default() });
+            inner.emit(rows_event(DIGITAL_MODE_ID, &image, 0, image.height));
+            inner.emit(SstvEvent { kind: "rx_done".into(), mode: Some(DIGITAL_MODE_ID.into()), image_id: saved, sync: Some(q), width: Some(image.width), height: Some(image.height), call, ..SstvEvent::default() });
+        }
+        DigitalEvent::Lost => digital_lost(inner),
     }
 }
 
@@ -838,7 +1031,7 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
                     st.rows = rows;
                     st.sync = decoder.sync_quality();
                 }
-                inner.emit(rows_event(mode, img, first, count));
+                inner.emit(rows_event(mode.id(), img, first, count));
             }
         }
         DecoderEvent::Finished(done) => {
@@ -847,7 +1040,7 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
             // un FSK ID letto mentre l'immagine aspettava di chiudersi (righe senza sincronismo in coda) e' il suo
             let call = memory.early_call.take().filter(|(_, at)| at.elapsed() < FSK_ID_WINDOW).map(|(c, _)| c);
             let saved = if auto_save {
-                match lock(&inner.store).add("rx", done.mode, &done.image, EntryExtra { sync_quality: Some(done.sync_quality), offset_hz: Some(done.offset_hz), clock_ppm: Some(done.clock_ppm), complete: done.complete, call: call.clone() }) {
+                match lock(&inner.store).add("rx", done.mode.id(), &done.image, EntryExtra { sync_quality: Some(done.sync_quality), offset_hz: Some(done.offset_hz), clock_ppm: Some(done.clock_ppm), complete: done.complete, call: call.clone() }) {
                     Ok(e) => Some(e.id),
                     Err(e) => {
                         tracing::warn!("SSTV: immagine non salvata: {e}");
@@ -868,7 +1061,7 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
             }
             memory.last_saved = saved.clone().map(|id| (id, Instant::now()));
             // l'immagine finita e' ridisegnata con l'inclinazione corretta: si rimanda tutta
-            inner.emit(rows_event(done.mode, &done.image, 0, done.image.height));
+            inner.emit(rows_event(done.mode.id(), &done.image, 0, done.image.height));
             inner.emit(SstvEvent { kind: "rx_done".into(), mode: Some(done.mode.id().into()), image_id: saved, sync: Some(done.sync_quality), height: Some(done.image.height), width: Some(done.image.width), call, ..SstvEvent::default() });
         }
         DecoderEvent::FskId(call) => {
@@ -1148,6 +1341,143 @@ mod cartelle_tests {
         *lock(&svc.inner.settings) = SstvSettings { repeater_tone: true, repeater_tone_s: 600.0, ..svc.settings() };
         assert!(svc.transmit_tone().is_err());
         assert!(lock(&port.wave).is_empty());
+        let _ = std::fs::remove_dir_all(&data);
+    }
+}
+
+#[cfg(test)]
+mod digitale_tests {
+    use super::*;
+    use crate::digital::{Bandwidth, Robustness};
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("aurora-sstv-dig-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cartella di prova");
+        dir
+    }
+
+    /// Ricevitore finto: al primo blocco aggancia, al secondo da' l'immagine. Trasmette un'onda corta.
+    struct FakeDigital {
+        blocks: usize,
+        tx: bool,
+    }
+
+    impl DigitalBackend for FakeDigital {
+        fn rx_available(&self) -> bool {
+            true
+        }
+        fn tx_available(&self) -> bool {
+            self.tx
+        }
+        fn reset(&mut self) {
+            self.blocks = 0;
+        }
+        fn push(&mut self, _samples: &[f32]) -> Vec<DigitalEvent> {
+            self.blocks += 1;
+            match self.blocks {
+                1 => vec![DigitalEvent::Locked { robustness: Robustness::B, bandwidth: Bandwidth::Wide, call: Some("IU3ABC".into()) }, DigitalEvent::Progress { received: 3, total: 10, quality: 0.8 }],
+                2 => vec![DigitalEvent::Finished { image: RgbImage { width: 4, height: 3, data: vec![200; 36] }, call: Some("IU3ABC".into()), quality: 0.9 }],
+                _ => Vec::new(),
+            }
+        }
+        fn encode(&self, _image: &RgbImage, _s: DigitalSettings, _call: &str) -> Result<Vec<f32>, String> {
+            Ok(vec![0.0; RATE as usize * 2])
+        }
+    }
+
+    /// Il servizio con la cronologia nella cartella di prova (di fabbrica starebbe accanto all'eseguibile, comune a tutte le prove).
+    fn open(data: &Path) -> SstvService {
+        let svc = SstvService::open(data);
+        let s = SstvSettings { folder: data.join("immagini").display().to_string(), ..svc.settings() };
+        svc.apply_settings(s).expect("cartella");
+        svc
+    }
+
+    struct NullPort;
+    impl SstvTxPort for NullPort {
+        fn start(&self, _wave: Vec<f32>) -> Result<(), String> {
+            Ok(())
+        }
+        fn halt(&self) {}
+        fn is_busy(&self) -> bool {
+            false
+        }
+    }
+
+    fn png() -> Vec<u8> {
+        encode_png(&RgbImage { width: 8, height: 6, data: vec![90; 8 * 6 * 3] }).expect("png")
+    }
+
+    #[test]
+    fn un_vecchio_sstv_json_senza_famiglia_resta_analogico() {
+        let data = temp("vecchio");
+        std::fs::write(data.join("sstv.json"), r#"{"default_mode":"R36","fsk_id":false}"#).expect("scrittura");
+        let svc = open(&data);
+        let s = svc.settings();
+        assert_eq!(s.family, SstvFamily::Analog);
+        assert_eq!(s.default_mode, SstvMode::Robot36);
+        assert!(!s.fsk_id);
+        let snap = svc.snapshot();
+        assert!(!snap.digital_rx_available && !snap.digital_tx_available, "provvisorio");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn la_famiglia_digitale_si_salva_e_si_rilegge() {
+        let data = temp("salva");
+        let svc = open(&data);
+        let s = SstvSettings { family: SstvFamily::Digital, digital: DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow }, ..svc.settings() };
+        svc.apply_settings(s.clone()).expect("impostazioni");
+        drop(svc);
+        let again = open(&data);
+        assert_eq!(again.settings().family, SstvFamily::Digital);
+        assert_eq!(again.settings().digital, s.digital);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn con_il_provvisorio_la_trasmissione_digitale_si_rifiuta() {
+        let data = temp("rifiuto");
+        let svc = open(&data);
+        svc.set_tx_port(Arc::new(NullPort));
+        let e = svc.transmit_digital(&png(), None, Some("IU3ABC")).expect_err("rifiutata");
+        assert_eq!(e.code(), "digital_unavailable");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn l_immagine_digitale_ricevuta_entra_nella_cronologia() {
+        let data = temp("ricevuta");
+        let svc = open(&data);
+        svc.set_digital_backend(Box::new(FakeDigital { blocks: 0, tx: false }));
+        let s = SstvSettings { family: SstvFamily::Digital, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        svc.start_rx();
+        svc.feed(RATE, &[0.01; 1200]);
+        svc.feed(RATE, &[0.01; 1200]);
+        let started = Instant::now();
+        while svc.images().iter().all(|e| e.direction != "rx" || e.mode != DIGITAL_MODE_ID) && started.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let entry = svc.images().into_iter().find(|e| e.mode == DIGITAL_MODE_ID).expect("immagine digitale in cronologia");
+        assert_eq!((entry.width, entry.height), (4, 3));
+        assert_eq!(entry.call.as_deref(), Some("IU3ABC"));
+        assert!(svc.snapshot().digital_rx_available);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn la_trasmissione_digitale_va_in_cronologia_col_modo_hamdrm() {
+        let data = temp("trasmessa");
+        let svc = open(&data);
+        svc.set_tx_port(Arc::new(NullPort));
+        svc.set_digital_backend(Box::new(FakeDigital { blocks: 0, tx: true }));
+        let status = svc.transmit_digital(&png(), Some("IU3ABC".into()), Some("IU3ABC")).expect("partita");
+        assert_eq!(status.state, "sending");
+        let tx = svc.images().into_iter().find(|e| e.direction == "tx" && e.mode == DIGITAL_MODE_ID).expect("in cronologia");
+        assert_eq!((tx.width, tx.height), (DIGITAL_WIDTH, DIGITAL_HEIGHT));
+        svc.abort_tx();
         let _ = std::fs::remove_dir_all(&data);
     }
 }

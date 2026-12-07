@@ -2575,6 +2575,8 @@ pub async fn run(
     aurora_core::notice::install(bus.events());
     // SSTV: modo a parte (crate mode-sstv); riceve una copia dell'audio solo con l'ascolto acceso e trasmette con la stessa catena dell'FT8
     let sstv = Arc::new(mode_sstv::SstvService::open(&config.data_dir));
+    // SSTV digitale (HamDRM): per ora resta il ricevitore/trasmettitore provvisorio di `mode_sstv::digital::PendingDigital` (non riceve e
+    // rifiuta la trasmissione); l'adattatore di `mode-dsstv` andra' installato qui con `sstv.set_digital_backend(...)`.
     {
         let events = bus.events();
         sstv.set_emitter(Arc::new(move |ev| {
