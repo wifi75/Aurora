@@ -111,6 +111,19 @@ own.theme.aggiorna,Update,Update
 own.theme.servizio,Service notice,Servicemelding
 own.theme.donazioni,Donations,Donaties
 own.theme.contest,Contest,Contest
+own.theme.compleanno,Birthday and anniversary,Verjaardag en jubileum
+own.theme.novita,News (new feature),Nieuw (nieuwe functie)
+own.theme.grazie,Thank you,Bedankt
+own.theme.urgente,Important notice,Belangrijke melding
+own.theme.meteo,Space weather and propagation,Ruimteweer en propagatie
+own.theme.estate,Summer,Zomer
+own.theme.notte,Night,Nacht
+own.theme.minimal,Minimal (text only),Minimaal (alleen tekst)
+own.theme.vintage,Vintage radio,Oude radio
+own.theme.boreale,Northern lights,Noorderlicht
+own.theme.evento,Event and hamfest,Evenement en radiobeurs
+own.theme.sondaggio,Poll and question,Peiling en vraag
+own.styles,Choose the design,Kies het ontwerp
 own.langMode,Recipients,Ontvangers
 own.langMode.all,Everyone,Iedereen
 own.langMode.only,Only these languages,Alleen deze talen

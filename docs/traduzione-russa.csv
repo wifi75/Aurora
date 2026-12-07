@@ -111,6 +111,19 @@ own.theme.aggiorna,Update,Обновление
 own.theme.servizio,Service notice,Служебное уведомление
 own.theme.donazioni,Donations,Пожертвования
 own.theme.contest,Contest,Контест
+own.theme.compleanno,Birthday and anniversary,День рождения и юбилей
+own.theme.novita,News (new feature),Новинка (новая функция)
+own.theme.grazie,Thank you,Благодарность
+own.theme.urgente,Important notice,Важное сообщение
+own.theme.meteo,Space weather and propagation,Космическая погода и прохождение
+own.theme.estate,Summer,Лето
+own.theme.notte,Night,Ночь
+own.theme.minimal,Minimal (text only),Минимальный (только текст)
+own.theme.vintage,Vintage radio,Старинное радио
+own.theme.boreale,Northern lights,Северное сияние
+own.theme.evento,Event and hamfest,Событие и радиоярмарка
+own.theme.sondaggio,Poll and question,Опрос и вопрос
+own.styles,Choose the design,Выберите оформление
 own.langMode,Recipients,Получатели
 own.langMode.all,Everyone,Все
 own.langMode.only,Only these languages,Только эти языки
