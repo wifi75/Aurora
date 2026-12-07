@@ -346,3 +346,40 @@ async fn changing_mode_stays_on_a_row_of_the_new_mode_like_jtdx_switch_mode() {
     status_is(&mode(&s, r#"{"mode":"FT8"}"#).await, StatusCode::OK);
     assert_eq!(*rig.calls.lock().unwrap(), vec![14_090_000]);
 }
+
+async fn freq(s: &AppState, body: &str) -> axum::response::Response {
+    let cookie = cookie_for(s);
+    call(&router(s), req(Method::POST, "/api/v1/commands/frequency").cookie(&cookie).json(body)).await
+}
+
+#[tokio::test]
+async fn a_spot_radio_mode_outside_phone_and_cw_is_refused_and_nothing_moves() {
+    let (s, rig) = state_with_rig(false);
+    let resp = freq(&s, r#"{"hz":14074000,"radio_mode":"PKTUSB"}"#).await;
+    status_is(&resp, StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(resp).await["error"], "bad_radio_mode");
+    assert!(rig.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn without_cat_the_spot_still_tunes_and_the_mode_error_is_reported() {
+    let (s, rig) = state_with_rig(false);
+    let resp = freq(&s, r#"{"hz":7150000,"radio_mode":"lsb"}"#).await;
+    status_is(&resp, StatusCode::OK);
+    let body = body_json(resp).await;
+    assert_eq!(body["radio_mode_error"], "not_connected");
+    assert_eq!(*rig.calls.lock().unwrap(), vec![7_150_000]);
+}
+
+#[tokio::test]
+async fn the_spot_radio_mode_is_never_written_while_transmitting() {
+    let (s, rig) = state_with_rig(false);
+    s.bus
+        .events()
+        .send(Event::Status(StationStatus { transmitting: true, mode: "FT8".into(), ..StationStatus::default() }))
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let resp = freq(&s, r#"{"hz":14200000,"radio_mode":"USB"}"#).await;
+    status_is(&resp, StatusCode::CONFLICT);
+    assert!(rig.calls.lock().unwrap().is_empty());
+}

@@ -1055,10 +1055,43 @@ struct FrequencyBody {
     /// da 1,6 a 30 MHz. La radio non trasmette li': e' una scelta della sola ricezione.
     #[serde(default)]
     receive_only: bool,
+    /// «Al clic su uno spot imposta anche il modo della radio» (#175, opzione spenta di fabbrica): il modo da scrivere nella radio insieme alla
+    /// frequenza, solo `USB`, `LSB`, `CW`, `FM` o `AM`. Assente = la radio resta nel modo che ha (o in quello di «Modo scritto nella radio»).
+    #[serde(default)]
+    radio_mode: Option<String>,
+}
+
+/// I modi della radio che un clic su uno spot puo' chiedere (#175): fonia e CW, mai i modi dati (li scrive «Modo scritto nella radio»).
+const SPOT_RADIO_MODES: [&str; 5] = ["USB", "LSB", "CW", "FM", "AM"];
+
+/// Scrive il modo della radio per uno spot attorno al cambio di frequenza: prima il modo (certe radio spostano il dial al cambio di modo),
+/// poi la frequenza, poi di nuovo il modo se il cambio di frequenza lo ha riportato a quello di «Modo scritto nella radio». Solo con Hamlib
+/// (gli altri collegamenti non hanno il comando generico del modo). Restituisce l'esito della frequenza e, a parte, quello del modo.
+fn tune_with_radio_mode(state: &AppState, rig: std::sync::Arc<dyn rig_control::Rig>, hz: u64, mode: &str) -> (Result<(), rig_control::RigError>, Result<(), (&'static str, String)>) {
+    let hamlib = match state.cat.as_ref() {
+        Some(cat) if cat.backend() == rig_control::cat_config::Backend::Hamlib => cat.hamlib().map_err(|e| ("not_connected", e.0)),
+        Some(_) => Err(("unsupported", "questo collegamento CAT non ha il comando del modo: solo Hamlib".to_string())),
+        None => Err(("not_connected", "nessun CAT".to_string())),
+    };
+    let hamlib = match hamlib {
+        Ok(h) => h,
+        Err(e) => return (rig.set_frequency(hz), Err(e)),
+    };
+    let first = hamlib.set_radio_mode(mode);
+    let freq = rig.set_frequency(hz);
+    let mode_result = match first {
+        Err(e) => Err(("rig_error", e.0)),
+        Ok(()) => {
+            let now = hamlib.radio_mode().map(|(m, _)| m.trim().to_uppercase()).ok();
+            if freq.is_ok() && now.as_deref().is_some_and(|m| m != mode) { hamlib.set_radio_mode(mode).map_err(|e| ("rig_error", e.0)) } else { Ok(()) }
+        }
+    };
+    (freq, mode_result)
 }
 
 /// Porta la radio su una frequenza esatta (per esempio quella di uno spot), solo dentro le bande dei radioamatori.
-/// Mai durante la trasmissione.
+/// Mai durante la trasmissione. Con `radio_mode` scrive anche il modo della radio (vedi [`tune_with_radio_mode`]): se il modo non si puo'
+/// scrivere la frequenza resta cambiata e la risposta lo dice in `radio_mode_error` (`unsupported`, `not_connected`, `rig_error`).
 #[utoipa::path(post, path = "/api/v1/commands/frequency", responses((status = 200, description = "Radio spostata"), (status = 400, description = "Fuori dalle bande dei radioamatori (bad_frequency)"), (status = 409, description = "In trasmissione (transmitting)"), (status = 502, description = "Errore della radio (rig_error)"), (status = 503, description = "Comando radio non disponibile (rig_unavailable)")))]
 async fn change_frequency(State(state): State<AppState>, _: Authed, Json(body): Json<FrequencyBody>) -> Result<Json<Value>, ApiError> {
     let rig = if state.manual_dial.is_some() { state.dial_rig() } else { state.active_rig() };
@@ -1072,6 +1105,11 @@ async fn change_frequency(State(state): State<AppState>, _: Authed, Json(body): 
     if state.current_status().is_some_and(|s| s.transmitting) {
         return Err(ApiError::new(StatusCode::CONFLICT, "transmitting"));
     }
+    let radio_mode = match body.radio_mode.as_deref().map(|m| m.trim().to_uppercase()) {
+        Some(m) if SPOT_RADIO_MODES.contains(&m.as_str()) => Some(m),
+        Some(_) => return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_radio_mode")),
+        None => None,
+    };
     let hz = body.hz;
     halt_for_band_change(&state, hz);
     let Some(rig) = rig else {
@@ -1080,6 +1118,22 @@ async fn change_frequency(State(state): State<AppState>, _: Authed, Json(body): 
         }
         return Ok(Json(json!({ "ok": true, "dial_hz": hz, "manual": true })));
     };
+    if let Some(mode) = radio_mode {
+        let st = state.clone();
+        let wanted = mode.clone();
+        return match tokio::task::spawn_blocking(move || tune_with_radio_mode(&st, rig, hz, &wanted)).await {
+            Ok((Ok(()), Ok(()))) => Ok(Json(json!({ "ok": true, "dial_hz": hz, "radio_mode": mode }))),
+            Ok((Ok(()), Err((code, detail)))) => {
+                tracing::warn!("modo della radio per lo spot non scritto ({code}): {detail}");
+                Ok(Json(json!({ "ok": true, "dial_hz": hz, "radio_mode_error": code, "radio_mode_detail": detail })))
+            }
+            Ok((Err(e), _)) => {
+                tracing::warn!("cambio frequenza fallito: {e}");
+                Err(ApiError::new(StatusCode::BAD_GATEWAY, "rig_error"))
+            }
+            Err(_) => Err(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "rig_task")),
+        };
+    }
     match tokio::task::spawn_blocking(move || rig.set_frequency(hz)).await {
         Ok(Ok(())) => Ok(Json(json!({ "ok": true, "dial_hz": hz }))),
         Ok(Err(e)) => {
