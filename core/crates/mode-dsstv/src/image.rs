@@ -19,12 +19,13 @@ pub struct RgbImage {
 
 impl RgbImage {
     pub fn new(width: u32, height: u32, pixels: Vec<u8>) -> Option<Self> {
-        (pixels.len() == width as usize * height as usize * 3 && width > 0 && height > 0)
-            .then_some(Self {
+        (pixels.len() == width as usize * height as usize * 3 && width > 0 && height > 0).then_some(
+            Self {
                 width,
                 height,
                 pixels,
-            })
+            },
+        )
     }
 }
 
@@ -106,11 +107,7 @@ pub fn decode(bytes: &[u8]) -> Option<RgbImage> {
     let sample = |c: &CoreImageComp, x: u32, y: u32| -> u8 {
         let cx = (u64::from(x) * u64::from(c.w) / u64::from(w)) as usize;
         let cy = (u64::from(y) * u64::from(c.h) / u64::from(h)) as usize;
-        let v = c
-            .data
-            .get(cy * c.w as usize + cx)
-            .copied()
-            .unwrap_or(0);
+        let v = c.data.get(cy * c.w as usize + cx).copied().unwrap_or(0);
         let v = if c.sgnd != 0 {
             v + (1 << c.prec.saturating_sub(1))
         } else {
@@ -137,6 +134,51 @@ pub fn decode(bytes: &[u8]) -> Option<RgbImage> {
         }
     }
     RgbImage::new(w, h, pixels)
+}
+
+/// Ridimensiona con la media delle aree (riduzione) o i campioni vicini (ingrandimento).
+pub fn resize(img: &RgbImage, width: u32, height: u32) -> Option<RgbImage> {
+    if width == 0 || height == 0 || img.width == 0 || img.height == 0 {
+        return None;
+    }
+    if (width, height) == (img.width, img.height) {
+        return Some(img.clone());
+    }
+    let (sw, sh) = (img.width as usize, img.height as usize);
+    let (dw, dh) = (width as usize, height as usize);
+    let mut pixels = Vec::with_capacity(dw * dh * 3);
+    for y in 0..dh {
+        let y0 = y * sh / dh;
+        let y1 = ((y + 1) * sh).div_ceil(dh).clamp(y0 + 1, sh);
+        for x in 0..dw {
+            let x0 = x * sw / dw;
+            let x1 = ((x + 1) * sw).div_ceil(dw).clamp(x0 + 1, sw);
+            let mut acc = [0u32; 3];
+            for yy in y0..y1 {
+                for xx in x0..x1 {
+                    let i = (yy * sw + xx) * 3;
+                    for (c, a) in acc.iter_mut().enumerate() {
+                        *a += u32::from(img.pixels.get(i + c).copied().unwrap_or(0));
+                    }
+                }
+            }
+            let n = ((y1 - y0) * (x1 - x0)) as u32;
+            pixels.extend(acc.iter().map(|a| ((a + n / 2) / n) as u8));
+        }
+    }
+    RgbImage::new(width, height, pixels)
+}
+
+/// Misura che entra in `max_w` x `max_h` mantenendo le proporzioni (mai ingrandita).
+pub fn fit_size(width: u32, height: u32, max_w: u32, max_h: u32) -> (u32, u32) {
+    if width <= max_w && height <= max_h {
+        return (width.max(1), height.max(1));
+    }
+    let k = (f64::from(max_w) / f64::from(width)).min(f64::from(max_h) / f64::from(height));
+    (
+        ((f64::from(width) * k).round() as u32).clamp(1, max_w.max(1)),
+        ((f64::from(height) * k).round() as u32).clamp(1, max_h.max(1)),
+    )
 }
 
 /// Rapporto segnale/rumore di picco fra due immagini della stessa misura, in dB.
@@ -168,7 +210,11 @@ pub fn test_pattern(width: u32, height: u32) -> RgbImage {
         for x in 0..width {
             let r = (x * 255 / width.max(1)) as u8;
             let g = (y * 255 / height.max(1)) as u8;
-            let b = if ((x / 16) + (y / 16)) % 2 == 0 { 200 } else { 40 };
+            let b = if ((x / 16) + (y / 16)) % 2 == 0 {
+                200
+            } else {
+                40
+            };
             pixels.extend_from_slice(&[r, g, b]);
         }
     }
@@ -204,6 +250,18 @@ mod tests {
         assert_eq!((back.width, back.height), (128, 96));
         let p = psnr(&img, &back).unwrap();
         assert!(p > 18.0, "PSNR {p:.1} dB con meta' file");
+    }
+
+    #[test]
+    fn ridimensionamento() {
+        let img = test_pattern(100, 60);
+        let small = resize(&img, 50, 30).unwrap();
+        assert_eq!(small.pixels.len(), 50 * 30 * 3);
+        // la media di 2x2 conserva il colore dei riquadri
+        assert_eq!(small.pixels[2], img.pixels[2]);
+        assert_eq!(fit_size(640, 480, 320, 320), (320, 240));
+        assert_eq!(fit_size(100, 50, 320, 240), (100, 50));
+        assert!(resize(&img, 0, 10).is_none());
     }
 
     #[test]

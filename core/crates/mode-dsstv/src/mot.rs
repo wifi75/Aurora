@@ -74,7 +74,9 @@ pub fn header_bytes(name: &str, body_len: usize) -> Vec<u8> {
     let (ct, cst) = content_type(name);
     let body = (body_len as u64) & 0x0FFF_FFFF;
     // 28 bit corpo, 13 intestazione, 6 tipo, 9 sottotipo = 56 bit
-    let core: u64 = (body << 28) | ((size as u64 & 0x1FFF) << 15) | (u64::from(ct & 0x3F) << 9)
+    let core: u64 = (body << 28)
+        | ((size as u64 & 0x1FFF) << 15)
+        | (u64::from(ct & 0x3F) << 9)
         | u64::from(cst & 0x1FF);
     let mut h: Vec<u8> = core.to_be_bytes()[1..].to_vec();
     // TriggerTime (PLI 2, id 5): «adesso»
@@ -151,6 +153,23 @@ impl MotEncoder {
     /// l'intestazione ogni 50 (30) segmenti, run-out. Il run-in e il run-out si possono
     /// accorciare (le prove usano trasmissioni brevi).
     pub fn segment_list(&self, run_in: usize, run_out: usize, fix: &[usize]) -> Vec<Segment> {
+        self.segment_list_passes(run_in, run_out, fix, 1)
+    }
+
+    /// Byte di dati di un segmento pieno del corpo (quelli che il ricevitore scrive nel BSR).
+    pub fn segment_size(&self) -> usize {
+        self.body.first().map_or(0, |s| s.len().saturating_sub(2))
+    }
+
+    /// Come [`MotEncoder::segment_list`], col corpo (o i segmenti di `fix`) ripetuto `passes`
+    /// volte fra un solo run-in e un solo run-out (almeno una passata).
+    pub fn segment_list_passes(
+        &self,
+        run_in: usize,
+        run_out: usize,
+        fix: &[usize],
+        passes: usize,
+    ) -> Vec<Segment> {
         let nb = self.body.len();
         let mut list = Vec::new();
         let header_block = |list: &mut Vec<Segment>| {
@@ -172,20 +191,22 @@ impl MotEncoder {
             }
         };
         run(&mut list, run_in);
-        if fix.is_empty() {
-            for i in 0..nb {
-                if i % 50 == 0 {
-                    header_block(&mut list);
+        for _ in 0..passes.max(1) {
+            if fix.is_empty() {
+                for i in 0..nb {
+                    if i % 50 == 0 {
+                        header_block(&mut list);
+                    }
+                    list.push(Segment::Body(i));
                 }
-                list.push(Segment::Body(i));
-            }
-        } else {
-            // Dream ripete l'intestazione con un contatore che non avanza: qui ogni 30
-            for (m, &i) in fix.iter().filter(|&&i| i < nb).enumerate() {
-                if m % 30 == 0 {
-                    header_block(&mut list);
+            } else {
+                // Dream ripete l'intestazione con un contatore che non avanza: qui ogni 30
+                for (m, &i) in fix.iter().filter(|&&i| i < nb).enumerate() {
+                    if m % 30 == 0 {
+                        header_block(&mut list);
+                    }
+                    list.push(Segment::Body(i));
                 }
-                list.push(Segment::Body(i));
             }
         }
         run(&mut list, run_out);
@@ -756,7 +777,16 @@ mod tests {
         use Segment::*;
         assert_eq!(
             &l[..8],
-            &[Header(0), Body(3), Body(0), Body(1), Body(2), Body(3), Header(0), Body(3)]
+            &[
+                Header(0),
+                Body(3),
+                Body(0),
+                Body(1),
+                Body(2),
+                Body(3),
+                Header(0),
+                Body(3)
+            ]
         );
     }
 }

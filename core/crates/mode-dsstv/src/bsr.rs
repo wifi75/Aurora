@@ -50,6 +50,8 @@ pub fn build(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub transport_id: u16,
+    /// Byte di un segmento pieno secondo il ricevitore.
+    pub segment_size: usize,
     pub segments: Vec<usize>,
     pub file_name: Option<String>,
 }
@@ -65,6 +67,7 @@ pub fn parse(text: &str) -> Option<Request> {
         return None;
     }
     let transport_id: u16 = lines.first()?.trim().parse().ok()?;
+    let segment_size: usize = lines.get(2)?.trim().parse().ok()?;
     let first: usize = lines.get(3)?.trim().parse().ok()?;
     let mut segments = vec![first];
     let mut next = first + 1;
@@ -93,6 +96,7 @@ pub fn parse(text: &str) -> Option<Request> {
     segments.dedup();
     Some(Request {
         transport_id,
+        segment_size,
         segments,
         file_name,
     })
