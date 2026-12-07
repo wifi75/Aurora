@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.0',
-    released: '2026-12-07T18:00:00Z',
+    released: '2026-12-07T18:23:17Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.0',
-    released: '2026-12-07T18:00:00Z',
+    released: '2026-12-07T18:23:17Z',
     kind: 'new',
     title: [
       'Foto della stazione anche da HamQTH',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.0',
-    released: '2026-12-07T18:00:00Z',
+    released: '2026-12-07T18:23:17Z',
     kind: 'new',
     title: [
       'Pagina HRDLOG.net: tutte le funzioni del servizio',
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.0',
-    released: '2026-12-07T18:00:00Z',
+    released: '2026-12-07T18:23:17Z',
     kind: 'new',
     title: [
       'Spot del cluster: anche il modo della radio, se lo vuoi',
@@ -115,7 +115,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.0',
-    released: '2026-12-07T18:00:00Z',
+    released: '2026-12-07T18:23:17Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
