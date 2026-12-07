@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { askConfirm } from '../components/ConfirmHost';
-import { showAgentPopup } from '../components/AgentPopup';
+import { linkHost, showAgentPopup } from '../components/AgentPopup';
 import { Logo } from '../components/Logo';
 import { useT } from '../i18n';
 import { useLang } from '../i18n/lang';
@@ -183,10 +183,10 @@ export function OwnerMessagesTab() {
     setBefore(m.before === 'current' && typeof __AURORA_UI_VERSION__ === 'string' ? __AURORA_UI_VERSION__ : '');
   };
 
-  // come la vedranno gli utenti: la stessa cartolina con il suono, solo su questo PC (non si pubblica niente)
+  // come la vedranno gli utenti: la stessa cartolina con il suono e con il collegamento (prima della 1.5.1 l'anteprima lo perdeva), solo su questo PC (non si pubblica niente)
   const preview = () =>
     showAgentPopup(
-      { kind: festive ? '✦ IU3WJQ' : 'IU3WJQ', title: title.it ?? '', text: text.it ?? '', primary: link ? t('agent.msg.open') : t('upd.poster.ok'), secondary: link ? t('upd.poster.ok') : '', festive, theme },
+      { kind: festive ? '✦ IU3WJQ' : 'IU3WJQ', title: title.it ?? '', text: text.it ?? '', primary: link ? t('agent.msg.open') : t('upd.poster.ok'), secondary: link ? t('upd.poster.ok') : '', link: link || undefined, festive, theme },
       12,
     );
 
@@ -388,6 +388,11 @@ export function OwnerMessagesTab() {
               <div className="agent-card-body">
                 <h3>{cardTitle}</h3>
                 <p>{cardText}</p>
+                {linkHost(link) ? (
+                  <span className="agent-card-link">
+                    <span aria-hidden="true">↗</span> {linkHost(link)}
+                  </span>
+                ) : null}
                 <div className="agent-card-actions">
                   {link ? <span className="agent-card-btn">{t('upd.poster.ok')}</span> : null}
                   <span className="agent-card-btn agent-card-btn--main">{link ? t('agent.msg.open') : t('upd.poster.ok')}</span>

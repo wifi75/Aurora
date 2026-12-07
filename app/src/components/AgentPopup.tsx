@@ -18,6 +18,16 @@ export interface AgentNotice {
   festive?: boolean;
 }
 
+/** Il nome del sito di un collegamento, da mostrare sotto il testo (solo indirizzi web veri; altrimenti vuoto: niente collegamento). */
+export function linkHost(url: string | undefined): string {
+  if (!url || !/^https?:\/\//i.test(url) || /\s/.test(url)) return '';
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Prototipo: mostra la cartolina in basso a destra dentro la finestra di Aurora, come apparira' sopra l'orologio di Windows.
  * Si chiude da sola dopo `seconds` (ferma con il mouse sopra), con un pulsante o con la ×.
@@ -106,6 +116,8 @@ function AgentPopup({ notice, seconds, onClose }: { notice: AgentNotice; seconds
   }, [leaving, onClose]);
 
   const leave = () => setLeaving(true);
+  // il collegamento si apre come link vero (target _blank): il programma per Windows lo passa al browser di sistema
+  const host = linkHost(notice.link);
   return (
     <div
       className={`agent-card${leaving ? ' agent-card--leaving' : ''}${notice.update ? ' agent-card--update' : ''}${notice.festive ? ' agent-card--festa' : ''}${notice.theme ? ` agent-card--t-${notice.theme}` : ''}`}
@@ -127,22 +139,26 @@ function AgentPopup({ notice, seconds, onClose }: { notice: AgentNotice; seconds
       <div className="agent-card-body">
         <h3>{notice.title}</h3>
         <p>{notice.text}</p>
+        {host ? (
+          <a className="agent-card-link" href={notice.link} target="_blank" rel="noopener noreferrer" onClick={leave}>
+            <span aria-hidden="true">↗</span> {host}
+          </a>
+        ) : null}
         <div className="agent-card-actions">
           {notice.secondary ? (
             <button type="button" className="agent-card-btn" onClick={leave}>
               {notice.secondary}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="agent-card-btn agent-card-btn--main"
-            onClick={() => {
-              if (notice.link) window.open(notice.link, '_blank', 'noopener');
-              leave();
-            }}
-          >
-            {notice.primary}
-          </button>
+          {host ? (
+            <a className="agent-card-btn agent-card-btn--main" href={notice.link} target="_blank" rel="noopener noreferrer" onClick={leave}>
+              {notice.primary}
+            </a>
+          ) : (
+            <button type="button" className="agent-card-btn agent-card-btn--main" onClick={leave}>
+              {notice.primary}
+            </button>
+          )}
         </div>
       </div>
       <i className="agent-card-time" style={{ width: `${(left / (seconds * 1000)) * 100}%` }} />

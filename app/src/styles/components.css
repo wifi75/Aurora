@@ -1093,6 +1093,13 @@ button.primary {
 .agent-card-btn:hover { background: rgb(255 255 255 / 0.06); }
 .agent-card-btn--main { background: #2cf5a4; border-color: #2cf5a4; color: #04342c; }
 .agent-card-btn--main:hover { background: #5ff8bb; }
+/* 1.5.1: cartolina piu leggibile: testo che va a capo (lungo: scorre), collegamento visibile, pulsante principale largo */
+.agent-card-body h3 { font-size: 1.12rem; line-height: 1.25; margin-bottom: 6px; overflow-wrap: anywhere; }
+.agent-card-body p { max-height: 9.5em; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; color: #c3cdd8; scrollbar-width: thin; scrollbar-color: #2a3850 transparent; }
+.agent-card-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 8px; padding: 3px 9px; border-radius: 99px; border: 1px solid #2a3850; color: #7fd8ff; font-size: 0.8rem; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-card-link:hover { border-color: #7fd8ff; background: rgb(127 216 255 / 0.08); text-decoration: underline; }
+.agent-card-actions .agent-card-btn--main { flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 34px; font-size: 0.86rem; text-decoration: none; }
+.agent-card-btn:focus-visible, .agent-card-link:focus-visible, .agent-card-x:focus-visible { outline: 2px solid #7fd8ff; outline-offset: 2px; }
 .agent-card-time { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #2cf5a4, #27a0f5); transition: width 0.1s linear; }
 @keyframes agent-in { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes agent-out { to { opacity: 0; transform: translateY(16px); } }
