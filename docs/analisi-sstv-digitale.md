@@ -1,0 +1,210 @@
+# Studio di fattibilita': SSTV digitale HamDRM (DSSTV) in Aurora
+
+Richiesta: issue #164 (ON7KEC), approvata dal proprietario. Stato: solo studio, nessun codice.
+Data: 2026-12-07.
+
+Legenda delle fonti: **[letto]** = verificato oggi su sorgente o pagina indicata; **[ricordo]** = conoscenza
+non verificata in questa sessione, da controllare prima di scrivere codice.
+
+---
+
+## 1. Licenze
+
+### Cosa ho letto
+
+| Sorgente | File letto (via `gh api`) | Intestazione |
+|---|---|---|
+| Dream (`Drm-tools/dream`) | `src/DrmReceiver.cpp`, `src/MDI/MDIRSCI.cpp`; licenza del repo: GPL-2.0 | GPL «version 2 of the License, or (at your option) any later version» **[letto]** |
+| QSSTV (`ON4QZ/QSSTV`) | `src/main.cpp`, `src/drmrx/sourcedecoder.cpp` (J. Maes) | GPL «version 2 ... or (at your option) any later version» **[letto]**; il file di licenza del repo e' GPL-3.0 (testo, non clausola) **[letto]** |
+| QSSTV, ricevitore DRM | `src/drmrx/drm.cpp`, `getofdm.cpp` (PA0MBO, M. Bos, 2009, pacchetto RXAMADRM, «implements ... get_ofdm_symbol MATLAB routine from diorama-1.1.1») | «under the terms of the GNU General Public License», **senza numero di versione** **[letto]** |
+| QSSTV, ricevitore DRM | `src/drmrx/viterbi_decode.cpp` (T. Schorr, 2004) | GPL 2 o successive **[letto]** |
+| QSSTV, ricevitore DRM | `src/drmrx/lubksb.cpp` (e per nome `ludcmp.cpp`, `nrutil.cpp`) | «(C) Copr. 1986-92 Numerical Recipes Software» **[letto]** -> **non e' software libero** |
+| QSSTV, trasmettitore | `src/drmtx/common/DRMSignalIO.cpp` (V. Fischer, Cesco HB9TLK = codice Dream) | GPL 2 o successive **[letto]** |
+| QSSTV, dipendenze | `src/qsstv.pro`: `PKGCONFIG += libopenjp2 fftw3 ...` | OpenJPEG (BSD-2) e FFTW **[letto]** |
+
+### Verdetto
+
+- **Dream**: GPL-2.0-o-successive -> compatibile con GPL-3.0. Si puo' derivare (tradurre in Rust) con i crediti.
+- **QSSTV (parte di J. Maes)**: GPL-2.0-o-successive nelle intestazioni, distribuito sotto GPL-3 -> compatibile.
+- **Parti PA0MBO (RXAMADRM)**: GPL senza versione. Per la GPL stessa (sez. 9 della v2 / 14 della v3) un programma
+  che non indica la versione puo' essere usato sotto *qualunque* versione pubblicata: quindi compatibile con
+  GPL-3.0. Accettabile, ma va dichiarato nei crediti.
+- **Viterbi di T. Schorr**: GPL 2+ -> compatibile.
+- **Numerical Recipes (`lubksb`, `ludcmp`, `nrutil`)**: **NON derivare**. Licenza proprietaria, incompatibile con la
+  GPL. In Rust la decomposizione LU (o, meglio, la stima del canale che la usa) va scritta da zero o presa da un
+  crate libero (es. `nalgebra`, Apache-2.0/MIT) — e' un pezzo piccolo.
+- **Specifica ETSI ES 201 980**: e' una norma pubblica scaricabile gratis da etsi.org; implementare da norma non
+  pone problemi di licenza **[ricordo]**.
+
+Conclusione: **via libera** a derivare la logica da Dream e da QSSTV (Maes, PA0MBO, Schorr), con crediti in
+`THIRD-PARTY-NOTICES.md`; **esclusi** i tre file Numerical Recipes.
+
+### Come Aurora gestisce gia' i crediti [letto]
+`THIRD-PARTY-NOTICES.md` ha una tabella «progetto | autore | cosa e dove»; per QSSTV oggi c'e' la riga:
+schema del decodificatore SSTV, conversioni di colore e demodulatore (`core/crates/mode-sstv`: `decoder.rs`,
+`color.rs`, `demod.rs`). Per HamDRM si aggiungerebbero righe per Dream (V. Fischer, A. Pollet e altri), QSSTV DRM
+(J. Maes ON4QZ), RXAMADRM (M. Bos PA0MBO), Viterbi (T. Schorr), con i file Rust corrispondenti. Coerente con la
+regola di progetto «crediti obbligatori, riferimenti lasciati com'e'».
+
+---
+
+## 2. Librerie Rust per JPEG2000
+
+Dati da crates.io API e README GitHub, letti il 2026-12-07 **[letto]**:
+
+| Crate | Versione | Licenza | Download | Decodifica | Codifica | C? | Nota |
+|---|---|---|---|---|---|---|---|
+| `hayro-jpeg2000` | 0.5.0 | MIT/Apache-2.0 | ~9,8 M | si | **no** | Rust puro | usato da tanti per i PDF, maturo in lettura |
+| `openjp2` (Neopallium) | 0.7.2 | BSD-2-Clause | ~320 k | si | **si** | Rust puro (port di OpenJPEG, con strumenti di parita' col C) | candidato principale |
+| `jpeg2k` (Neopallium) | 0.11.0 | MIT/Apache-2.0 | ~340 k | si | si | Rust puro (sopra `openjp2`, backend C rimosso) | API comoda, si integra con `image` |
+| `j2k` (frames-sg) | 0.15.0 | MIT/Apache-2.0 | ~13 k | si | si | Rust puro (CUDA/Metal facoltativi) | giovane, aggiornato il 2026-12-03 |
+| `dicom-toolkit-jpeg2000` | 0.5.0 | MIT/Apache-2.0 | ~48 k | si | si (orientato DICOM) | Rust puro | pensato per immagini mediche |
+| `rusty_jpx` | 0.1.2 | Apache-2.0 | 276 | si | no | Rust puro | troppo giovane |
+| `openjpeg-sys` | 1.0.12 | BSD-2 | ~460 k | si | si | **C** (OpenJPEG) | evitare: complica Windows/ARM64 |
+| `jpeg2000` | 0.3.0 | **GPL-3.0** | 7 k | — | — | C | abbandonato (2019) |
+
+Raccomandazione: **`jpeg2k` (o direttamente `openjp2`) in Rust puro, per ricevere e trasmettere**, senza
+dipendenze C, quindi Windows, Linux x86-64 e ARM64 senza fatica. `hayro-jpeg2000` come alternativa solo per la
+ricezione se `openjp2` desse problemi su file di EasyPal. Da verificare con file veri: interoperabilita' con i JP2
+prodotti da EasyPal/QSSTV (profilo, livelli, codestream J2K vs contenitore JP2).
+
+Nota: in HamDRM il carico e' **un file qualunque** (QSSTV/EasyPal mandano tipicamente JP2, ma anche JPG o altro)
+**[ricordo, coerente con `SetPicFileName(ba,name,format)` letto in `drmtransmitter.cpp`]**; serve anche il JPEG
+normale (crate `image`/`jpeg-decoder`, gia' puri Rust).
+
+---
+
+## 3. Specifica tecnica
+
+### Cosa ho letto in QSSTV (`src/drmtx/drmtransmitter.cpp`) [letto]
+- Robustezza: modo A, B oppure E (indice 0/1/altro).
+- Occupazione spettrale: `SO_0` o `SO_1` (due larghezze di banda).
+- Interleaver: lungo o corto.
+- Modulazione MSC: 4-QAM, 16-QAM, 64-QAM (`CS_1_SM`, `CS_2_SM`, `CS_3_SM`).
+- Protezione MSC: alta o normale (`iPartB` 0/1).
+- Etichetta del servizio = nominativo.
+- Durata: numero di trame x 0,4 s (trama DRM da 400 ms).
+- Il ricevitore QSSTV contiene un codificatore Reed-Solomon (`reedsolomoncoder.h` incluso in `sourcedecoder.cpp`).
+
+### Cosa ricordo (da verificare su ES 201 980 e su Dream) [ricordo]
+- HamDRM e' un sottoinsieme ridotto di DRM (ETSI ES 201 980) adattato da Cesco HB9TLK: OFDM in banda audio,
+  ~2,3 kHz (SO_1) o ~2,5 kHz, nella SSB; frequenza di campionamento 48 kHz (QSSTV ricampiona a 12 kHz in RX).
+- Strati: OFDM con piloti di tempo/frequenza/guadagno -> FAC (canale di controllo, parametri della trasmissione)
+  -> MSC; HamDRM **non** usa l'SDC del DRM broadcast (FAC ridotto con nominativo).
+- Correzione d'errore: codifica convoluzionale con puncturing e decodifica Viterbi (MLC del DRM), interleaving di
+  bit e di celle, dispersione energetica; CRC su FAC.
+- Trasporto del file: MOT (Multimedia Object Transfer) a pacchetti; EasyPal aggiunge Reed-Solomon a livello di
+  file (BSR = «bad segment report», in QSSTV `bsrform`) per ricostruire segmenti persi e chiedere ripetizioni.
+
+### Verificato sui sorgenti il 2026-12-07 (primo blocco di `core/crates/mode-dsstv`) [letto]
+Letti in QSSTV `src/drmtx/common` (Dream adattato) e `src/drmrx` (PA0MBO):
+- Campionamento: il trasmettitore lavora a 48 kHz (`SOUNDCRD_SAMPLE_RATE`), il ricevitore a 12 kHz (misure
+  `drmdefs.h` divise per quattro). Modo A: FFT 1152, guardia 1/9, 15 simboli; B: 1024, 1/4, 15; E: 640, 1/2,
+  20. Ogni trama dura 400 ms in tutti e tre. In `drmdefs.h` `Tg_C = 64` e' un refuso (Ts_C - Tu_C = 80).
+- Posizione nell'audio: la portante 0 sta a **350 Hz** (`SetCarOffset(350)` agisce sul modulatore OFDM; la
+  riga successiva che rimette 6000 tocca solo una copia nel trasmettitore). Portanti: A 2..54 (SO_0) / 2..58
+  (SO_1), B 1..45 / 1..51, E 1..29 / 1..31: segnale fra circa 400 e 2770 Hz.
+- Non c'e' SDC; il FAC di HamDRM e' di **48 bit** (non 72), 45 celle 4-QAM, codice 3/5, interleaver t0 = 21,
+  dispersione di energia prima della codifica, CRC-8 x^8+x^4+x^3+x^2+1. Campi: identita' della trama,
+  banda (1 bit), interleaver, modo MSC (bit 4 + bit 9 «esteso» per il 4-QAM), protezione, dati, pacchetto,
+  tre caratteri del nominativo da 7 bit per trama (9 caratteri in una supertrama), 9 bit a zero, CRC.
+- Il modo di robustezza non e' nel FAC: il ricevitore lo riconosce dal segnale (rapporto della guardia).
+- Interleaver dei bit: Dream calcola s come «bit piu' alto + 1», cioe' il doppio per lunghezze potenza di due;
+  PA0MBO e la norma usano 2^ceil(log2). Coincidono per il FAC (90); per il MSC va controllato quando si scrive.
+- Il Reed-Solomon a livello di file e il BSR non sono ancora stati letti (prossimi passi).
+
+### Cosa va scritto da zero in Rust (stima onesta, uno sviluppatore esperto di DSP)
+
+| Pezzo | Contenuto | Stima |
+|---|---|---|
+| Parametri e tabelle | modi A/B/E, SO_0/SO_1, piloti, tabelle mappatura celle (da norma + Dream) | 1–2 settimane |
+| Modulatore TX | MSC/FAC -> QAM -> mappatura celle -> IFFT -> prefisso ciclico -> audio 48 kHz | 2 settimane |
+| Codifica canale TX | convoluzionale, puncturing, interleaver, dispersione energetica, CRC | 1–2 settimane |
+| Trasporto TX | MOT, segmentazione, Reed-Solomon a livello di file come EasyPal | 1–2 settimane |
+| Sincronismo RX | rilevamento modo, tempo, frequenza (errore SSB fino a decine di Hz), campionamento | 3–4 settimane (la parte piu' difficile) |
+| Stima canale ed equalizzazione RX | interpolazione dai piloti (senza Numerical Recipes) | 2 settimane |
+| Decodifica RX | demappatura soft, deinterleaver, Viterbi, FAC, MSC | 2–3 settimane |
+| Riassemblaggio RX | MOT, RS, BSR, immagine parziale, salvataggio | 1–2 settimane |
+| Interoperabilita' | prove incrociate con QSSTV/EasyPal, correzioni | 2–4 settimane |
+| Integrazione | API, interfaccia, otto lingue, Guida, Novita' | 1–2 settimane |
+
+**Totale realistico: 4–6 mesi-persona**, con rischio di slittamento soprattutto su sincronismo e compatibilita'
+con EasyPal (codice chiuso: il suo comportamento si verifica solo con registrazioni e, se serve, con REA).
+
+---
+
+## 4. Frequenze [ricordo, da confermare sul band plan IARU R1 dell'ARI gia' adottato dal progetto]
+
+Il band plan IARU R1 indica centri di attivita' per «immagini» (SSTV/fax) in fonia; l'SSTV digitale usa le stesse
+zone, spesso qualche kHz accanto all'analogico:
+- 80 m: 3,735 MHz (centro immagini), DSSTV spesso 3,733
+- 40 m: 7,165 MHz (centro immagini), DSSTV spesso 7,173
+- 20 m: 14,230 MHz (centro immagini), analogico 14,230; DSSTV spesso 14,233
+- 15 m: 21,340 MHz
+- 10 m: 28,680 MHz
+Sempre USB, modo «immagine» a larghezza ~2,5 kHz. Prima di metterle nell'elenco frequenze di Aurora vanno
+confrontate con il band plan ARI di riferimento del progetto e con le pagine dei gruppi DSSTV.
+
+---
+
+## 5. Prove
+
+Senza radio (tutte automatizzabili in `cargo test`, a un thread):
+1. **Anello chiuso**: immagine -> TX Aurora -> audio in memoria -> RX Aurora -> stesso file bit per bit, per ogni
+   combinazione modo/banda/QAM/protezione.
+2. **Canale simulato**: rumore bianco a vari SNR, spostamento di frequenza (±50 Hz), deriva del clock (±100 ppm),
+   multipath/Watterson semplice; misura del tasso di segmenti persi.
+3. **Interoperabilita' con file WAV**: registrare QSSTV (Linux, libero) che trasmette su file/scheda virtuale,
+   decodificare in Aurora; e viceversa WAV di Aurora decodificati da QSSTV. Questo e' il test decisivo.
+4. **Registrazioni reali**: chiedere a ON7KEC WAV di trasmissioni EasyPal ricevute (allegati alla #164).
+   Non ho trovato oggi un archivio pubblico di WAV HamDRM verificato **[non cercato a fondo]**.
+5. Regressione: i test esistenti di `mode-sstv` non devono cambiare.
+
+Con stazione vera (proprietario):
+- ricezione di trasmissioni EasyPal/QSSTV reali su 20 m e 80 m (14,233 / 3,733);
+- trasmissione verso un corrispondente con EasyPal (es. ON7KEC) e verifica dell'immagine ricevuta e del BSR;
+- livelli audio e ALC (OFDM ha alto rapporto picco/medio: potenza ridotta, nessuna compressione);
+- controllo che PTT e CAT rispettino le regole gia' in vigore (nessuna trasmissione senza operatore).
+
+---
+
+## 6. Piano a passi piccoli
+
+1. **Nuovo crate `core/crates/mode-dsstv`** (non dentro `mode-sstv`, per tenerlo separato e opzionale):
+   moduli `params`, `ofdm`, `coding`, `mot`, `tx`, `rx`, `image`. Edition 2024, niente `unwrap()`, errori `Result`.
+2. Passo 1: tabelle + modulatore TX + anello chiuso con un demodulatore «ideale» (sincronismo noto).
+3. Passo 2: codifica di canale e MOT; WAV di Aurora decodificato da QSSTV (prima prova di compatibilita').
+4. Passo 3: ricevitore completo con sincronismo; decodifica di WAV di QSSTV/EasyPal.
+5. Passo 4: JPEG2000 con `jpeg2k`/`openjp2` (Rust puro), JPEG con `image`; scelta qualita'/dimensione file.
+6. Passo 5: API (`remote-api`): avvio/arresto RX, invio immagine, stato (modo, SNR, segmenti), immagini ricevute;
+   eventi verso l'interfaccia come per l'SSTV analogico.
+7. Passo 6: interfaccia (`app/`): scheda DSSTV accanto all'SSTV, scelta modo (A/B/E, banda, QAM, protezione),
+   barra dei segmenti, galleria; solo PC (il telefono resta semplice).
+8. Passo 7: testi in it/en/de/fr/es/pt nelle tabelle + nl nel dizionario; Guida e Novita'; crediti in
+   `THIRD-PARTY-NOTICES.md`; frequenze nell'elenco.
+9. Passo 8: BSR (richiesta di ripetizione dei segmenti persi) come ultima cosa: e' cio' che rende utile il modo
+   con EasyPal, ma e' il protocollo meno documentato.
+
+### Rischi
+- **Compatibilita' con EasyPal** (chiuso): dettagli di MOT/RS/BSR noti solo tramite QSSTV; rischio alto.
+- **Sincronismo e stima del canale**: lavoro DSP delicato; senza registrazioni reali si rischia un modo che
+  funziona solo in laboratorio.
+- **JPEG2000**: crate in Rust puro ancora giovani in codifica; possibili differenze di profilo con EasyPal.
+- **Licenze**: evitare con cura i file Numerical Recipes di QSSTV; tutto il resto e' compatibile.
+- **Tempo**: 4–6 mesi-persona; conviene pubblicare prima la sola ricezione (passi 1–4) come anteprima.
+
+### Raccomandazione
+Fattibile e legalmente pulito. Procedere **prima con la sola ricezione** (decodifica di WAV QSSTV/EasyPal), poi la
+trasmissione, poi il BSR. Chiedere subito a ON7KEC registrazioni WAV di trasmissioni EasyPal.
+
+---
+
+## Fonti
+- https://github.com/Drm-tools/dream — `src/DrmReceiver.cpp`, `src/MDI/MDIRSCI.cpp`, licenza del repo **[letto]**
+- https://github.com/ON4QZ/QSSTV — `src/main.cpp`, `src/qsstv.pro`, `src/drmrx/{drm,getofdm,sourcedecoder,lubksb,viterbi_decode}.cpp`,
+  `src/drmtx/drmtransmitter.cpp`, `src/drmtx/common/DRMSignalIO.cpp`, elenchi `src/drmrx`, `src/drmtx` **[letto]**
+- https://github.com/xdsopl/qsstv — non letto in dettaglio (fork con la stessa base)
+- crates.io API: `hayro-jpeg2000`, `openjp2`, `jpeg2k`, `j2k`, `dicom-toolkit-jpeg2000`, `rusty_jpx`, `openjpeg-sys`, `jpeg2000`, `jp2k` **[letto]**
+- README: https://github.com/Neopallium/openjp2, https://github.com/Neopallium/jpeg2k, https://github.com/frames-sg/j2k **[letto]**
+- ETSI ES 201 980 (DRM), band plan IARU R1 **[ricordo, non riletti oggi]**
+- Repository Aurora: `AGENTS.md`, `THIRD-PARTY-NOTICES.md`, elenco `core/crates` **[letto]**
