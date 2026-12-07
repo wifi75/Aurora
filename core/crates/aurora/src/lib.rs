@@ -1153,6 +1153,38 @@ fn with_states(own: Arc<Logbook>, log4om: Arc<std::sync::RwLock<Option<PathBuf>>
     }))
 }
 
+/// Firma delle sorgenti dei QSO gia' fatti (file ADIF, database di Log4OM2, log interno, filtro): uguale = non e' cambiato nulla da leggere.
+fn sources_signature(sources: &LogSources) -> String {
+    use std::fmt::Write as _;
+    let meta = |p: &Path| std::fs::metadata(p).map(|m| (m.len(), m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos()))).unwrap_or((0, 0));
+    let mut sig = String::new();
+    for f in &sources.files {
+        let _ = write!(sig, "{:?}|", meta(f));
+    }
+    if let Some(path) = sources.log4om.read().ok().and_then(|p| p.clone()) {
+        let _ = write!(sig, "{:?}|", meta(&path));
+        for suffix in ["-wal", "-shm"] {
+            let mut side = path.clone().into_os_string();
+            side.push(suffix);
+            let _ = write!(sig, "{:?}|", meta(Path::new(&side)));
+        }
+    }
+    let _ = write!(sig, "{:?}|{:?}", sources.logbook.fingerprint().ok(), sources.filter.read().map(|f| f.clone()).unwrap_or_default());
+    sig
+}
+
+static WORKED_SIGNATURE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Per le richieste periodiche delle schede (statistiche, matrice DXCC, mappa): rilegge il log solo se le sorgenti sono cambiate. Con un log di
+/// oltre centomila QSO la rilettura a ogni richiesta alzava la memoria a piu' di un gigabyte (rapporto E717EC9C, 685 letture in due giorni).
+fn refresh_worked_if_changed(sources: &LogSources, db: &DxccDb, shared: &SharedWorked) {
+    let sig = sources_signature(sources);
+    if WORKED_SIGNATURE.lock().ok().is_some_and(|last| last.as_deref() == Some(sig.as_str())) {
+        return;
+    }
+    refresh_worked(sources, db, shared);
+}
+
 fn refresh_worked(sources: &LogSources, db: &DxccDb, shared: &SharedWorked) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -1163,7 +1195,12 @@ fn refresh_worked(sources: &LogSources, db: &DxccDb, shared: &SharedWorked) {
     }
     loop {
         AGAIN.store(false, Ordering::SeqCst);
+        // la firma si prende prima di leggere: un cambiamento durante la lettura fa rileggere alla richiesta dopo
+        let sig = sources_signature(sources);
         let fresh = load_worked(sources, db);
+        if let Ok(mut last) = WORKED_SIGNATURE.lock() {
+            *last = Some(sig);
+        }
         if let Ok(mut w) = shared.write() {
             *w = fresh;
         }
@@ -3121,7 +3158,7 @@ pub async fn run(
         .with_band_filters(band_filters)
         .with_stats_if(live_log.clone().map(|(db, worked, sources)| {
             Arc::new(move || {
-                refresh_worked(&sources, &db, &worked);
+                refresh_worked_if_changed(&sources, &db, &worked);
                 match worked.read() {
                     Ok(w) => serde_json::json!({ "stats": w.stats(&db), "missing_dxcc": w.missing_dxcc(&db) }),
                     Err(_) => serde_json::json!({ "stats": serde_json::Value::Null, "missing_dxcc": [] }),
@@ -3131,7 +3168,7 @@ pub async fn run(
         .with_dxcc_matrix_if(live_log.clone().map(|(db, worked, sources)| {
             // la scheda rilegge le sorgenti a ogni richiesta (un QSO fatto in Log4OM2 compare anche senza riavviare Aurora)
             Arc::new(move |q: remote_api::MatrixQuery| {
-                refresh_worked(&sources, &db, &worked);
+                refresh_worked_if_changed(&sources, &db, &worked);
                 let w = worked.read().map_err(|_| "QSO gia' fatti non disponibili".to_string())?;
                 let opts = engine_jtdx::matrix::MatrixOptions { dig_with_ft8: q.dig_ft8, dig_with_ft4: q.dig_ft4, cw_row: q.cw };
                 let mut out = serde_json::json!(w.matrix_with(&db, &opts));
@@ -3231,7 +3268,7 @@ pub async fn run(
         // senza paesi caricati, solo da Log4OM2 come prima
         .with_worked_map_if(with_states(Arc::clone(&own_log), Arc::clone(&log4om_choice.current), match (live_log.clone(), log4om_choice.current.read().ok().and_then(|p| p.clone())) {
             (Some((db, worked, sources)), _) => Some(Arc::new(move || {
-                refresh_worked(&sources, &db, &worked);
+                refresh_worked_if_changed(&sources, &db, &worked);
                 let w = worked.read().map_err(|_| "QSO gia' fatti non disponibili".to_string())?;
                 let cells = w.grid_cells();
                 let mut squares: Vec<serde_json::Value> = Vec::new();

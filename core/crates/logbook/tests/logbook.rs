@@ -528,3 +528,14 @@ fn the_import_keeps_the_paper_qsl() {
     assert_eq!((e.state.as_str(), e.qsl_sent.as_str(), e.qsl_rcvd.as_str()), ("OH", "Y", "Y"));
     assert_eq!(book.all_qsos().expect("tutti")[0].confirmed, Some(true));
 }
+
+#[test]
+fn fingerprint_changes_when_a_qso_is_added() {
+    let lb = Logbook::open_in_memory().unwrap();
+    let empty = lb.fingerprint().unwrap();
+    assert_eq!(empty, lb.fingerprint().unwrap());
+    lb.add(&qso("IU3ABC", "20m", "FT8")).unwrap();
+    let one = lb.fingerprint().unwrap();
+    assert_ne!(empty, one);
+    assert_eq!(one.0, 1);
+}

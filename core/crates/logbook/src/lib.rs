@@ -487,6 +487,13 @@ impl Logbook {
         Ok(n as u64)
     }
 
+    /// Impronta economica del log (numero di QSO, ultimo id, somma delle conferme): cambia se si aggiunge, toglie o conferma un QSO, senza
+    /// leggere le righe in memoria. Serve a non rileggere tutto il log a ogni richiesta quando non e' cambiato nulla.
+    pub fn fingerprint(&self) -> Result<(u64, i64, i64), LogError> {
+        let (n, max_id, confirmed): (i64, i64, i64) = self.conn()?.query_row("SELECT COUNT(*), COALESCE(MAX(id), 0), COALESCE(SUM(confirmed), 0) FROM qso", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        Ok((n as u64, max_id, confirmed))
+    }
+
     /// Tutti i QSO del log, dal piu' vecchio inserito (per la scheda DXCC e per i gia' lavorati).
     pub fn all_qsos(&self) -> Result<Vec<AdifQso>, LogError> {
         let conn = self.conn()?;
