@@ -42,6 +42,7 @@ logbook = { path = "../logbook" }
 remote-api = { path = "../remote-api" }
 qmap = { path = "../qmap" }
 mode-sstv = { path = "../mode-sstv" }
+sstv-hamdrm = { path = "../sstv-hamdrm" }
 mode-wefax = { path = "../mode-wefax" }
 mode-digi = { path = "../mode-digi" }
 mode-sat = { path = "../mode-sat" }

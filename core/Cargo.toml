@@ -45,3 +45,7 @@ opt-level = 2
 # l'SSTV digitale (OFDM, Viterbi) nelle prove elabora secondi di audio: anche in debug va ottimizzato
 [profile.dev.package.mode-dsstv]
 opt-level = 2
+
+# l'adattatore dell'SSTV digitale: le prove fanno girare trasmettitore e ricevitore su decine di secondi di audio
+[profile.dev.package.sstv-hamdrm]
+opt-level = 2

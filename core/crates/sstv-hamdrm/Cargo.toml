@@ -1,0 +1,13 @@
+[package]
+name = "sstv-hamdrm"
+description = "Adattatore dell'SSTV digitale di Aurora: il ricevitore a flusso e il trasmettitore di mode-dsstv (48 kHz) dietro il tratto DigitalBackend del servizio SSTV (12 kHz)"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+mode-sstv = { path = "../mode-sstv" }
+mode-dsstv = { path = "../mode-dsstv" }
+tracing = { workspace = true }
