@@ -2551,12 +2551,12 @@ export const GUIDE_TESTUALI: readonly GuideSection[] = [
         "Em «[[sstv.view.rx]]», com «[[sstv.family.digital]]», no lugar do quadro de sintonia está o estado da receção digital: a sincronização (com robustez, banda e indicativo lidos do sinal), os segmentos da imagem já chegados e a qualidade. A imagem terminada vai para o mesmo histórico das analógicas, com o modo «HamDRM».",
       ],
       [
-        "Frequenze: con «[[sstv.family.digital]]» il selettore della banda propone i centri di attività delle immagini del piano IARU Regione 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) e accanto 3,733, 7,173 e 14,233 MHz, dove si sente spesso il digitale. Sempre in USB.",
-        "Frequencies: with “[[sstv.family.digital]]” the band selector offers the image centres of activity of the IARU Region 1 band plan (3.735, 7.165, 14.230, 21.340, 28.680 MHz) and next to them 3.733, 7.173 and 14.233 MHz, where digital is often heard. Always in USB.",
-        "Frequenzen: Mit „[[sstv.family.digital]]“ bietet die Bandauswahl die Aktivitätszentren für Bilder aus dem IARU-Plan Region 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) und daneben 3,733, 7,173 und 14,233 MHz, wo man Digital oft hört. Immer in USB.",
-        "Fréquences : avec « [[sstv.family.digital]] », le sélecteur de bande propose les centres d’activité des images du plan IARU région 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) et à côté 3,733, 7,173 et 14,233 MHz, où l’on entend souvent le numérique. Toujours en USB.",
-        "Frecuencias: con «[[sstv.family.digital]]» el selector de banda propone los centros de actividad de imágenes del plan IARU región 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) y al lado 3,733, 7,173 y 14,233 MHz, donde se oye a menudo el digital. Siempre en USB.",
-        "Frequências: com «[[sstv.family.digital]]» o seletor da banda propõe os centros de atividade das imagens do plano IARU região 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) e ao lado 3,733, 7,173 e 14,233 MHz, onde se ouve muitas vezes o digital. Sempre em USB.",
+        "Frequenze: con «[[sstv.family.digital]]» il selettore della banda propone i centri di attività delle immagini del piano IARU Regione 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) (solo le frequenze del piano). Sempre in USB.",
+        "Frequencies: with “[[sstv.family.digital]]” the band selector offers the image centres of activity of the IARU Region 1 band plan (3.735, 7.165, 14.230, 21.340, 28.680 MHz) (only the band plan frequencies). Always in USB.",
+        "Frequenzen: Mit „[[sstv.family.digital]]“ bietet die Bandauswahl die Aktivitätszentren für Bilder aus dem IARU-Plan Region 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) (nur die Frequenzen des Bandplans). Immer in USB.",
+        "Fréquences : avec « [[sstv.family.digital]] », le sélecteur de bande propose les centres d’activité des images du plan IARU région 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) (seulement les fréquences du plan). Toujours en USB.",
+        "Frecuencias: con «[[sstv.family.digital]]» el selector de banda propone los centros de actividad de imágenes del plan IARU región 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) (solo las frecuencias del plan). Siempre en USB.",
+        "Frequências: com «[[sstv.family.digital]]» o seletor da banda propõe os centros de atividade das imagens do plano IARU região 1 (3,735, 7,165, 14,230, 21,340, 28,680 MHz) (só as frequências do plano). Sempre em USB.",
       ],
     ],
     tip: [

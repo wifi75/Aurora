@@ -94,16 +94,11 @@ const SSTV: readonly Row[] = [
 ];
 
 // SSTV digitale (HamDRM, EasyPal e QSSTV): il piano IARU Regione 1 non ha frequenze proprie per l'SSTV digitale, solo i centri di attivita'
-// delle immagini (3735, 7165, 14230, 21340, 28680), che valgono anche qui. Le frequenze piu' usate in digitale (3733, 7173, 14233 in USB)
-// sono abitudini della comunita', non del piano: DA VERIFICARE con l'operatore prima di renderle preferite. Per ora preferite restano quelle
-// del piano, le altre si offrono accanto.
+// delle immagini (3735, 7165, 14230, 21340, 28680): si usano SOLO questi (fonte unica, nessuna frequenza scelta da Aurora).
 const DSSTV: readonly Row[] = [
   ['80m', 3_735_000, 'R1', true],
-  ['80m', 3_733_000, 'ALL', false],
   ['40m', 7_165_000, 'R1', true],
-  ['40m', 7_173_000, 'ALL', false],
   ['20m', 14_230_000, 'ALL', true],
-  ['20m', 14_233_000, 'ALL', false],
   ['15m', 21_340_000, 'ALL', true],
   ['10m', 28_680_000, 'ALL', true],
 ];
