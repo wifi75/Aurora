@@ -21,6 +21,7 @@
 //! all'uso radioamatoriale da Ties Bos PA0MBO e Cesco HB9TLK; ricevitore RXAMADRM di PA0MBO e
 //! QSSTV di Johan Maes ON4QZ. GPL 2 o successive, compatibili con la GPL 3 di Aurora.
 
+pub mod bsr;
 pub mod cellmap;
 pub mod channel;
 pub mod coding;

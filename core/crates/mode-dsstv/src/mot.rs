@@ -13,7 +13,9 @@
 //! (PA0MBO, J. Maes ON4QZ, `prepareSegmentList`) e dal ricevitore di QSSTV
 //! (`sourceDecoder::setupDataPacket`, `addHeaderSegment`). GPL 2 o successive.
 
+use crate::bsr;
 use crate::packet::{PACKET_OVERHEAD, PacketEncoder, bytes_to_bits, crc16, crc16_ok};
+use crate::rs::{self, RsType};
 
 /// Byte di un gruppo di dati oltre al segmento: intestazione (2), campo segmento (2), accesso
 /// utente con identificativo (3), intestazione del segmento (2), CRC (2).
@@ -456,6 +458,34 @@ impl TransportBlock {
         out
     }
 
+    /// File ricostruito: per i file `.rsN` col Reed-Solomon (anche con segmenti persi), per gli
+    /// altri solo se tutti i segmenti ci sono. Il nome e' quello del file originale.
+    pub fn file(&self) -> Option<(String, Vec<u8>)> {
+        let name = self.name()?;
+        match RsType::from_name(name) {
+            Some(ty) => {
+                let (rx, missing) = self.body_with_erasures()?;
+                let d = rs::decode_file(&rx, ty, &missing, self.segment_size)?;
+                let base = name.rsplit_once('.').map_or(name, |(b, _)| b);
+                Some((format!("{base}.{}", d.extension), d.data))
+            }
+            None => Some((name.to_string(), self.body()?)),
+        }
+    }
+
+    /// Testo del BSR per i segmenti mancanti (`None` se non manca niente o il totale non e'
+    /// ancora noto).
+    pub fn bsr(&self, compact: bool) -> Option<String> {
+        self.total_segments?;
+        bsr::build(
+            self.transport_id,
+            self.segment_size,
+            &self.missing(),
+            compact,
+            None,
+        )
+    }
+
     fn add_header_segment(&mut self, g: &DataGroup) {
         let i = usize::from(g.segment);
         if self.header_segs.len() <= i {
@@ -683,6 +713,39 @@ mod tests {
         let o = md.object(transport_id("IU3ABC.jp2")).unwrap();
         assert_eq!(o.name(), Some("IU3ABC.jp2"));
         assert!(o.body().is_some());
+    }
+
+    #[test]
+    fn file_rs_con_segmenti_persi_e_bsr() {
+        let data: Vec<u8> = (0..3000u32).map(|i| (i * 7 + i / 13) as u8).collect();
+        let tx = rs::encode_file(&data, "jp2", RsType::Rs2);
+        let name = "IU3ABC.rs2";
+        let packet_len = 120;
+        let mut enc = MotEncoder::new(name, &tx, packet_len).unwrap();
+        let mut pk = PacketEncoder::new(packet_len, 0).unwrap();
+        let list = enc.segment_list(0, 0, &[]);
+        let n = enc.body_segments();
+        let mut pd = PacketDecoder::new();
+        let mut md = MotDecoder::new();
+        for &s in &list {
+            let g = enc.group(s).unwrap();
+            if matches!(s, Segment::Body(i) if i % 6 == 2 && i + 1 < n) {
+                continue;
+            }
+            for p in pk.packets(&g) {
+                if let Some(g) = pd.push(&p) {
+                    md.push_group(&g);
+                }
+            }
+        }
+        let o = md.object(transport_id(name)).unwrap();
+        assert_eq!(o.missing().len(), (0..n - 1).filter(|i| i % 6 == 2).count());
+        let (fname, got) = o.file().unwrap();
+        assert_eq!(fname, "IU3ABC.jp2");
+        assert_eq!(got, data);
+        let req = bsr::parse(&o.bsr(true).unwrap()).unwrap();
+        assert_eq!(req.transport_id, transport_id(name));
+        assert_eq!(req.segments, o.missing());
     }
 
     #[test]
