@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Pagina SSTV: contenuto centrato e «Sintonia» piu' larga** (proposta di Luc, ON7KEC, #171): ricezione e composizione al centro della finestra, indicatore di sintonia largo come l'immagine con storico piu' alto. Solo CSS, controllato in tema chiaro e scuro a piu' larghezze.
+
 ## 1.4.0 - 2026-12-07
 
 - **#170 Niente secondo RR73 (o RRR) dopo il 73 dell'altro** (F1DSZ, G0JEI, 1.3.0): con AutoSeq il periodo di trasmissione comincia a 14,1 s, prima che arrivi la decodifica del periodo appena finito (~15,4 s). Dopo il nostro RR73 la sequenza ripartiva cosi' con un secondo RR73 (anche se dall'altro non arrivava niente, contro la regola della 0.11.184) e, quando la decodifica portava il suo 73, lo lasciava finire (scelta della #71). Ora la ripetizione della chiusura (Tx4, RR73 o RRR) aspetta la decodifica: con il 73 non parte niente e il PTT non si accende; con un suo R+rapporto ripetuto l'RR73 parte subito dopo la decodifica (~1 s piu' tardi); con la casella RRR e nessun 73 l'RRR si ripete come prima, dopo la decodifica.
