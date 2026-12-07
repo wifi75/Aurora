@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Decoder, DecoderConfig, DecoderEvent, RATE, RgbImage, SstvError, SstvMode,
-    digital::{Bandwidth, DIGITAL_HEIGHT, DIGITAL_MODE_ID, DIGITAL_WIDTH, DigitalBackend, DigitalEvent, DigitalSettings, PendingDigital, Robustness, SstvFamily},
+    digital::{Bandwidth, DIGITAL_HEIGHT, DIGITAL_MODE_ID, DIGITAL_WIDTH, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, PendingDigital, Robustness, SstvFamily},
     encoder::encode_with_id,
     image_io::{decode_image, encode_png, fit_cover},
     resample::Resampler,
@@ -153,7 +153,16 @@ pub struct DigitalRx {
     pub quality: f32,
     /// Nominativo letto dal FAC.
     pub call: Option<String>,
+    /// Segmenti mancanti del file in arrivo (o di quello rimasto incompleto).
+    pub missing: u32,
+    /// I primi segmenti mancanti (al massimo [`MISSING_SHOWN`]), per l'interfaccia.
+    pub missing_list: Vec<u32>,
+    /// File rimasto incompleto: c'e' un BSR pronto da mandare (`POST /sstv/tx?mode=hamdrm&bsr=true`).
+    pub bsr_ready: bool,
 }
+
+/// Quanti segmenti mancanti si mostrano per nome.
+pub const MISSING_SHOWN: usize = 40;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct TxStatus {
@@ -203,8 +212,15 @@ struct Inner {
     port: Mutex<Option<Arc<dyn SstvTxPort>>>,
     emit: Mutex<Option<Emitter>>,
     store: Mutex<ImageStore>,
-    /// Ricevitore e trasmettitore digitale (provvisorio finche' `mode-dsstv` non e' pronto).
+    /// Ricevitore digitale (provvisorio finche' il programma non installa l'adattatore di `mode-dsstv`). Lo tiene solo il thread di
+    /// ricezione mentre calcola: `snapshot()` e la trasmissione usano i campi qui sotto.
     digital: Mutex<Box<dyn DigitalBackend>>,
+    /// Il ricevitore digitale riceve davvero (copia di `rx_available`, letta senza aspettare il ricevitore).
+    digital_rx: AtomicBool,
+    /// Il trasmettitore digitale, preso con un lock breve e usato senza lock.
+    digital_encoder: Mutex<Option<Arc<dyn DigitalEncoder>>>,
+    /// Il BSR dell'ultimo file digitale rimasto incompleto.
+    digital_bsr: Mutex<Option<String>>,
     /// Le pagine SSTV aperte (finestra principale, staccata, telefono): lasciata l'ultima, l'ascolto si spegne.
     users: aurora_core::users::PageUsers,
 }
@@ -386,6 +402,9 @@ impl SstvService {
             emit: Mutex::new(None),
             store: Mutex::new(store),
             digital: Mutex::new(Box::new(PendingDigital)),
+            digital_rx: AtomicBool::new(false),
+            digital_encoder: Mutex::new(None),
+            digital_bsr: Mutex::new(None),
             users: aurora_core::users::PageUsers::new(aurora_core::users::PAGE_TTL),
         });
         let worker = Arc::clone(&inner);
@@ -407,6 +426,8 @@ impl SstvService {
 
     /// Sostituisce il ricevitore e trasmettitore digitale (all'avvio: quello provvisorio non riceve e non trasmette).
     pub fn set_digital_backend(&self, backend: Box<dyn DigitalBackend>) {
+        self.inner.digital_rx.store(backend.rx_available(), Ordering::SeqCst);
+        *lock(&self.inner.digital_encoder) = backend.encoder();
         *lock(&self.inner.digital) = backend;
     }
 
@@ -427,10 +448,9 @@ impl SstvService {
 
     pub fn snapshot(&self) -> Snapshot {
         let settings = lock(&self.inner.settings).clone();
-        let (digital_rx_available, digital_tx_available) = {
-            let d = lock(&self.inner.digital);
-            (d.rx_available(), d.tx_available())
-        };
+        // mai il mutex del ricevitore digitale: il thread di ricezione lo tiene mentre calcola
+        let digital_rx_available = self.inner.digital_rx.load(Ordering::SeqCst);
+        let digital_tx_available = lock(&self.inner.digital_encoder).is_some();
         Snapshot {
             rx: lock(&self.inner.rx).clone(),
             tx: lock(&self.inner.tx).clone(),
@@ -657,14 +677,13 @@ impl SstvService {
     /// Trasmette un'immagine in SSTV digitale (HamDRM) con robustezza e banda delle impostazioni. Il nominativo della stazione
     /// viaggia nel FAC (niente FSK ID); niente tono di accesso. Rifiutata finche' il trasmettitore digitale non e' pronto.
     pub fn transmit_digital(&self, bytes: &[u8], call: Option<String>, station: Option<&str>) -> Result<TxStatus, SstvError> {
-        if !lock(&self.inner.digital).tx_available() {
-            return Err(SstvError::DigitalUnavailable);
-        }
+        let encoder = lock(&self.inner.digital_encoder).clone().ok_or(SstvError::DigitalUnavailable)?;
         let port = self.free_port()?;
         let img = fit_cover(&decode_image(bytes)?, DIGITAL_WIDTH, DIGITAL_HEIGHT);
         let settings = self.settings();
         let station = station.and_then(crate::fskid::clean_call).unwrap_or_default();
-        let wave = lock(&self.inner.digital).encode(&img, settings.digital, &station).map_err(SstvError::Tx)?;
+        // la codifica (JPEG2000 e onda) dura anche qualche secondo: senza lock
+        let wave = encoder.encode(&img, settings.digital, &station).map_err(SstvError::Tx)?;
         let total = self.start_wave(&port, wave, None)?;
         tracing::info!("SSTV: trasmissione digitale {:?} {:?} ({total:.0} s)", settings.digital.robustness, settings.digital.bandwidth);
         if settings.save_tx
@@ -672,6 +691,20 @@ impl SstvService {
         {
             tracing::warn!("SSTV: immagine trasmessa non salvata: {e}");
         }
+        Ok(lock(&self.inner.tx).clone())
+    }
+
+    /// Manda al corrispondente il BSR (richiesta dei segmenti mancanti) dell'ultimo file digitale rimasto incompleto: un piccolo file
+    /// `bsr.bin` con le impostazioni digitali e il nominativo nel FAC. Niente cronologia. Rifiutata se non c'e' un BSR pronto.
+    pub fn transmit_digital_bsr(&self, station: Option<&str>) -> Result<TxStatus, SstvError> {
+        let encoder = lock(&self.inner.digital_encoder).clone().ok_or(SstvError::DigitalUnavailable)?;
+        let text = lock(&self.inner.digital_bsr).clone().ok_or_else(|| SstvError::BadImage("nessun BSR pronto: nessun file digitale incompleto".into()))?;
+        let port = self.free_port()?;
+        let settings = self.settings();
+        let station = station.and_then(crate::fskid::clean_call).unwrap_or_default();
+        let wave = encoder.encode_file("bsr.bin", text.as_bytes(), settings.digital, &station).map_err(SstvError::Tx)?;
+        let total = self.start_wave(&port, wave, None)?;
+        tracing::info!("SSTV: BSR digitale trasmesso ({total:.0} s)");
         Ok(lock(&self.inner.tx).clone())
     }
 
@@ -933,6 +966,8 @@ fn digital_lost(inner: &Arc<Inner>) {
 fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
     match ev {
         DigitalEvent::Locked { robustness, bandwidth, call } => {
+            // un nuovo aggancio: il BSR del file precedente non vale piu'
+            *lock(&inner.digital_bsr) = None;
             {
                 let mut st = lock(&inner.rx);
                 st.receiving = true;
@@ -942,22 +977,36 @@ fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
             }
             inner.rx_status_event();
         }
-        DigitalEvent::Progress { received, total, quality } => {
+        DigitalEvent::Progress { received, total, missing, quality } => {
             let q = if quality.is_finite() { quality.clamp(0.0, 1.0) } else { 0.0 };
             let mut st = lock(&inner.rx);
             st.sync = q;
             let d = st.digital.get_or_insert_with(DigitalRx::default);
             d.received = received;
             d.total = total;
+            d.missing = missing;
             d.quality = q;
         }
-        DigitalEvent::Finished { image, call, quality } => {
+        DigitalEvent::Incomplete { missing, total, bsr } => {
+            tracing::info!("SSTV: file digitale incompleto, {} segmenti mancanti su {total}", missing.len());
+            *lock(&inner.digital_bsr) = Some(bsr);
+            {
+                let mut st = lock(&inner.rx);
+                let d = st.digital.get_or_insert_with(DigitalRx::default);
+                d.missing = u32::try_from(missing.len()).unwrap_or(u32::MAX);
+                d.missing_list = missing.iter().copied().take(MISSING_SHOWN).collect();
+                d.total = total;
+                d.bsr_ready = true;
+            }
+            inner.rx_status_event();
+        }
+        DigitalEvent::Finished { image, call, quality, complete } => {
             let q = if quality.is_finite() { quality.clamp(0.0, 1.0) } else { 0.0 };
             let call = call.filter(|c| !c.trim().is_empty());
             *lock(&inner.current) = Some(image.clone());
             let auto_save = lock(&inner.settings).auto_save;
             let saved = if auto_save {
-                let extra = EntryExtra { sync_quality: Some(q), complete: true, call: call.clone(), ..EntryExtra::default() };
+                let extra = EntryExtra { sync_quality: Some(q), complete, call: call.clone(), ..EntryExtra::default() };
                 match lock(&inner.store).add("rx", DIGITAL_MODE_ID, &image, extra) {
                     Ok(e) => Some(e.id),
                     Err(e) => {
@@ -1367,8 +1416,8 @@ mod digitale_tests {
         fn rx_available(&self) -> bool {
             true
         }
-        fn tx_available(&self) -> bool {
-            self.tx
+        fn encoder(&self) -> Option<Arc<dyn DigitalEncoder>> {
+            self.tx.then(|| Arc::new(FakeEncoder) as Arc<dyn DigitalEncoder>)
         }
         fn reset(&mut self) {
             self.blocks = 0;
@@ -1376,13 +1425,22 @@ mod digitale_tests {
         fn push(&mut self, _samples: &[f32]) -> Vec<DigitalEvent> {
             self.blocks += 1;
             match self.blocks {
-                1 => vec![DigitalEvent::Locked { robustness: Robustness::B, bandwidth: Bandwidth::Wide, call: Some("IU3ABC".into()) }, DigitalEvent::Progress { received: 3, total: 10, quality: 0.8 }],
-                2 => vec![DigitalEvent::Finished { image: RgbImage { width: 4, height: 3, data: vec![200; 36] }, call: Some("IU3ABC".into()), quality: 0.9 }],
+                1 => vec![DigitalEvent::Locked { robustness: Robustness::B, bandwidth: Bandwidth::Wide, call: Some("IU3ABC".into()) }, DigitalEvent::Progress { received: 3, total: 10, missing: 7, quality: 0.8 }],
+                2 => vec![DigitalEvent::Finished { image: RgbImage { width: 4, height: 3, data: vec![200; 36] }, call: Some("IU3ABC".into()), quality: 0.9, complete: true }],
+                3 => vec![DigitalEvent::Lost, DigitalEvent::Incomplete { missing: vec![4, 5], total: 10, bsr: "1\nH_OK\n100\n4\n5\n-99\n".into() }],
                 _ => Vec::new(),
             }
         }
+    }
+
+    struct FakeEncoder;
+    impl DigitalEncoder for FakeEncoder {
         fn encode(&self, _image: &RgbImage, _s: DigitalSettings, _call: &str) -> Result<Vec<f32>, String> {
             Ok(vec![0.0; RATE as usize * 2])
+        }
+        fn encode_file(&self, name: &str, _data: &[u8], _s: DigitalSettings, _call: &str) -> Result<Vec<f32>, String> {
+            assert_eq!(name, "bsr.bin");
+            Ok(vec![0.0; RATE as usize])
         }
     }
 
@@ -1464,6 +1522,56 @@ mod digitale_tests {
         assert_eq!((entry.width, entry.height), (4, 3));
         assert_eq!(entry.call.as_deref(), Some("IU3ABC"));
         assert!(svc.snapshot().digital_rx_available);
+        // fine della trasmissione con segmenti mancanti: BSR pronto e segmenti nello stato
+        svc.feed(RATE, &[0.01; 1200]);
+        let started = Instant::now();
+        while !svc.snapshot().rx.digital.is_some_and(|d| d.bsr_ready) && started.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let d = svc.snapshot().rx.digital.expect("stato digitale");
+        assert!(d.bsr_ready);
+        assert_eq!((d.missing, d.missing_list.clone()), (2, vec![4, 5]));
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// Ricevitore che si ferma dentro `push` finche' la prova non lo libera: un calcolo lungo.
+    struct Parked {
+        entered: std::sync::mpsc::Sender<()>,
+        gate: std::sync::mpsc::Receiver<()>,
+    }
+
+    impl DigitalBackend for Parked {
+        fn rx_available(&self) -> bool {
+            true
+        }
+        fn encoder(&self) -> Option<Arc<dyn DigitalEncoder>> {
+            Some(Arc::new(FakeEncoder))
+        }
+        fn reset(&mut self) {}
+        fn push(&mut self, _samples: &[f32]) -> Vec<DigitalEvent> {
+            let _ = self.entered.send(());
+            let _ = self.gate.recv_timeout(Duration::from_secs(10));
+            Vec::new()
+        }
+    }
+
+    #[test]
+    fn lo_stato_non_aspetta_il_calcolo_del_ricevitore_digitale() {
+        let data = temp("parcheggio");
+        let svc = open(&data);
+        let (entered_tx, entered) = std::sync::mpsc::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        svc.set_digital_backend(Box::new(Parked { entered: entered_tx, gate }));
+        let s = SstvSettings { family: SstvFamily::Digital, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        svc.start_rx();
+        svc.feed(RATE, &[0.01; 1200]);
+        entered.recv_timeout(Duration::from_secs(5)).expect("il ricevitore sta calcolando");
+        let t = Instant::now();
+        let snap = svc.snapshot();
+        assert!(t.elapsed() < Duration::from_millis(100), "snapshot bloccato {:?}", t.elapsed());
+        assert!(snap.digital_rx_available && snap.digital_tx_available);
+        let _ = release.send(());
         let _ = std::fs::remove_dir_all(&data);
     }
 
@@ -1473,6 +1581,8 @@ mod digitale_tests {
         let svc = open(&data);
         svc.set_tx_port(Arc::new(NullPort));
         svc.set_digital_backend(Box::new(FakeDigital { blocks: 0, tx: true }));
+        // nessun file incompleto: niente BSR da mandare
+        assert!(svc.transmit_digital_bsr(Some("IU3ABC")).is_err());
         let status = svc.transmit_digital(&png(), Some("IU3ABC".into()), Some("IU3ABC")).expect("partita");
         assert_eq!(status.state, "sending");
         let tx = svc.images().into_iter().find(|e| e.direction == "tx" && e.mode == DIGITAL_MODE_ID).expect("in cronologia");

@@ -257,11 +257,15 @@ pub(crate) struct TxQuery {
     /// Con `true` prima dell'immagine va il tono di accesso al ripetitore (frequenza e durata dalle impostazioni SSTV, opzione accesa).
     #[serde(default)]
     tone: bool,
+    /// Con `mode=hamdrm&bsr=true` (corpo vuoto) parte il BSR dell'ultimo file digitale incompleto invece di un'immagine.
+    #[serde(default)]
+    bsr: bool,
 }
 
 /// Trasmette un'immagine (corpo: PNG o JPEG; `?mode=PD120&call=IU3ABC`). Se non e' alla risoluzione del modo la si adatta; con l'FSK ID
 /// acceso (impostazioni SSTV) dopo l'immagine va il nominativo della stazione in FSK, nel formato di MMSSTV. Con `&tone=true` prima
-/// dell'immagine va il tono di accesso al ripetitore delle impostazioni (rifiutato se l'opzione e' spenta).
+/// dell'immagine va il tono di accesso al ripetitore delle impostazioni (rifiutato se l'opzione e' spenta). Con `?mode=hamdrm&bsr=true` e corpo
+/// vuoto parte invece il BSR (richiesta dei segmenti mancanti) dell'ultimo file digitale rimasto incompleto.
 #[utoipa::path(post, path = "/api/v1/sstv/tx", responses((status = 200, description = "Trasmissione partita: stato `tx`"), (status = 400, description = "Immagine o modo non validi, o tono di accesso spento (bad_image, unknown_mode)"), (status = 403, description = "Trasmissione non consentita (tx_disabled)"), (status = 409, description = "Gia' in trasmissione, catena non pronta o SSTV digitale non ancora disponibile con `mode=hamdrm` (busy, no_transmitter, digital_unavailable)"), (status = 502, description = "La catena di trasmissione ha rifiutato (tx_failed)")))]
 pub(crate) async fn sstv_tx(State(state): State<AppState>, _: Authed, headers: HeaderMap, Query(q): Query<TxQuery>, body: Bytes) -> Result<Json<Value>, ApiError> {
     let svc = service(&state)?;
@@ -270,6 +274,10 @@ pub(crate) async fn sstv_tx(State(state): State<AppState>, _: Authed, headers: H
     // il nominativo della stazione per l'FSK ID (o per il FAC in digitale): lo stesso che va nei QSO a log
     let station = state.log_station.as_ref().map(|s| s().call).filter(|c| !c.trim().is_empty());
     // SSTV digitale (HamDRM): robustezza e banda dalle impostazioni, niente tono di accesso
+    if q.mode == mode_sstv::digital::DIGITAL_MODE_ID && q.bsr {
+        let status = blocking(move || svc.transmit_digital_bsr(station.as_deref())).await?.map_err(api_error)?;
+        return Ok(Json(json!({ "tx": status })));
+    }
     if q.mode == mode_sstv::digital::DIGITAL_MODE_ID {
         let status = blocking(move || svc.transmit_digital(&body, call, station.as_deref())).await?.map_err(api_error)?;
         return Ok(Json(json!({ "tx": status })));
