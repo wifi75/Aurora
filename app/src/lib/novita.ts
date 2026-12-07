@@ -25,6 +25,25 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+  {
+    kind: 'new',
+    title: [
+      "Aurora ha bisogno di te",
+      "Aurora needs you",
+      "Aurora braucht dich",
+      "Aurora a besoin de toi",
+      "Aurora te necesita",
+      "A Aurora precisa de ti",
+    ],
+    text: [
+      "All’avvio, sulla pagina Stazione e mai durante una trasmissione o un QSO, una locandina chiede un sostegno: «Dona con PayPal» apre la pagina del sito, «Magari più tardi» la rimanda di 3 mesi, «Ho già donato» la spegne. Al massimo 4 volte in tutto, mai sul telefono.",
+      "At start-up, on the Station page and never during a transmission or a QSO, a poster asks for support: “Donate with PayPal” opens the site page, “Maybe later” postpones it by 3 months, “I have already donated” turns it off. At most 4 times in all, never on the phone.",
+      "Beim Start, auf der Seite Station und nie während einer Aussendung oder eines QSO, bittet ein Plakat um Unterstützung: „Mit PayPal spenden“ öffnet die Seite der Website, „Vielleicht später“ verschiebt es um 3 Monate, „Ich habe schon gespendet“ schaltet es ab. Insgesamt höchstens 4 Mal, nie auf dem Telefon.",
+      "Au démarrage, sur la page Station et jamais pendant une émission ou un QSO, une affiche demande un soutien : « Faire un don avec PayPal » ouvre la page du site, « Peut-être plus tard » la reporte de 3 mois, « J’ai déjà fait un don » la désactive. Au plus 4 fois en tout, jamais sur le téléphone.",
+      "Al iniciar, en la página Estación y nunca durante una transmisión o un QSO, un cartel pide apoyo: «Donar con PayPal» abre la página del sitio, «Quizás más tarde» lo aplaza 3 meses, «Ya he donado» lo apaga. Como máximo 4 veces en total, nunca en el teléfono.",
+      "Ao arrancar, na página Estação e nunca durante uma transmissão ou um QSO, um cartaz pede apoio: «Doar com PayPal» abre a página do site, «Talvez mais tarde» adia-o 3 meses, «Já doei» desliga-o. No máximo 4 vezes ao todo, nunca no telemóvel.",
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

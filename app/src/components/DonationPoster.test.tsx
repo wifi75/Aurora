@@ -17,8 +17,8 @@ describe('locandina delle donazioni (componente)', () => {
     setStatus(null);
   });
 
-  it('niente trasmissione e niente QSO: Tx spenta, o nessuno stato dal motore', () => {
-    expect(stationIdle(null)).toBe(true);
+  it('niente trasmissione e niente QSO: solo con Tx spenta; senza stato dal motore si aspetta', () => {
+    expect(stationIdle(null)).toBe(false);
     expect(stationIdle({ transmitting: false, tx_enabled: true })).toBe(false);
     expect(stationIdle({ transmitting: true, tx_enabled: false })).toBe(false);
     expect(stationIdle({ transmitting: false, tx_enabled: false })).toBe(true);
@@ -30,7 +30,7 @@ describe('locandina delle donazioni (componente)', () => {
     act(() => void vi.advanceTimersByTime(20_000));
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => setStatus({ transmitting: false, tx_enabled: false }));
-    act(() => void vi.advanceTimersByTime(9_000));
+    act(() => void vi.advanceTimersByTime(11_000));
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     const paypal = screen.getByRole('link');
@@ -42,10 +42,27 @@ describe('locandina delle donazioni (componente)', () => {
     expect(readDonationState(localStorage).donated).toBe(false);
   });
 
+  it('con un altra finestra modale aperta aspetta che si chiuda; fuori dalla Stazione non compare', () => {
+    setStatus({ transmitting: false, tx_enabled: false });
+    const other = document.createElement('div');
+    other.setAttribute('aria-modal', 'true');
+    document.body.appendChild(other);
+    render(<DonationPoster />);
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    other.remove();
+    location.hash = '#/sstv';
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    location.hash = '';
+    act(() => void vi.advanceTimersByTime(11_000));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('«Ho gia donato» la spegne per sempre', () => {
     setStatus({ transmitting: false, tx_enabled: false });
     render(<DonationPoster />);
-    act(() => void vi.advanceTimersByTime(9_000));
+    act(() => void vi.advanceTimersByTime(11_000));
     const buttons = screen.getAllByRole('button');
     const done = buttons[buttons.length - 1];
     if (!done) throw new Error('pulsante mancante');

@@ -9,19 +9,24 @@ import { Logo } from './Logo';
 
 /** Secondi di calma (niente trasmissione, niente QSO, nessun'altra finestra modale) prima che la locandina compaia. */
 const QUIET_MS = 8000;
+/** Ogni quanto si ricontrolla la calma (una finestra modale aperta, come le Novita' dopo l'aggiornamento, fa solo aspettare). */
+const CHECK_MS = 2000;
 
-/**
- * Niente trasmissione e niente QSO in corso: Tx spenta e motore che non trasmette. Senza stato dal motore (motore fermo, nessuna radio)
- * non si trasmette: vale come calma; se lo stato arriva con la Tx accesa entro gli 8 secondi, l'attesa riparte.
- */
+/** Niente trasmissione e niente QSO in corso: Tx spenta e motore che non trasmette. Senza stato dal motore si aspetta. */
 export function stationIdle(status: { transmitting: boolean; tx_enabled: boolean } | null | undefined): boolean {
-  return !status || (!status.transmitting && !status.tx_enabled);
+  return !!status && !status.transmitting && !status.tx_enabled;
+}
+
+/** Solo sulla pagina Stazione: SSTV, PSK/RTTY/CW, satelliti e contest trasmettono anche fuori dallo stato del motore FT8. */
+export function onStationPage(hash: string): boolean {
+  return hash === '' || hash === '#' || hash === '#/';
 }
 
 /**
  * Locandina delle donazioni, al centro con lo sfondo scurito: compare pochi secondi dopo l'avvio, solo nella finestra principale del PC
- * (mai sul telefono: dal telefono si trasmette e si riceve), mai durante una trasmissione o un QSO (aspetta che finiscano) e mai sopra
- * un'altra finestra modale (prima configurazione, avvisi). Quando e quante volte lo decide `lib/donationPoster.ts`.
+ * (mai sul telefono: dal telefono si trasmette e si riceve), solo sulla pagina Stazione, mai durante una trasmissione o un QSO (aspetta
+ * che finiscano) e mai sopra un'altra finestra modale (prima configurazione, Novita', avvisi: aspetta che si chiudano). Quando e quante
+ * volte lo decide `lib/donationPoster.ts`.
  */
 export function DonationPoster() {
   const idle = useStation((s) => stationIdle(s.status));
@@ -30,13 +35,20 @@ export function DonationPoster() {
 
   useEffect(() => {
     if (decided.current || open || !idle) return;
-    const timer = window.setTimeout(() => {
-      if (decided.current || document.querySelector('[aria-modal="true"]')) return;
+    let calmSince = Date.now();
+    const timer = window.setInterval(() => {
+      if (decided.current) return;
+      if (document.querySelector('[aria-modal="true"]') || !onStationPage(location.hash)) {
+        calmSince = Date.now();
+        return;
+      }
+      if (Date.now() - calmSince < QUIET_MS) return;
       decided.current = true;
+      window.clearInterval(timer);
       markDonationShown(Date.now());
       setOpen(true);
-    }, QUIET_MS);
-    return () => window.clearTimeout(timer);
+    }, CHECK_MS);
+    return () => window.clearInterval(timer);
   }, [idle, open]);
 
   return open ? <DonationDialog onClose={() => setOpen(false)} /> : null;
