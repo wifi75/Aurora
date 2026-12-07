@@ -20,6 +20,32 @@ export interface Novita {
 
 export const NOVITA_MAX = 40;
 
+/**
+ * Voci gia' scritte per la PROSSIMA versione (non ancora pubblicata): non si mostrano. Al rilascio (passi di TASK.md) si spostano in cima a
+ * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
+ */
+export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+  {
+    kind: 'new',
+    title: [
+      'SSTV digitale (HamDRM) nella pagina SSTV',
+      'Digital SSTV (HamDRM) on the SSTV page',
+      'Digitales SSTV (HamDRM) auf der SSTV-Seite',
+      'SSTV numérique (HamDRM) dans la page SSTV',
+      'SSTV digital (HamDRM) en la página SSTV',
+      'SSTV digital (HamDRM) na página SSTV',
+    ],
+    text: [
+      'Nella testata della pagina SSTV i pulsanti «Analogico» e «Digitale», come in QSSTV: HamDRM non ha VIS e si sceglie a mano. In digitale il compositore propone robustezza (A, B, E) e banda (2,3 o 2,5 kHz) al posto dei modi, la ricezione mostra aggancio, segmenti arrivati e qualità, e le immagini vanno nella stessa cronologia. Il ricevitore e il trasmettitore digitale sono ancora in preparazione: finché non sono pronti la pagina lo dice e la trasmissione digitale resta spenta.',
+      'In the SSTV page header, the “Analog” and “Digital” buttons, as in QSSTV: HamDRM has no VIS and is chosen by hand. In digital the composer offers robustness (A, B, E) and bandwidth (2.3 or 2.5 kHz) instead of the modes, reception shows lock, segments received and quality, and the pictures go into the same history. The digital receiver and transmitter are still being prepared: until they are ready the page says so and digital sending stays off.',
+      'In der Kopfzeile der SSTV-Seite die Knöpfe „Analog“ und „Digital“, wie in QSSTV: HamDRM hat keinen VIS und wird von Hand gewählt. Digital bietet der Editor Robustheit (A, B, E) und Bandbreite (2,3 oder 2,5 kHz) statt der Modi, der Empfang zeigt Einrasten, angekommene Segmente und Qualität, und die Bilder kommen in denselben Verlauf. Der digitale Empfänger und Sender sind noch in Vorbereitung: Bis sie fertig sind, sagt es die Seite und das digitale Senden bleibt aus.',
+      'Dans l’en-tête de la page SSTV, les boutons « Analogique » et « Numérique », comme dans QSSTV : le HamDRM n’a pas de VIS et se choisit à la main. En numérique, l’éditeur propose robustesse (A, B, E) et bande (2,3 ou 2,5 kHz) à la place des modes, la réception montre l’accrochage, les segments arrivés et la qualité, et les images vont dans le même historique. Le récepteur et l’émetteur numériques sont encore en préparation : tant qu’ils ne sont pas prêts, la page le dit et l’émission numérique reste éteinte.',
+      'En la cabecera de la página SSTV, los botones «Analógico» y «Digital», como en QSSTV: HamDRM no tiene VIS y se elige a mano. En digital el compositor ofrece robustez (A, B, E) y ancho de banda (2,3 o 2,5 kHz) en lugar de los modos, la recepción muestra enganche, segmentos llegados y calidad, y las imágenes van al mismo historial. El receptor y el transmisor digital aún están en preparación: mientras no estén listos la página lo dice y la transmisión digital queda apagada.',
+      'No cabeçalho da página SSTV, os botões «Analógico» e «Digital», como no QSSTV: o HamDRM não tem VIS e escolhe-se à mão. Em digital o compositor propõe robustez (A, B, E) e largura de banda (2,3 ou 2,5 kHz) no lugar dos modos, a receção mostra a sincronização, os segmentos chegados e a qualidade, e as imagens vão para o mesmo histórico. O recetor e o transmissor digital ainda estão em preparação: enquanto não estiverem prontos a página diz isso e a transmissão digital fica desligada.',
+    ],
+  },
+];
+
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.4.0',

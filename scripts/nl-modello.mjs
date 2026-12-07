@@ -25,7 +25,7 @@ export async function caricaModello() {
         `export { STRINGS } from ${src('i18n/index.ts')};`,
         `export { textKey } from ${src('i18n/core.ts')};`,
         `export { GUIDE } from ${src('i18n/guide.ts')};`,
-        `export { NOVITA } from ${src('lib/novita.ts')};`,
+        `export { NOVITA, NOVITA_PROSSIMA } from ${src('lib/novita.ts')};`,
         `export { MACRO_COMMANDS, MACRO_EVENTS } from ${src('lib/macroCommands.ts')};`,
         `export { NL_UI } from ${src('i18n/nl/ui.ts')};`,
         `export { NL_TEXTS } from ${src('i18n/nl/texts.ts')};`,
@@ -53,7 +53,7 @@ export async function caricaModello() {
         for (const e of s.fix ?? []) aggiungi(e, 'guide');
       }
     }
-    for (const n of m.NOVITA) {
+    for (const n of [...m.NOVITA, ...m.NOVITA_PROSSIMA]) {
       aggiungi(n.title, 'news');
       aggiungi(n.text, 'news');
     }

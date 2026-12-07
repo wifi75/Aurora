@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_LANG, LANGS, LANG_NAMES, TABLE_LANGS, detectLang, fill, isLang, langFromLocale, localeOf, pick, textKey, type Entry } from './core';
 import { firstLaunchLang, readLang, saveLang } from './lang';
 import { GUIDE } from './guide';
-import { NOVITA } from '../lib/novita';
+import { NOVITA, NOVITA_PROSSIMA } from '../lib/novita';
 import { MACRO_COMMANDS, MACRO_EVENTS } from '../lib/macroCommands';
 import { STRINGS, keyForSystem, textOf, translate, type Key } from './index';
 import { NL_TEXTS } from './nl/texts';
@@ -155,7 +155,7 @@ describe('Dutch (separate dictionary, English fallback)', () => {
   const placeholdersAndMarks = (text: string) => [...text.matchAll(/\{\w+\}|\[\[[\w.]+\]\]/g)].map((m) => m[0]).sort().join('|');
   const anon: Entry[] = [
     ...GUIDE.flatMap((c) => [c.title, ...c.sections.flatMap((s) => [s.title, s.text, s.tip, ...(s.steps ?? []), ...(s.fix ?? [])].filter((e): e is Entry => !!e))]),
-    ...NOVITA.flatMap((n) => [n.title, n.text]),
+    ...[...NOVITA, ...NOVITA_PROSSIMA].flatMap((n) => [n.title, n.text]),
     ...MACRO_COMMANDS.flatMap((c) => (c.long ? [c.desc, c.long] : [c.desc])),
     ...MACRO_EVENTS.map((e) => e.desc),
   ];
@@ -217,7 +217,7 @@ describe('Russian (separate dictionary, English fallback; empty until the transl
   const placeholdersAndMarks = (text: string) => [...text.matchAll(/{w+}|[[[w.]+]]/g)].map((m) => m[0]).sort().join('|');
   const anon: Entry[] = [
     ...GUIDE.flatMap((c) => [c.title, ...c.sections.flatMap((s) => [s.title, s.text, s.tip, ...(s.steps ?? []), ...(s.fix ?? [])].filter((e): e is Entry => !!e))]),
-    ...NOVITA.flatMap((n) => [n.title, n.text]),
+    ...[...NOVITA, ...NOVITA_PROSSIMA].flatMap((n) => [n.title, n.text]),
     ...MACRO_COMMANDS.flatMap((c) => (c.long ? [c.desc, c.long] : [c.desc])),
     ...MACRO_EVENTS.map((e) => e.desc),
   ];

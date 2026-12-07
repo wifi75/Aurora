@@ -28,7 +28,7 @@ export async function caricaModello(novitaMax = NOVITA_RU) {
         `export { STRINGS } from ${src('i18n/index.ts')};`,
         `export { textKey } from ${src('i18n/core.ts')};`,
         `export { GUIDE } from ${src('i18n/guide.ts')};`,
-        `export { NOVITA } from ${src('lib/novita.ts')};`,
+        `export { NOVITA, NOVITA_PROSSIMA } from ${src('lib/novita.ts')};`,
         `export { MACRO_COMMANDS, MACRO_EVENTS } from ${src('lib/macroCommands.ts')};`,
         `export { RU_UI } from ${src('i18n/ru/ui.ts')};`,
         `export { RU_TEXTS } from ${src('i18n/ru/texts.ts')};`,
@@ -56,7 +56,7 @@ export async function caricaModello(novitaMax = NOVITA_RU) {
         for (const e of s.fix ?? []) aggiungi(e, 'guide');
       }
     }
-    for (const n of m.NOVITA.slice(0, novitaMax)) {
+    for (const n of [...m.NOVITA_PROSSIMA, ...m.NOVITA.slice(0, novitaMax)]) {
       aggiungi(n.title, 'news');
       aggiungi(n.text, 'news');
     }
