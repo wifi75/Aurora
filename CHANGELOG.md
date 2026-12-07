@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 1.5.1 - 2026-12-07
+
+- **QSL Manager in una finestra a parte** (secondo schermo), come SSTV, WEFAX e Rotore: nuovo elemento `qsl` delle finestre a parte (`ItemId`, `ITEM_IDS`, titolo, Impostazioni › Aspetto e avvisi › Finestre), pulsantino nella testata della pagina; nella finestra principale resta la nota con «Mostra la finestra» e «Rimetti nella finestra principale». Nella finestra a parte niente collegamento «Log» (non porterebbe via la pagina). Prova vitest.
+- **Cartoline dei messaggi dell'autore: collegamento visibile e cliccabile**: il link del messaggio c'era solo dietro il pulsante «Apri» e l'anteprima della pagina «Messaggi agli utenti» non lo passava proprio. Ora sotto il testo compare il nome del sito (solo indirizzi http/https) cliccabile, il pulsante principale e' largo, e nel programma per Windows entrambi passano dal browser di sistema (link veri con `target=_blank`, nel tray `aurora-link`); cartolina del tray piu' alta quando c'e' il collegamento, testo lungo che va a capo e scorre invece di essere tagliato. Anteprima e riquadro «Come la vedranno» con il collegamento. Prove vitest e Rust.
+- **SSTV digitale: solo le frequenze del piano IARU R1**: tolte dal selettore della banda 3,733, 7,173 e 14,233 MHz (abitudini della comunita', non del piano); restano i centri immagini 3,735, 7,165, 14,230, 21,340, 28,680 MHz. La frequenza della pagina SSTV e del QSO nel log era gia' quella letta dalla radio (anche girando la manopola): nessuna modifica.
+- Correzioni di bug minori e piccoli miglioramenti.
+
 ## 1.5.0 - 2026-12-07
 
 - **Spot del cluster: anche il modo della radio, se lo vuoi** (richiesta di Roberto, IZ3JZ, #175): nuova opzione «Al clic su uno spot imposta anche il modo della radio» in Impostazioni › Stazione › Radio (solo con Hamlib, spenta di fabbrica, vale sul dispositivo). Un clic dell'operatore su uno spot SSB, CW, FM o AM porta la radio sulla frequenza e nel modo dello spot: SSB in LSB sotto i 10 MHz (60 m in USB) e in USB da 10 MHz in su. FT8, FT4 e gli altri modi restano come prima. `/commands/frequency` accetta `radio_mode` (USB, LSB, CW, FM, AM): modo, frequenza, di nuovo modo se il cambio di frequenza lo ha riportato a «Modo per FT8/FT4»; mai in trasmissione; se il modo non si scrive la frequenza resta e un avviso lo dice.
