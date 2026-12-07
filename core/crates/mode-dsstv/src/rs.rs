@@ -193,8 +193,8 @@ impl Codec {
         lambda[0] = 1;
         if no_eras > 0 {
             lambda[1] = a[Self::modnn(eras[0])];
-            for i in 1..no_eras {
-                let u = Self::modnn(eras[i]);
+            for (i, &e) in eras.iter().enumerate().skip(1) {
+                let u = Self::modnn(e);
                 for j in (1..=i + 1).rev() {
                     let tmp = ix[lambda[j - 1]];
                     if tmp != A0 {

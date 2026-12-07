@@ -91,6 +91,17 @@ fn guard_fold(
     Some(GuardFold { corr, energy })
 }
 
+/// Picco della correlazione di guardia di `nsym` simboli da `from`: posizione in [0, Ts),
+/// rapporto e correlazione complessa (la sua fase da' il residuo di frequenza).
+pub(crate) fn guard_peak(
+    bb: &[Complex32],
+    mode: RobustnessMode,
+    from: usize,
+    nsym: usize,
+) -> Option<(f64, f32, Complex32)> {
+    guard_fold(bb, mode, from, nsym).map(|f| f.peak())
+}
+
 /// Modo di robustezza e tempo grezzo.
 #[derive(Debug, Clone, Copy)]
 pub struct ModeEstimate {

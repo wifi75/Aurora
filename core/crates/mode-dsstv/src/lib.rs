@@ -35,6 +35,7 @@ pub mod params;
 pub mod qam;
 pub mod rs;
 pub mod rx;
+pub mod stream;
 pub mod sync;
 
 use rustfft::num_complex::Complex32;

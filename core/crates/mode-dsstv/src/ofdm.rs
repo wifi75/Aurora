@@ -130,6 +130,42 @@ impl Modulator {
 /// Filtro passa-banda complesso (solo frequenze positive del segnale) e decimazione a 12 kHz.
 /// L'audio reale e' prima riportato con la DC a 0 Hz; l'immagine (sotto -700 Hz) viene tolta.
 pub fn to_baseband_12k(audio: &[f32]) -> Vec<Complex32> {
+    let taps = baseband_taps();
+    let half = (taps.len() - 1) / 2;
+    let mixed: Vec<Complex32> = audio
+        .iter()
+        .enumerate()
+        .map(|(n, &x)| {
+            let (s, c) = dc_phase(n);
+            Complex32::new((f64::from(x) * c) as f32, (-f64::from(x) * s) as f32)
+        })
+        .collect();
+    let n_out = audio.len() / DECIMATION;
+    let mut out = Vec::with_capacity(n_out);
+    for j in 0..n_out {
+        let center = j * DECIMATION;
+        let mut acc = Complex32::new(0.0, 0.0);
+        for (i, h) in taps.iter().enumerate() {
+            // y[center] = sum h[i] x[center + half - i]
+            let idx = center as isize + half as isize - i as isize;
+            if idx >= 0 && (idx as usize) < mixed.len() {
+                acc += *h * mixed[idx as usize];
+            }
+        }
+        out.push(acc);
+    }
+    out
+}
+
+/// Seno e coseno dell'oscillatore che porta la DC a 0 Hz, al campione `n` (48 kHz).
+pub(crate) fn dc_phase(n: usize) -> (f64, f64) {
+    let w = 2.0 * std::f64::consts::PI * DC_FREQ_HZ / f64::from(SAMPLE_RATE_TX);
+    let ph = w * (n as u64 % u64::from(SAMPLE_RATE_TX)) as f64;
+    ph.sin_cos()
+}
+
+/// Coefficienti del filtro passa-banda complesso.
+pub(crate) fn baseband_taps() -> Vec<Complex32> {
     const TAPS: usize = 511;
     const CENTER_HZ: f64 = 1250.0;
     const HALF_BW_HZ: f64 = 1450.0;
@@ -151,33 +187,7 @@ pub fn to_baseband_12k(audio: &[f32]) -> Vec<Complex32> {
             Complex32::new((h * ph.cos()) as f32, (h * ph.sin()) as f32)
         })
         .collect();
-    let w = 2.0 * std::f64::consts::PI * DC_FREQ_HZ / fs;
-    let mixed: Vec<Complex32> = audio
-        .iter()
-        .enumerate()
-        .map(|(n, &x)| {
-            let ph = w * (n as u64 % u64::from(SAMPLE_RATE_TX)) as f64;
-            Complex32::new(
-                (f64::from(x) * ph.cos()) as f32,
-                (-f64::from(x) * ph.sin()) as f32,
-            )
-        })
-        .collect();
-    let n_out = audio.len() / DECIMATION;
-    let mut out = Vec::with_capacity(n_out);
-    for j in 0..n_out {
-        let center = j * DECIMATION;
-        let mut acc = Complex32::new(0.0, 0.0);
-        for (i, h) in taps.iter().enumerate() {
-            // y[center] = sum h[i] x[center + half - i]
-            let idx = center as isize + half as isize - i as isize;
-            if idx >= 0 && (idx as usize) < mixed.len() {
-                acc += *h * mixed[idx as usize];
-            }
-        }
-        out.push(acc);
-    }
-    out
+    taps
 }
 
 /// Celle equalizzate di un simbolo e affidabilita' (|H|^2 normalizzato).

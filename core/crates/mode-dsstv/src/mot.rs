@@ -589,7 +589,7 @@ mod tests {
         // calcolato a mano: xor e somma con xor dell'indice
         let name = "ab";
         let xor = b'a' ^ b'b';
-        let add = (b'a' ^ 0).wrapping_add(b'b') ^ 1;
+        let add = b'a'.wrapping_add(b'b') ^ 1;
         assert_eq!(transport_id(name), 256 * u16::from(add) + u16::from(xor));
         assert!(transport_id("x") > 2);
     }

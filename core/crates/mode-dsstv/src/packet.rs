@@ -39,7 +39,9 @@ pub fn crc16_ok(bytes: &[u8]) -> bool {
 
 /// Byte (primo bit il piu' significativo) dai bit; gli ultimi bit spaiati sono scartati.
 pub fn bits_to_bytes(bits: &[u8]) -> Vec<u8> {
-    bits.chunks_exact(8)
+    bits.as_chunks::<8>()
+        .0
+        .iter()
         .map(|c| c.iter().fold(0u8, |acc, &b| (acc << 1) | (b & 1)))
         .collect()
 }

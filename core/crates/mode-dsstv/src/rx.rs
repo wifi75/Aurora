@@ -94,17 +94,31 @@ pub struct Reception {
     pub frames: Vec<Vec<u8>>,
 }
 
-/// Ricezione completa di un audio a 48 kHz: `None` se non c'e' un segnale HamDRM leggibile.
-pub fn receive(audio: &[f32]) -> Option<Reception> {
-    let bb0 = to_baseband_12k(audio);
-    let first = sync::detect_mode(&bb0)?;
+/// Esito dell'aggancio su un tratto di banda base.
+#[derive(Debug, Clone)]
+pub(crate) struct Acquired {
+    pub mode: RobustnessMode,
+    /// Campioni ricevuti per campione nominale (1 + deriva).
+    pub ratio: f64,
+    /// Errore di sintonia totale, in Hz.
+    pub freq_offset_hz: f64,
+    /// Inizio (finestra del simbolo 0) della prima supertrama, nella banda base ricampionata.
+    pub sf_start: usize,
+    /// FAC della trama trovata.
+    pub info: FacInfo,
+}
+
+/// Aggancio: modo, deriva, frequenza fine e intera, inizio supertrama. Restituisce anche la
+/// banda base ricampionata e riportata in frequenza.
+pub(crate) fn acquire(bb0: &[Complex32]) -> Option<(Acquired, Vec<Complex32>)> {
+    let first = sync::detect_mode(bb0)?;
     let mode = first.mode;
-    let drift = sync::estimate_clock_drift(&bb0, mode);
+    let drift = sync::estimate_clock_drift(bb0, mode);
     let ratio = 1.0 + drift;
     let mut bb = if drift.abs() > 2e-6 {
-        sync::resample(&bb0, ratio)
+        sync::resample(bb0, ratio)
     } else {
-        bb0
+        bb0.to_vec()
     };
 
     let fine = sync::fine_frequency(&bb, mode)?;
@@ -117,7 +131,7 @@ pub fn receive(audio: &[f32]) -> Option<Reception> {
     let g = mode.guard_size_rx();
     // finestra della FFT un quarto di guardia in anticipo: margine per eco e deriva residua
     let backoff = (g / 4).max(1) as f64;
-    let mut sym0 = (est.guard_start - backoff).rem_euclid(ts as f64).round() as usize % ts;
+    let sym0 = (est.guard_start - backoff).rem_euclid(ts as f64).round() as usize % ts;
     let nsym_avail = bb.len().saturating_sub(sym0 + ts) / ts;
     let int = sync::integer_frequency(
         &bb,
@@ -151,10 +165,36 @@ pub fn receive(audio: &[f32]) -> Option<Reception> {
         }
     }
     let (fac_start, info) = found?;
-    let map = CellMap::new(mode, info.occupancy);
     // prima supertrama: trama con frame_id 0 alla stessa distanza o dopo
     let to_sf = (FRAMES_PER_SUPERFRAME - usize::from(info.frame_id)) % FRAMES_PER_SUPERFRAME;
-    sym0 = fac_start + to_sf * spf * ts;
+    let sf_start = fac_start + to_sf * spf * ts;
+    Some((
+        Acquired {
+            mode,
+            ratio,
+            freq_offset_hz,
+            sf_start,
+            info,
+        },
+        bb,
+    ))
+}
+
+/// Ricezione completa di un audio a 48 kHz: `None` se non c'e' un segnale HamDRM leggibile.
+pub fn receive(audio: &[f32]) -> Option<Reception> {
+    let bb0 = to_baseband_12k(audio);
+    let (acq, bb) = acquire(&bb0)?;
+    let Acquired {
+        mode,
+        ratio,
+        freq_offset_hz,
+        sf_start: sym0,
+        info,
+    } = acq;
+    let drift = ratio - 1.0;
+    let ts = mode.symbol_size_rx();
+    let spf = mode.symbols_per_frame();
+    let map = CellMap::new(mode, info.occupancy);
 
     // tutti i simboli fino alla fine, equalizzati in un blocco
     let demod = Demodulator::new(map.clone());
@@ -229,4 +269,23 @@ fn frame_fac(bb: &[Complex32], map: &CellMap, start: usize) -> Option<FacInfo> {
     let eq = equalize_block(map, &raw?, 0);
     let (c, w) = demod.fac_cells(0, &eq);
     fac::decode_cells(&c, &w)
+}
+
+/// Trame MSC (bit) che trasportano un file col MOT: `run_in`/`run_out` come QSSTV (24 e 10)
+/// o piu' corti; `fix` vuoto per l'invio intero, altrimenti i soli segmenti chiesti col BSR.
+pub fn file_frames(
+    s: &TxSettings,
+    name: &str,
+    data: &[u8],
+    run_in: usize,
+    run_out: usize,
+    fix: &[usize],
+) -> Option<Vec<Vec<u8>>> {
+    let p = msc_params(s)?;
+    let bits = p.input_bits();
+    let plen = crate::packet::packet_bytes(bits);
+    let mut enc = crate::mot::MotEncoder::new(name, data, plen)?;
+    let mut pk = crate::packet::PacketEncoder::new(plen, 0)?;
+    let list = enc.segment_list(run_in, run_out, fix);
+    crate::mot::frames_for(&mut enc, &mut pk, &list, bits)
 }

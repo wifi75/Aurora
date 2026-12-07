@@ -38,7 +38,9 @@ pub fn encode_jp2(img: &RgbImage, ratio: f32) -> Result<Vec<u8>, String> {
     }
     let plane = |c: usize| -> Vec<i32> {
         img.pixels
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|p| i32::from(p[c]))
             .collect()
     };
