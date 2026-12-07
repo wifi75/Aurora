@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.5.3 - 2026-12-07
+
 - **Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig (#175)**: l'opzione «Al clic su uno spot imposta anche il modo della radio» (Impostazioni › Stazione › Radio, spenta di fabbrica) non e' piu' solo per Hamlib. Cat4OM scrive `setMode` col nome che la radio dichiara, TCI `modulation:` (FM come `nfm`), OmniRig `Mode` se lo rende scrivibile per la radio; stesso ordine modo-frequenza-modo, mai in trasmissione. Con FT-991(A) Link e Ham Radio Deluxe l'opzione resta nascosta (`rig_control::cat::SpotModeError`, `cat_config::writes_spot_radio_mode`, `lib/spotOptions.ts`).
 - **Messaggi dell'autore firmati e piu' ricchi**: formato 2 firmato Ed25519 con la chiave dell'autore (privata fuori dal repository, pubblica in `lib/ownerMessage.ts`, `servizi/rapporti/src/firmati.ts` e `agent.rs`); Aurora, l'agente nel tray e il servizio controllano la firma; i messaggi senza firma valgono solo se creati prima del 2026-12-08. Destinatari per lingua (tutti, solo queste, tutte tranne), 20 grafiche distinte e uguali in anteprima, in Aurora e nel tray (Normale, Natale, Anno nuovo, Pasqua, Aggiornamento, Avviso di servizio, Donazioni, Contest, Compleanno, Novita', Ringraziamento, Avviso importante, Meteo spaziale, Estate, Notte, Minimale, Radio d'epoca, Aurora boreale, Evento, Sondaggio; regole generate dalla stessa tabella), scelta da miniature vere, posizione in basso a destra o al centro, misure piccola/media/grande o libere 300-640 x 180-520, icona (emoji o immagine dal sito o da GitHub), fino a 3 pulsanti, «Non mostrare piu'» per serie condiviso fra Aurora e tray (`aurora-messaggi-serie-nascoste` in `ui-settings.json`), scadenza obbligatoria entro 60 giorni, animazione leggera (ferma con «riduci movimento»).
 - **Pagina «Messaggi agli utenti»**: chiave di firma da file `.pem` tenuta solo in memoria, anteprima fedele (stessa cartolina) in tutte le otto lingue, prova solo su questo PC, conferma in due passi, ritiro rapido, registro delle operazioni.
@@ -10,6 +12,7 @@
 - **Log SSTV: frequenza e ora del momento in cui arriva il nominativo**, non del salvataggio; senza CAT (frequenza 0) si sceglie la banda invece di salvare il QSO senza banda (`components/sstv/LogCard.tsx`).
 - Novita' per #174 (avviso PC lento) e #171 (pagina SSTV centrata), gia' nel CHANGELOG della 1.5.0.
 - **WSPR/FST4W, Attivita' di banda vuota con i filtri accesi (#172)**: i messaggi beacon («NOMINATIVO LOCATORE POTENZA») non hanno CQ ne' secondo nominativo, quindi «solo CQ», «nascondi non standard», «ha locatore», le novita' e la Whitelist nascondevano ogni riga; nei modi beacon la lista ora li ignora (`beaconFilters`), gli altri filtri restano. Prova vitest.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.5.2 - 2026-12-07
 

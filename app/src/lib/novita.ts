@@ -25,7 +25,12 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+];
+
+export const NOVITA: readonly Novita[] = [
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'new',
     featured: true,
     title: [
@@ -46,6 +51,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'fixed',
     title: [
       'Log SSTV: frequenza giusta e banda anche senza CAT',
@@ -65,6 +72,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'fixed',
     title: [
       'Avviso «PC lento»: chiuso resta chiuso',
@@ -84,6 +93,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'changed',
     title: [
       'Pagina SSTV centrata, sintonia più larga',
@@ -103,6 +114,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'new',
     title: [
       "Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig",
@@ -122,6 +135,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'fixed',
     title: [
       "WSPR e FST4W: Attività di banda di nuovo piena",
@@ -141,6 +156,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
@@ -159,9 +176,6 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       "Correções de erros menores e pequenas melhorias.",
     ],
   },
-];
-
-export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.2',
     released: '2026-12-07T19:22:33Z',
@@ -858,155 +872,6 @@ export const NOVITA: readonly Novita[] = [
       'Avec un split choisi dans les réglages CAT, le bouton SPLIT sous TUNE est toujours présent : jaune quand la radio est en split, neutre en simplex. Un clic éteint ou allume le split.',
       'Con un split elegido en los ajustes CAT, el botón SPLIT bajo TUNE está siempre: amarillo cuando la radio está en split, neutro en simplex. Un clic apaga o enciende el split.',
       'Com um split escolhido nas definições CAT, o botão SPLIT sob TUNE está sempre presente: amarelo quando o rádio está em split, neutro em simplex. Um clique desliga ou liga o split.',
-    ],
-  },
-  {
-    version: '1.1.0',
-    released: '2026-12-05T16:57:07Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Piccole correzioni e rifiniture in tutto il programma, che non meritano una voce a parte.',
-      'Small fixes and refinements throughout the program that do not deserve an entry of their own.',
-      'Kleine Korrekturen und Feinschliffe im ganzen Programm, die keinen eigenen Eintrag verdienen.',
-      'Petites corrections et finitions dans tout le programme, qui ne méritent pas une entrée à part.',
-      'Pequeñas correcciones y retoques en todo el programa, que no merecen una entrada aparte.',
-      'Pequenas correções e retoques em todo o programa, que não merecem uma entrada própria.',
-    ],
-  },
-  {
-    version: '1.0.0',
-    released: '2026-12-05T12:52:25Z',
-    kind: 'new',
-    featured: true,
-    title: [
-      'Aurora 1.0: la versione ufficiale',
-      'Aurora 1.0: the official release',
-      'Aurora 1.0: die offizielle Version',
-      'Aurora 1.0 : la version officielle',
-      'Aurora 1.0: la versión oficial',
-      'Aurora 1.0: a versão oficial',
-    ],
-    text: [
-      'Dopo mesi di collaudo con i radioamatori, Aurora lascia la fase di prova e passa al versionamento standard: 1.0.0, poi 1.0.x per le correzioni e 1.1, 1.2... per le funzioni nuove. Impostazioni e log restano quelli di sempre. Grazie a chi ha segnalato problemi e provato le versioni intermedie.',
-      'After months of testing with radio amateurs, Aurora leaves the testing phase and moves to standard versioning: 1.0.0, then 1.0.x for fixes and 1.1, 1.2... for new features. Settings and logs stay as they always were. Thanks to everyone who reported problems and tried the intermediate versions.',
-      'Nach Monaten der Erprobung mit Funkamateuren verlässt Aurora die Testphase und wechselt zur Standard-Versionierung: 1.0.0, dann 1.0.x für Korrekturen und 1.1, 1.2... für neue Funktionen. Einstellungen und Logs bleiben, wie sie immer waren. Danke an alle, die Probleme gemeldet und die Zwischenversionen ausprobiert haben.',
-      'Après des mois de tests avec les radioamateurs, Aurora quitte la phase d’essai et passe au versionnage standard : 1.0.0, puis 1.0.x pour les corrections et 1.1, 1.2... pour les nouvelles fonctions. Les réglages et les journaux restent ceux de toujours. Merci à tous ceux qui ont signalé des problèmes et essayé les versions intermédiaires.',
-      'Tras meses de pruebas con radioaficionados, Aurora deja la fase de prueba y pasa al versionado estándar: 1.0.0, luego 1.0.x para las correcciones y 1.1, 1.2... para las funciones nuevas. Los ajustes y los registros siguen siendo los de siempre. Gracias a quienes han informado de problemas y probado las versiones intermedias.',
-      'Após meses de testes com radioamadores, o Aurora deixa a fase de ensaio e passa ao versionamento padrão: 1.0.0, depois 1.0.x para as correções e 1.1, 1.2... para as funções novas. As definições e os registos continuam os de sempre. Obrigado a quem reportou problemas e experimentou as versões intermédias.',
-    ],
-  },
-  {
-    version: '1.0.0',
-    released: '2026-12-05T12:52:25Z',
-    kind: 'fixed',
-    title: [
-      'Cascata: parentesi Tx e Rx allineate alle barre',
-      'Waterfall: Tx and Rx brackets aligned with the bars',
-      'Wasserfall: Tx- und Rx-Klammern an den Balken ausgerichtet',
-      'Cascade : crochets Tx et Rx alignés sur les barres',
-      'Cascada: corchetes Tx y Rx alineados con las barras',
-      'Cascata: parênteses Tx e Rx alinhados com as barras',
-    ],
-    text: [
-      'Nel righello della cascata le parentesi Tx e Rx coincidono con le barre sopra: prima erano spostate di mezza larghezza.',
-      'In the waterfall ruler the Tx and Rx brackets now line up with the bars above: before, they were shifted by half their width.',
-      'Im Lineal des Wasserfalls liegen die Tx- und Rx-Klammern jetzt genau unter den Balken darüber: vorher waren sie um eine halbe Breite verschoben.',
-      'Dans la règle de la cascade, les crochets Tx et Rx coïncident maintenant avec les barres au-dessus : avant, ils étaient décalés d’une demi-largeur.',
-      'En la regla de la cascada, los corchetes Tx y Rx coinciden ahora con las barras de encima: antes estaban desplazados medio ancho.',
-      'Na régua da cascata, os parênteses Tx e Rx coincidem agora com as barras de cima: antes estavam deslocados meia largura.',
-    ],
-  },
-  {
-    version: '1.0.0',
-    released: '2026-12-05T12:52:25Z',
-    kind: 'fixed',
-    title: [
-      'Un ROS impossibile non ferma più la trasmissione',
-      'An impossible SWR no longer stops transmitting',
-      'Ein unmögliches SWR stoppt die Übertragung nicht mehr',
-      'Un ROE impossible n’arrête plus la transmission',
-      'Un ROE imposible ya no detiene la transmisión',
-      'Um ROE impossível já não pára a transmissão',
-    ],
-    text: [
-      'Una lettura del ROS oltre 50 (per esempio 105,71, letta dalla radio a metà commutazione) non è un valore vero: ora si scarta e la trasmissione continua. La protezione per ROS alto resta attiva con le letture valide.',
-      'An SWR reading above 50 (for example 105.71, read from the radio halfway through switching) is not a real value: it is now discarded and transmission goes on. The high-SWR protection stays active with valid readings.',
-      'Ein SWR-Messwert über 50 (zum Beispiel 105,71, vom Funkgerät mitten in der Umschaltung gelesen) ist kein echter Wert: Er wird jetzt verworfen und die Übertragung läuft weiter. Der Schutz bei hohem SWR bleibt mit gültigen Messwerten aktiv.',
-      'Une lecture du ROE supérieure à 50 (par exemple 105,71, lue par la radio en pleine commutation) n’est pas une vraie valeur : elle est maintenant écartée et la transmission continue. La protection contre un ROE élevé reste active avec les lectures valides.',
-      'Una lectura del ROE superior a 50 (por ejemplo 105,71, leída de la radio en plena conmutación) no es un valor real: ahora se descarta y la transmisión continúa. La protección por ROE alto sigue activa con las lecturas válidas.',
-      'Uma leitura do ROE acima de 50 (por exemplo 105,71, lida do rádio a meio da comutação) não é um valor verdadeiro: agora é descartada e a transmissão continua. A proteção por ROE alto continua ativa com as leituras válidas.',
-    ],
-  },
-  {
-    version: '1.0.0',
-    released: '2026-12-05T12:52:25Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Piccole correzioni e rifiniture in tutto il programma, che non meritano una voce a parte.',
-      'Small fixes and refinements throughout the program that do not deserve an entry of their own.',
-      'Kleine Korrekturen und Feinschliffe im ganzen Programm, die keinen eigenen Eintrag verdienen.',
-      'Petites corrections et finitions dans tout le programme, qui ne méritent pas une entrée à part.',
-      'Pequeñas correcciones y retoques en todo el programa, que no merecen una entrada aparte.',
-      'Pequenas correções e retoques em todo o programa, que não merecem uma entrada própria.',
-    ],
-  },
-  {
-    version: '0.11.400',
-    released: '2026-12-05T11:46:35Z',
-    kind: 'new',
-    featured: true,
-    title: [
-      'Lista dei desiderati più comoda e SPLIT sul display',
-      'A handier wanted list and SPLIT on the display',
-      'Bequemere Wunschliste und SPLIT im Display',
-      'Liste des souhaités plus pratique et SPLIT sur l’afficheur',
-      'Lista de deseados más cómoda y SPLIT en la pantalla',
-      'Lista de desejados mais cómoda e SPLIT no mostrador',
-    ],
-    text: [
-      'Nella Lista dei desiderati c’è la nuova opzione «Dai messaggi: solo CQ e 73» (spenta di fabbrica): avvisa solo quando la stazione chiama CQ o manda 73/RR73/RRR. Nella pillola gialla DX il pulsante ◉ mette il DX attuale nella lista e accende gli avvisi, solo al clic. Inoltre il display mostra SPLIT sotto TUNE quando la radio è in split reale; un clic lo spegne.',
-      'The wanted list has a new option, “From messages: only CQ and 73” (off by default): it alerts only when the station calls CQ or sends 73/RR73/RRR. In the yellow DX pill the ◉ button puts the current DX in the list and turns the alerts on, only on click. Also, the display shows SPLIT under TUNE when the radio is in real split; one click turns it off.',
-      'Die Wunschliste hat die neue Option „Aus Nachrichten: nur CQ und 73“ (werkseitig aus): sie meldet nur, wenn die Station CQ ruft oder 73/RR73/RRR sendet. In der gelben DX-Pille setzt die Schaltfläche ◉ das aktuelle DX auf die Liste und schaltet die Meldungen ein, nur per Klick. Außerdem zeigt das Display SPLIT unter TUNE, wenn das Funkgerät im echten Split ist; ein Klick schaltet ihn aus.',
-      'La liste des souhaités a une nouvelle option, « Depuis les messages : seulement CQ et 73 » (désactivée par défaut) : elle n’avertit que lorsque la station appelle CQ ou envoie 73/RR73/RRR. Dans la pastille jaune DX, le bouton ◉ met le DX actuel dans la liste et active les alertes, seulement au clic. De plus, l’afficheur montre SPLIT sous TUNE quand la radio est en split réel ; un clic le désactive.',
-      'La lista de deseados tiene la nueva opción «De los mensajes: solo CQ y 73» (apagada de fábrica): avisa solo cuando la estación llama CQ o manda 73/RR73/RRR. En la píldora amarilla DX el botón ◉ pone el DX actual en la lista y enciende los avisos, solo al hacer clic. Además la pantalla muestra SPLIT bajo TUNE cuando la radio está en split real; un clic lo apaga.',
-      'A lista de desejados tem a nova opção «Das mensagens: só CQ e 73» (desligada de fábrica): avisa só quando a estação chama CQ ou envia 73/RR73/RRR. Na pílula amarela DX o botão ◉ põe o DX atual na lista e liga os avisos, só ao clicar. Além disso o mostrador exibe SPLIT sob TUNE quando o rádio está em split real; um clique desliga-o.',
-    ],
-  },
-  {
-    version: '0.11.400',
-    released: '2026-12-05T11:46:35Z',
-    kind: 'changed',
-    title: [
-      'JTTY: Run, S&P e Chat nel menu Modo',
-      'JTTY: Run, S&P and Chat in the Mode menu',
-      'JTTY: Run, S&P und Chat im Menü Modus',
-      'JTTY : Run, S&P et Chat dans le menu Mode',
-      'JTTY: Run, S&P y Chat en el menú Modo',
-      'JTTY: Run, S&P e Chat no menu Modo',
-    ],
-    text: [
-      'I pulsanti Run, S&P e Chat non stanno più sopra le macro: si scelgono solo dal menu Modo.',
-      'The Run, S&P and Chat buttons are no longer above the macros: you choose them only from the Mode menu.',
-      'Die Schaltflächen Run, S&P und Chat liegen nicht mehr über den Makros: man wählt sie nur im Menü Modus.',
-      'Les boutons Run, S&P et Chat ne sont plus au-dessus des macros : on les choisit seulement dans le menu Mode.',
-      'Los botones Run, S&P y Chat ya no están sobre las macros: se eligen solo en el menú Modo.',
-      'Os botões Run, S&P e Chat já não estão sobre as macros: escolhem-se só no menu Modo.',
     ],
   },
 ];
