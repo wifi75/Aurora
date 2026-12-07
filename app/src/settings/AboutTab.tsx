@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getHealth } from '../api/client';
 import { Logo } from '../components/Logo';
 import { useLang, useT } from '../i18n';
 import { pick } from '../i18n/core';
 import { NOVITA } from '../lib/novita';
+import { donationEnabled, setDonationEnabled } from '../lib/donationPoster';
 import { openInMain } from '../lib/sdr';
 
 const REPO = 'https://github.com/wifi75/Aurora';
@@ -19,6 +21,8 @@ const NEWS_SHOWN = 3;
  */
 export function AboutTab() {
   const t = useT();
+  // la locandina delle donazioni all'avvio (accesa di fabbrica): spenta non compare piu' su questo dispositivo
+  const [askDonation, setAskDonation] = useState(() => donationEnabled());
   const lang = useLang((s) => s.lang);
   const { data } = useQuery({ queryKey: ['health'], queryFn: getHealth, staleTime: 60_000 });
   const links: Array<[string, string]> = [
@@ -63,6 +67,17 @@ export function AboutTab() {
             </a>
           </div>
           <p className="about-donate-note">{t('about.donateNote')}</p>
+          <label className="about-donate-ask" title={t('tip.don.ask')}>
+            <input
+              type="checkbox"
+              checked={askDonation}
+              onChange={(e) => {
+                setAskDonation(e.target.checked);
+                setDonationEnabled(e.target.checked);
+              }}
+            />
+            <span>{t('don.ask')}</span>
+          </label>
         </div>
       </section>
       </div>

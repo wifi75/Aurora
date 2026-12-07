@@ -12,6 +12,7 @@
 - **Log SSTV: frequenza e ora del momento in cui arriva il nominativo**, non del salvataggio; senza CAT (frequenza 0) si sceglie la banda invece di salvare il QSO senza banda (`components/sstv/LogCard.tsx`).
 - Novita' per #174 (avviso PC lento) e #171 (pagina SSTV centrata), gia' nel CHANGELOG della 1.5.0.
 - **WSPR/FST4W, Attivita' di banda vuota con i filtri accesi (#172)**: i messaggi beacon («NOMINATIVO LOCATORE POTENZA») non hanno CQ ne' secondo nominativo, quindi «solo CQ», «nascondi non standard», «ha locatore», le novita' e la Whitelist nascondevano ogni riga; nei modi beacon la lista ora li ignora (`beaconFilters`), gli altri filtri restano. Prova vitest.
+- **Locandina delle donazioni come opzione**: Impostazioni › Informazioni › «Mostra la richiesta di donazioni all'avvio» (`aurora-locandina-donazioni-attiva`, accesa di fabbrica, per dispositivo); spenta non compare mai, riaccesa segue le regole di prima; nessun contatore o dato in piu'.
 - Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.5.2 - 2026-12-07

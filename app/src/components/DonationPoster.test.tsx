@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readDonationState } from '../lib/donationPoster';
+import { readDonationState, setDonationEnabled } from '../lib/donationPoster';
 import { useStation } from '../state/station';
 import { DonationPoster, stationIdle } from './DonationPoster';
 
@@ -68,5 +68,19 @@ describe('locandina delle donazioni (componente)', () => {
     if (!done) throw new Error('pulsante mancante');
     fireEvent.click(done);
     expect(readDonationState(localStorage).donated).toBe(true);
+  });
+  it("con l'opzione spenta non compare mai e non conta; riaccesa segue le regole di prima", () => {
+    setStatus({ transmitting: false, tx_enabled: false });
+    setDonationEnabled(false, localStorage);
+    const first = render(<DonationPoster />);
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(readDonationState(localStorage).shown).toBe(0);
+    first.unmount();
+    setDonationEnabled(true, localStorage);
+    render(<DonationPoster />);
+    act(() => void vi.advanceTimersByTime(11_000));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(readDonationState(localStorage).shown).toBe(1);
   });
 });

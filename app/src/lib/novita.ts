@@ -198,6 +198,27 @@ export const NOVITA: readonly Novita[] = [
     ],
   },
   {
+    version: '1.5.3',
+    released: '2026-12-07T20:28:50Z',
+    kind: 'changed',
+    title: [
+      "La richiesta di donazioni si può spegnere",
+      "The donation request can be turned off",
+      "Die Spendenbitte lässt sich abschalten",
+      "La demande de don peut être désactivée",
+      "La petición de donación se puede apagar",
+      "O pedido de donativo pode ser desligado",
+    ],
+    text: [
+      "In Impostazioni › Informazioni la casella «Mostra la richiesta di donazioni all’avvio» (accesa di fabbrica) spegne la locandina su questo dispositivo. Riaccesa, segue le regole di prima.",
+      "In Settings › About the “Show the donation request at start-up” box (on by default) turns the poster off on this device. Turned back on, it follows the same rules as before.",
+      "In Einstellungen › Info schaltet das Feld „Spendenbitte beim Start zeigen“ (ab Werk an) das Plakat auf diesem Gerät ab. Wieder an, gelten die Regeln wie vorher.",
+      "Dans Réglages › À propos la case « Afficher la demande de don au démarrage » (activée d’usine) désactive l’affiche sur cet appareil. Réactivée, elle suit les mêmes règles qu’avant.",
+      "En Ajustes › Acerca de la casilla «Mostrar la petición de donación al iniciar» (activada de fábrica) apaga el cartel en este dispositivo. Si la vuelves a activar, sigue las reglas de antes.",
+      "Em Definições › Sobre a caixa «Mostrar o pedido de donativo ao arrancar» (ligada de fábrica) desliga o cartaz neste dispositivo. Voltando a ligá-la, segue as regras de antes.",
+    ],
+  },
+  {
     version: '1.5.2',
     released: '2026-12-07T19:22:33Z',
     kind: 'fixed',

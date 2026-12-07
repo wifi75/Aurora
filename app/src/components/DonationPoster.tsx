@@ -3,7 +3,7 @@ import '../styles/donation.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
-import { DONATION_URL, donationDue, markDonated, markDonationShown, readDonationState } from '../lib/donationPoster';
+import { DONATION_URL, donationDue, donationEnabled, markDonated, markDonationShown, readDonationState } from '../lib/donationPoster';
 import { useStation } from '../state/station';
 import { Logo } from './Logo';
 
@@ -31,13 +31,19 @@ export function onStationPage(hash: string): boolean {
 export function DonationPoster() {
   const idle = useStation((s) => stationIdle(s.status));
   const [open, setOpen] = useState(false);
-  const decided = useRef(!donationDue(readDonationState(), Date.now()));
+  const decided = useRef(!donationEnabled() || !donationDue(readDonationState(), Date.now()));
 
   useEffect(() => {
     if (decided.current || open || !idle) return;
     let calmSince = Date.now();
     const timer = window.setInterval(() => {
       if (decided.current) return;
+      // spenta nel frattempo dalle Impostazioni: non compare piu'
+      if (!donationEnabled()) {
+        decided.current = true;
+        window.clearInterval(timer);
+        return;
+      }
       if (document.querySelector('[aria-modal="true"]') || !onStationPage(location.hash)) {
         calmSince = Date.now();
         return;

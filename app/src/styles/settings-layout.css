@@ -2212,3 +2212,5 @@
 /* DX Cluster: nome utente e password dei server piu' larghi (la password salvata e quelle lunghe si leggevano a meta') */
 .settings-layout .sx-field .cluster-access input[type='text'] { width: 11rem; max-width: 100%; }
 .settings-layout .sx-field .cluster-access input[type='password'] { width: 20rem; max-width: 100%; }
+/* 1.5.3: opzione della locandina delle donazioni */
+.about-donate-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text); cursor: pointer; }

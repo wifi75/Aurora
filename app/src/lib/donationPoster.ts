@@ -57,6 +57,25 @@ export function markDonationShown(now: number, store: Storage | null = browserSt
   return next;
 }
 
+/** Opzione «Mostra la richiesta di donazioni all'avvio» (Impostazioni › Informazioni): accesa di fabbrica; spenta, la locandina non compare mai. */
+export const DONATION_ENABLED_KEY = 'aurora-locandina-donazioni-attiva';
+
+export function donationEnabled(store: Storage | null = browserStorage()): boolean {
+  try {
+    return store?.getItem(DONATION_ENABLED_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function setDonationEnabled(on: boolean, store: Storage | null = browserStorage()): void {
+  try {
+    store?.setItem(DONATION_ENABLED_KEY, on ? '1' : '0');
+  } catch {
+    // senza archivio vale finche' la finestra resta aperta
+  }
+}
+
 /** «Ho gia' donato»: mai piu'. */
 export function markDonated(store: Storage | null = browserStorage()): DonationState {
   const next = { ...readDonationState(store), donated: true };
