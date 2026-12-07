@@ -63,6 +63,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Sem assinatura XML do QRZ a foto da estação em QSO pode vir do HamQTH, gratuito: nova opção «Foto da estação em QSO (HamQTH)», desligada de fábrica, em Definições › Log, cluster e serviços › Serviços online, no quadro da pesquisa HamQTH. Se o QRZ tiver foto ganha o QRZ, senão mostra-se a do HamQTH; sem foto a janelinha diz porquê. A Aurora descarrega a foto uma só vez e só do site do HamQTH, com a indicação «Data provided by HamQTH.com».',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      'Pagina HRDLOG.net: tutte le funzioni del servizio',
+      'HRDLOG.net page: every feature of the service',
+      'Seite HRDLOG.net: alle Funktionen des Dienstes',
+      'Page HRDLOG.net : toutes les fonctions du service',
+      'Página HRDLOG.net: todas las funciones del servicio',
+      'Página HRDLOG.net: todas as funções do serviço',
+    ],
+    text: [
+      'Nuova pagina «HRDLOG.net» nelle Impostazioni (Log, cluster e servizi): oltre all’invio dei QSO, la modifica e la cancellazione su HRDLOG.NET dei QSO già inviati quando li correggi o li cancelli nel log, lo stato «in onda» con la radio collegata (frequenza e modo, radio, posizione e messaggio, ognuno con il suo interruttore) e l’invio via UDP per i contest. Tutto spento di fabbrica; l’invio dei QSO resta com’era.',
+      'New “HRDLOG.net” page in Settings (Log, cluster and services): besides sending QSOs, editing and deleting on HRDLOG.NET the QSOs already sent when you correct or delete them in the log, the “on air” status with the radio connected (frequency and mode, radio, position and message, each with its own switch) and UDP sending for contests. Everything off by default; QSO sending stays as it was.',
+      'Neue Seite „HRDLOG.net“ in den Einstellungen (Log, Cluster und Dienste): neben dem Senden der QSOs das Ändern und Löschen bereits gesendeter QSOs bei HRDLOG.NET, wenn du sie im Log korrigierst oder löschst, der „On Air“-Status mit verbundenem Funkgerät (Frequenz und Betriebsart, Funkgerät, Position und Nachricht, jeweils mit eigenem Schalter) und UDP-Versand für Contests. Alles ab Werk aus; das Senden der QSOs bleibt wie es war.',
+      'Nouvelle page « HRDLOG.net » dans les Réglages (Journal, cluster et services) : en plus de l’envoi des QSO, la modification et la suppression sur HRDLOG.NET des QSO déjà envoyés quand tu les corriges ou les supprimes dans le log, l’état « en l’air » avec la radio connectée (fréquence et mode, radio, position et message, chacun avec son interrupteur) et l’envoi UDP pour les contests. Tout est désactivé d’usine ; l’envoi des QSO reste comme avant.',
+      'Nueva página «HRDLOG.net» en los Ajustes (Log, clúster y servicios): además del envío de los QSO, la modificación y el borrado en HRDLOG.NET de los QSO ya enviados cuando los corriges o los borras en el log, el estado «en el aire» con la radio conectada (frecuencia y modo, radio, posición y mensaje, cada uno con su interruptor) y el envío por UDP para concursos. Todo apagado de fábrica; el envío de los QSO sigue como estaba.',
+      'Nova página «HRDLOG.net» nas Definições (Log, cluster e serviços): além do envio dos QSO, a alteração e a eliminação no HRDLOG.NET dos QSO já enviados quando os corriges ou eliminas no log, o estado «no ar» com o rádio ligado (frequência e modo, rádio, posição e mensagem, cada um com o seu interruptor) e o envio por UDP para concursos. Tudo desligado de fábrica; o envio dos QSO fica como estava.',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

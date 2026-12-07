@@ -87,6 +87,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
     items: [
       page('logbooks', 'sw.sec.log'),
       page('lotw', 'sw.pg.lotw'),
+      page('hrdlog', 'sw.pg.hrdlog'),
       page('files', 'sw.pg.files'),
       page('reporting', 'sw.pg.reporting'),
       page('cluster', 'tab.cluster'),

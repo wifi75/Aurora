@@ -1859,10 +1859,15 @@ async fn callsign_image(State(state): State<AppState>, _: Authed, axum::extract:
     let now = unix_ms() / 1000;
     // la ricerca di solito e' gia' in memoria (il riquadro l'ha appena fatta); la foto si scarica una volta sola
     let photo = tokio::task::spawn_blocking(move || {
-        sources.into_iter().find_map(|(lookup, user, password)| match lookup.lookup(&user, &password, &call, now) {
-            Ok(reporting::qrz_xml::Found::Yes(p)) if !p.image.is_empty() => photos.get(&p.image, now),
-            _ => None,
-        })
+        // decide il primo servizio che ha l'indirizzo della foto (come `photo_source` nel riquadro): se lo scaricamento non riesce non si
+        // passa all'altro, cosi' una foto di HamQTH non compare mai con l'etichetta di QRZ (e senza «Data provided by HamQTH.com»)
+        sources
+            .into_iter()
+            .find_map(|(lookup, user, password)| match lookup.lookup(&user, &password, &call, now) {
+                Ok(reporting::qrz_xml::Found::Yes(p)) if !p.image.is_empty() => Some(photos.get(&p.image, now)),
+                _ => None,
+            })
+            .flatten()
     })
     .await
     .ok()

@@ -293,7 +293,9 @@ fn host_ok(url: &str, domains: &[&str]) -> bool {
         return false;
     }
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_ascii_lowercase();
-    if host.is_empty() || host.contains(['@', ':', '%']) || host.ends_with('.') || host.starts_with('.') || host.contains("..") {
+    // solo lettere, cifre, punto e trattino nel nome del server: niente che un altro lettore di indirizzi possa leggere in modo diverso
+    let plain = host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    if host.is_empty() || !plain || host.ends_with('.') || host.starts_with('.') || host.contains("..") {
         return false;
     }
     domains.iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
@@ -679,6 +681,9 @@ mod tests {
             "https://www..hamqth.com/x.jpg",
             "https:///x.jpg",
             "https://www.hamqth.com/a b.jpg",
+            "https://www.hamqth.com;evil.tld/x.jpg",
+            "https://www.hamqthé.com/x.jpg",
+            "https://www.hаmqth.com/x.jpg",
             long.as_str(),
         ];
         for b in bad {

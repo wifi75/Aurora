@@ -23,6 +23,7 @@ import { GeneralWindowTab } from '../settings/GeneralWindowTab';
 import { AudioTab, ReportsTab } from '../settings/InfoTabs';
 import { LogServicesTab } from '../settings/LogServicesTab';
 import { LotwDownloadTab } from '../settings/LotwDownloadTab';
+import { HrdlogTab } from '../settings/HrdlogTab';
 import { MacrosTab } from '../settings/MacrosTab';
 import { LogTransfer } from '../components/LogTransfer';
 import { Page } from '../settings/layout';
@@ -110,6 +111,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
   // Log, cluster e servizi
   logbooks: () => <LogServicesTab />,
   lotw: () => <LotwDownloadTab />,
+  hrdlog: () => <HrdlogTab />,
   files: () => (
     <>
       <Page>

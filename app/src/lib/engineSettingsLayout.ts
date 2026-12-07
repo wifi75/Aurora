@@ -48,7 +48,59 @@ export interface SettingGroup {
   note?: Key;
   /** L'attribuzione che il servizio chiede, sempre visibile nel riquadro (per esempio «Data provided by HamQTH.com»). */
   credit?: Key;
+  /** Un avviso breve sempre visibile sotto le voci (riquadri a scatola): cancellazioni senza ritorno, dati che diventano pubblici. */
+  warn?: Key;
 }
+
+/** HRDLOG.NET: invio automatico dei QSO (chiavi di sempre), nella riga dei «Servizi di log» e in cima alla pagina «HRDLOG.net». */
+const HRDLOG_ACCOUNT: SettingGroup = {
+  title: 'ens.g.hrdlog',
+  upload: { service: 'hrdlog', help: 'ens.up.hrdlog.help' },
+  note: 'ens.hrdlog.seePage',
+  credit: 'hrdlog.credit',
+  rows: [
+    { key: 'HrdlogSend', kind: 'bool' },
+    { key: 'HrdlogCall', kind: 'text' },
+    { key: 'HrdlogCode', kind: 'secret' },
+  ],
+};
+
+/** Pagina «HRDLOG.net»: invio dei QSO, modifiche ai QSO gia' inviati, stato «in onda» con un interruttore per ogni dato, UDP per i contest. Tutto
+ *  spento di fabbrica; il codice di caricamento e' quello del primo riquadro. */
+export const HRDLOG_GROUPS: readonly SettingGroup[] = [
+  HRDLOG_ACCOUNT,
+  {
+    title: 'ens.g.hrdlogEdit',
+    help: 'ens.hrdlogEdit.help',
+    warn: 'ens.hrdlogEdit.warn',
+    rows: [
+      { key: 'HrdlogUpdate', kind: 'bool' },
+      { key: 'HrdlogDelete', kind: 'bool' },
+    ],
+  },
+  {
+    title: 'ens.g.hrdlogAir',
+    help: 'ens.hrdlogAir.help',
+    warn: 'ens.hrdlogAir.privacy',
+    rows: [
+      { key: 'HrdlogOnAir', kind: 'bool' },
+      { key: 'HrdlogOnAirFreq', kind: 'bool' },
+      { key: 'HrdlogOnAirRadio', kind: 'bool' },
+      { key: 'HrdlogRadio', kind: 'text' },
+      { key: 'HrdlogOnAirPos', kind: 'bool' },
+      { key: 'HrdlogLat', kind: 'text' },
+      { key: 'HrdlogLon', kind: 'text' },
+      { key: 'HrdlogOnAirStatus', kind: 'bool' },
+      { key: 'HrdlogStatusText', kind: 'text' },
+    ],
+  },
+  {
+    title: 'ens.g.hrdlogUdp',
+    help: 'ens.hrdlogUdp.help',
+    warn: 'ens.hrdlogUdp.warn',
+    rows: [{ key: 'HrdlogUdp', kind: 'bool' }],
+  },
+];
 
 /** Scheda «Servizi di log»: un riquadro per servizio esterno, in ordine. */
 export const LOG_SERVICE_GROUPS: readonly SettingGroup[] = [
@@ -94,15 +146,7 @@ export const LOG_SERVICE_GROUPS: readonly SettingGroup[] = [
       { key: 'QRZLogCall', kind: 'text' },
     ],
   },
-  {
-    title: 'ens.g.hrdlog',
-    upload: { service: 'hrdlog', help: 'ens.up.hrdlog.help' },
-    rows: [
-      { key: 'HrdlogSend', kind: 'bool' },
-      { key: 'HrdlogCall', kind: 'text' },
-      { key: 'HrdlogCode', kind: 'secret' },
-    ],
-  },
+  HRDLOG_ACCOUNT,
   {
     title: 'ens.g.lotw',
     upload: { service: 'lotw', help: 'ens.up.lotw.help' },
@@ -246,4 +290,4 @@ export const QSO_LOG_GROUPS: readonly SettingGroup[] = [
 ];
 
 /** Tutte le voci che una volta stavano nella scheda Segnalazioni (per i controlli e la ricerca). */
-export const REPORT_GROUPS: readonly SettingGroup[] = [...LINK_GROUPS, ...LOG_SERVICE_GROUPS, ...SPOT_GROUPS, ...QSO_LOG_GROUPS, ...LOTW_DOWNLOAD_GROUPS];
+export const REPORT_GROUPS: readonly SettingGroup[] = [...LINK_GROUPS, ...LOG_SERVICE_GROUPS, ...HRDLOG_GROUPS.slice(1), ...SPOT_GROUPS, ...QSO_LOG_GROUPS, ...LOTW_DOWNLOAD_GROUPS];

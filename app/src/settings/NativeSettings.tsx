@@ -8,7 +8,7 @@ import { useT, type Key, type T } from '../i18n';
 import { ENGINE_GROUPS, type EngineGroup } from '../lib/engineGroups';
 import { LINK_GROUPS, type SettingGroup, type SettingRow, type UploadService } from '../lib/engineSettingsLayout';
 import { Help as Note } from './common';
-import { Cells, Group, Notes, Page } from './layout';
+import { Cells, Group, Message, Notes, Page } from './layout';
 import { useAutosave } from './useAutosave';
 import { WavelogStationSelect } from './WavelogStationSelect';
 import { IntegrationsPanel } from './IntegrationsPanel';
@@ -272,6 +272,11 @@ const STATUS_OF: Record<string, string> = {
   QRZLogSend: 'qrz',
   LoTWSend: 'lotw',
   HrdlogSend: 'hrdlog',
+  // pagina HRDLOG.net: modifica e cancellazione passano dalla stessa coda; stato in onda e UDP hanno il loro esito
+  HrdlogUpdate: 'hrdlog',
+  HrdlogDelete: 'hrdlog',
+  HrdlogOnAir: 'hrdlogair',
+  HrdlogUdp: 'hrdlogudp',
 };
 
 /** L'esito dell'ultimo invio di un servizio (ok o errore, e quando). */
@@ -443,6 +448,7 @@ export function SettingGroups({ groups, doc, draft, span = 1, layout = 'boxes' }
                 <SettingField key={row.key} row={row} label={t(`ens.k.${row.key}` as Key)} doc={doc} draft={draft} />
               ))}
             </Cells>
+            {group.warn ? <Message>{t(group.warn)}</Message> : null}
             {test}
             {group.credit ? <small className="svc-credit">{t(group.credit)}</small> : null}
             {kinds.map((k) => (
