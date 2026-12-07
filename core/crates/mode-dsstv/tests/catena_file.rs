@@ -104,14 +104,22 @@ fn immagine_attraverso_il_ricevitore_a_flusso() {
     assert_eq!(files[0].name, "IU3ABC.jp2");
     assert_eq!(files[0].data, jp2, "file diverso");
     assert_eq!(st.callsign.as_deref(), Some("IU3ABC"));
-    assert!((st.freq_offset_hz - 23.0).abs() < 2.0, "frequenza {}", st.freq_offset_hz);
+    assert!(
+        (st.freq_offset_hz - 23.0).abs() < 2.0,
+        "frequenza {}",
+        st.freq_offset_hz
+    );
     let got = rx.image().expect("immagine");
     assert_eq!(got, sent);
     assert!(psnr(&img, &got).unwrap_or(0.0) > 25.0);
 
     // il ricevitore a blocco unico, con la deriva che cambia, perde trame
     if let Some(b) = receive(&audio) {
-        eprintln!("ricevitore a blocco: {} trame su {}", b.frames.len(), frames.len());
+        eprintln!(
+            "ricevitore a blocco: {} trame su {}",
+            b.frames.len(),
+            frames.len()
+        );
     }
 }
 
@@ -201,7 +209,10 @@ fn trasmissione_lunga_con_deriva_che_cambia() {
     assert_eq!(files[0].data, jp2);
     assert!(st.clock_ppm > 500.0, "deriva inseguita {}", st.clock_ppm);
     let batch_ok = batch_file(&audio).as_deref() == Some(&jp2[..]);
-    eprintln!("ricevitore a blocco: file {}", if batch_ok { "si'" } else { "no" });
+    eprintln!(
+        "ricevitore a blocco: file {}",
+        if batch_ok { "si'" } else { "no" }
+    );
     let _ = batch_ok;
 }
 
@@ -210,8 +221,16 @@ fn due_trasmissioni_con_pausa_e_sintonia_diversa() {
     // il ricevitore a flusso perde il segnale, torna a cercare e riaggancia la seconda
     // trasmissione su un'altra frequenza; quello a blocco unico ne prende al massimo una
     let s = settings();
-    let a = encode_file(&encode_jp2(&test_pattern(48, 32), 8.0).expect("jp2"), "jp2", RsType::Rs2);
-    let b = encode_file(&encode_jp2(&test_pattern(40, 40), 8.0).expect("jp2"), "jp2", RsType::Rs2);
+    let a = encode_file(
+        &encode_jp2(&test_pattern(48, 32), 8.0).expect("jp2"),
+        "jp2",
+        RsType::Rs2,
+    );
+    let b = encode_file(
+        &encode_jp2(&test_pattern(40, 40), 8.0).expect("jp2"),
+        "jp2",
+        RsType::Rs2,
+    );
     let fa = file_frames(&s, "IU3ABC_a.rs2", &a, 4, 3, &[]).expect("trame");
     let fb = file_frames(&s, "IU3ABC_b.rs2", &b, 4, 3, &[]).expect("trame");
     let mut tx = transmit_with_offset(&s, &fa, 35.0).expect("audio");
@@ -221,7 +240,12 @@ fn due_trasmissioni_con_pausa_e_sintonia_diversa() {
     let mut rx = StreamReceiver::new();
     feed(&mut rx, &audio, 5);
     let names: Vec<String> = rx.take_files().into_iter().map(|f| f.name).collect();
-    assert_eq!(names, vec!["IU3ABC_a.jp2", "IU3ABC_b.jp2"], "{:?}", rx.status());
+    assert_eq!(
+        names,
+        vec!["IU3ABC_a.jp2", "IU3ABC_b.jp2"],
+        "{:?}",
+        rx.status()
+    );
     assert!(rx.status().acquisitions >= 2);
     assert!((rx.status().freq_offset_hz + 70.0).abs() < 2.0);
 }

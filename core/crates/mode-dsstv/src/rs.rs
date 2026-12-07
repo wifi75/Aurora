@@ -319,8 +319,7 @@ impl Codec {
                 return None;
             }
             if num1 != 0 {
-                data[loc[j]] ^=
-                    a[Self::modnn(ix[num1] + NN - ix[den])] as u8;
+                data[loc[j]] ^= a[Self::modnn(ix[num1] + NN - ix[den])] as u8;
             }
         }
         Some(root.len())
@@ -510,7 +509,18 @@ mod tests {
     fn file_avanti_e_indietro_a_ogni_misura() {
         for ty in [RsType::Rs1, RsType::Rs2, RsType::Rs3, RsType::Rs4] {
             let k = ty.data_size();
-            for n in [1usize, 100, k - 8, k - 7, k - 6, k - 1, k, k + 1, 2 * k - 3, 3000] {
+            for n in [
+                1usize,
+                100,
+                k - 8,
+                k - 7,
+                k - 6,
+                k - 1,
+                k,
+                k + 1,
+                2 * k - 3,
+                3000,
+            ] {
                 let data = sample(n, n as u32);
                 let tx = encode_file(&data, "jp2", ty);
                 assert_eq!(tx.len() % 255, 0);

@@ -19,7 +19,9 @@ use crate::mot::MotDecoder;
 use crate::msc::{CellDeinterleaver, MscParams, decode_frame, interleaver_depth};
 use crate::ofdm::{Demodulator, baseband_taps, dc_phase};
 use crate::packet::{PacketDecoder, bits_to_bytes};
-use crate::params::{DECIMATION, FRAMES_PER_SUPERFRAME, RobustnessMode, SAMPLE_RATE_RX, SpectrumOccupancy};
+use crate::params::{
+    DECIMATION, FRAMES_PER_SUPERFRAME, RobustnessMode, SAMPLE_RATE_RX, SpectrumOccupancy,
+};
 use crate::rs::RsType;
 use crate::rx::acquire;
 use crate::sync;
@@ -69,8 +71,10 @@ impl Baseband {
     pub fn push(&mut self, audio: &[f32]) -> Vec<Complex32> {
         for &x in audio {
             let (s, c) = dc_phase(self.seen);
-            self.mixed
-                .push(Complex32::new((f64::from(x) * c) as f32, (-f64::from(x) * s) as f32));
+            self.mixed.push(Complex32::new(
+                (f64::from(x) * c) as f32,
+                (-f64::from(x) * s) as f32,
+            ));
             self.seen += 1;
         }
         let half = (self.taps.len() - 1) / 2;
@@ -382,8 +386,9 @@ impl StreamReceiver {
         let Some(tr) = self.track.as_mut() else {
             return false;
         };
-        let raw: Option<Vec<Vec<Complex32>>> =
-            (0..nsym).map(|s| tr.demod.raw_cells(&seg, s * ts)).collect();
+        let raw: Option<Vec<Vec<Complex32>>> = (0..nsym)
+            .map(|s| tr.demod.raw_cells(&seg, s * ts))
+            .collect();
         let Some(raw) = raw else {
             return false;
         };
@@ -441,7 +446,8 @@ impl StreamReceiver {
         let ratio_now = tr.ratio;
 
         // MSC
-        let mut cells: Vec<(Complex32, f32)> = Vec::with_capacity(FRAMES_PER_SUPERFRAME * tr.p.n_mux);
+        let mut cells: Vec<(Complex32, f32)> =
+            Vec::with_capacity(FRAMES_PER_SUPERFRAME * tr.p.n_mux);
         for (s, es) in eq.iter().enumerate() {
             let mut taken = 0usize;
             for c in 0..tr.map.num_carriers() {
