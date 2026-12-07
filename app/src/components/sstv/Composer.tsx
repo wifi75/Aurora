@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, type SstvSnapshot } from '../../api/client';
+import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
+import { DigitalModeFields, familyOf } from './Digital';
 import { useT, type Key } from '../../i18n';
 import {
   angleFrom,
@@ -95,8 +96,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
     if (rxMode && snap.modes.some((m) => m.id === rxMode)) setModeId(rxMode);
   }, [rxMode, snap.modes]);
   const mode = snap.modes.find((m) => m.id === modeId) ?? snap.modes[0];
-  const W = mode?.width ?? 320;
-  const H = mode?.height ?? 256;
+  // in digitale (HamDRM) l'immagine e' 320x240 e al posto del modo si scelgono robustezza e banda
+  const digital = familyOf(snap) === 'digital';
+  const canTransmit = snap.can_transmit && (!digital || snap.digital_tx_available === true);
+  const W = digital ? 320 : mode?.width ?? 320;
+  const H = digital ? 240 : mode?.height ?? 256;
   const [hist, setHist] = useState(() => historyStart<Composition>({ ...emptyComposition(), layers: presetLayers('cq') }));
   const comp = hist.present;
   const [selected, setSelected] = useState<string | null>(null);
@@ -460,21 +464,21 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
   const sending = snap.tx.state === 'sending';
   const txFailed = (e: unknown) => {
     const code = e instanceof ApiError ? e.code : '';
-    setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
+    setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : code === 'digital_unavailable' ? t('sstv.dig.txPending') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
   };
   // `tone`: prima dell'immagine il tono di accesso al ripetitore, solo dal pulsante «Tono + immagine» (F1 e le macro restano senza)
   const transmit = (tone = false) => {
     setProblem('');
     canvas.current?.toBlob((blob) => {
-      if (!blob || !mode) return;
-      sstvTransmit(mode.id, blob, theirCall || null, tone).then(onChanged).catch(txFailed);
+      if (!blob || (!mode && !digital)) return;
+      sstvTransmit(digital ? SSTV_DIGITAL_MODE : mode?.id ?? '', blob, theirCall || null, digital ? false : tone).then(onChanged).catch(txFailed);
     }, 'image/png');
   };
   const transmitTone = () => {
     setProblem('');
     sstvTransmitTone().then(onChanged).catch(txFailed);
   };
-  const repeater = snap.settings.repeater_tone === true;
+  const repeater = snap.settings.repeater_tone === true && !digital;
   const toneArgs = { hz: Math.round(snap.settings.repeater_tone_hz ?? 1750), s: String(snap.settings.repeater_tone_s ?? 3) };
   // il pulsante TX della pagina di ricezione chiede di trasmettere l'immagine preparata qui: parte da sola, senza premere ancora «Trasmetti»
   const lastRequest = useRef(sendRequest ?? 0);
@@ -534,7 +538,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
 
   const layerName = (l: Layer): string => (l.kind === 'image' ? t('sstv.layer.image') : l.kind === 'text' ? l.text.split('\n')[0] || t('sstv.layer.text') : t(`sstv.layer.${l.shape === 'rect' ? 'rect' : l.shape}` as Key));
 
-  keys.current = { sending, canTransmit: snap.can_transmit, transmit, onChanged };
+  keys.current = { sending, canTransmit, transmit, onChanged };
   return (
     <section className="sstv-composer">
       <div className="sstv-toolbar">
@@ -544,7 +548,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
           </button>
         ) : (
           <>
-            <button type="button" className="glass sstv-btn sstv-btn--primary sstv-btn--big sstv-toolbar-tx" title={t('sstv.tx.sendTip')} disabled={!snap.can_transmit} onClick={() => transmit()}>
+            <button type="button" className="glass sstv-btn sstv-btn--primary sstv-btn--big sstv-toolbar-tx" title={t('sstv.tx.sendTip')} disabled={!canTransmit} onClick={() => transmit()}>
               {t('sstv.tx.send')} <kbd>F1</kbd>
             </button>
             {repeater ? (
@@ -562,6 +566,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
         {!sending && snap.tx.state === 'done' ? <span className="sstv-ok sstv-toolbar-state">{t('sstv.tx.done')}</span> : null}
         {!sending && snap.tx.state === 'aborted' ? <span className="sstv-warn sstv-toolbar-state">{t('sstv.tx.aborted')}</span> : null}
         {!sending && snap.tx.state === 'error' ? <span className="sstv-bad sstv-toolbar-state">{snap.tx.message ?? t('sstv.tx.error')}</span> : null}
+        {digital ? <DigitalModeFields snap={snap} onChanged={onChanged} disabled={sending} /> : (
         <label className="sstv-field sstv-field--mode">
           <span>{t('sstv.tx.mode')}</span>
           <select className="sstv-mode-select" value={modeId} onChange={(e) => setModeId(e.target.value)} disabled={sending}>
@@ -572,6 +577,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
             ))}
           </select>
         </label>
+        )}
         <label className="sstv-field sstv-field--call">
           <span>{t('sstv.tx.to')}</span>
           <input value={call} placeholder={station?.dx_call ?? ''} onChange={(e) => setCall(e.target.value.toUpperCase().replace(/[^A-Z0-9/]/g, '').slice(0, 16))} />
@@ -649,7 +655,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
               </div>
             </div>
           ) : null}
-          {!snap.can_transmit ? <p className="notice">{t('sstv.tx.notReady')}</p> : null}
+          {!snap.can_transmit ? <p className="notice">{t('sstv.tx.notReady')}</p> : digital && !snap.digital_tx_available ? <p className="notice">{t('sstv.dig.txPending')}</p> : null}
           {problem ? (
             <p className="notice sstv-bad" role="alert">
               {problem}

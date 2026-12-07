@@ -1909,6 +1909,33 @@ export interface SstvSettings {
   repeater_tone_hz?: number;
   /** Durata del tono di accesso (secondi, 0,5-10, di fabbrica 3). */
   repeater_tone_s?: number;
+  /** Analogico o digitale (HamDRM, senza VIS: si sceglie a mano). Assente con un motore vecchio = analogico. */
+  family?: SstvFamily;
+  /** Robustezza e banda della trasmissione digitale. */
+  digital?: SstvDigitalSettings;
+}
+
+export type SstvFamily = 'analog' | 'digital';
+/** Robustezza HamDRM: A piu' veloce, B normale, E piu' robusta. */
+export type SstvRobustness = 'A' | 'B' | 'E';
+/** Banda: stretta (~2,3 kHz) o larga (~2,5 kHz). */
+export type SstvBandwidth = 'narrow' | 'wide';
+export interface SstvDigitalSettings {
+  robustness: SstvRobustness;
+  bandwidth: SstvBandwidth;
+}
+/** Id del modo digitale nella cronologia e nella trasmissione. */
+export const SSTV_DIGITAL_MODE = 'hamdrm';
+
+/** Ricezione digitale: aggancio, avanzamento del file e qualita'. */
+export interface SstvDigitalRx {
+  locked: boolean;
+  robustness: SstvRobustness | null;
+  bandwidth: SstvBandwidth | null;
+  received: number;
+  total: number;
+  quality: number;
+  call: string | null;
 }
 
 export interface SstvRxStatus {
@@ -1930,6 +1957,8 @@ export interface SstvRxStatus {
   tune_hz?: number;
   /** Istogramma dei livelli degli ultimi secondi: 256 cassetti da 6,25 Hz (1900 Hz = 128), valori 0-40. */
   hist?: number[];
+  /** Solo con la famiglia digitale. */
+  digital?: SstvDigitalRx | null;
 }
 
 export interface SstvTxStatus {
@@ -1948,6 +1977,9 @@ export interface SstvSnapshot {
   folder: string;
   can_transmit: boolean;
   modes: SstvModeInfo[];
+  /** L'SSTV digitale riceve / trasmette davvero (falso finche' il motore digitale non e' pronto o con un motore vecchio). */
+  digital_rx_available?: boolean;
+  digital_tx_available?: boolean;
 }
 
 export interface SstvImageEntry {

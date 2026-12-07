@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { deleteSstvImage, deleteSstvImages, sstvImageCleanUrl, sstvImageUrl, type SstvImageEntry, type SstvModeInfo } from '../../api/client';
+import { deleteSstvImage, deleteSstvImages, sstvImageCleanUrl, sstvImageUrl, SSTV_DIGITAL_MODE, type SstvImageEntry, type SstvModeInfo } from '../../api/client';
 import { useT } from '../../i18n';
 import { askConfirm } from '../ConfirmHost';
 
@@ -114,7 +114,7 @@ export function History({ images, modes, onChanged, onReuse, onReplyPicture }: {
     return () => window.removeEventListener('keydown', key);
   }, [selecting, open]);
   const count = (d: 'rx' | 'tx') => images.filter((i) => (d === 'tx' ? i.direction === 'tx' : i.direction !== 'tx')).length;
-  const modeName = (id: string) => modes.find((m) => m.id === id)?.name ?? id;
+  const modeName = (id: string) => modes.find((m) => m.id === id)?.name ?? (id === SSTV_DIGITAL_MODE ? 'HamDRM' : id);
   // la foto aperta in grande scorre dentro la sua cronologia (stessa direzione)
   // le ricezioni incomplete (poche righe, sincronismo scarso) vanno in fondo alla fila: le foto buone restano davanti
   const listOf = (d: 'rx' | 'tx') => images.filter((i) => (d === 'tx' ? i.direction === 'tx' : i.direction !== 'tx')).sort((a, b) => Number(!a.complete) - Number(!b.complete));

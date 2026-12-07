@@ -12,6 +12,8 @@ vi.mock('../../api/client', () => ({
   sstvAbort: vi.fn(() => Promise.resolve()),
   sstvTransmit: vi.fn(() => Promise.resolve()),
   sstvTransmitTone: vi.fn(() => Promise.resolve()),
+  putSstv: vi.fn(() => Promise.resolve()),
+  SSTV_DIGITAL_MODE: 'hamdrm',
 }));
 // jsdom non disegna: la foto "caricata" e' una tela finta e le misure dei livelli coprono tutta l'immagine (ogni clic prende il livello in cima)
 vi.mock('../../lib/sstvRender', () => ({
@@ -254,5 +256,25 @@ describe('Composer, tono di accesso al ripetitore', () => {
     composer({ snap: { ...withTone, tx: { ...withTone.tx, state: 'sending' } } });
     expect(screen.queryByRole('button', { name: 'Solo tono' })).toBeNull();
     expect(screen.getByRole('button', { name: /Ferma/ })).toBeInTheDocument();
+  });
+
+  it('in digital (HamDRM) shows robustness and bandwidth instead of the modes and sends with mode hamdrm, without the tone', async () => {
+    vi.mocked(sstvTransmit).mockClear();
+    const digital: SstvSnapshot = { ...withTone, settings: { ...withTone.settings, family: 'digital', digital: { robustness: 'E', bandwidth: 'narrow' } }, digital_tx_available: true };
+    composer({ snap: digital });
+    expect(screen.getByRole('group', { name: 'Digitale (HamDRM)' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Robustezza' })).toHaveValue('E');
+    expect(screen.getByRole('combobox', { name: 'Banda' })).toHaveValue('narrow');
+    expect(screen.queryByRole('button', { name: 'Tono + immagine' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Trasmetti/ }));
+    await waitFor(() => expect(sstvTransmit).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(sstvTransmit).mock.calls[0]?.[0]).toBe('hamdrm');
+    expect(vi.mocked(sstvTransmit).mock.calls[0]?.[3]).toBe(false);
+  });
+
+  it('in digital without the transmitter ready the send button is off and says why', () => {
+    composer({ snap: { ...SNAP, settings: { ...SNAP.settings, family: 'digital' }, digital_tx_available: false } });
+    expect(screen.getByRole('button', { name: /Trasmetti/ })).toBeDisabled();
+    expect(screen.getByText(/trasmettitore digitale non è ancora pronto/)).toBeInTheDocument();
   });
 });

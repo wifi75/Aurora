@@ -35,3 +35,11 @@ describe("piano di banda dell'SSTV", () => {
     expect(righe.find((r) => r.hz === 433_400_000)?.preferred).toBe(true);
   });
 });
+
+describe("piano di banda dell'SSTV digitale", () => {
+  it('tiene preferiti i centri di attivita delle immagini del piano IARU R1 e offre accanto 3733, 7173 e 14233 (da verificare)', () => {
+    const righe = bandPlanRows('DSSTV');
+    expect(righe.filter((r) => r.preferred).map((r) => r.hz)).toEqual([3_735_000, 7_165_000, 14_230_000, 21_340_000, 28_680_000]);
+    for (const hz of [3_733_000, 7_173_000, 14_233_000]) expect(righe.find((r) => r.hz === hz)?.preferred).toBe(false);
+  });
+});

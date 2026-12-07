@@ -541,3 +541,15 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-stage .sstv-tune-hist {
   height: 40px;
 }
+
+/* SSTV digitale (HamDRM): scelta della famiglia, robustezza e banda, stato della ricezione */
+.sstv-family button:disabled { opacity: 0.5; cursor: default; }
+.sstv-digital-fields { display: flex; gap: 0.7rem; align-items: end; flex-wrap: wrap; margin: 0; padding: 0.1rem 0.6rem 0.45rem; border: 1px solid var(--border); border-radius: 10px; min-width: min(100%, 330px); }
+.sstv-digital-fields legend { padding: 0 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+.sstv-digital-rx { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.8rem 1rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); }
+.sstv-digital-rx .notice { margin: 0; }
+.sstv-digital-state { margin: 0; font-weight: 600; }
+.sstv-digital-rx .sstv-progress > span { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent)); }
+.sstv-digital-quality { display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: var(--text-muted); font-weight: 600; }
+.sstv-digital-quality meter { flex: 1; height: 0.9rem; }
+.sstv-digital-quality b { color: var(--text); font-family: var(--font-data); min-width: 3ch; text-align: right; }

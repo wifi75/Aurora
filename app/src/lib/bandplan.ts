@@ -11,7 +11,7 @@ import type { FrequencyEntry } from '../api/client';
  * 3735, 7165, 14230, 21340, 28680. Regione 2 col piano ARRL, Regione 3 col piano IARU R3; dal 6 m in su il piano ARI.
  * Regione: `ALL` valida ovunque, `R1`, `R2` o `R3` solo li' (come nella tabella dei modi dell'FT8).
  */
-export type TextMode = 'PSK31' | 'PSK63' | 'RTTY' | 'OLIVIA' | 'SSTV' | 'CW' | 'SSB';
+export type TextMode = 'PSK31' | 'PSK63' | 'RTTY' | 'OLIVIA' | 'SSTV' | 'DSSTV' | 'CW' | 'SSB';
 
 type Row = readonly [band: string, hz: number, region: 'ALL' | 'R1' | 'R2' | 'R3', preferred: boolean];
 
@@ -93,6 +93,21 @@ const SSTV: readonly Row[] = [
   ['23cm', 1_296_500_000, 'ALL', true],
 ];
 
+// SSTV digitale (HamDRM, EasyPal e QSSTV): il piano IARU Regione 1 non ha frequenze proprie per l'SSTV digitale, solo i centri di attivita'
+// delle immagini (3735, 7165, 14230, 21340, 28680), che valgono anche qui. Le frequenze piu' usate in digitale (3733, 7173, 14233 in USB)
+// sono abitudini della comunita', non del piano: DA VERIFICARE con l'operatore prima di renderle preferite. Per ora preferite restano quelle
+// del piano, le altre si offrono accanto.
+const DSSTV: readonly Row[] = [
+  ['80m', 3_735_000, 'R1', true],
+  ['80m', 3_733_000, 'ALL', false],
+  ['40m', 7_165_000, 'R1', true],
+  ['40m', 7_173_000, 'ALL', false],
+  ['20m', 14_230_000, 'ALL', true],
+  ['20m', 14_233_000, 'ALL', false],
+  ['15m', 21_340_000, 'ALL', true],
+  ['10m', 28_680_000, 'ALL', true],
+];
+
 // CW dai piani di banda dell'ARI: HF dal piano IARU Regione 1 (https://www.ari.it/band-plan-hf-iaru-reg-1.html), dal 6 m in su dal piano
 // ARI (https://www.ari.it/bandplan.html). In HF non ci sono frequenze di chiamata CW: una frequenza dentro il tratto CW (preferita), poi i
 // centri di attivita' QRS e QRP e, in 80 m, il tratto per i collegamenti intercontinentali; dal 6 m in su i centri di attivita' CW, l'EME e
@@ -151,7 +166,7 @@ const SSB: readonly Row[] = [
   ['6m', 50_150_000, 'ALL', true],
 ];
 
-const PLAN: Record<TextMode, readonly Row[]> = { PSK31: PSK, PSK63: PSK, RTTY, OLIVIA, SSTV, CW, SSB };
+const PLAN: Record<TextMode, readonly Row[]> = { PSK31: PSK, PSK63: PSK, RTTY, OLIVIA, SSTV, DSSTV, CW, SSB };
 
 /** Le righe del piano di banda di un modo, nella forma della tabella delle frequenze (cosi' le mostra lo stesso selettore dell'FT8). */
 export function bandPlanRows(mode: TextMode): FrequencyEntry[] {
