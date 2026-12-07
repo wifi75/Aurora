@@ -1,13 +1,11 @@
-# Versione macOS di Aurora (non provata dall'autore, senza assistenza): a ogni push controlla che il motore compili anche sul Mac; a ogni release
-# pubblicata prepara il .dmg universale (Apple Silicon e Intel) e lo allega alla release con un nome fisso (link "latest/download" sempre validi).
+# Versione macOS di Aurora (non provata dall'autore, senza assistenza): a ogni release pubblicata (o a mano) controlla che il motore compili anche sul Mac e
+# prepara il .dmg universale (Apple Silicon e Intel) e lo allega alla release con un nome fisso (link "latest/download" sempre validi).
 # Accanto al .dmg allega il pacchetto di aggiornamento (Aurora.app compressa, Aurora-macOS.app.tar.gz) con la sua firma minisign (.sig),
 # fatta con la stessa chiave degli aggiornamenti di Windows: Aurora lo scarica, ne controlla la firma e si sostituisce da sola.
 # Il programma non e' firmato da Apple (solo firma ad hoc): al primo avvio macOS chiede conferma (tasto destro > Apri, oppure `xattr -cr`).
 name: macOS
 
 on:
-  push:
-    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
