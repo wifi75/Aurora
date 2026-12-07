@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StationStatus } from '../api/schemas';
-import { diagnose, parseContestNotice, parseSlowPc, slowerDepth, type DiagnosisInput } from './diagnosis';
+import { closeSlowPc, diagnose, parseContestNotice, parseSlowPc, resetSlowPcClosed, slowPcClosedDepths, slowerDepth, type DiagnosisInput } from './diagnosis';
 
 const status = (over: Partial<StationStatus> = {}): StationStatus => ({ dial_hz: 14_074_000, mode: 'FT8', tx_enabled: false, transmitting: false, decoding: false, de_call: 'IU3ABC', de_grid: 'IO91wm', ...over });
 const base = (over: Partial<DiagnosisInput> = {}): DiagnosisInput => ({
@@ -149,5 +149,16 @@ describe('slow PC: one step down in decoding depth, never on its own', () => {
     expect(slow('11.7|3', { slowPcDismissed: ['3'] })).toEqual([]);
     expect(slow('11.2|2', { slowPcDismissed: ['3'] })).toHaveLength(1);
     expect(diagnose({ ...base, now: 990_000 + 11 * 60_000, notices: { slow_pc: { detail: '11.7|3', at: 990_000 } } })).toEqual([]);
+  });
+});
+
+describe('slow PC card closed', () => {
+  it('stays closed after a restart for a week, then comes back', () => {
+    resetSlowPcClosed();
+    const t0 = 5_000_000_000;
+    closeSlowPc('1', t0);
+    expect(slowPcClosedDepths(t0 + 1000)).toEqual(['1']);
+    expect(slowPcClosedDepths(t0 + 8 * 24 * 3600 * 1000)).toEqual([]);
+    resetSlowPcClosed();
   });
 });

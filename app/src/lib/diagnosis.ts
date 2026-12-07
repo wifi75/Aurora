@@ -81,17 +81,40 @@ export function slowerDepth(depth: string | null): '2' | '1' | null {
   return depth === '3' ? '2' : depth === '2' ? '1' : null;
 }
 
-// Il consiglio chiuso non torna per la stessa profondita' fino al riavvio di Aurora (non si insiste: il PC resta quello)
-const slowPcClosed = new Set<string>();
-export function closeSlowPc(depth: string): void {
-  slowPcClosed.add(depth);
+// Il consiglio chiuso non torna per la stessa profondita' (non si insiste: il PC resta quello). Si ricorda anche dopo il riavvio di
+// Aurora per una settimana: chi e' gia' a Veloce non ha altro da togliere e la scheda tornava a ogni avvio.
+const SLOW_PC_KEY = 'aurora-slowpc-closed';
+const SLOW_PC_KEEP_MS = 7 * 24 * 3600 * 1000;
+const slowPcClosed = new Map<string, number>();
+function readSlowPcStore(now: number): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(SLOW_PC_KEY) ?? '{}');
+    if (raw === null || typeof raw !== 'object') return {};
+    return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([, at]) => typeof at === 'number' && now - at < SLOW_PC_KEEP_MS)) as Record<string, number>;
+  } catch {
+    return {};
+  }
 }
-export function slowPcClosedDepths(): string[] {
-  return [...slowPcClosed];
+export function closeSlowPc(depth: string, now = Date.now()): void {
+  slowPcClosed.set(depth, now);
+  try {
+    globalThis.localStorage?.setItem(SLOW_PC_KEY, JSON.stringify({ ...readSlowPcStore(now), [depth]: now }));
+  } catch {
+    // memoria del browser non disponibile: vale fino al riavvio
+  }
+}
+export function slowPcClosedDepths(now = Date.now()): string[] {
+  const fresh = [...slowPcClosed].filter(([, at]) => now - at < SLOW_PC_KEEP_MS).map(([d]) => d);
+  return [...new Set([...fresh, ...Object.keys(readSlowPcStore(now))])];
 }
 /** Solo per le prove. */
 export function resetSlowPcClosed(): void {
   slowPcClosed.clear();
+  try {
+    globalThis.localStorage?.removeItem(SLOW_PC_KEY);
+  } catch {
+    // niente
+  }
 }
 
 /** Soglie dell'orologio in parti del periodo: oltre il 4 % i messaggi deboli si perdono, oltre l'8 % la decodifica peggiora molto. */

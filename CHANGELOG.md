@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **Avviso «il PC decodifica lentamente» chiuso: non torna a ogni riavvio** (I4oqa, #174): chi e' gia' alla profondita' Veloce non ha altro da togliere e la scheda gialla ricompariva a ogni avvio. Chiusa, resta chiusa per la stessa profondita' per una settimana, anche dopo il riavvio.
 - **Pagina SSTV: contenuto centrato e «Sintonia» piu' larga** (proposta di Luc, ON7KEC, #171): ricezione e composizione al centro della finestra, indicatore di sintonia largo come l'immagine con storico piu' alto. Solo CSS, controllato in tema chiaro e scuro a piu' larghezze.
 
 ## 1.4.0 - 2026-12-07
