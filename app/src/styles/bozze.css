@@ -1673,6 +1673,8 @@ html:root:root[data-bozza][data-theme='light'] .sstv-head select {
 }
 html:root:root[data-bozza][data-theme='light'] .sstv-head :is(select, button, input):not(.detach-btn):hover:not(:disabled):not(.sstv-btn--pri) { background-color: #ece8ff !important; }
 html:root:root[data-bozza][data-theme='light'] .sstv-head :is(button.on, button.wefax-tog.on, button[aria-pressed='true']):not(.detach-btn) { background-color: rgba(11, 154, 106, .18) !important; color: #075c47 !important; border-color: rgba(11, 154, 106, .55) !important; }
+/* le schede della pagina SSTV (Ricevi/Componi, Analogico/Digitale) hanno il gradiente viola di sstv.css: sotto il verde della bozza va tolto, se no il testo verde finisce sul viola */
+html:root:root[data-bozza] .sstv-head .sstv-views button.on { background-image: none !important; box-shadow: none !important; }
 html:root:root[data-bozza][data-theme='light'] .sstv-head .sstv-btn--pri { background: rgba(91, 69, 214, .18) !important; color: #2b1d78 !important; border-color: #5b45d6 !important; }
 
 /* pulsanti e menu dentro le pagine SSTV e WEFAX (Ferma ascolto, Scarta, Ricevi ora, scelta del modo...): stessa forma della testata */

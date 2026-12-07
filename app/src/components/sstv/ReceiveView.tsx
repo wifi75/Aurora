@@ -294,7 +294,7 @@ export function ReceiveView({
           <button
             type="button"
             className="glass sstv-btn sstv-btn--primary sstv-btn--tx"
-            disabled={!snap.can_transmit || rx.receiving || snap.tx.state === 'sending'}
+            disabled={!snap.can_transmit || (digital && !snap.digital_tx_available) || rx.receiving || snap.tx.state === 'sending'}
             title={rx.receiving ? t('sstv.rx.txWait') : t('sstv.rx.txHint')}
             onClick={onTransmit}
           >
