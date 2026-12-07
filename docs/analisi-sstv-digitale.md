@@ -293,6 +293,29 @@ Letti in QSSTV `drmtx/common/util/Utilities.cpp` (`CDRMBandpassFilt`, V. Fischer
   compressori della radio); niente prove con evanescenza; la scelta della compressione dipende da `layer_rate` di
   openjp2 (approssimato, compensato dalla misura).
 
+### Quinto blocco: adattatore del servizio (2026-12-07, crate `sstv-hamdrm`) [provato]
+- **Dove**: crate a parte (`core/crates/sstv-hamdrm`, dipende da `mode-sstv` e `mode-dsstv`), installato in
+  `core/crates/aurora/src/lib.rs` con `sstv.set_digital_backend(Box::new(HamDrmBackend::new()))`. `mode-dsstv` non e' toccato.
+- **12 -> 48 kHz**: tre zeri fra due campioni e guadagno 4. Il ricevitore non ha un ingresso pubblico a 12 kHz; il suo
+  primo stadio (`stream::Baseband`, 511 prese Blackman, banda 150-3050 Hz audio) fa da filtro d'interpolazione: le
+  immagini cadono sopra 6 kHz, nella banda oscura. **48 -> 12 kHz**: un campione ogni quattro, passa-banda acceso.
+- **Trasmissione**: `TxConfig` di fabbrica (16-QAM, corto, RS2, run-in/out 24/10) con robustezza e banda delle
+  impostazioni, `ImageLimits` con 120 s (non c'e' una scelta del tempo nelle impostazioni; sotto i 330 s della catena di
+  Aurora); nome del file `NOMINATIVO_ssssss.jp2` diverso a ogni invio (l'identificativo di trasporto nasce dal nome);
+  senza nominativo della stazione la trasmissione si rifiuta (serve al FAC). L'onda si calcola tutta e parte con
+  `start_wave` del servizio: stessa catena, PTT, Abilita Tx (`check_tx_allowed`), Stop e avanzamento dell'analogico.
+  Il BSR si trasmette come file `bsr.bin` senza RS.
+- **Ricezione**: eventi dal confronto dello stato fra un blocco e l'altro; qualita' = pacchetti buoni sui pacchetti dall'ultimo
+  avanzamento (media mobile); alla perdita dell'aggancio con il file incompleto: immagine parziale (solo file senza RS,
+  quindi di rado con RS2) e `Incomplete` con i segmenti mancanti e il testo BSR. Un `bsr.bin` ricevuto si annota nel registro.
+- **Lock**: `snapshot()` legge le disponibilita' da variabili atomiche; la codifica usa un `DigitalEncoder` preso con un
+  lock breve. Il mutex del ricevitore lo tiene solo il thread di ricezione.
+- **Prove** (`cargo test -j 2 -p sstv-hamdrm -- --test-threads=1`): anello trasmissione -> 16 dB di rumore -> servizio ->
+  immagine `hamdrm` completa in cronologia col nominativo; tre secondi persi -> segmenti mancanti, BSR pronto e trasmesso;
+  in `mode-sstv` lo stato che risponde in meno di 100 ms con il ricevitore fermo in un calcolo.
+- **Manca**: ripetizione dei segmenti chiesti da un BSR ricevuto (`TxPlan::repeat` c'e', serve un comando dell'operatore
+  nella pagina); scelta del tempo massimo e del QAM nelle impostazioni; prove in aria con EasyPal e QSSTV.
+
 ---
 
 ## Fonti
