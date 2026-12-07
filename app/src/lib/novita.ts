@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.2',
-    released: '2026-12-07T23:00:00Z',
+    released: '2026-12-07T19:22:33Z',
     kind: 'new',
     title: [
       "Aurora ha bisogno di te",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.2',
-    released: '2026-12-07T23:00:00Z',
+    released: '2026-12-07T19:22:33Z',
     kind: 'fixed',
     title: [
       'Correzioni di bug minori e piccoli miglioramenti',
