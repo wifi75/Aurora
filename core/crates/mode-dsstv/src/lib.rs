@@ -27,6 +27,7 @@ pub mod coding;
 pub mod fac;
 pub mod msc;
 pub mod ofdm;
+pub mod packet;
 pub mod params;
 pub mod qam;
 pub mod rx;
