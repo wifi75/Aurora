@@ -41,8 +41,15 @@ export function buildCq(raw: string, myCall: string, myGrid: string): CqBuild {
 export interface CqModifierPrefs {
   /** L'ultimo modificatore scritto (gia' normalizzato e valido). */
   last: string;
-  /** Le tre scelte rapide. */
+  /** Le tre scelte rapide: il testo che entra nel CQ (il modificatore). */
   presets: [string, string, string];
+  /** L'etichetta scritta sul tastino di ogni scelta (vuota = si vede il testo del modificatore). */
+  labels: [string, string, string];
+}
+
+/** L'etichetta di un tastino: libera, fino a 8 caratteri, senza spazi doppi (solo per la vista, non va in onda). */
+export function cleanLabel(v: unknown): string {
+  return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 8) : '';
 }
 
 export const CQ_MODIFIER_KEY = 'aurora-cq-modifier';
@@ -59,7 +66,7 @@ function clean(v: unknown): string {
 }
 
 export function readCqModifier(storage: ReadableStorage): CqModifierPrefs {
-  const base: CqModifierPrefs = { last: '', presets: [...DEFAULT_PRESETS] };
+  const base: CqModifierPrefs = { last: '', presets: [...DEFAULT_PRESETS], labels: ['', '', ''] };
   try {
     const raw = storage?.getItem(CQ_MODIFIER_KEY);
     if (!raw) return base;
@@ -67,7 +74,8 @@ export function readCqModifier(storage: ReadableStorage): CqModifierPrefs {
     if (typeof p !== 'object' || p === null) return base;
     const o = p as Record<string, unknown>;
     const presets = Array.isArray(o.presets) && o.presets.length === 3 ? (o.presets.map(clean) as [string, string, string]) : base.presets;
-    return { last: clean(o.last), presets };
+    const labels = Array.isArray(o.labels) && o.labels.length === 3 ? (o.labels.map(cleanLabel) as [string, string, string]) : base.labels;
+    return { last: clean(o.last), presets, labels };
   } catch {
     return base;
   }
@@ -84,10 +92,12 @@ export function saveCqModifier(storage: WritableStorage, prefs: CqModifierPrefs)
 interface CqModifierStore extends CqModifierPrefs {
   setLast(v: string): void;
   setPreset(i: number, v: string): void;
+  /** Cambia insieme il testo e l'etichetta di una scelta (testo non ammesso = non cambia niente e restituisce false). */
+  editPreset(i: number, text: string, label: string): boolean;
 }
 
 export const useCqModifier = create<CqModifierStore>((set, get) => {
-  const save = () => saveCqModifier(browserStorage(), { last: get().last, presets: get().presets });
+  const save = () => saveCqModifier(browserStorage(), { last: get().last, presets: get().presets, labels: get().labels });
   return {
     ...readCqModifier(browserStorage()),
     setLast(v) {
@@ -100,6 +110,18 @@ export const useCqModifier = create<CqModifierStore>((set, get) => {
       presets[i] = clean(v);
       set({ presets });
       save();
+    },
+    editPreset(i, text, label) {
+      if (i < 0 || i > 2) return false;
+      const m = normalizeCqModifier(text);
+      if (!isValidCqModifier(m)) return false;
+      const presets = [...get().presets] as [string, string, string];
+      const labels = [...get().labels] as [string, string, string];
+      presets[i] = m;
+      labels[i] = cleanLabel(label);
+      set({ presets, labels });
+      save();
+      return true;
     },
   };
 });

@@ -264,23 +264,29 @@ html[data-theme='light'] .tx-panel .tx-list li[aria-current='true'] { border-col
 .tx-panel .tx-list li .tx-msg-edit:focus { outline: none; border-color: #8e7bff; background: color-mix(in srgb, var(--panel) 85%, transparent); }
 .tx-panel .tx-list li .tx-msg-edit:disabled { cursor: inherit; }
 
-/* Tx6: modificatore del CQ e tre scelte rapide, piccoli e piatti come il campo del messaggio; colori dal tema */
-.tx-panel .tx-list li .cqmod { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; margin: 0 4px; }
-.tx-panel .tx-list li .cqmod-input {
-  width: 5ch; min-width: 0; margin: 0; padding: 0 3px; font: inherit; font-size: .85em; line-height: 1.3;
-  color: inherit; background: transparent; text-transform: uppercase; text-align: center;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 4px;
-}
-.tx-panel .tx-list li .cqmod-input:focus { outline: none; border-color: var(--accent, #8e7bff); background: color-mix(in srgb, var(--panel) 85%, transparent); }
-.tx-panel .tx-list li .cqmod-input[aria-invalid='true'] { border-color: var(--danger, #ff5d6c); }
+/* Tx6: le tre scelte rapide del modificatore del CQ, piccole e piatte; quella accesa si vede bene; colori dal tema */
+.tx-panel .tx-list li .cqmod { position: relative; display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; margin: 0 4px; }
 .tx-panel .tx-list li .cqmod-chip {
-  margin: 0; padding: 0 4px; min-width: 0; height: auto; font: inherit; font-size: .72em; line-height: 1.4;
-  color: inherit; opacity: .7; background: transparent; cursor: pointer;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 999px;
+  margin: 0; padding: 1px 8px; min-width: 0; height: auto; font: inherit; font-size: .78em; line-height: 1.4; font-weight: 600;
+  color: inherit; opacity: .75; background: transparent; cursor: pointer;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
 }
-.tx-panel .tx-list li .cqmod-chip:hover:not(:disabled) { opacity: 1; }
-.tx-panel .tx-list li .cqmod-chip[data-on='true'] { opacity: 1; border-color: currentColor; }
-.tx-panel .tx-list li .cqmod-chip:disabled, .tx-panel .tx-list li .cqmod-input:disabled { opacity: .35; cursor: inherit; }
+.tx-panel .tx-list li .cqmod-chip:hover:not(:disabled) { opacity: 1; border-color: color-mix(in srgb, currentColor 60%, transparent); }
+.tx-panel .tx-list li .cqmod-chip[data-on='true'] {
+  opacity: 1; font-weight: 800; color: var(--on-accent, #fff); background: var(--accent, #8e7bff); border-color: var(--accent, #8e7bff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #8e7bff) 35%, transparent);
+}
+.tx-panel .tx-list li .cqmod-tick { font-size: .7em; margin-right: 4px; vertical-align: 1px; }
+.tx-panel .tx-list li .cqmod-chip:disabled { opacity: .35; cursor: inherit; }
+.tx-panel .tx-list li .cqmod-edit {
+  position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px;
+  padding: 8px; background: var(--panel, #1c1f2b); color: var(--text, inherit); font-size: .85em; white-space: nowrap;
+  border: 1px solid var(--border, color-mix(in srgb, currentColor 30%, transparent)); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.tx-panel .tx-list li .cqmod-edit label { display: flex; flex-direction: column; gap: 2px; font-size: .85em; opacity: .85; }
+.tx-panel .tx-list li .cqmod-edit input { width: 8ch; padding: 1px 4px; font: inherit; color: inherit; background: transparent; text-transform: uppercase; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px; }
+.tx-panel .tx-list li .cqmod-edit input[aria-invalid='true'] { border-color: var(--danger, #ff5d6c); }
+.tx-panel .tx-list li .cqmod-edit button { padding: 1px 8px; font: inherit; cursor: pointer; }
 
 /* Comandi: orologio con l'anello del periodo, e Tx, Rx e Report in grande */
 .cmd-clock { display: flex; align-items: center; gap: 12px; padding: 4px 2px 8px; }

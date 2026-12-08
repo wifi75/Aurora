@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCq, CQ_MODIFIER_KEY, DEFAULT_PRESETS, isValidCqModifier, normalizeCqModifier, readCqModifier, saveCqModifier } from './cqModifier';
+import { buildCq, cleanLabel, CQ_MODIFIER_KEY, DEFAULT_PRESETS, isValidCqModifier, normalizeCqModifier, readCqModifier, saveCqModifier } from './cqModifier';
 
 const mem = (init: Record<string, string> = {}) => {
   const data = { ...init };
@@ -25,11 +25,18 @@ describe('modificatore del CQ', () => {
 
   it('ricorda ultimo valore e scelte, e riconvalida quando rilegge', () => {
     const s = mem();
-    expect(readCqModifier(s)).toEqual({ last: '', presets: DEFAULT_PRESETS });
-    saveCqModifier(s, { last: 'WWFF', presets: ['POTA', '', '001'] });
-    expect(readCqModifier(s)).toEqual({ last: 'WWFF', presets: ['POTA', '', '001'] });
+    expect(readCqModifier(s)).toEqual({ last: '', presets: DEFAULT_PRESETS, labels: ['', '', ''] });
+    saveCqModifier(s, { last: 'WWFF', presets: ['POTA', '', '001'], labels: ['', '', ''] });
+    expect(readCqModifier(s)).toEqual({ last: 'WWFF', presets: ['POTA', '', '001'], labels: ['', '', ''] });
     const broken = mem({ [CQ_MODIFIER_KEY]: JSON.stringify({ last: 'TROPPO', presets: ['ok', 'x-y', 7] }) });
-    expect(readCqModifier(broken)).toEqual({ last: '', presets: ['OK', '', ''] });
-    expect(readCqModifier(mem({ [CQ_MODIFIER_KEY]: '{rotto' }))).toEqual({ last: '', presets: DEFAULT_PRESETS });
+    expect(readCqModifier(broken)).toEqual({ last: '', presets: ['OK', '', ''], labels: ['', '', ''] });
+    expect(readCqModifier(mem({ [CQ_MODIFIER_KEY]: '{rotto' }))).toEqual({ last: '', presets: DEFAULT_PRESETS, labels: ['', '', ''] });
+  });
+
+  it('l’etichetta del tastino è libera (8 caratteri) e il testo resta validato', () => {
+    const s = mem();
+    saveCqModifier(s, { last: '', presets: ['POTA', 'DX', 'SOTA'], labels: ['Parco', '', 'x'.repeat(20)] });
+    expect(readCqModifier(s).labels).toEqual(['Parco', '', 'xxxxxxxx']);
+    expect(cleanLabel('  a   b ')).toBe('a b');
   });
 });

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { buildCq, isValidCqModifier, normalizeCqModifier, useCqModifier } from '../lib/cqModifier';
+import { buildCq, cleanLabel, isValidCqModifier, normalizeCqModifier, useCqModifier } from '../lib/cqModifier';
 
 interface Props {
   myCall: string;
@@ -13,15 +13,17 @@ interface Props {
 }
 
 /**
- * Il modificatore del CQ (POTA, DX, 000...) scritto a mano accanto al Tx6, con tre scelte rapide piccole: clic = usa, clic destro =
- * salva li' il valore del campo. Si convalida prima di mandare: un testo che non entra nel CQ standard non cambia niente.
+ * Il modificatore del CQ (POTA, DX, SOTA, 000...) con tre soli tastini accanto al Tx6. Clic = usa quel modificatore (il tastino acceso si
+ * vede bene), clic sul tastino acceso = torna il CQ standard. Doppio clic o tasto destro = modifica il tastino: l'etichetta che si legge
+ * e il testo che entra nel CQ. Si convalida prima di mandare: un testo che non entra nel CQ standard non cambia niente.
  */
 export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: Props) {
   const t = useT();
-  const { last, presets, setLast, setPreset } = useCqModifier();
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? last;
-  const bad = !isValidCqModifier(normalizeCqModifier(value));
+  const { last, presets, labels, setLast, editPreset } = useCqModifier();
+  const [editing, setEditing] = useState<number | null>(null);
+  const [labelDraft, setLabelDraft] = useState('');
+  const [textDraft, setTextDraft] = useState('');
+  const box = useRef<HTMLSpanElement>(null);
 
   const apply = (raw: string) => {
     const built = buildCq(raw, myCall, myGrid);
@@ -29,60 +31,112 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
       onError(built.reason === 'invalid' ? t('cqmod.invalid') : t('cqmod.nonstandard', { call: myCall }));
       return;
     }
-    setDraft(null);
     setLast(raw);
     onError('');
     onApply(built.text);
   };
 
+  const open = (i: number) => {
+    setLabelDraft(labels[i] || presets[i] || '');
+    setTextDraft(presets[i] ?? '');
+    setEditing(i);
+  };
+
+  const save = () => {
+    if (editing === null) return;
+    const text = normalizeCqModifier(textDraft);
+    if (!isValidCqModifier(text)) {
+      onError(t('cqmod.invalid'));
+      return;
+    }
+    // un'etichetta uguale al testo non serve salvarla: il tastino mostra gia' il testo
+    editPreset(editing, text, cleanLabel(labelDraft) === text ? '' : labelDraft);
+    onError('');
+    setEditing(null);
+  };
+
+  // chiude l'editor con Esc o con un clic fuori
+  useEffect(() => {
+    if (editing === null) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setEditing(null);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [editing]);
+
   return (
-    <span className="cqmod" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <input
-        type="text"
-        className="data cqmod-input"
-        value={value}
-        placeholder="DX"
-        maxLength={8}
-        size={4}
-        disabled={disabled}
-        spellCheck={false}
-        autoComplete="off"
-        aria-label={t('cqmod.label')}
-        aria-invalid={bad || undefined}
-        title={t('cqmod.tip')}
-        onChange={(e) => setDraft(e.target.value.toUpperCase())}
-        onBlur={() => draft !== null && apply(draft)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            apply(value);
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            setDraft(null);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-      {presets.map((p, i) => (
-        <button
-          type="button"
-          key={i}
-          className="cqmod-chip"
-          data-on={p !== '' && p === last ? 'true' : undefined}
-          disabled={disabled}
-          title={p ? t('cqmod.chip', { v: p }) : t('cqmod.chipEmpty')}
-          aria-label={p ? t('cqmod.chip', { v: p }) : t('cqmod.chipEmpty')}
-          onClick={() => p !== '' && apply(p)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            const v = normalizeCqModifier(value);
-            if (isValidCqModifier(v)) setPreset(i, v);
-            else onError(t('cqmod.invalid'));
-          }}
-        >
-          {p || '·'}
-        </button>
-      ))}
+    <span className="cqmod" ref={box} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      {presets.map((p, i) => {
+        const on = p !== '' && p === last;
+        const shown = labels[i] || p || '·';
+        return (
+          <button
+            type="button"
+            key={i}
+            className="cqmod-chip"
+            data-on={on ? 'true' : undefined}
+            aria-pressed={on}
+            disabled={disabled}
+            title={p ? t('cqmod.chip', { v: p }) : t('cqmod.chipEmpty')}
+            aria-label={p ? t('cqmod.chip', { v: p }) : t('cqmod.chipEmpty')}
+            onClick={() => {
+              if (p === '') open(i);
+              else apply(on ? '' : p);
+            }}
+            onDoubleClick={() => open(i)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              open(i);
+            }}
+          >
+            {on ? <span aria-hidden="true" className="cqmod-tick">●</span> : null}
+            {shown}
+          </button>
+        );
+      })}
+      {editing !== null ? (
+        <span className="cqmod-edit" role="dialog" aria-label={t('cqmod.edit')}>
+          <label>
+            <span>{t('cqmod.editLabel')}</span>
+            <input
+              type="text"
+              className="data"
+              value={labelDraft}
+              maxLength={8}
+              size={8}
+              spellCheck={false}
+              autoComplete="off"
+              autoFocus
+              onChange={(e) => setLabelDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save();
+                else if (e.key === 'Escape') setEditing(null);
+              }}
+            />
+          </label>
+          <label>
+            <span>{t('cqmod.editText')}</span>
+            <input
+              type="text"
+              className="data"
+              value={textDraft}
+              maxLength={8}
+              size={8}
+              spellCheck={false}
+              autoComplete="off"
+              aria-invalid={!isValidCqModifier(normalizeCqModifier(textDraft)) || undefined}
+              onChange={(e) => setTextDraft(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save();
+                else if (e.key === 'Escape') setEditing(null);
+              }}
+            />
+          </label>
+          <button type="button" className="cqmod-save" onClick={save}>{t('cqmod.save')}</button>
+          <button type="button" onClick={() => setEditing(null)}>{t('cqmod.cancel')}</button>
+        </span>
+      ) : null}
     </span>
   );
 }
