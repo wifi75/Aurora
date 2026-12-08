@@ -25,8 +25,14 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+];
+
+export const NOVITA: readonly Novita[] = [
   {
+    version: '1.5.8',
+    released: '2026-12-08T15:00:00Z',
     kind: 'new',
+    featured: true,
     title: [
       'Attivatore POTA: autospot opzionale',
       'POTA activator: optional self-spot',
@@ -45,6 +51,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.5.8',
+    released: '2026-12-08T15:00:00Z',
     kind: 'new',
     title: [
       'Caccia POTA: richiamare chi ha cambiato parco',
@@ -63,9 +71,48 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Em Definições › Modos › FT8 · FT4 › CQ especiais, com «Procurar o parque nos spots POTA» ligado, a nova opção «Permitir o duplicado se a estação mudou de parque» (desligada de origem) deixa o Wait and Pounce voltar a chamar uma estação já trabalhada nesta sessão quando nos spots POTA tiver um parque diferente de cada QSO anterior com ela. Se um parque não for conhecido fica o duplicado. O parque do spot é escrito no QSO (SIG_INFO).',
     ],
   },
-];
-
-export const NOVITA: readonly Novita[] = [
+  {
+    version: '1.5.8',
+    released: '2026-12-08T15:00:00Z',
+    kind: 'changed',
+    title: [
+      'JTAlert: colori dei nominativi e richieste UDP più tolleranti',
+      'JTAlert: callsign colours and more tolerant UDP requests',
+      'JTAlert: Rufzeichenfarben und tolerantere UDP-Anfragen',
+      'JTAlert : couleurs des indicatifs et requêtes UDP plus tolérantes',
+      'JTAlert: colores de los indicativos y peticiones UDP más tolerantes',
+      'JTAlert: cores dos indicativos e pedidos UDP mais tolerantes',
+    ],
+    text: [
+      'Con «Accetta le richieste UDP» acceso, Aurora applica i colori dei nominativi che JTAlert rimanda (Attività di banda e lista Rx), risponde con il doppio clic e ferma la trasmissione su richiesta; Reply e Highlight Callsign si leggono anche senza i campi in coda. Provato con prove automatiche, non ancora con un JTAlert vero.',
+      'With “Accept UDP requests” on, Aurora applies the callsign colours JTAlert sends back (Band Activity and Rx list), replies on double click and stops transmitting on request; Reply and Highlight Callsign are read even without the trailing fields. Tested with automatic tests, not yet with a real JTAlert.',
+      'Mit eingeschaltetem „UDP-Anfragen annehmen“ übernimmt Aurora die Rufzeichenfarben, die JTAlert zurückschickt (Bandaktivität und Rx-Liste), antwortet per Doppelklick und stoppt das Senden auf Anfrage; Reply und Highlight Callsign werden auch ohne die abschließenden Felder gelesen. Mit automatischen Tests geprüft, noch nicht mit einem echten JTAlert.',
+      'Avec « Accepter les requêtes UDP » activé, Aurora applique les couleurs des indicatifs renvoyées par JTAlert (Activité de bande et liste Rx), répond au double clic et arrête l’émission sur demande ; Reply et Highlight Callsign sont lus même sans les champs de fin. Vérifié par des tests automatiques, pas encore avec un vrai JTAlert.',
+      'Con «Aceptar peticiones UDP» encendido, Aurora aplica los colores de los indicativos que JTAlert devuelve (Actividad de banda y lista Rx), responde con doble clic y detiene la transmisión cuando se pide; Reply y Highlight Callsign se leen aunque falten los campos finales. Probado con pruebas automáticas, todavía no con un JTAlert real.',
+      'Com «Aceitar pedidos UDP» ligado, a Aurora aplica as cores dos indicativos que o JTAlert devolve (Atividade de banda e lista Rx), responde com duplo clique e para a transmissão a pedido; Reply e Highlight Callsign são lidos mesmo sem os campos finais. Testado com testes automáticos, ainda não com um JTAlert real.',
+    ],
+  },
+  {
+    version: '1.5.8',
+    released: '2026-12-08T15:00:00Z',
+    kind: 'fixed',
+    title: [
+      "Correzioni di bug minori e piccoli miglioramenti",
+      "Minor bug fixes and small improvements",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
+      "Corrections de bugs mineurs et petites améliorations",
+      "Correcciones de errores menores y pequeñas mejoras",
+      "Correções de erros menores e pequenas melhorias",
+    ],
+    text: [
+      "Correzioni di bug minori e piccoli miglioramenti.",
+      "Minor bug fixes and small improvements.",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Corrections de bugs mineurs et petites améliorations.",
+      "Correcciones de errores menores y pequeñas mejoras.",
+      "Correções de erros menores e pequenas melhorias.",
+    ],
+  },
   {
     version: '1.5.7',
     released: '2026-12-08T12:18:02Z',
@@ -825,90 +872,6 @@ export const NOVITA: readonly Novita[] = [
       'Dans l’en-tête de la page SSTV, les boutons « Analogique » et « Numérique », comme dans QSSTV : le HamDRM n’a pas de VIS et se choisit à la main. En numérique, l’éditeur propose robustesse (A, B, E) et bande (2,3 ou 2,5 kHz) à la place des modes, la réception montre l’accrochage, les segments arrivés et la qualité, et les images vont dans le même historique. L’émission passe par la même chaîne que l’analogique (PTT, Activer Tx, Stop), 2 minutes au plus par image ; un fichier resté incomplet montre les segments manquants et « Envoyer le BSR » demande au correspondant de les répéter.',
       'En la cabecera de la página SSTV, los botones «Analógico» y «Digital», como en QSSTV: HamDRM no tiene VIS y se elige a mano. En digital el compositor ofrece robustez (A, B, E) y ancho de banda (2,3 o 2,5 kHz) en lugar de los modos, la recepción muestra enganche, segmentos llegados y calidad, y las imágenes van al mismo historial. Se transmite con la misma cadena que el analógico (PTT, Activar Tx, Stop), como máximo 2 minutos por imagen; un archivo incompleto muestra los segmentos que faltan y «Enviar BSR» pide al corresponsal que los repita.',
       'No cabeçalho da página SSTV, os botões «Analógico» e «Digital», como no QSSTV: o HamDRM não tem VIS e escolhe-se à mão. Em digital o compositor propõe robustez (A, B, E) e largura de banda (2,3 ou 2,5 kHz) no lugar dos modos, a receção mostra a sincronização, os segmentos chegados e a qualidade, e as imagens vão para o mesmo histórico. Transmite-se com a mesma cadeia do analógico (PTT, Ativar Tx, Stop), no máximo 2 minutos por imagem; um ficheiro incompleto mostra os segmentos em falta e «Enviar BSR» pede ao correspondente que os repita.',
-    ],
-  },
-  {
-    version: '1.5.0',
-    released: '2026-12-07T18:23:17Z',
-    kind: 'new',
-    title: [
-      'Foto della stazione anche da HamQTH',
-      'Station photo from HamQTH too',
-      'Foto der Station auch von HamQTH',
-      'Photo de la station aussi depuis HamQTH',
-      'Foto de la estación también desde HamQTH',
-      'Foto da estação também do HamQTH',
-    ],
-    text: [
-      'Senza abbonamento XML di QRZ la foto della stazione in QSO può arrivare da HamQTH, gratuito: nuova opzione «Foto della stazione in QSO (HamQTH)», spenta di fabbrica, in Impostazioni › Log, cluster e servizi › Servizi online, nel riquadro della ricerca HamQTH. Se QRZ ha una foto vince QRZ, altrimenti si mostra quella di HamQTH; senza foto la finestrella dice perché. La foto la scarica Aurora una volta sola e solo dal sito di HamQTH, con la scritta «Data provided by HamQTH.com».',
-      'Without a QRZ XML subscription the photo of the station in QSO can come from HamQTH, which is free: new option “Photo of the station in QSO (HamQTH)”, off by default, in Settings › Log, cluster and services › Online services, in the HamQTH lookup box. If QRZ has a photo QRZ wins, otherwise the HamQTH one is shown; without a photo the small window says why. Aurora downloads the photo only once and only from the HamQTH site, with the line “Data provided by HamQTH.com”.',
-      'Ohne XML-Abo von QRZ kann das Foto der Station im QSO von HamQTH kommen, kostenlos: neue Option „Foto der Station im QSO (HamQTH)“, ab Werk aus, unter Einstellungen › Log, Cluster und Dienste › Online-Dienste, im Kasten der HamQTH-Suche. Hat QRZ ein Foto, gewinnt QRZ, sonst wird das von HamQTH gezeigt; ohne Foto sagt das Fenster warum. Aurora lädt das Foto nur einmal und nur von der HamQTH-Seite, mit dem Hinweis „Data provided by HamQTH.com“.',
-      'Sans abonnement XML de QRZ, la photo de la station en QSO peut venir de HamQTH, gratuit : nouvelle option « Photo de la station en QSO (HamQTH) », désactivée d’usine, dans Paramètres › Log, cluster et services › Services en ligne, dans le cadre de la recherche HamQTH. Si QRZ a une photo, QRZ l’emporte, sinon c’est celle de HamQTH ; sans photo la petite fenêtre dit pourquoi. Aurora télécharge la photo une seule fois et uniquement depuis le site de HamQTH, avec la mention « Data provided by HamQTH.com ».',
-      'Sin suscripción XML de QRZ la foto de la estación en QSO puede llegar de HamQTH, gratuito: nueva opción «Foto de la estación en QSO (HamQTH)», apagada de fábrica, en Ajustes › Log, cluster y servicios › Servicios en línea, en el recuadro de la búsqueda HamQTH. Si QRZ tiene foto gana QRZ; si no, se muestra la de HamQTH; sin foto la ventanita dice por qué. Aurora descarga la foto una sola vez y solo desde el sitio de HamQTH, con el texto «Data provided by HamQTH.com».',
-      'Sem assinatura XML do QRZ a foto da estação em QSO pode vir do HamQTH, gratuito: nova opção «Foto da estação em QSO (HamQTH)», desligada de fábrica, em Definições › Log, cluster e serviços › Serviços online, no quadro da pesquisa HamQTH. Se o QRZ tiver foto ganha o QRZ, senão mostra-se a do HamQTH; sem foto a janelinha diz porquê. A Aurora descarrega a foto uma só vez e só do site do HamQTH, com a indicação «Data provided by HamQTH.com».',
-    ],
-  },
-  {
-    version: '1.5.0',
-    released: '2026-12-07T18:23:17Z',
-    kind: 'new',
-    title: [
-      'Pagina HRDLOG.net: tutte le funzioni del servizio',
-      'HRDLOG.net page: every feature of the service',
-      'Seite HRDLOG.net: alle Funktionen des Dienstes',
-      'Page HRDLOG.net : toutes les fonctions du service',
-      'Página HRDLOG.net: todas las funciones del servicio',
-      'Página HRDLOG.net: todas as funções do serviço',
-    ],
-    text: [
-      'Nuova pagina «HRDLOG.net» nelle Impostazioni (Log, cluster e servizi): oltre all’invio dei QSO, la modifica e la cancellazione su HRDLOG.NET dei QSO già inviati quando li correggi o li cancelli nel log, lo stato «in onda» con la radio collegata (frequenza e modo, radio, posizione e messaggio, ognuno con il suo interruttore) e l’invio via UDP per i contest. Tutto spento di fabbrica; l’invio dei QSO resta com’era.',
-      'New “HRDLOG.net” page in Settings (Log, cluster and services): besides sending QSOs, editing and deleting on HRDLOG.NET the QSOs already sent when you correct or delete them in the log, the “on air” status with the radio connected (frequency and mode, radio, position and message, each with its own switch) and UDP sending for contests. Everything off by default; QSO sending stays as it was.',
-      'Neue Seite „HRDLOG.net“ in den Einstellungen (Log, Cluster und Dienste): neben dem Senden der QSOs das Ändern und Löschen bereits gesendeter QSOs bei HRDLOG.NET, wenn du sie im Log korrigierst oder löschst, der „On Air“-Status mit verbundenem Funkgerät (Frequenz und Betriebsart, Funkgerät, Position und Nachricht, jeweils mit eigenem Schalter) und UDP-Versand für Contests. Alles ab Werk aus; das Senden der QSOs bleibt wie es war.',
-      'Nouvelle page « HRDLOG.net » dans les Réglages (Journal, cluster et services) : en plus de l’envoi des QSO, la modification et la suppression sur HRDLOG.NET des QSO déjà envoyés quand tu les corriges ou les supprimes dans le log, l’état « en l’air » avec la radio connectée (fréquence et mode, radio, position et message, chacun avec son interrupteur) et l’envoi UDP pour les contests. Tout est désactivé d’usine ; l’envoi des QSO reste comme avant.',
-      'Nueva página «HRDLOG.net» en los Ajustes (Log, clúster y servicios): además del envío de los QSO, la modificación y el borrado en HRDLOG.NET de los QSO ya enviados cuando los corriges o los borras en el log, el estado «en el aire» con la radio conectada (frecuencia y modo, radio, posición y mensaje, cada uno con su interruptor) y el envío por UDP para concursos. Todo apagado de fábrica; el envío de los QSO sigue como estaba.',
-      'Nova página «HRDLOG.net» nas Definições (Log, cluster e serviços): além do envio dos QSO, a alteração e a eliminação no HRDLOG.NET dos QSO já enviados quando os corriges ou eliminas no log, o estado «no ar» com o rádio ligado (frequência e modo, rádio, posição e mensagem, cada um com o seu interruptor) e o envio por UDP para concursos. Tudo desligado de fábrica; o envio dos QSO fica como estava.',
-    ],
-  },
-  {
-    version: '1.5.0',
-    released: '2026-12-07T18:23:17Z',
-    kind: 'new',
-    title: [
-      'Spot del cluster: anche il modo della radio, se lo vuoi',
-      'Cluster spots: the radio mode too, if you want',
-      'Cluster-Spots: auf Wunsch auch die Betriebsart des Funkgeräts',
-      'Spots du cluster : aussi le mode de la radio, si tu veux',
-      'Spots del clúster: también el modo de la radio, si quieres',
-      'Spots do cluster: também o modo do rádio, se quiseres',
-    ],
-    text: [
-      'Nuova opzione «Al clic su uno spot imposta anche il modo della radio» in Impostazioni › Stazione › Radio (solo con Hamlib, spenta di fabbrica): un clic su uno spot SSB, CW, FM o AM porta la radio sulla frequenza e nel modo dello spot, SSB in LSB sotto i 10 MHz (60 m in USB) e in USB sopra. FT8, FT4 e gli altri modi digitali restano come prima. Mai in trasmissione.',
-      'New option “When you click a spot, also set the radio mode” in Settings › Station › Radio (Hamlib only, off by default): clicking an SSB, CW, FM or AM spot puts the radio on the spot frequency and mode, SSB in LSB below 10 MHz (60 m in USB) and in USB above. FT8, FT4 and the other digital modes stay as before. Never while transmitting.',
-      'Neue Option „Beim Klick auf einen Spot auch die Betriebsart des Funkgeräts setzen“ unter Einstellungen › Station › Funkgerät (nur mit Hamlib, ab Werk aus): ein Klick auf einen SSB-, CW-, FM- oder AM-Spot bringt das Funkgerät auf Frequenz und Betriebsart des Spots, SSB unter 10 MHz in LSB (60 m in USB), darüber in USB. FT8, FT4 und die anderen Digitalmodi bleiben wie bisher. Nie während des Sendens.',
-      'Nouvelle option « Au clic sur un spot, régler aussi le mode de la radio » dans Réglages › Station › Radio (Hamlib seulement, désactivée d’usine) : un clic sur un spot SSB, CW, FM ou AM met la radio sur la fréquence et le mode du spot, SSB en LSB sous 10 MHz (60 m en USB) et en USB au-dessus. FT8, FT4 et les autres modes numériques restent comme avant. Jamais en émission.',
-      'Nueva opción «Al pulsar un spot, poner también el modo de la radio» en Ajustes › Estación › Radio (solo con Hamlib, apagada de fábrica): un clic en un spot SSB, CW, FM o AM lleva la radio a la frecuencia y al modo del spot, SSB en LSB por debajo de 10 MHz (60 m en USB) y en USB por encima. FT8, FT4 y los demás modos digitales siguen como antes. Nunca transmitiendo.',
-      'Nova opção «Ao clicar num spot, definir também o modo do rádio» em Definições › Estação › Rádio (só com Hamlib, desligada de fábrica): um clique num spot SSB, CW, FM ou AM leva o rádio à frequência e ao modo do spot, SSB em LSB abaixo de 10 MHz (60 m em USB) e em USB acima. FT8, FT4 e os outros modos digitais ficam como antes. Nunca a transmitir.',
-    ],
-  },
-  {
-    version: '1.5.0',
-    released: '2026-12-07T18:23:17Z',
-    kind: 'fixed',
-    title: [
-      'Correzioni di bug minori e piccoli miglioramenti',
-      'Minor bug fixes and small improvements',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen',
-      'Corrections de bugs mineurs et petites améliorations',
-      'Correcciones de errores menores y pequeñas mejoras',
-      'Correções de erros menores e pequenas melhorias',
-    ],
-    text: [
-      'Correzioni di bug minori e piccoli miglioramenti.',
-      'Minor bug fixes and small improvements.',
-      'Kleinere Fehlerbehebungen und kleine Verbesserungen.',
-      'Corrections de bugs mineurs et petites améliorations.',
-      'Correcciones de errores menores y pequeñas mejoras.',
-      'Correções de erros menores e pequenas melhorias.',
     ],
   },
 ];
