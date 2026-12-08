@@ -37,11 +37,9 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
 ## Dati che mancano (non inventati: si mostrano solo se ci sono)
 
 - eQSL e Club Log per nominativo: solo cio' che dichiara QRZ.com/HamQTH nella scheda; nessun elenco eQSL/Club Log in Aurora.
-- Stato USA / provincia VE (quindi niente WAS e niente avviso «nuovo stato/provincia»): il decode non porta lo stato. Lorenzo lo conosce
-  solo dalla ricerca online della stazione scelta (`person.state` di QRZ.com/HamQTH) e lo usa nella tabella per banda della scheda, con
-  gli stati dei QSO del log (`LogQso.state`). Per un avviso servirebbe nel core: lo stato per decode (da un archivio nominativo->stato,
-  per esempio il lookup in cache o un file tipo FCC/ISED) e l'insieme degli stati gia' collegati/confermati per banda, come per le zone.
-  Non fatto apposta: senza quel dato l'avviso sarebbe inventato o ristretto alle sole stazioni cercate a mano.
+- Stato USA / provincia VE: dalla fase 3 lo dice il motore (`DecodedMessage.state`, `state_novelty`; vedi «Fase 3»). Resta sconosciuto
+  per una stazione USA mai collegata (il nominativo non dice lo stato): servirebbe un archivio nominativo->stato (file FCC o ricerca
+  online in cache), non incluso. La ricerca online della scheda (`person.state`) resta il ripiego per la riga della tabella.
 - «Nuovo continente»: calcolato in Lorenzo, non nel motore. I continenti collegati vengono dalla scheda DXCC del log
   (`getDxccMatrix`, un paese con almeno un QSO conta per il suo continente); il continente del decode viene dal motore. Se la scheda
   DXCC non risponde l'avviso non scatta (nessun dato inventato). Non per banda: servirebbe la stessa matrice per banda.
@@ -54,7 +52,6 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
 
 ## Fuori da questa versione
 
-- Avvisi ntfy anche con la finestra chiusa (oggi partono dalla finestra di Lorenzo; per farlo dal motore serve il core).
 - Risposta automatica ai CQ degli avvisi: NON fatta. Le Automazioni esistenti restano l'unico modo; regole del progetto: niente
   trasmissione senza operatore, Abilita Tx sempre spento all'avvio, limiti di Auto invariati.
 - Regole per tipo anche per banda e modo (oggi c'e' il filtro di banda nella finestra).
@@ -74,6 +71,22 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
   Lorenzo tiene anche le stazioni senza avviso (`keepAll`), che non suonano mai.
 - ATNO: la scheda di un nuovo DXCC respira piano (`lor-atno`), ferma con «riduci movimento» e con le animazioni spente.
 - Parole chiave: ricerca senza maiuscole nel testo del decode.
+
+## Fase 3 (2026-12-08): stati USA, province canadesi, telefono dal programma
+
+- Fonte dello stato (core, `engine-jtdx::worked`): `STATE` dei QSO del log (ADIF importati e log interno, colonna `state`; solo codici
+  validi per il paese, uno sbagliato non si usa), Alaska e Hawaii dal paese, provincia canadese dalla cifra del prefisso (politica dei
+  nominativi di ISED Canada, tabella in `dxcc::region` con prove). Uno stato USA si sa solo se la stazione e' gia' nel log con `STATE`.
+- Stati collegati e confermati per banda nello stesso `WorkedLog` di DXCC e zone: `state_novelty` = `new_state`/`new_state_band` (niente
+  novita' con il log vuoto); `GET /stats` aggiunge `was_*`, `ve_*` e `bands[].was` (campi nuovi, retrocompatibili, in `docs/api.md`).
+- Lorenzo: tipi «nuovo stato/provincia» e «nuovo stato sulla banda», anelli WAS e province VE nella plancia, stato sulla scheda e nella
+  tabella per banda (prima quello del motore, poi la ricerca online).
+- Telefono a finestra chiusa (`aurora/src/lorenzo_phone.rs`): il programma legge le regole di Lorenzo da `ui-settings.json` (la stessa
+  preferenza `aurora-lorenzo` che l'interfaccia salva sul server) e manda ntfy per i tipi con «Telefono». Spento di fabbrica: servono
+  Lorenzo acceso e «Telefono anche a finestra chiusa»; allora la finestra non manda le sue (niente doppioni). Una stazione al piu' ogni
+  10 minuti. Non dal programma: «desiderato» #1 (lo manda gia' la lista dei desiderati) e «nuovo continente» (serve la scheda DXCC per
+  continente). Le ore UTC e «Fuori dalla stazione» non toccano il telefono, come nella finestra.
+- Il motore di prova (sim) da' `own_continent` e uno stato finto a VE3XX e K1ABC, per provare pannelli e avvisi a schermo.
 
 ## Fare meglio di JTAlert
 
