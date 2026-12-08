@@ -277,4 +277,10 @@ describe('Composer, tono di accesso al ripetitore', () => {
     expect(screen.getByRole('button', { name: /Trasmetti/ })).toBeDisabled();
     expect(screen.getByText(/trasmettitore digitale non è ancora pronto/)).toBeInTheDocument();
   });
+
+  it('in digital the progress bar names HamDRM (the engine sends no analog mode)', () => {
+    const sending: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, family: 'digital' }, digital_tx_available: true, tx: { state: 'sending', mode: null, progress: 0.25, elapsed_s: 30, total_s: 120, message: null } };
+    composer({ snap: sending });
+    expect(screen.getByText(/Trasmissione HamDRM/)).toBeInTheDocument();
+  });
 });

@@ -651,7 +651,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
             <div className="sstv-sendbar">
               <div className="sstv-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(snap.tx.progress * 100)}>
                 <span style={{ width: `${snap.tx.progress * 100}%` }} />
-                <em>{t('sstv.tx.progress', { mode: snap.modes.find((m) => m.id === snap.tx.mode)?.name ?? '', done: formatDuration(snap.tx.elapsed_s), total: formatDuration(snap.tx.total_s) })}</em>
+                <em>{t('sstv.tx.progress', { mode: snap.modes.find((m) => m.id === snap.tx.mode)?.name ?? (digital ? 'HamDRM' : ''), done: formatDuration(snap.tx.elapsed_s), total: formatDuration(snap.tx.total_s) })}</em>
               </div>
             </div>
           ) : null}
