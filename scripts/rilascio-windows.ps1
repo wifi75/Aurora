@@ -79,7 +79,10 @@ if (-not (Test-Path $sig)) { throw "Firma non trovata: $sig" }
 $dest = "$root\dist-release"
 New-Item -ItemType Directory -Force $dest | Out-Null
 Copy-Item $setup.FullName, $sig $dest -Force
-$sums = Get-ChildItem $dest -Filter '*-setup.exe' | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+# copia con nome fisso PRIMA delle impronte: SHA256SUMS.txt contiene solo l'installatore di questa versione e la sua copia
+Copy-Item $setup.FullName "$dest\Aurora-Setup.exe" -Force
+$sums = @("$dest\$($setup.Name)", "$dest\Aurora-Setup.exe") | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), (Split-Path $_ -Leaf) }
+if (($sums[0] -split ' ')[0] -ne ($sums[1] -split ' ')[0]) { throw 'Aurora-Setup.exe non coincide con l''installatore della versione' }
 Set-Content "$dest\SHA256SUMS.txt" $sums -Encoding ascii
 
 Write-Host ''
@@ -87,5 +90,5 @@ Write-Host "Pronto in $dest :"
 Get-ChildItem $dest | ForEach-Object { Write-Host ('  {0}  ({1:N1} MB)' -f $_.Name, ($_.Length / 1MB)) }
 Write-Host ''
 Write-Host 'Per pubblicare (dopo il tag e il push, a mano):'
-Write-Host "  gh release upload v$vCore `"$dest\$($setup.Name)`" `"$dest\$($setup.Name).sig`" `"$dest\SHA256SUMS.txt`""
-Write-Host '  (o, se la release non esiste ancora: gh release create v... con gli stessi tre file)'
+Write-Host "  gh release upload v$vCore `"$dest\$($setup.Name)`" `"$dest\$($setup.Name).sig`" `"$dest\SHA256SUMS.txt`" `"$dest\Aurora-Setup.exe`""
+Write-Host '  (o, se la release non esiste ancora: gh release create v... con gli stessi quattro file)'
