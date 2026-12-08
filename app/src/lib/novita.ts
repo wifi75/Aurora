@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.6',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T11:02:00Z',
     kind: 'changed',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.6',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T11:02:00Z',
     kind: 'fixed',
     title: [
       'CAT: indirizzo CI-V anche in esadecimale',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.6',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T11:02:00Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
