@@ -1,6 +1,7 @@
 //! Gli spot pubblici degli attivatori POTA (`api.pota.app/spot/activator`): per ogni nominativo il parco (riferimento e nome), la
 //! frequenza e il modo. Serve all'etichetta dei CQ speciali («CQ POTA ...», richiesta #115). Si legge soltanto: Aurora non manda niente
-//! (ne' spot ne' nominativo), e la richiesta parte solo se l'utente accende «Cerca il parco negli spot POTA».
+//! (ne' spot ne' nominativo), e la richiesta parte solo se l'utente accende «Cerca il parco negli spot POTA». L'invio dello spot
+//! dell'attivatore e' a parte (`pota_spot`), opzionale e spento di fabbrica.
 
 use std::collections::BTreeMap;
 

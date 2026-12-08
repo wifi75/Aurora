@@ -46,15 +46,15 @@ fn service(name: &str, fake: &Arc<Fake>) -> (Arc<OnlineService>, PathBuf) {
 }
 
 fn on(psk: bool, solar: bool) -> Settings {
-    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false, psk_tls: true }
+    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
 }
 
 #[test]
 fn everything_is_on_from_the_factory_and_nothing_is_asked_once_switched_off() {
     let fake = Fake::new();
     let (s, path) = service("off", &fake);
-    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, psk_tls: true }, "accesi di fabbrica, POTA spento");
-    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, psk_tls: true }).expect("salvato");
+    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }, "accesi di fabbrica, POTA spento");
+    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }).expect("salvato");
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert!(!s.refresh_now(1_000_000, "IU3ABC"));
     assert_eq!((fake.psk_calls.load(Ordering::SeqCst), fake.solar_calls.load(Ordering::SeqCst)), (0, 0));
@@ -207,7 +207,7 @@ fn pota_spots_are_read_only_when_switched_on_every_90_seconds() {
     let path = std::env::temp_dir().join(format!("aurora-online-{}-pota.json", std::process::id()));
     std::fs::remove_file(&path).ok();
     let s = OnlineService::open(&path, fake.clone());
-    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, psk_tls: true };
+    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true };
     s.set_settings(off).unwrap();
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert_eq!(fake.calls.load(Ordering::SeqCst), 0, "spento: nessuna richiesta");
@@ -235,4 +235,70 @@ fn psk_tls_is_on_by_default_and_for_old_settings_files() {
     assert!(Settings::default().psk_tls);
     let old: Settings = serde_json::from_str(r#"{"psk":true,"solar":false}"#).expect("vecchio file");
     assert!(old.psk_tls, "un file senza il campo resta cifrato");
+}
+
+/// Una rete finta per l'autospot: conta i POST e risponde con lo stato scelto.
+struct FakePost {
+    status: Mutex<u16>,
+    posts: AtomicUsize,
+    last_body: Mutex<String>,
+}
+
+impl Fetch for FakePost {
+    fn get(&self, _url: &str) -> Result<String, String> {
+        Err("niente GET qui".into())
+    }
+    fn post_json(&self, url: &str, body: &str) -> Result<(u16, String), String> {
+        assert_eq!(url, pota_spot::URL);
+        self.posts.fetch_add(1, Ordering::SeqCst);
+        *self.last_body.lock().unwrap() = body.to_string();
+        Ok((*self.status.lock().unwrap(), "no".into()))
+    }
+}
+
+#[test]
+fn pota_spot_obeys_switches_and_limits() {
+    let fake = Arc::new(FakePost { status: Mutex::new(200), posts: AtomicUsize::new(0), last_body: Mutex::new(String::new()) });
+    let path = std::env::temp_dir().join(format!("aurora-online-{}-spot.json", std::process::id()));
+    std::fs::remove_file(&path).ok();
+    let s = OnlineService::open(&path, fake.clone());
+    let posts = || fake.posts.load(Ordering::SeqCst);
+    // spento di fabbrica: niente rete
+    assert!(!s.settings().pota_spot && !s.settings().pota_spot_auto);
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", false, 1_000_000).is_err());
+    assert_eq!(posts(), 0);
+    let mut on = Settings::default();
+    on.pota_spot = true;
+    s.set_settings(on).expect("salvato");
+    // reinvio automatico spento: rifiutato
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", true, 1_000_000).is_err());
+    // modo non di POTA: rifiutato senza rete
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT2", false, 1_000_000).is_err());
+    assert_eq!(posts(), 0);
+    // manuale: parte
+    let st = s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", false, 1_000_000).expect("inviato");
+    assert!(st.ok && st.frequency == "14074");
+    assert_eq!(posts(), 1);
+    assert!(fake.last_body.lock().unwrap().contains(r#""spotter":"IU3ABC""#));
+    // stesso parco e frequenza entro 60 s: niente rete
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", false, 1_030_000).is_err());
+    assert_eq!(posts(), 1);
+    // reinvio automatico acceso: dopo 60 s e su frequenza nuova parte, sulla stessa no
+    on.pota_spot_auto = true;
+    s.set_settings(on).expect("salvato");
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 7_074_000, "FT8", true, 1_030_000).is_err());
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", true, 1_100_000).is_err());
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 7_074_000, "FT8", true, 1_100_000).is_ok());
+    assert_eq!(posts(), 2);
+    // errore di POTA: stato visibile
+    *fake.status.lock().unwrap() = 403;
+    let e = s.send_pota_spot("IU3ABC", "IT-0001", 10_136_000, "FT8", false, 1_200_000).expect_err("rifiutato");
+    assert!(e.contains("403"));
+    let st = s.pota_spot_status();
+    assert!(!st.ok && st.error.is_some());
+    // spegnere la lettura degli spot non cancella lo stato dell'ultimo spot
+    on.pota = false;
+    s.set_settings(on).expect("salvato");
+    assert_eq!(s.pota_spot_status().frequency, "10136");
+    std::fs::remove_file(&path).ok();
 }

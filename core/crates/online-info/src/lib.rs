@@ -5,8 +5,9 @@
 //! - **NG3K** (`ng3k.com`): il calendario delle DXpedition annunciate. Il sito vede solo l'indirizzo IP.
 //! - **POTA** (`api.pota.app`): gli spot pubblici degli attivatori, per il parco dei «CQ POTA». Spento di fabbrica; il sito vede solo l'indirizzo IP.
 //!
-//! Sono richieste di sola lettura, rare (PSK Reporter chiede di non insistere: al massimo una ogni 5 minuti, qui anche meno) e
-//! nulla di cio' che Aurora riceve o trasmette viene inviato: non si mandano spot ne' messaggi.
+//! Sono richieste di sola lettura, rare (PSK Reporter chiede di non insistere: al massimo una ogni 5 minuti, qui anche meno).
+//! L'unica eccezione e' l'autospot POTA dell'attivatore (`pota_spot`, spento di fabbrica): solo se l'utente lo accende, Aurora manda a
+//! `api.pota.app/spot` il proprio nominativo, il parco, la frequenza e il modo. Nient'altro si invia.
 
 mod xml;
 
@@ -14,6 +15,7 @@ pub mod dxped;
 pub mod foxcheck;
 pub mod lotw;
 pub mod pota;
+pub mod pota_spot;
 pub mod psk;
 pub mod psk_live;
 pub mod solar;
@@ -47,6 +49,10 @@ pub const PSK_HOURS: u32 = 3;
 /// Come si scarica una pagina: Internet davvero, nelle prove un finto.
 pub trait Fetch: Send + Sync {
     fn get(&self, url: &str) -> Result<String, String>;
+    /// Manda un corpo JSON e restituisce stato HTTP e corpo della risposta (usato solo dall'autospot POTA). Di base non disponibile.
+    fn post_json(&self, _url: &str, _body: &str) -> Result<(u16, String), String> {
+        Err("invio non disponibile".to_string())
+    }
 }
 
 pub struct HttpFetch {
@@ -68,6 +74,20 @@ impl Fetch for HttpFetch {
             return Err(format!("il servizio ha risposto {status}"));
         }
         response.body_mut().read_to_string().map_err(|e| e.to_string())
+    }
+
+    fn post_json(&self, url: &str, body: &str) -> Result<(u16, String), String> {
+        let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).http_status_as_error(false).build().into();
+        let mut response = agent
+            .post(url)
+            .header("User-Agent", &self.user_agent)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .send(body)
+            .map_err(|e| e.to_string())?;
+        let status = response.status().as_u16();
+        let text = response.body_mut().read_to_string().unwrap_or_default();
+        Ok((status, text))
     }
 }
 
@@ -99,13 +119,17 @@ pub struct Settings {
     /// Doppioni POTA (pagina «CQ speciali», spento di fabbrica): un «CQ POTA» di una stazione gia' lavorata e' di nuovo da lavorare se oggi
     /// (giorno UTC) non e' a log sulla stessa banda e nello stesso modo (`pota::worked_tag_for_hunter`).
     pub pota_dupes: bool,
+    /// Autospot POTA dell'attivatore (pagina «CQ speciali», spento di fabbrica): permette «Spotta ora».
+    pub pota_spot: bool,
+    /// Con l'autospot acceso, rimanda lo spot quando cambiano frequenza o modo (spento di fabbrica).
+    pub pota_spot_auto: bool,
     /// Il flusso in tempo reale di PSK Reporter sulla porta cifrata (TLS), acceso di fabbrica; spento si usa la porta in chiaro.
     pub psk_tls: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, psk_tls: true }
+        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
     }
 }
 
@@ -152,6 +176,9 @@ struct State {
     dxped_attempt_ms: u64,
     pota: PotaSnapshot,
     pota_attempt_ms: u64,
+    /// L'ultimo autospot e i suoi limiti: solo in memoria, separati dalla lettura degli spot.
+    spot: pota_spot::SpotStatus,
+    spot_limiter: pota_spot::Limiter,
 }
 
 pub struct OnlineService {
@@ -256,6 +283,48 @@ impl OnlineService {
 
     pub fn pota(&self) -> PotaSnapshot {
         lock(&self.state).pota.clone()
+    }
+
+    /// L'ultimo autospot POTA tentato in questa sessione.
+    pub fn pota_spot_status(&self) -> pota_spot::SpotStatus {
+        lock(&self.state).spot.clone()
+    }
+
+    /// Manda lo spot POTA dell'attivatore (bloccante). Niente rete se l'opzione e' spenta, se un dato manca, se il modo non e' di POTA o se un
+    /// limite lo vieta; `auto` e' il reinvio al cambio di frequenza o modo (serve anche la sua opzione, e prima uno spot manuale riuscito).
+    /// Gli errori di preparazione e dei limiti non toccano lo stato mostrato; quelli della rete e di POTA si'.
+    pub fn send_pota_spot(&self, callsign: &str, reference: &str, dial_hz: u64, mode: &str, auto: bool, now_ms: u64) -> Result<pota_spot::SpotStatus, String> {
+        let settings = self.settings();
+        if !settings.pota_spot {
+            return Err("autospot POTA spento".to_string());
+        }
+        if auto && !settings.pota_spot_auto {
+            return Err("reinvio automatico spento".to_string());
+        }
+        let body = pota_spot::build_body(callsign, reference, dial_hz, mode)?;
+        {
+            let mut state = lock(&self.state);
+            if auto && state.spot_limiter.same_as_last(&body) {
+                return Err("niente da rimandare: parco e frequenza invariati".to_string());
+            }
+            state.spot_limiter.check(&body, auto, now_ms)?;
+            state.spot_limiter.attempted(now_ms);
+        }
+        let json = serde_json::to_string(&body).map_err(|e| e.to_string())?;
+        let result = self.fetch.post_json(pota_spot::URL, &json).and_then(|(status, text)| pota_spot::check_response(status, &text));
+        let mut state = lock(&self.state);
+        let status = pota_spot::SpotStatus { sent_ms: now_ms, ok: result.is_ok(), auto, reference: body.reference.clone(), frequency: body.frequency.clone(), mode: body.mode.clone(), error: result.as_ref().err().cloned() };
+        state.spot = status.clone();
+        match result {
+            Ok(()) => {
+                state.spot_limiter.succeeded(&body, auto, now_ms);
+                Ok(status)
+            }
+            Err(e) => {
+                tracing::warn!("spot POTA: {e}");
+                Err(e)
+            }
+        }
     }
 
     fn fetch_pota(&self, now_ms: u64) {
