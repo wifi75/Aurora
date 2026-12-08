@@ -225,6 +225,25 @@ pub(crate) async fn sstv_image(State(state): State<AppState>, _: Authed, Path(id
     Ok(png(bytes))
 }
 
+/// La vista «Pulita» in diretta per la pagina `id`: `on=true` accende o rinnova (battito ogni 5 s, vale 15 s) con `order` (1..6) e
+/// `smooth` (0,05..2); `on=false` la spegne. Le righe pulite arrivano con l'evento `rx_clean_rows`.
+#[derive(Deserialize)]
+pub(crate) struct CleanLiveQuery {
+    id: String,
+    order: Option<u32>,
+    smooth: Option<f32>,
+    on: Option<bool>,
+}
+
+#[utoipa::path(post, path = "/api/v1/sstv/rx/clean/live", params(("id" = String, Query, description = "Identificativo della pagina"), ("order" = Option<u32>, Query, description = "Ordine 1..6"), ("smooth" = Option<f32>, Query, description = "Levigatezza 0,05..2"), ("on" = Option<bool>, Query, description = "false: spegne")), responses((status = 200, description = "Fatto")))]
+pub(crate) async fn sstv_rx_clean_live(State(state): State<AppState>, _: Authed, Query(q): Query<CleanLiveQuery>) -> Result<Json<Value>, ApiError> {
+    let svc = service(&state)?;
+    let (order, smooth) = (q.order.unwrap_or(mode_sstv::denoise::DEFAULT_ORDER), q.smooth.unwrap_or(mode_sstv::denoise::DEFAULT_SMOOTH));
+    let on = q.on.unwrap_or(true);
+    blocking(move || svc.clean_live(&q.id, order, smooth, on)).await?;
+    Ok(Json(json!({ "ok": true })))
+}
+
 #[derive(Deserialize)]
 pub(crate) struct CleanQuery {
     order: Option<u32>,

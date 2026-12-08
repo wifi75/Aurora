@@ -2100,6 +2100,17 @@ export async function sstvRxPage(action: 'hold' | 'release', id: string): Promis
   await sstvRxQueue(() => request(`/sstv/rx/${action}?id=${encodeURIComponent(id)}`, { method: 'POST', keepalive: true }));
 }
 
+const sstvCleanQueue = inOrder();
+
+/**
+ * La vista «Pulita» in diretta per la pagina `id`: `on` accende o rinnova (battito ogni 5 s) con ordine e levigatezza, `false` la spegne.
+ * Le righe pulite arrivano spinte dal core con l'evento `rx_clean_rows`. Le richieste partono in ordine (uno spegnimento non scavalca
+ * la riaccensione).
+ */
+export async function sstvCleanLive(id: string, order: number, smooth: number, on: boolean): Promise<void> {
+  await sstvCleanQueue(() => request(`/sstv/rx/clean/live?id=${encodeURIComponent(id)}&order=${order}&smooth=${smooth}&on=${on}`, { method: 'POST', keepalive: true }));
+}
+
 /** Correzione di sintonia a mano in passi da 6,25 Hz (da -32 a +32): l'immagine si ridisegna subito. */
 export async function sstvTune(steps: number): Promise<void> {
   await request('/sstv/rx/tune', jsonInit({ steps }));

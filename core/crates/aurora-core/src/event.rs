@@ -417,6 +417,8 @@ pub struct WsprSpot {
 /// all'immagine `image_id`), `rx_status` (livello, sincronismo, ascolto), `rx_hist` (solo l'istogramma, ogni 0,1 s se cambia),
 /// `rx_dspec` (in digitale: spettro, piloti ed errore di sintonia, ogni 0,1 s),
 /// `tx_spec` (mentre si trasmette: spettro dell'audio che parte, stessi campi di `rx_dspec`, ogni 0,1 s),
+/// `rx_clean_rows` (come `rx_rows`, righe della vista «Pulita»
+/// con `clean_order` e `clean_smooth`; solo con almeno una pagina che ha chiesto la pulizia in diretta),
 /// `tx` (stato e avanzamento della trasmissione), `band` (i segnali di tutta la banda in `signals`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SstvEvent {
@@ -466,7 +468,11 @@ pub struct SstvEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spectrum_step_hz: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pilots_hz: Option<Vec<f32>>,
+    pub pilots_hz: Option<Vec<f32>>,    /// L'ordine e la levigatezza della pulizia (`rx_clean_rows`): una pagina con regolazioni diverse ignora l'evento.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clean_order: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clean_smooth: Option<f32>,
 }
 
 /// Un avvenimento del WEFAX. `kind`: `rx_start` (cartina che comincia: `ioc`, `lpm`, `width`, `message` = come e' partita), `rx_rows`

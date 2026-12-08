@@ -16,3 +16,6 @@ tracing = { workspace = true }
 png = "0.18.1"
 jpeg-decoder = { version = "0.3.2", default-features = false }
 base64 = "0.23.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_System_Threading"] }

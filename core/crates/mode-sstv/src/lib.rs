@@ -11,6 +11,7 @@
 //! - [`repeater`]: il tono di accesso al ripetitore prima dell'immagine;
 //! - [`service`]: ricezione dall'ingresso audio, trasmissione, archivio delle immagini in `sstv/`.
 
+pub mod clean_live;
 pub mod color;
 pub mod decoder;
 pub mod demod;

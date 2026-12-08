@@ -13,6 +13,7 @@ vi.mock('../api/client', () => ({
   postFrequency: vi.fn(() => Promise.resolve()),
   sstvRx: vi.fn(() => Promise.resolve()),
   sstvRxPage: vi.fn(() => Promise.resolve()),
+  sstvCleanLive: vi.fn(() => Promise.resolve()),
   sstvForce: vi.fn(() => Promise.resolve()),
   sstvTune: vi.fn(() => Promise.resolve()),
   addLogQso: vi.fn(() => Promise.resolve()),
@@ -22,7 +23,7 @@ vi.mock('../components/sstv/Composer', () => ({ Composer: () => <div data-testid
 vi.mock('../components/sstv/History', () => ({ History: () => <div data-testid="history" /> }));
 vi.mock('../components/FreqPicker', () => ({ FreqPicker: () => null }));
 vi.mock('../lib/settingsWindow', () => ({ openSettingsWindow: vi.fn() }));
-import { addLogQso, getCallsign, getSstv, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
+import { addLogQso, getCallsign, getSstv, sstvCleanLive, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
 import { emitSstv } from '../lib/sstvBus';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { usePrefs } from '../lib/prefs';
@@ -201,11 +202,13 @@ describe('SstvPage, ricezione', () => {
     await screen.findByText(/^Martin 1\s+1:54$/);
     expect(container.querySelector('.sstv-canvas--clean')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pulita' }));
-    const img = container.querySelector('img.sstv-canvas--clean');
-    expect(img?.getAttribute('src')).toContain('/sstv/rx/current/clean?order=3&smooth=0.4');
+    // la pulita non si scarica piu' a intervalli: la pagina la chiede al core, che spinge le righe pulite man mano
+    expect(container.querySelector('canvas.sstv-canvas--clean')).not.toBeNull();
+    await vi.waitFor(() => expect(vi.mocked(sstvCleanLive)).toHaveBeenCalledWith(expect.any(String), 3, 0.4, true));
     expect(screen.getByText('Ordine 3')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Originale' }));
     expect(container.querySelector('.sstv-canvas--clean')).toBeNull();
+    await vi.waitFor(() => expect(vi.mocked(sstvCleanLive)).toHaveBeenCalledWith(expect.any(String), 3, 0.4, false));
   });
 
   it('shows the picture smoothed when the setting is on', async () => {
