@@ -1,16 +1,33 @@
+import { useEffect, useState } from 'react';
 import { useLang, useT, type Key } from '../i18n';
 import { useAlertPrefs } from '../lib/alerts';
 import { ensureHighlightFor } from '../lib/highlightFor';
 import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
-import { kindLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, KIND_TAG, VIEWS, openLorenzoWindow, useLorenzoPrefs, type AlertKind, type KindRule } from '../lorenzo/model';
+import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
+import { ALERT_KINDS, KIND_TAG, PANEL_KINDS, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
 const BOOL_COLS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
 const colLabel = (c: (typeof BOOL_COLS)[number] | 'minSnr'): Key => `lor.r.${c}` as Key;
+type ListKey = 'ignored' | 'wanted2' | 'wanted3' | 'keywords';
+const LISTS: readonly ListKey[] = ['wanted2', 'wanted3', 'ignored', 'keywords'];
+
+/** Un elenco da scrivere a mano: si salva quando si esce dal campo. */
+function ListBox({ k }: { k: ListKey }) {
+  const t = useT();
+  const value = useLorenzoPrefs((s) => s.prefs[k]);
+  const set = useLorenzoPrefs((s) => s.set);
+  const [text, setText] = useState(value.join(' '));
+  useEffect(() => setText(value.join(' ')), [value]);
+  return (
+    <Cell label={t(`lor.set.list.${k}` as Key)} hint={t(`tip.lor.set.list.${k}` as Key)}>
+      <textarea className="lor-set-list" rows={2} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => set({ [k]: parseList(text) } as Partial<LorenzoPrefs>)} />
+    </Cell>
+  );
+}
 
 /** Impostazioni di Lorenzo (Aspetto e avvisi > Lorenzo): tutte qui, spente di fabbrica. */
 export function LorenzoTab() {
@@ -27,6 +44,12 @@ export function LorenzoTab() {
     // senza la sua evidenziazione il motore non calcola la novita' e l'elenco resterebbe vuoto (come per i filtri, issue #7)
     if (c === 'show' && v === true && KIND_TAG[k]) void ensureHighlightFor(KIND_TAG[k] ?? '');
     if (c === 'popup' && v === true && typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission();
+  };
+  const setPanel = (i: number, v: PanelKind | '') => {
+    const next = [...p.panels];
+    if (v === '') next.splice(i, 1);
+    else next[i] = v;
+    set({ panels: next.length > 0 ? next : ['alerts'] });
   };
 
   return (
@@ -58,6 +81,33 @@ export function LorenzoTab() {
         ) : null}
       </Group>
       {on ? (
+        <Group title={t('lor.set.panels')}>
+          <p className="sx-hint">{t('tip.lor.set.panels')}</p>
+          {[0, 1, 2, 3].map((i) =>
+            i <= p.panels.length && i < 4 ? (
+              <Cell key={i} label={`${t('lor.set.panel')} ${i + 1}`}>
+                <select value={p.panels[i] ?? ''} onChange={(e) => setPanel(i, e.target.value as PanelKind | '')}>
+                  {i > 0 ? <option value="">—</option> : null}
+                  {PANEL_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(panelLabel(k))}
+                    </option>
+                  ))}
+                </select>
+              </Cell>
+            ) : null,
+          )}
+        </Group>
+      ) : null}
+      {on ? (
+        <Group title={t('lor.set.lists')}>
+          <p className="sx-hint">{t('tip.lor.set.lists')}</p>
+          {LISTS.map((k) => (
+            <ListBox key={k} k={k} />
+          ))}
+        </Group>
+      ) : null}
+      {on ? (
         <Group title={t('lor.set.sounds')}>
           <Cell label={t('lor.set.soundId')} hint={t('tip.lor.set.soundId')}>
             <span className="snd-pick">
@@ -81,6 +131,22 @@ export function LorenzoTab() {
             </span>
           </Cell>
           <Check label={t('lor.set.sayCountry')} hint={t('tip.lor.set.sayCountry')} checked={p.sayCountry} onChange={(v) => set({ sayCountry: v })} />
+          <Check label={t('lor.away')} hint={t('tip.lor.away')} checked={p.away} onChange={(v) => set({ away: v })} />
+          <Cell label={t('lor.set.hours')} hint={t('tip.lor.set.hours')}>
+            <span className="lor-hours" role="group" aria-label={t('lor.set.hours')}>
+              {p.hours.map((h, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`lor-hour${h ? ' lor-hour--on' : ''}`}
+                  aria-pressed={h}
+                  onClick={() => set({ hours: p.hours.map((x, j) => (j === i ? !x : x)) })}
+                >
+                  {String(i).padStart(2, '0')}
+                </button>
+              ))}
+            </span>
+          </Cell>
         </Group>
       ) : null}
       {on ? (
@@ -95,6 +161,7 @@ export function LorenzoTab() {
                     <th key={c}>{t(colLabel(c))}</th>
                   ))}
                   <th>{t(colLabel('minSnr'))}</th>
+                  <th>{t('lor.color')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,6 +183,23 @@ export function LorenzoTab() {
                         value={p.rules[k].minSnr}
                         onChange={(e) => change(k, 'minSnr', Math.min(30, Math.max(-30, Math.round(Number(e.target.value) || -30))))}
                       />
+                    </td>
+                    <td>
+                      <input
+                        type="color"
+                        aria-label={`${t(kindLabel(k))} - ${t('lor.color')}`}
+                        value={kindHex(p, k)}
+                        onChange={(e) => set({ colors: { ...p.colors, [k]: e.target.value } })}
+                      />
+                      {p.colors[k] ? (
+                        <button type="button" className="lor-set-reset" aria-label={t('lor.set.colorReset')} title={t('lor.set.colorReset')} onClick={() => {
+                          const c = { ...p.colors };
+                          delete c[k];
+                          set({ colors: c });
+                        }}>
+                          ↺
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

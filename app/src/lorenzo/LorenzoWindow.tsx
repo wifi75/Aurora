@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getCallsign, getDxcc, getStats, getWishlist, putWishlist, type AwardStats } from '../api/client';
+import { getCallsign, getDxcc, getDxccMatrix, getHistory, getLogQsos, getStats, getWishlist, putWishlist, type AwardStats, type LogQso } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { flagCode } from '../lib/flags';
 import { bandOf } from '../lib/format';
@@ -16,41 +16,73 @@ import { RadarView } from './RadarView';
 import {
   ALERT_KINDS,
   KIND_VOICE,
+  TABLE_BANDS,
   VIEWS,
+  bandTable,
   collect,
   filterAlerts,
   freshArrivals,
+  inList,
+  panelFilter,
   phoneText,
   prune,
   requestReply,
-  shownKinds,
+  soundAllowed,
   triggered,
   useLorenzoPrefs,
+  workedContinentsOf,
   type AlertItem,
   type AlertKind,
+  type BandCell,
+  type LorenzoPrefs,
+  type PanelKind,
   type View,
 } from './model';
 
-/** Il colore di ogni tipo: quelli dei decode (Impostazioni > Colori), cosi' la finestra parla la stessa lingua dell'elenco. */
+/** Il colore di base di ogni tipo: quelli dei decode (Impostazioni > Colori), cosi' la finestra parla la stessa lingua dell'elenco. */
 export const KIND_COLOR: Record<AlertKind, string> = {
   wanted: 'var(--wanted, var(--rare))',
+  wanted2: 'var(--mode-jt9, var(--rare))',
+  wanted3: 'var(--mode-fst4, var(--accent))',
   dxcc: 'var(--tag-new-dxcc, var(--rare))',
   dxccBand: 'var(--tag-new-dxcc-band, var(--rare))',
+  continent: 'var(--mode-msk144, var(--rare))',
   zone: 'var(--tag-new-zone, var(--accent))',
   itu: 'var(--tag-new-itu, var(--accent))',
   grid: 'var(--tag-new-grid, var(--ok))',
   px: 'var(--tag-new-px, var(--accent))',
+  cqDirected: 'var(--mode-ft4, var(--warn))',
   pota: 'var(--ok)',
   sota: 'var(--warn)',
+  keyword: 'var(--mode-q65, var(--accent))',
   call: 'var(--tag-new-call, var(--text-muted))',
   callBand: 'var(--tag-new-call-band, var(--text-muted))',
 };
 
+/** I colori in uso: quelli scelti dall'operatore nella finestra o nelle impostazioni, altrimenti quelli dei decode. */
+export function colorsOf(prefs: Pick<LorenzoPrefs, 'colors'>): Record<AlertKind, string> {
+  return Object.fromEntries(ALERT_KINDS.map((k) => [k, prefs.colors[k] ?? KIND_COLOR[k]])) as Record<AlertKind, string>;
+}
+
+/** Il colore di un tipo come `#rrggbb` (per la casella del colore): quello scelto o quello dei decode letto dal tema. */
+export function kindHex(prefs: Pick<LorenzoPrefs, 'colors'>, k: AlertKind): string {
+  const own = prefs.colors[k];
+  if (own) return own;
+  if (typeof document === 'undefined') return '#888888';
+  const probe = document.createElement('span');
+  probe.style.color = KIND_COLOR[k];
+  document.body.appendChild(probe);
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(probe).color);
+  probe.remove();
+  return m ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}` : '#888888';
+}
+
 export const kindLabel = (k: AlertKind): Key => `lor.k.${k}` as Key;
 const viewLabel = (v: View): Key => `lor.view.${v}` as Key;
+export const panelLabel = (p: PanelKind): Key => `lor.p.${p}` as Key;
 
 /** I tipi «rari»: hanno l'aureola che pulsa. */
-const RARE: ReadonlySet<AlertKind> = new Set(['wanted', 'dxcc', 'dxccBand']);
+const RARE: ReadonlySet<AlertKind> = new Set(['wanted', 'wanted2', 'wanted3', 'dxcc', 'dxccBand', 'continent']);
 
 /** «Riduci movimento» del sistema: le animazioni del canvas si fermano (quelle CSS le ferma la regola @media). */
 export function reducedMotion(): boolean {
@@ -79,16 +111,29 @@ function sayWithSystemVoice(text: string, volume: number): void {
   }
 }
 
+/** Lo zoom della pagina (html { zoom }): le coordinate del mouse vanno divise per metterci un elemento fisso. */
+function pageZoom(): number {
+  const z = Number.parseFloat(getComputedStyle(document.documentElement).zoom || '1');
+  return Number.isFinite(z) && z > 0 ? z : 1;
+}
+
 export interface LorenzoDemoData {
   items: ReadonlyMap<string, AlertItem>;
   stats: AwardStats | null;
   home: string;
+  qsos?: LogQso[];
+}
+
+interface Menu {
+  call: string;
+  x: number;
+  y: number;
 }
 
 /**
  * La finestra di Lorenzo (`#/finestra/lorenzo`): le stazioni che meritano attenzione in tempo reale, in tre viste (Terra NASA, radar del
- * fascio, plancia dei premi) con l'elenco filtrabile a lato. «Chiama» lo esegue la finestra principale, con le stesse regole del doppio
- * clic sull'elenco dei decode. Le regole (suono, voce, popup, telefono) sono nelle Impostazioni di Aurora.
+ * fascio, plancia dei premi) con a lato i tipi di avviso (accesi/spenti con un clic, colore) e da uno a quattro pannelli di stazioni.
+ * «Chiama» lo esegue la finestra principale, con le stesse regole del doppio clic sull'elenco dei decode. Le regole sono nelle Impostazioni.
  */
 export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const t = useT();
@@ -96,17 +141,21 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const status = useStation((s) => s.status);
   const prefs = useLorenzoPrefs((s) => s.prefs);
   const setPrefs = useLorenzoPrefs((s) => s.set);
+  const setRule = useLorenzoPrefs((s) => s.setRule);
   const wishlist = useQuery({ queryKey: ['wishlist'], queryFn: getWishlist, retry: false, refetchInterval: 60_000, enabled: !demo });
   const list = wishlist.data?.config ?? EMPTY_WISHLIST;
   const statsQ = useQuery({ queryKey: ['stats'], queryFn: getStats, retry: false, refetchInterval: 300_000, enabled: !demo });
   const stats = demo ? demo.stats : (statsQ.data?.stats ?? null);
+  // i continenti gia' collegati, dalla scheda DXCC del log (per «nuovo continente»)
+  const matrix = useQuery({ queryKey: ['dxcc-matrix-lorenzo'], queryFn: () => getDxccMatrix({}), retry: false, staleTime: 600_000, enabled: !demo });
+  const worked = useMemo(() => (matrix.data?.countries ? workedContinentsOf(matrix.data.countries) : null), [matrix.data]);
   const visible = useVisible();
+  const colors = useMemo(() => colorsOf(prefs), [prefs]);
 
   const grids = useRef(new Map<string, string>());
   const seen = useRef(new Set<string>());
   const [items, setItems] = useState<Map<string, AlertItem>>(() => new Map());
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
-  const [kinds, setKinds] = useState<ReadonlySet<AlertKind>>(() => new Set(shownKinds(prefs.rules)));
   const [band, setBand] = useState('');
   const [onlyCq, setOnlyCq] = useState(false);
   const [search, setSearch] = useState('');
@@ -114,8 +163,8 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const [session, setSession] = useState<Map<AlertKind, number>>(() => new Map());
   const [selected, setSelected] = useState<string | null>(null);
   const [centers, setCenters] = useState<Map<string, Point>>(() => new Map());
+  const [menu, setMenu] = useState<Menu | null>(null);
 
-  useEffect(() => setKinds(new Set(shownKinds(prefs.rules))), [prefs.rules]);
   useEffect(() => {
     document.title = 'Lorenzo';
   }, []);
@@ -123,8 +172,10 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const dialHz = status?.dial_hz ?? 0;
   const mode = status?.mode ?? '';
   const myCall = status?.de_call ?? '';
+  const myContinent = status?.own_continent ?? null;
   const homeGrid = demo ? demo.home : (status?.de_grid ?? '');
   const home = homeGrid ? gridCenter(homeGrid) : null;
+  const keepAll = prefs.panels.some((p) => p === 'all' || p === 'local' || p === 'dx');
 
   useEffect(() => {
     if (demo) {
@@ -132,15 +183,32 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
       return;
     }
     const newest = decodes.find((d) => d.id >= 0)?.time_ms ?? 0;
-    setItems((prev) => prune(collect(prev, decodes, grids.current, { wishlist: list, dialHz, band: bandOf(dialHz), mode, myCall, now: Date.now() }), newest, prefs.keepMin * 60_000));
+    const extra = { wanted2: prefs.wanted2, wanted3: prefs.wanted3, keywords: prefs.keywords, myContinent, workedContinents: worked };
+    setItems((prev) =>
+      prune(
+        collect(prev, decodes, grids.current, { wishlist: list, dialHz, band: bandOf(dialHz), mode, myCall, now: Date.now(), extra, ignored: prefs.ignored, keepAll }),
+        newest,
+        prefs.keepMin * 60_000,
+      ),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [decodes, list, prefs.keepMin, demo]);
+  }, [decodes, list, prefs.keepMin, prefs.wanted2, prefs.wanted3, prefs.keywords, prefs.ignored, worked, keepAll, demo]);
+
+  // un nominativo appena ignorato esce subito
+  useEffect(() => {
+    if (prefs.ignored.length === 0) return;
+    setItems((prev) => {
+      const next = new Map(prev);
+      for (const c of next.keys()) if (inList(prefs.ignored, c)) next.delete(c);
+      return next.size === prev.size ? prev : next;
+    });
+  }, [prefs.ignored]);
 
   // senza locatore la stazione va sulle viste al centro del suo paese (cty.dat del motore), chiesto una volta per nominativo
   const asked = useRef(new Set<string>());
   useEffect(() => {
     if (demo) return;
-    const todo = [...items.values()].filter((a) => !a.grid && !asked.current.has(a.call)).slice(0, 8);
+    const todo = [...items.values()].filter((a) => a.kinds.length > 0 && !a.grid && !asked.current.has(a.call)).slice(0, 8);
     for (const a of todo) {
       asked.current.add(a.call);
       void getDxcc(a.call)
@@ -160,7 +228,8 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     return m;
   }, [items, centers]);
 
-  // arrivi nuovi: le regole di ogni tipo decidono suono, voce, popup e telefono (tutto spento di fabbrica)
+  // arrivi nuovi: le regole di ogni tipo decidono suono, voce, popup e telefono (tutto spento di fabbrica); voce e suoni anche secondo
+  // la fascia oraria UTC e «fuori dalla stazione»
   useEffect(() => {
     const arrived = freshArrivals(items.values(), seen.current);
     if (arrived.length === 0) return;
@@ -172,7 +241,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     });
     if (demo) return;
     const st = ringState(status?.transmitting ?? false);
-    const quiet = !st.enabled || (st.muteWhileTx && st.transmitting);
+    const quiet = !st.enabled || (st.muteWhileTx && st.transmitting) || !soundAllowed(prefs.hours, prefs.away, new Date());
     let rang = false;
     for (const a of arrived) {
       const fire = triggered(a, prefs.rules);
@@ -203,7 +272,14 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
+  const kinds = useMemo(() => new Set(ALERT_KINDS.filter((k) => prefs.rules[k].show)), [prefs.rules]);
   const shown = useMemo(() => filterAlerts(items.values(), { kinds, band, onlyCq, search }, hidden), [items, kinds, band, onlyCq, search, hidden]);
+  const everyone = useMemo(() => {
+    const q = search.trim().toUpperCase();
+    return [...items.values()]
+      .filter((a) => !hidden.has(a.call) && (band === '' || a.band === band) && (!onlyCq || a.cq) && (q === '' || a.call.includes(q) || (a.country ?? '').toUpperCase().includes(q)))
+      .sort((a, b) => b.timeMs - a.timeMs);
+  }, [items, band, onlyCq, search, hidden]);
   const bands = useMemo(() => [...new Set([...items.values()].map((a) => a.band).filter((b): b is string => !!b))].sort(), [items]);
   const counts = useMemo(() => {
     const c = new Map<AlertKind, number>();
@@ -213,14 +289,6 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const anim = prefs.anim && visible;
   const canvasAnim = anim && !reducedMotion();
   const sel = selected ? (items.get(selected) ?? null) : null;
-
-  const toggle = (k: AlertKind) =>
-    setKinds((s) => {
-      const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
-      return n;
-    });
 
   const addWanted = async (call: string) => {
     if (demo) return;
@@ -232,18 +300,92 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
       // senza permesso o senza motore: niente
     }
   };
+  const addTo = (key: 'wanted2' | 'wanted3' | 'ignored', call: string) => {
+    if (!prefs[key].includes(call)) setPrefs({ [key]: [...prefs[key], call] });
+  };
+  const removeFromLists = (call: string) => setPrefs({ wanted2: prefs.wanted2.filter((c) => c !== call), wanted3: prefs.wanted3.filter((c) => c !== call) });
+
+  const card = (a: AlertItem, compact: boolean) => {
+    const code = flagCode(a.country ?? undefined);
+    const atno = a.kinds.includes('dxcc');
+    return (
+      <li
+        key={a.call}
+        className={`lor-card${compact ? ' lor-card--tile' : ''}${fresh.has(a.call) ? ' lor-card--new' : ''}${RARE.has(a.top) ? ' lor-card--rare' : ''}${atno ? ' lor-card--atno' : ''}${a.call === selected ? ' lor-card--sel' : ''}${a.kinds.length === 0 ? ' lor-card--plain' : ''}`}
+        style={{ '--k': a.kinds.length > 0 ? colors[a.top] : 'var(--border)' } as React.CSSProperties}
+        onClick={() => setSelected(a.call)}
+        onDoubleClick={() => requestReply(a.decodeId)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu({ call: a.call, x: e.clientX, y: e.clientY });
+        }}
+      >
+        <span className="lor-flag">{code ? <span className={`fi fi-${code}`} aria-hidden="true" /> : null}</span>
+        <span className="lor-main">
+          <span className="lor-call">{a.call}</span>
+          <span className="lor-country">
+            {a.country ?? '—'}
+            {a.grid ? ` · ${a.grid}` : ''}
+          </span>
+          <span className="lor-kinds">
+            {a.kinds.map((k) => (
+              <span key={k} className="lor-tag" style={{ '--k': colors[k] } as React.CSSProperties}>
+                {t(kindLabel(k))}
+              </span>
+            ))}
+            {a.lotw ? (
+              <span className="lor-tag lor-tag--lotw" title={t('tip.lor.lotw', { date: a.lotw })}>
+                {t('lor.lotw')}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        {compact ? (
+          <span className="lor-data lor-data--tile">
+            <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr} dB</span>
+            <span>{utcTime(a.timeMs).slice(0, 5)}</span>
+          </span>
+        ) : (
+          <>
+            <span className="lor-data">
+              <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr} dB</span>
+              <span>{utcTime(a.timeMs)}</span>
+              <span>
+                {a.band ?? '—'} {a.mode}
+              </span>
+              <span>{(a.freqHz / 1000).toFixed(1)} kHz</span>
+            </span>
+            <span className="lor-actions">
+              <button type="button" className="lor-btn lor-btn--go" title={t('tip.lor.reply')} onClick={(e) => { e.stopPropagation(); requestReply(a.decodeId); }}>
+                {t('lor.reply')}
+              </button>
+              <button type="button" className="lor-btn" title={t('tip.lor.more')} aria-label={t('tip.lor.more')} onClick={(e) => { e.stopPropagation(); setMenu({ call: a.call, x: e.clientX, y: e.clientY }); }}>
+                ⋯
+              </button>
+            </span>
+          </>
+        )}
+      </li>
+    );
+  };
+
+  const panels = prefs.panels;
+  const compact = panels.length > 1;
 
   return (
-    <div className={`lor${anim ? ' lor--anim' : ''}`}>
+    <div className={`lor${anim ? ' lor--anim' : ''}`} onClick={() => setMenu(null)}>
       <header className="lor-head">
         <span className="lor-logo" aria-hidden="true" />
         <h1 className="lor-title">{t('lor.title')}</h1>
         <span className="lor-stat">
-          <b>{items.size}</b> {t('lor.stations')}
+          <b>{[...items.values()].filter((a) => a.kinds.length > 0).length}</b> {t('lor.stations')}
         </span>
         <span className="lor-stat lor-stat--dx">
           <b>{(session.get('dxcc') ?? 0) + (session.get('dxccBand') ?? 0)}</b> {t('lor.newDxcc')}
         </span>
+        <button type="button" className={`lor-stat lor-away${prefs.away ? ' lor-away--on' : ''}`} aria-pressed={prefs.away} title={t('tip.lor.away')} onClick={() => setPrefs({ away: !prefs.away })}>
+          {t('lor.away')}
+        </button>
         <nav className="lor-views" aria-label={t('lor.views')}>
           {VIEWS.map((v) => (
             <button key={v} type="button" className={`lor-view${prefs.view === v ? ' lor-view--on' : ''}`} aria-pressed={prefs.view === v} onClick={() => setPrefs({ view: v })}>
@@ -255,18 +397,18 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           {bandOf(dialHz) ?? '—'} · {mode || '—'}
         </span>
       </header>
-      <div className="lor-body">
+      <div className={`lor-body${compact ? ' lor-body--panels' : ''}`}>
         <section className="lor-stage">
           {prefs.view === 'earth' ? (
-            <EarthView items={shown} fresh={fresh} where={where} home={home} selected={selected} colors={KIND_COLOR} animate={canvasAnim} noGridLabel={t('lor.noGrid')} onPick={setSelected} />
+            <EarthView items={shown} fresh={fresh} where={where} home={home} selected={selected} colors={colors} animate={canvasAnim} noGridLabel={t('lor.noGrid')} onPick={setSelected} />
           ) : prefs.view === 'radar' ? (
-            <RadarView items={shown} where={where} home={home} colors={KIND_COLOR} animate={canvasAnim} selected={selected} onPick={setSelected} />
+            <RadarView items={shown} where={where} home={home} colors={colors} animate={canvasAnim} selected={selected} onPick={setSelected} />
           ) : (
             <BoardView
               stats={stats}
               items={shown}
               session={session}
-              colors={KIND_COLOR}
+              colors={colors}
               labels={{
                 dxcc: 'DXCC',
                 waz: 'WAZ',
@@ -281,18 +423,30 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
               }}
             />
           )}
-          {sel ? <Detail item={sel} lookup={prefs.lookup && !demo} onClose={() => setSelected(null)} /> : null}
+          {sel ? <Detail item={sel} lookup={prefs.lookup && !demo} demoQsos={demo?.qsos} colors={colors} onClose={() => setSelected(null)} /> : null}
         </section>
         <aside className="lor-side">
-          <div className="lor-chips" role="group">
-            {ALERT_KINDS.filter((k) => prefs.rules[k].show).map((k) => (
-              <button key={k} type="button" className={`lor-chip${kinds.has(k) ? ' lor-chip--on' : ''}`} style={{ '--k': KIND_COLOR[k] } as React.CSSProperties} aria-pressed={kinds.has(k)} onClick={() => toggle(k)}>
-                <span className="lor-dot" />
-                {t(kindLabel(k))}
-                {counts.get(k) ? <span className="lor-count">{counts.get(k)}</span> : null}
-              </button>
-            ))}
-          </div>
+          <details className="lor-types" open>
+            <summary>{t('lor.types')}</summary>
+            <div className="lor-chips" role="group">
+              {ALERT_KINDS.map((k) => (
+                <span key={k} className={`lor-chip${prefs.rules[k].show ? ' lor-chip--on' : ''}`} style={{ '--k': colors[k] } as React.CSSProperties}>
+                  <input
+                    type="color"
+                    className="lor-swatch"
+                    aria-label={`${t(kindLabel(k))} - ${t('lor.color')}`}
+                    title={t('lor.color')}
+                    value={kindHex(prefs, k)}
+                    onChange={(e) => setPrefs({ colors: { ...prefs.colors, [k]: e.target.value } })}
+                  />
+                  <button type="button" className="lor-chip-btn" aria-pressed={prefs.rules[k].show} title={t('tip.lor.typeToggle')} onClick={() => setRule(k, { show: !prefs.rules[k].show })}>
+                    {t(kindLabel(k))}
+                    {counts.get(k) ? <span className="lor-count">{counts.get(k)}</span> : null}
+                  </button>
+                </span>
+              ))}
+            </div>
+          </details>
           <div className="lor-tools">
             <select value={band} onChange={(e) => setBand(e.target.value)} aria-label={t('lor.allBands')}>
               <option value="">{t('lor.allBands')}</option>
@@ -307,95 +461,140 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
             </label>
             <input className="lor-search" type="search" value={search} placeholder={t('lor.search')} aria-label={t('lor.search')} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <ul className="lor-list">
-            {shown.length === 0 ? <li className="lor-empty">{t('lor.empty')}</li> : null}
-            {shown.map((a) => {
-              const code = flagCode(a.country ?? undefined);
+          <div className="lor-panels" style={{ '--n': panels.length } as React.CSSProperties}>
+            {panels.map((p, i) => {
+              const rows = p === 'alerts' ? shown : everyone.filter((a) => panelFilter(p, a, myContinent));
               return (
-                <li
-                  key={a.call}
-                  className={`lor-card${fresh.has(a.call) ? ' lor-card--new' : ''}${RARE.has(a.top) ? ' lor-card--rare' : ''}${a.call === selected ? ' lor-card--sel' : ''}`}
-                  style={{ '--k': KIND_COLOR[a.top] } as React.CSSProperties}
-                  onClick={() => setSelected(a.call)}
-                  onDoubleClick={() => requestReply(a.decodeId)}
-                >
-                  <span className="lor-flag">{code ? <span className={`fi fi-${code}`} aria-hidden="true" /> : null}</span>
-                  <span className="lor-main">
-                    <span className="lor-call">{a.call}</span>
-                    <span className="lor-country">
-                      {a.country ?? '—'}
-                      {a.grid ? ` · ${a.grid}` : ''}
-                    </span>
-                    <span className="lor-kinds">
-                      {a.kinds.map((k) => (
-                        <span key={k} className="lor-tag" style={{ '--k': KIND_COLOR[k] } as React.CSSProperties}>
-                          {t(kindLabel(k))}
-                        </span>
-                      ))}
-                      {a.lotw ? (
-                        <span className="lor-tag lor-tag--lotw" title={t('tip.lor.lotw', { date: a.lotw })}>
-                          {t('lor.lotw')}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                  <span className="lor-data">
-                    <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr} dB</span>
-                    <span>{utcTime(a.timeMs)}</span>
-                    <span>
-                      {a.band ?? '—'} {a.mode}
-                    </span>
-                    <span>{(a.freqHz / 1000).toFixed(1)} kHz</span>
-                  </span>
-                  <span className="lor-actions">
-                    <button type="button" className="lor-btn lor-btn--go" title={t('tip.lor.reply')} onClick={(e) => { e.stopPropagation(); requestReply(a.decodeId); }}>
-                      {t('lor.reply')}
-                    </button>
-                    {!a.kinds.includes('wanted') ? (
-                      <button type="button" className="lor-btn" title={t('tip.lor.wanted')} onClick={(e) => { e.stopPropagation(); void addWanted(a.call); }}>
-                        ★
-                      </button>
-                    ) : null}
-                    <button type="button" className="lor-btn" title={t('lor.hide')} aria-label={t('lor.hide')} onClick={(e) => { e.stopPropagation(); setHidden((h) => new Set([...h, a.call])); }}>
-                      ×
-                    </button>
-                  </span>
-                </li>
+                <section key={`${p}-${i}`} className="lor-panel">
+                  {compact ? <h2 className="lor-panel-title">{t(panelLabel(p))} <span>{rows.length}</span></h2> : null}
+                  <ul className="lor-list">
+                    {rows.length === 0 ? <li className="lor-empty">{t('lor.empty')}</li> : null}
+                    {rows.map((a) => card(a, compact))}
+                  </ul>
+                </section>
               );
             })}
-          </ul>
+          </div>
         </aside>
       </div>
+      {menu ? (
+        <div className="lor-menu" role="menu" style={{ left: menu.x / pageZoom(), top: menu.y / pageZoom() }} onClick={(e) => e.stopPropagation()}>
+          <button type="button" role="menuitem" onClick={() => { requestReply(items.get(menu.call)?.decodeId ?? -1); setMenu(null); }}>{t('lor.reply')}</button>
+          <button type="button" role="menuitem" onClick={() => { void addWanted(menu.call); setMenu(null); }}>{t('lor.m.wanted1')}</button>
+          <button type="button" role="menuitem" onClick={() => { addTo('wanted2', menu.call); setMenu(null); }}>{t('lor.m.wanted2')}</button>
+          <button type="button" role="menuitem" onClick={() => { addTo('wanted3', menu.call); setMenu(null); }}>{t('lor.m.wanted3')}</button>
+          <button type="button" role="menuitem" onClick={() => { removeFromLists(menu.call); setMenu(null); }}>{t('lor.m.unlist')}</button>
+          <button type="button" role="menuitem" onClick={() => { setHidden((h) => new Set([...h, menu.call])); setMenu(null); }}>{t('lor.m.hideNow')}</button>
+          <button type="button" role="menuitem" onClick={() => { addTo('ignored', menu.call); setMenu(null); }}>{t('lor.m.ignore')}</button>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** La scheda della stazione scelta: dati del decode e, con la ricerca accesa, nome, citta' e QSL dalle ricerche online di Aurora. */
-function Detail({ item, lookup, onClose }: { item: AlertItem; lookup: boolean; onClose(): void }) {
+/** Una riga della tabella lavorato/confermato per banda. */
+function BandRow({ label, table }: { label: string; table: Record<string, BandCell> }) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      {TABLE_BANDS.map((b) => {
+        const c = table[b];
+        return (
+          <td key={b} className={c ? (c.confirmed ? 'lor-bt--conf' : 'lor-bt--work') : ''} title={c ? c.modes.join(' ') : ''}>
+            {c ? (c.confirmed ? 'C' : 'W') : ''}
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
+/**
+ * La scheda della stazione scelta: dati del decode; con la ricerca accesa nome, citta' e QSL (QRZ.com, HamQTH); la tabella lavorato/confermato
+ * per banda per nominativo, paese e stato USA dal log di Aurora; la storia dei QSO e dei decode con il nominativo.
+ */
+function Detail({ item, lookup, demoQsos, colors, onClose }: { item: AlertItem; lookup: boolean; demoQsos?: LogQso[]; colors: Record<AlertKind, string>; onClose(): void }) {
   const t = useT();
+  const [tab, setTab] = useState<'info' | 'qsos' | 'decodes'>('info');
   const info = useQuery({ queryKey: ['callsign', item.call], queryFn: () => getCallsign(item.call), enabled: lookup, retry: false, staleTime: 3_600_000 });
+  const log = useQuery({ queryKey: ['log-qsos-lorenzo'], queryFn: getLogQsos, enabled: !demoQsos, retry: false, staleTime: 300_000 });
+  const hist = useQuery({
+    queryKey: ['history-lorenzo', item.call],
+    queryFn: () => getHistory({ q: item.call, band: '', mode: '', period: '7d' }, 0, 30),
+    enabled: !demoQsos && tab === 'decodes',
+    retry: false,
+  });
+  const qsos = demoQsos ?? log.data?.qsos ?? [];
   const p = info.data?.person ?? null;
+  const state = p?.state?.trim().toUpperCase() || null;
+  const byCall = qsos.filter((q) => q.call.toUpperCase() === item.call);
+  const byCountry = item.country ? qsos.filter((q) => q.country.toLowerCase() === item.country?.toLowerCase()) : [];
+  const byState = state ? qsos.filter((q) => (q.state ?? '').toUpperCase() === state && q.country.toLowerCase() === (item.country ?? '').toLowerCase()) : [];
   const yes = (v: boolean | null | undefined) => (v === true ? '✓' : v === false ? '—' : '?');
   return (
-    <div className="lor-detail" style={{ '--k': KIND_COLOR[item.top] } as React.CSSProperties}>
+    <div className="lor-detail" style={{ '--k': item.kinds.length > 0 ? colors[item.top] : 'var(--border)' } as React.CSSProperties} onClick={(e) => e.stopPropagation()}>
       <button type="button" className="lor-detail-x" aria-label={t('lor.close')} onClick={onClose}>
         ×
       </button>
       <span className="lor-call">{item.call}</span>
-      {p ? <span className="lor-detail-name">{[p.fname, p.name].filter(Boolean).join(' ')}</span> : null}
-      <span className="lor-country">{[p?.city, p?.state, item.country].filter(Boolean).join(' · ') || '—'}</span>
-      <span className="lor-detail-row">
-        {item.grid ?? '—'} · {item.continent ?? '—'} · {item.snr} dB
-      </span>
-      <span className="lor-detail-row">{item.lastQso ? t('lor.lastQso', { date: item.lastQso }) : t('lor.neverQso')}</span>
-      {p ? (
-        <span className="lor-detail-row">
-          LoTW {yes(p.lotw)} · eQSL {yes(p.eqsl)}
-          {p.qsl_via ? ` · via ${p.qsl_via}` : ''}
-        </span>
-      ) : null}
-      {lookup && info.data?.lookup === 'off' ? <span className="lor-detail-note">{t('lor.lookupOff')}</span> : null}
-      {p ? <span className="lor-detail-note">{p.source}</span> : null}
+      <nav className="lor-detail-tabs">
+        {(['info', 'qsos', 'decodes'] as const).map((x) => (
+          <button key={x} type="button" className={`lor-view${tab === x ? ' lor-view--on' : ''}`} aria-pressed={tab === x} onClick={() => setTab(x)}>
+            {t(`lor.d.${x}` as Key)}
+          </button>
+        ))}
+      </nav>
+      {tab === 'info' ? (
+        <>
+          {p ? <span className="lor-detail-name">{[p.fname, p.name].filter(Boolean).join(' ')}</span> : null}
+          <span className="lor-country">{[p?.city, state, item.country].filter(Boolean).join(' · ') || '—'}</span>
+          <span className="lor-detail-row">
+            {item.grid ?? '—'} · {item.continent ?? '—'} · {item.snr} dB
+          </span>
+          {p ? (
+            <span className="lor-detail-row">
+              LoTW {yes(p.lotw)} · eQSL {yes(p.eqsl)}
+              {p.qsl_via ? ` · via ${p.qsl_via}` : ''}
+            </span>
+          ) : null}
+          <table className="lor-bt">
+            <thead>
+              <tr>
+                <th />
+                {TABLE_BANDS.map((b) => (
+                  <th key={b}>{b.replace('m', '')}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <BandRow label={item.call} table={bandTable(byCall)} />
+              {item.country ? <BandRow label="DXCC" table={bandTable(byCountry)} /> : null}
+              {state ? <BandRow label={state} table={bandTable(byState)} /> : null}
+            </tbody>
+          </table>
+          <span className="lor-detail-note">{t('lor.d.legend')}</span>
+          {lookup && info.data?.lookup === 'off' ? <span className="lor-detail-note">{t('lor.lookupOff')}</span> : null}
+        </>
+      ) : tab === 'qsos' ? (
+        <ul className="lor-hist">
+          {byCall.length === 0 ? <li>{t('lor.neverQso')}</li> : null}
+          {byCall.slice(0, 30).map((q) => (
+            <li key={q.id}>
+              {q.date} {q.time.slice(0, 5)} · {q.band} {q.mode} · {q.rst_sent}/{q.rst_rcvd}
+              {q.confirmed ? ' · ✓' : ''}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="lor-hist">
+          {(hist.data?.rows ?? []).length === 0 ? <li>{t('lor.d.noDecodes')}</li> : null}
+          {(hist.data?.rows ?? []).map((r) => (
+            <li key={r.id}>
+              {new Date(r.ts_ms).toISOString().slice(5, 16).replace('T', ' ')} · {r.band ?? ''} {r.mode} · {r.snr} dB · {r.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" className="lor-btn lor-btn--go" title={t('tip.lor.reply')} onClick={() => requestReply(item.decodeId)}>
         {t('lor.reply')}
       </button>
