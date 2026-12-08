@@ -4,7 +4,7 @@ import type { SstvSnapshot } from '../../api/client';
 
 vi.mock('../../api/client', () => ({ putSstv: vi.fn(() => Promise.resolve()), sstvTransmitBsr: vi.fn(() => Promise.resolve({})) }));
 import { putSstv, sstvTransmitBsr } from '../../api/client';
-import { DigitalModeFields, DigitalRxPanel, FamilySwitch, digitalOf, familyOf } from './Digital';
+import { DigitalAdvancedMenu, DigitalModeFields, DigitalRxPanel, FamilySwitch, digitalOf, familyOf } from './Digital';
 
 const SNAP: SstvSnapshot = {
   rx: { listening: true, receiving: false, mode: null, width: 320, height: 256, rows: 0, sync: 0, offset_hz: 0, level_db: -40, last_image: null },
@@ -96,7 +96,12 @@ describe('SSTV digitale', () => {
   it('saves the advanced options and shows the byte budget', async () => {
     const changed = vi.fn();
     const snap: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, family: 'digital' }, digital_capacity_bytes: 12345, digital_max_seconds: 120 };
-    render(<DigitalModeFields snap={snap} onChanged={changed} />);
+    render(
+      <>
+        <DigitalModeFields snap={snap} onChanged={changed} />
+        <DigitalAdvancedMenu snap={snap} onChanged={changed} />
+      </>,
+    );
     expect(screen.getByLabelText('QAM')).toHaveValue('qam16');
     expect(screen.getByLabelText('Reed-Solomon')).toHaveValue('rs2');
     expect(screen.getByText(/in 120 s/)).toBeInTheDocument();

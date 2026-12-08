@@ -90,8 +90,9 @@
 /* compositore */
 .sstv-composer { display: flex; flex-direction: column; gap: 0.8rem; }
 .sstv-toolbar { display: flex; gap: 0.9rem; align-items: end; flex-wrap: wrap; padding: 0.8rem 1rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
-.sstv-field--mode { min-width: min(100%, 330px); }
-.sstv-field--call input { width: 9rem; text-transform: uppercase; font-family: var(--font-data); }
+.sstv-field--mode { min-width: 0; }
+.sstv-field--call input { width: 8.5rem; text-overflow: ellipsis; text-transform: uppercase; font-family: var(--font-data); }
+.sstv-field--call input::placeholder { text-transform: none; font-family: var(--font-ui); }
 .sstv-toolbar-edit { display: flex; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
 .sstv-editor { display: grid; grid-template-columns: minmax(320px, 440px) min(var(--sstv-art-w, 520px), 52%); gap: 0.8rem; align-items: stretch; justify-content: start; }
 .sstv-panel { display: flex; flex-direction: column; gap: 0.7rem; padding: 0.9rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); max-height: calc(82vh / var(--ui-zoom, 1)); overflow: auto; }
@@ -355,7 +356,11 @@ html[data-theme='light'] .sstv-log-info { color: #46556f; }
 
 /* ===== compositore compatto: righe basse, controlli affiancati, tavolozza piccola; con 3-4 testi tutto resta in vista ===== */
 .sstv-composer { gap: 0.5rem; --sstv-label: 8.2rem; }
-.sstv-composer .sstv-toolbar { padding: 0.45rem 0.7rem; gap: 0.6rem; }
+.sstv-composer .sstv-toolbar { padding: 0.45rem 0.7rem; gap: 0.5rem 0.6rem; align-items: center; }
+/* barra di trasmissione su una riga: etichette in linea davanti al menu, campi larghi quanto serve */
+.sstv-composer .sstv-toolbar .sstv-field--inline { flex-direction: row; align-items: center; gap: 0.35rem; }
+.sstv-composer .sstv-toolbar .sstv-field--inline > span { white-space: nowrap; }
+.sstv-composer .sstv-toolbar .sstv-field select { width: auto; max-width: 100%; }
 .sstv-composer .sstv-panel { gap: 0.35rem; padding: 0.55rem 0.65rem; }
 .sstv-composer .sstv-panel h3 { margin: 0; font-size: 0.9rem; }
 .sstv-composer .sstv-panel h4 { margin: 0.2rem 0 0; font-size: 0.72rem; }
@@ -416,9 +421,9 @@ html[data-theme='light'] .sstv-log-info { color: #46556f; }
 }
 
 /* «Trasmetti» (F1) e «Ferma» (Esc) in cima alla barra del compositore, prima della scelta del modo */
-.sstv-toolbar-tx { align-self: flex-end; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+.sstv-toolbar-tx { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
 .sstv-toolbar-tx kbd { font: 600 0.72rem/1 var(--font-data, monospace); padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.22); }
-.sstv-toolbar-state { align-self: flex-end; padding-bottom: 0.45rem; font-size: 0.85rem; }
+.sstv-toolbar-state { font-size: 0.85rem; }
 
 /* ===== cronologie in strisce orizzontali sotto la finestra (finestra larga) =====
    due strisce larghe quanto la pagina, miniature basse su una riga sola con scorrimento orizzontale e freccette ◀ ▶;
@@ -544,8 +549,6 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 
 /* SSTV digitale (HamDRM): scelta della famiglia, robustezza e banda, stato della ricezione */
 .sstv-family button:disabled { opacity: 0.5; cursor: default; }
-.sstv-digital-fields { display: flex; gap: 0.7rem; align-items: end; flex-wrap: wrap; margin: 0; padding: 0.1rem 0.6rem 0.45rem; border: 1px solid var(--border); border-radius: 10px; min-width: min(100%, 330px); }
-.sstv-digital-fields legend { padding: 0 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
 .sstv-digital-rx { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.8rem 1rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); }
 .sstv-digital-rx .notice { margin: 0; }
 .sstv-digital-state { margin: 0; font-weight: 600; }
@@ -567,7 +570,14 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-seg-grid i { display: block; aspect-ratio: 1; border-radius: 2px; }
 .sstv-seg-grid i.ok { background: var(--ok); }
 .sstv-seg-grid i.miss { background: var(--danger); }
-.sstv-digital-adv { flex-basis: 100%; font-size: 0.86rem; }
-.sstv-digital-adv summary { cursor: pointer; color: var(--text-muted); font-weight: 600; }
-.sstv-digital-adv-fields { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: end; margin-top: 0.35rem; }
+.sstv-digital-adv { position: relative; }
+.sstv-digital-adv > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-width: 1.9rem; padding: 0.2rem 0.5rem; }
+.sstv-digital-adv > summary::-webkit-details-marker { display: none; }
+.sstv-digital-adv[open] > summary { border-color: var(--accent); }
+.sstv-digital-adv-pop { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 40; width: max-content; max-width: min(24rem, 90vw); display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.7rem; border-radius: 10px; background: var(--panel-raised); color: var(--text); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-size: 0.86rem; }
+.sstv-digital-adv-pop .sstv-hint { margin: 0; }
+.sstv-digital-adv-title { font-size: 0.8rem; color: var(--text-muted); }
+.sstv-digital-adv-fields { display: grid; grid-template-columns: auto auto; gap: 0.4rem 0.8rem; align-items: center; }
+.sstv-digital-adv-fields .sstv-field { flex-direction: row; align-items: center; gap: 0.4rem; justify-content: space-between; }
+
 

@@ -5201,6 +5201,7 @@ export const NL_UI: Record<string, string> = {
   "sstv.tx.sendTip": "Zendt de samengestelde afbeelding uit (toets F1)",
   "sstv.tx.stop": "Stop",
   "sstv.tx.stopTip": "Stopt de uitzending meteen (toets Esc)",
+  "sstv.tx.modeShort": "Modus",
   "sstv.tx.to": "Roepnaam van de ander",
   "sstv.tx.toneOnly": "Alleen toon",
   "sstv.tx.toneOnlyTip": "Zendt alleen de toegangstoon voor de repeater ({hz} Hz gedurende {s} s), om hem te openen of te testen",

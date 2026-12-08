@@ -262,7 +262,7 @@ describe('Composer, tono di accesso al ripetitore', () => {
     vi.mocked(sstvTransmit).mockClear();
     const digital: SstvSnapshot = { ...withTone, settings: { ...withTone.settings, family: 'digital', digital: { robustness: 'E', bandwidth: 'narrow' } }, digital_tx_available: true };
     composer({ snap: digital });
-    expect(screen.getByRole('group', { name: 'Digitale (HamDRM)' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Digitale (HamDRM)' })).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Robustezza' })).toHaveValue('E');
     expect(screen.getByRole('combobox', { name: 'Banda' })).toHaveValue('narrow');
     expect(screen.queryByRole('button', { name: 'Tono + immagine' })).toBeNull();

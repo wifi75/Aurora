@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   putSstv,
   sstvTransmitBsr,
@@ -65,15 +66,14 @@ export function FamilySwitch({ snap, onChanged, disabled }: { snap: SstvSnapshot
   );
 }
 
-/** Robustezza e banda della trasmissione digitale, al posto dell'elenco dei modi analogici. */
+/** Robustezza e banda della trasmissione digitale, al posto dell'elenco dei modi analogici: due menu in linea (etichetta breve davanti), senza riquadro. */
 export function DigitalModeFields({ snap, onChanged, disabled }: { snap: SstvSnapshot; onChanged: () => void; disabled?: boolean }) {
   const t = useT();
   const d = digitalOf(snap);
   const save = (patch: Partial<SstvDigitalSettings>) => saveDigital(snap, { digital: patch }).then(onChanged, () => toast(t('digi.saveError'), 'error'));
   return (
-    <fieldset className="sstv-digital-fields">
-      <legend>{t('sstv.dig.group')}</legend>
-      <label className="sstv-field">
+    <>
+      <label className="sstv-field sstv-field--inline">
         <span>{t('sstv.dig.robustness')}</span>
         <select value={d.robustness} disabled={disabled} onChange={(e) => void save({ robustness: e.target.value as SstvRobustness })}>
           {ROBUSTNESS.map((r) => (
@@ -83,7 +83,7 @@ export function DigitalModeFields({ snap, onChanged, disabled }: { snap: SstvSna
           ))}
         </select>
       </label>
-      <label className="sstv-field">
+      <label className="sstv-field sstv-field--inline">
         <span>{t('sstv.dig.bandwidth')}</span>
         <select value={d.bandwidth} disabled={disabled} onChange={(e) => void save({ bandwidth: e.target.value as SstvBandwidth })}>
           {BANDWIDTHS.map((b) => (
@@ -93,10 +93,15 @@ export function DigitalModeFields({ snap, onChanged, disabled }: { snap: SstvSna
           ))}
         </select>
       </label>
-      {/* dal telefono solo trasmettere e ricevere: le opzioni avanzate stanno sul PC */}
-      {REMOTE_HOST ? null : <DigitalAdvanced snap={snap} save={save} disabled={disabled} />}
-    </fieldset>
+    </>
   );
+}
+
+/** Il pulsante piccolo delle opzioni avanzate (si apre in un riquadro sotto la barra); dal telefono non c'e': stanno sul PC. */
+export function DigitalAdvancedMenu({ snap, onChanged, disabled }: { snap: SstvSnapshot; onChanged: () => void; disabled?: boolean }) {
+  const t = useT();
+  const save = (patch: Partial<SstvDigitalSettings>) => saveDigital(snap, { digital: patch }).then(onChanged, () => toast(t('digi.saveError'), 'error'));
+  return REMOTE_HOST ? null : <DigitalAdvanced snap={snap} save={save} disabled={disabled} />;
 }
 
 /** QAM, interleave, protezione e Reed-Solomon (di fabbrica come prima), consigli per HF e VHF e byte massimi dell'immagine. */
@@ -105,10 +110,29 @@ function DigitalAdvanced({ snap, save, disabled }: { snap: SstvSnapshot; save: (
   const d = { ...DEFAULT_ADVANCED, ...digitalOf(snap) };
   const bytes = snap.digital_capacity_bytes;
   const secs = snap.digital_max_seconds;
+  const box = useRef<HTMLDetailsElement>(null);
+  // il riquadro si chiude con un clic fuori o con Esc
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = box.current;
+      if (!el?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, []);
   return (
-    <details className="sstv-digital-adv">
-      <summary>{t('sstv.dig.advanced')}</summary>
-      <div className="sstv-digital-adv-fields">
+    <details className="sstv-digital-adv" ref={box}>
+      <summary className="glass sstv-btn" title={t('sstv.dig.advanced')} aria-label={t('sstv.dig.advanced')}>
+        ⚙
+      </summary>
+      <div className="sstv-digital-adv-pop">
+        <b className="sstv-digital-adv-title">{t('sstv.dig.advanced')}</b>
+        <div className="sstv-digital-adv-fields">
         <label className="sstv-field">
           <span>{t('sstv.dig.qam')}</span>
           <select value={d.qam} disabled={disabled} onChange={(e) => void save({ qam: e.target.value as SstvQam })}>
@@ -149,9 +173,10 @@ function DigitalAdvanced({ snap, save, disabled }: { snap: SstvSnapshot; save: (
             ))}
           </select>
         </label>
+        </div>
+        <p className="sstv-hint">{t('sstv.dig.advice')}</p>
+        {bytes != null && bytes > 0 && secs != null ? <p className="sstv-hint sstv-digital-capacity">{t('sstv.dig.capacity', { bytes: bytes.toLocaleString(), s: Math.round(secs) })}</p> : null}
       </div>
-      <p className="sstv-hint">{t('sstv.dig.advice')}</p>
-      {bytes != null && bytes > 0 && secs != null ? <p className="sstv-hint sstv-digital-capacity">{t('sstv.dig.capacity', { bytes: bytes.toLocaleString(), s: Math.round(secs) })}</p> : null}
     </details>
   );
 }

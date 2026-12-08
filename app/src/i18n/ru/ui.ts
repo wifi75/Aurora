@@ -5201,6 +5201,7 @@ export const RU_UI: Record<string, string> = {
   "sstv.tx.sendTip": "Передаёт подготовленное изображение (клавиша F1)",
   "sstv.tx.stop": "Стоп",
   "sstv.tx.stopTip": "Сразу прекращает передачу (клавиша Esc)",
+  "sstv.tx.modeShort": "Режим",
   "sstv.tx.to": "Позывной адресата",
   "sstv.tx.toneOnly": "Только тон",
   "sstv.tx.toneOnlyTip": "Передаёт только тон доступа к ретранслятору ({hz} Гц в течение {s} с), чтобы открыть или проверить его",

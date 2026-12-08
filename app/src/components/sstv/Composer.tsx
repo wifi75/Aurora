@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
-import { DigitalModeFields, familyOf } from './Digital';
+import { DigitalAdvancedMenu, DigitalModeFields, familyOf } from './Digital';
 import { useT, type Key } from '../../i18n';
 import {
   angleFrom,
@@ -567,8 +567,8 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
         {!sending && snap.tx.state === 'aborted' ? <span className="sstv-warn sstv-toolbar-state">{t('sstv.tx.aborted')}</span> : null}
         {!sending && snap.tx.state === 'error' ? <span className="sstv-bad sstv-toolbar-state">{snap.tx.message ?? t('sstv.tx.error')}</span> : null}
         {digital ? <DigitalModeFields snap={snap} onChanged={onChanged} disabled={sending} /> : (
-        <label className="sstv-field sstv-field--mode">
-          <span>{t('sstv.tx.mode')}</span>
+        <label className="sstv-field sstv-field--inline sstv-field--mode" title={t('sstv.tx.mode')}>
+          <span>{t('sstv.tx.modeShort')}</span>
           <select className="sstv-mode-select" value={modeId} onChange={(e) => setModeId(e.target.value)} disabled={sending}>
             {snap.modes.map((m) => (
               <option key={m.id} value={m.id}>
@@ -578,10 +578,10 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
           </select>
         </label>
         )}
-        <label className="sstv-field sstv-field--call">
-          <span>{t('sstv.tx.to')}</span>
-          <input value={call} placeholder={station?.dx_call ?? ''} onChange={(e) => setCall(e.target.value.toUpperCase().replace(/[^A-Z0-9/]/g, '').slice(0, 16))} />
+        <label className="sstv-field sstv-field--call" title={t('sstv.tx.to')}>
+          <input aria-label={t('sstv.tx.to')} value={call} placeholder={station?.dx_call || t('sstv.tx.to')} onChange={(e) => setCall(e.target.value.toUpperCase().replace(/[^A-Z0-9/]/g, '').slice(0, 16))} />
         </label>
+        {digital ? <DigitalAdvancedMenu snap={snap} onChanged={onChanged} disabled={sending} /> : null}
         <div className="sstv-toolbar-edit">
           <button type="button" className="glass sstv-btn" disabled={hist.past.length === 0} onClick={() => setHist(historyUndo)}>
             {t('sstv.undo')}
