@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Cartolina dell'aggiornamento: niente piu' pagina «connessione non privata»**: i pulsanti della cartolina (Aggiorna ora, Chiudi) aprivano `https://aurora-update/`, un nome che in alcune reti aziendali si risolve davvero e mostrava l'errore del certificato. Ora usano uno schema proprio (`aurora-update://`) che non passa mai dalla rete.
+
 ## 1.5.3 - 2026-12-07
 
 - **Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig (#175)**: l'opzione «Al clic su uno spot imposta anche il modo della radio» (Impostazioni › Stazione › Radio, spenta di fabbrica) non e' piu' solo per Hamlib. Cat4OM scrive `setMode` col nome che la radio dichiara, TCI `modulation:` (FM come `nfm`), OmniRig `Mode` se lo rende scrivibile per la radio; stesso ordine modo-frequenza-modo, mai in trasmissione. Con FT-991(A) Link e Ham Radio Deluxe l'opzione resta nascosta (`rig_control::cat::SpotModeError`, `cat_config::writes_spot_radio_mode`, `lib/spotOptions.ts`).

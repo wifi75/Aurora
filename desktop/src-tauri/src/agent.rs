@@ -1317,7 +1317,8 @@ fn show_card(app: &AppHandle, card: Card) {
             .on_navigation({
                 let app = app2.clone();
                 move |u| {
-                    let what = u.host_str().unwrap_or("");
+                    // comandi della cartolina: schema proprio (aurora-update://x/), cosi' non si risolve mai un nome di rete (in una rete aziendale «aurora-update» dava l'errore del certificato); si accetta anche il vecchio https://aurora-update/
+                    let what = if u.scheme().starts_with("aurora-") { u.scheme() } else { u.host_str().unwrap_or("") };
                     if !what.starts_with("aurora-") {
                         return true;
                     }
@@ -1403,7 +1404,7 @@ button.m{flex:1;height:32px;background:#2cf5a4;border-color:#2cf5a4;color:#04342
 <script>
 var L={L_JSON},prog=false,last=0,STEPS=L.steps;
 function $(i){return document.getElementById(i)}
-function go(a){if(a==='update')startProg();location.href='https://aurora-'+a+'/'}
+function go(a){if(a==='update')startProg();location.href='aurora-'+a+'://x/'}
 function mb(b){return (b/1048576).toFixed(1).replace('.',',')}
 function startProg(){prog=true;last=0;$('c').classList.add('on');$('t').style.display='none';upd({phase:'idle'})}
 function upd(s){if(!prog){prog=true;$('c').classList.add('on');$('t').style.display='none'}
