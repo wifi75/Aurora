@@ -330,6 +330,10 @@ export const VIEWS: readonly View[] = ['earth', 'radar', 'board'];
 
 export type CardSize = 'compact' | 'normal' | 'wide';
 export const CARD_SIZES: readonly CardSize[] = ['compact', 'normal', 'wide'];
+export type UiSize = 'small' | 'medium' | 'large';
+export const UI_SIZES: readonly UiSize[] = ['small', 'medium', 'large'];
+/** Il carattere di base (px) per ogni scala: tutto e' in rem, quindi si scala insieme; il testo piu' piccolo resta sopra gli 11 px circa. */
+export const UI_SIZE_PX: Record<UiSize, number> = { small: 15, medium: 16.5, large: 18 };
 
 export interface LorenzoPrefs {
   rules: Record<AlertKind, KindRule>;
@@ -368,6 +372,14 @@ export interface LorenzoPrefs {
   popupWindow: boolean;
   /** dimensione delle schede delle stazioni: compatta (tessera di una riga, di fabbrica), normale, ampia */
   cardSize: CardSize;
+  /** lato dei pannelli che galleggiano sopra la vista */
+  side: 'left' | 'right';
+  /** scala di tutta la finestra (carattere di base): piccola di fabbrica */
+  uiSize: UiSize;
+  /** pannelli sovrapposti visibili (tasto H) */
+  overlays: boolean;
+  /** griglia ogni 30° sulla Terra */
+  grid: boolean;
   /** Notifiche sul telefono mandate dal programma anche a finestra chiusa (la finestra allora non le manda). */
   phoneEngine: boolean;
 }
@@ -381,7 +393,7 @@ export function defaultRule(kind: AlertKind): KindRule {
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true, cardSize: 'compact' };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true, cardSize: 'compact', side: 'right', uiSize: 'small', overlays: true, grid: true };
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -416,6 +428,10 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     if (typeof o.away === 'boolean') p.away = o.away;
     if (typeof o.phoneEngine === 'boolean') p.phoneEngine = o.phoneEngine;
     if (typeof o.popupWindow === 'boolean') p.popupWindow = o.popupWindow;
+    if (o.uiSize === 'small' || o.uiSize === 'medium' || o.uiSize === 'large') p.uiSize = o.uiSize;
+    if (o.side === 'left' || o.side === 'right') p.side = o.side;
+    if (typeof o.overlays === 'boolean') p.overlays = o.overlays;
+    if (typeof o.grid === 'boolean') p.grid = o.grid;
     if (o.cardSize === 'compact' || o.cardSize === 'normal' || o.cardSize === 'wide') p.cardSize = o.cardSize;
     if (typeof o.dtMax === 'number' && Number.isFinite(o.dtMax)) p.dtMax = Math.min(5, Math.max(0.1, Math.round(o.dtMax * 10) / 10));
     if (o.keys && typeof o.keys === 'object') {
@@ -506,6 +522,8 @@ export function busiestBands(activity: readonly BandActivity[], n = 3): BandActi
 }
 
 /** La finestrella degli avvisi: gli ultimi arrivi, scritti nell'archivio del browser (la finestrella lo ascolta). */
+/** Il nome completo, uguale in tutte le lingue (come «Aurora — Multimode Ham Radio Station»). */
+export const LORENZO_FULL_NAME = 'Lorenzo — Ham Radio Alert';
 export const LORENZO_POPUP_KEY = 'aurora.lorenzo.popup';
 export interface PopupAlert {
   call: string;
@@ -608,7 +626,8 @@ export function phoneText(a: Pick<AlertItem, 'call' | 'country' | 'band' | 'mode
 
 /** Apre (o porta davanti) la finestra di Lorenzo: nel programma per Windows la crea il guscio, come le altre finestre a parte. */
 export function openLorenzoWindow(): void {
-  window.open(`${location.origin}/#/finestra/lorenzo`, 'aurora-lorenzo', 'width=1100,height=720');
+  // piccola di partenza (la vista e' a tutta finestra, i pannelli galleggiano): il programma Windows la apre della misura chiesta
+  window.open(`${location.origin}/?w=760&h=520#/finestra/lorenzo`, 'aurora-lorenzo', 'width=760,height=520');
 }
 
 /** Chiave dell'archivio con cui la finestra di Lorenzo chiede alla finestra principale di rispondere a una decodifica. */

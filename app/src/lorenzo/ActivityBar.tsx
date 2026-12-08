@@ -8,7 +8,7 @@ import { bandActivity, busiestBands, dtOut, type AlertItem } from './model';
  * La barra in basso di Lorenzo: stazioni attive per banda (decode dell'ultima ora dall'archivio storico e spot del cluster dell'ultima mezz'ora,
  * con le bande piu' attive nel suggerimento), indici solari (se il servizio «Sole» e' acceso nelle Impostazioni > Online) e scarto DT.
  */
-export function ActivityBar({ items, dtMax, band }: { items: ReadonlyMap<string, AlertItem>; dtMax: number; band: string | null }) {
+export function ActivityBar({ items, dtMax, band, coord = '', utc = '' }: { items: ReadonlyMap<string, AlertItem>; dtMax: number; band: string | null; coord?: string; utc?: string }) {
   const t = useT();
   const history = useQuery({ queryKey: ['lorenzo-activity-history'], queryFn: () => getHistory({ q: '', band: '', mode: '', period: '1h' }, 0, 500), retry: false, refetchInterval: 60_000 });
   const spots = useQuery({ queryKey: ['lorenzo-activity-spots'], queryFn: () => getClusterSpots(500), retry: false, refetchInterval: 60_000 });
@@ -23,7 +23,7 @@ export function ActivityBar({ items, dtMax, band }: { items: ReadonlyMap<string,
   const avg = dts.length > 0 ? dts.reduce((x, y) => x + y, 0) / dts.length : null;
   const data = solar.data?.solar.data ?? null;
   return (
-    <footer className="lor-foot">
+    <footer className="lor-foot lor-glass">
       <span className="lor-act" title={`${t('lor.act.title')}\n${tip}`} aria-label={t('lor.act.title')}>
         {activity.map((a) => {
           const n = a.decoded + a.spotted;
@@ -47,6 +47,8 @@ export function ActivityBar({ items, dtMax, band }: { items: ReadonlyMap<string,
           t('lor.solarOff')
         )}
       </span>
+      {coord ? <span className="lor-foot-coord">{coord}</span> : null}
+      {utc ? <span className="lor-foot-utc">{utc} UTC</span> : null}
     </footer>
   );
 }

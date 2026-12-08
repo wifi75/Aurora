@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCallsign, getDxcc, getDxccMatrix, getHistory, getLogQsos, getStats, getWishlist, postFreeText, putWishlist, type AwardStats, type LogQso } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { flagCode } from '../lib/flags';
@@ -47,6 +47,8 @@ import {
   type LorenzoPrefs,
   type PanelKind,
   type View,
+  LORENZO_FULL_NAME,
+  UI_SIZE_PX,
 } from './model';
 
 /** Il colore di base di ogni tipo: quelli dei decode (Impostazioni > Colori), cosi' la finestra parla la stessa lingua dell'elenco. */
@@ -178,10 +180,18 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const [menu, setMenu] = useState<Menu | null>(null);
   // «Riepilogo avvisi»: un clic su un tipo mostra solo quello
   const [focusKind, setFocusKind] = useState<AlertKind | null>(null);
-
   useEffect(() => {
-    document.title = 'Lorenzo';
+    document.title = LORENZO_FULL_NAME;
   }, []);
+  // la scala dell'interfaccia: un solo valore, il carattere di base della pagina (la finestra di Lorenzo e' una pagina a se')
+  useEffect(() => {
+    const html = document.documentElement;
+    const before = html.style.fontSize;
+    html.style.fontSize = `${UI_SIZE_PX[prefs.uiSize]}px`;
+    return () => {
+      html.style.fontSize = before;
+    };
+  }, [prefs.uiSize]);
 
   const dialHz = status?.dial_hz ?? 0;
   const mode = status?.mode ?? '';
@@ -353,6 +363,36 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   });
+  // la scheda si apre accanto alla tessera cliccata
+  const [selY, setSelY] = useState(0);
+  const pickCard = (call: string, e: React.MouseEvent) => {
+    setSelY(e.clientY / pageZoom());
+    setSelected(call);
+  };
+  // la barra alta va a capo nelle finestre strette: la colonna delle stazioni parte sotto di lei e finisce sopra la barra di stato
+  const headRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const [bars, setBars] = useState({ head: 40, foot: 28 });
+  useEffect(() => {
+    const ro = new ResizeObserver(() => setBars({ head: headRef.current?.offsetHeight ?? 40, foot: footRef.current?.offsetHeight ?? 28 }));
+    if (headRef.current) ro.observe(headRef.current);
+    if (footRef.current) ro.observe(footRef.current);
+    return () => ro.disconnect();
+  });
+  const [mapStatus, setMapStatus] = useState({ coord: '', utc: '' });
+  const onStatus = useCallback((coord: string, utc: string) => setMapStatus({ coord, utc }), []);
+  // H mostra e nasconde i pannelli sovrapposti (non mentre si scrive)
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'h') return;
+      e.preventDefault();
+      setPrefs({ overlays: !prefs.overlays });
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
   const removeFromLists = (call: string) => setPrefs({ wanted2: prefs.wanted2.filter((c) => c !== call), wanted3: prefs.wanted3.filter((c) => c !== call) });
 
   const card = (a: AlertItem, inPanel: boolean) => {
@@ -369,7 +409,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           title={tip}
           className={`lor-card lor-card--mini${fresh.has(a.call) ? ' lor-card--new' : ''}${RARE.has(a.top) ? ' lor-card--rare' : ''}${atno ? ' lor-card--atno' : ''}${a.call === selected ? ' lor-card--sel' : ''}${a.kinds.length === 0 ? ' lor-card--plain' : ''}${dtOut(a.dt, prefs.dtMax) ? ' lor-card--dtout' : ''}`}
           style={{ '--k': a.kinds.length > 0 ? colors[a.top] : 'var(--border)' } as React.CSSProperties}
-          onClick={() => setSelected(a.call)}
+          onClick={(e) => pickCard(a.call, e)}
           onDoubleClick={() => requestReply(a.decodeId)}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -388,7 +428,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         key={a.call}
         className={`lor-card${compact ? ' lor-card--tile' : ''}${fresh.has(a.call) ? ' lor-card--new' : ''}${RARE.has(a.top) ? ' lor-card--rare' : ''}${atno ? ' lor-card--atno' : ''}${a.call === selected ? ' lor-card--sel' : ''}${a.kinds.length === 0 ? ' lor-card--plain' : ''}`}
         style={{ '--k': a.kinds.length > 0 ? colors[a.top] : 'var(--border)' } as React.CSSProperties}
-        onClick={() => setSelected(a.call)}
+        onClick={(e) => pickCard(a.call, e)}
         onDoubleClick={() => requestReply(a.decodeId)}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -450,20 +490,50 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const panels = prefs.panels;
   const compact = panels.length > 1;
 
+  const summaryKinds = ALERT_KINDS.filter((k) => (session.get(k) ?? 0) > 0);
+  const view = prefs.view === 'earth' ? (
+    <EarthView items={shown} fresh={fresh} where={where} home={home} selected={selected} colors={colors} animate={canvasAnim} noGridLabel={t('lor.noGrid')} grid={prefs.grid} fitLabel={t('lor.fit')} onPick={setSelected} onStatus={onStatus} />
+  ) : prefs.view === 'radar' ? (
+    <RadarView items={shown} where={where} home={home} colors={colors} animate={canvasAnim} selected={selected} onPick={setSelected} />
+  ) : (
+    <BoardView
+      stats={stats}
+      items={shown}
+      session={session}
+      colors={colors}
+      labels={{
+        dxcc: 'DXCC',
+        waz: 'WAZ',
+        itu: 'ITU',
+        was: 'WAS',
+        ve: t('lor.b.ve'),
+        grids: t('lor.b.grids'),
+        qsos: t('lor.b.qsos'),
+        session: t('lor.b.session'),
+        bandDxcc: t('lor.b.bandDxcc'),
+        stations: t('lor.stations'),
+        kind: (k) => t(kindLabel(k)),
+        noStats: t('lor.b.noStats'),
+      }}
+    />
+  );
+
+  // la vista riempie tutta la finestra; barra alta, pannelli delle stazioni e barra di stato galleggiano sopra, traslucidi
   return (
-    <div className={`lor${anim ? ' lor--anim' : ''}`} onClick={() => setMenu(null)}>
-      <header className="lor-head" data-tauri-drag-region>
+    <div className={`lor lor--float lor--side-${prefs.side}${prefs.overlays ? '' : ' lor--bare'}${anim ? ' lor--anim' : ''}`} style={{ '--lor-head-h': `${bars.head}px`, '--lor-foot-h': `${bars.foot}px` } as React.CSSProperties} onClick={() => setMenu(null)}>
+      <section className="lor-stage">{view}</section>
+      <header ref={headRef} className="lor-head lor-glass" data-tauri-drag-region>
         <span className="lor-logo" aria-hidden="true" />
-        <h1 className="lor-title">{t('lor.title')}</h1>
+        <span className="lor-brand" data-tauri-drag-region>
+          <h1 className="lor-title">{t('lor.title')}</h1>
+          <span className="lor-sub">— Ham Radio Alert</span>
+        </span>
         <span className="lor-stat">
           <b>{[...items.values()].filter((a) => a.kinds.length > 0).length}</b> {t('lor.stations')}
         </span>
         <span className="lor-stat lor-stat--dx">
           <b>{(session.get('dxcc') ?? 0) + (session.get('dxccBand') ?? 0)}</b> {t('lor.newDxcc')}
         </span>
-        <button type="button" className={`lor-stat lor-away${prefs.away ? ' lor-away--on' : ''}`} aria-pressed={prefs.away} title={t('tip.lor.away')} onClick={() => setPrefs({ away: !prefs.away })}>
-          {t('lor.away')}
-        </button>
         <nav className="lor-views" aria-label={t('lor.views')}>
           {VIEWS.map((v) => (
             <button key={v} type="button" className={`lor-view${prefs.view === v ? ' lor-view--on' : ''}`} aria-pressed={prefs.view === v} onClick={() => setPrefs({ view: v })}>
@@ -471,88 +541,51 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
             </button>
           ))}
         </nav>
-        <span className="lor-band">
-          {bandOf(dialHz) ?? '—'} · {mode || '—'}
-        </span>
-        {demo ? null : (
-          <button type="button" className="lor-btn lor-close" aria-label={t('lor.close')} title={t('lor.close')} onClick={closeLorenzoWindow}>
-            ×
-          </button>
-        )}
-      </header>
-      <div className={`lor-body${compact ? ' lor-body--panels' : ''}${panels.length >= 3 ? ' lor-body--wide' : ''}`}>
-        <section className="lor-stage">
-          {prefs.view === 'earth' ? (
-            <EarthView items={shown} fresh={fresh} where={where} home={home} selected={selected} colors={colors} animate={canvasAnim} noGridLabel={t('lor.noGrid')} onPick={setSelected} />
-          ) : prefs.view === 'radar' ? (
-            <RadarView items={shown} where={where} home={home} colors={colors} animate={canvasAnim} selected={selected} onPick={setSelected} />
-          ) : (
-            <BoardView
-              stats={stats}
-              items={shown}
-              session={session}
-              colors={colors}
-              labels={{
-                dxcc: 'DXCC',
-                waz: 'WAZ',
-                itu: 'ITU',
-                was: 'WAS',
-                ve: t('lor.b.ve'),
-                grids: t('lor.b.grids'),
-                qsos: t('lor.b.qsos'),
-                session: t('lor.b.session'),
-                bandDxcc: t('lor.b.bandDxcc'),
-                stations: t('lor.stations'),
-                kind: (k) => t(kindLabel(k)),
-                noStats: t('lor.b.noStats'),
-              }}
-            />
-          )}
-          {sel ? <Detail item={sel} lookup={prefs.lookup && !demo} demoQsos={demo?.qsos} colors={colors} macros={prefs.macros} onClose={() => setSelected(null)} /> : null}
-        </section>
-        <aside className="lor-side">
-          <details className="lor-summary" open>
-            <summary>{t('lor.summary')}</summary>
-            <div className="lor-chips" role="group" aria-label={t('lor.summary')}>
-              {ALERT_KINDS.filter((k) => (session.get(k) ?? 0) > 0).length === 0 ? <span className="lor-summary-empty">{t('lor.summaryEmpty')}</span> : null}
-              {ALERT_KINDS.filter((k) => (session.get(k) ?? 0) > 0).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`lor-chip lor-chip-btn lor-sum${focusKind === k ? ' lor-chip--on' : ''}`}
-                  style={{ '--k': colors[k] } as React.CSSProperties}
-                  aria-pressed={focusKind === k}
-                  title={t('tip.lor.summary')}
-                  onClick={() => setFocusKind((f) => (f === k ? null : k))}
-                >
-                  {t(kindLabel(k))} <span className="lor-count">{session.get(k)}</span>
-                </button>
-              ))}
-            </div>
-          </details>
-          <details className="lor-types" open>
-            <summary>{t('lor.types')}</summary>
-            <div className="lor-chips" role="group">
-              {ALERT_KINDS.map((k) => (
-                <span key={k} className={`lor-chip${prefs.rules[k].show ? ' lor-chip--on' : ''}`} style={{ '--k': colors[k] } as React.CSSProperties}>
-                  <input
-                    type="color"
-                    className="lor-swatch"
-                    aria-label={`${t(kindLabel(k))} - ${t('lor.color')}`}
-                    title={t('lor.color')}
-                    value={kindHex(prefs, k)}
-                    onChange={(e) => setPrefs({ colors: { ...prefs.colors, [k]: e.target.value } })}
-                  />
-                  <button type="button" className="lor-chip-btn" aria-pressed={prefs.rules[k].show} title={t('tip.lor.typeToggle')} onClick={() => setRule(k, { show: !prefs.rules[k].show })}>
-                    {t(kindLabel(k))}
-                    {counts.get(k) ? <span className="lor-count">{counts.get(k)}</span> : null}
+        {prefs.overlays ? (
+          <>
+            <details className="lor-drop lor-summary">
+              <summary title={t('tip.lor.summary')}>
+                {t('lor.summary')} {summaryKinds.length > 0 ? <span className="lor-count">{summaryKinds.reduce((n, k) => n + (session.get(k) ?? 0), 0)}</span> : null}
+              </summary>
+              <div className="lor-drop-body lor-glass lor-chips" role="group" aria-label={t('lor.summary')}>
+                {summaryKinds.length === 0 ? <span className="lor-summary-empty">{t('lor.summaryEmpty')}</span> : null}
+                {summaryKinds.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`lor-chip lor-chip-btn lor-sum${focusKind === k ? ' lor-chip--on' : ''}`}
+                    style={{ '--k': colors[k] } as React.CSSProperties}
+                    aria-pressed={focusKind === k}
+                    title={t('tip.lor.summary')}
+                    onClick={() => setFocusKind((f) => (f === k ? null : k))}
+                  >
+                    {t(kindLabel(k))} <span className="lor-count">{session.get(k)}</span>
                   </button>
-                </span>
-              ))}
-            </div>
-          </details>
-          <div className="lor-tools">
-            <select value={band} onChange={(e) => setBand(e.target.value)} aria-label={t('lor.allBands')}>
+                ))}
+              </div>
+            </details>
+            <details className="lor-drop lor-types">
+              <summary>{t('lor.types')}</summary>
+              <div className="lor-drop-body lor-glass lor-chips" role="group">
+                {ALERT_KINDS.map((k) => (
+                  <span key={k} className={`lor-chip${prefs.rules[k].show ? ' lor-chip--on' : ''}`} style={{ '--k': colors[k] } as React.CSSProperties}>
+                    <input
+                      type="color"
+                      className="lor-swatch"
+                      aria-label={`${t(kindLabel(k))} - ${t('lor.color')}`}
+                      title={t('lor.color')}
+                      value={kindHex(prefs, k)}
+                      onChange={(e) => setPrefs({ colors: { ...prefs.colors, [k]: e.target.value } })}
+                    />
+                    <button type="button" className="lor-chip-btn" aria-pressed={prefs.rules[k].show} title={t('tip.lor.typeToggle')} onClick={() => setRule(k, { show: !prefs.rules[k].show })}>
+                      {t(kindLabel(k))}
+                      {counts.get(k) ? <span className="lor-count">{counts.get(k)}</span> : null}
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </details>
+            <select className="lor-band-sel" value={band} onChange={(e) => setBand(e.target.value)} aria-label={t('lor.allBands')}>
               <option value="">{t('lor.allBands')}</option>
               {bands.map((b) => (
                 <option key={b} value={b}>
@@ -564,13 +597,35 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
               <input type="checkbox" checked={onlyCq} onChange={(e) => setOnlyCq(e.target.checked)} /> {t('lor.onlyCq')}
             </label>
             <input className="lor-search" type="search" value={search} placeholder={t('lor.search')} aria-label={t('lor.search')} onChange={(e) => setSearch(e.target.value)} />
-          </div>
+          </>
+        ) : null}
+        <span className="lor-head-end">
+          <button type="button" className={`lor-stat lor-away${prefs.away ? ' lor-away--on' : ''}`} aria-pressed={prefs.away} title={t('tip.lor.away')} onClick={() => setPrefs({ away: !prefs.away })}>
+            {t('lor.away')}
+          </button>
+          <span className="lor-band">
+            {bandOf(dialHz) ?? '—'} · {mode || '—'}
+          </span>
+          <button type="button" className="lor-btn" aria-pressed={prefs.overlays} title={t('tip.lor.overlays')} onClick={() => setPrefs({ overlays: !prefs.overlays })}>
+            {t('lor.overlays')}
+          </button>
+          {demo ? null : (
+            <button type="button" className="lor-btn lor-close" aria-label={t('lor.close')} title={t('lor.close')} onClick={closeLorenzoWindow}>
+              ×
+            </button>
+          )}
+        </span>
+      </header>
+      {prefs.overlays ? (
+        <aside className="lor-side lor-glass">
           <div className="lor-panels" style={{ '--n': panels.length } as React.CSSProperties}>
             {panels.map((p, i) => {
               const rows = p === 'alerts' ? shown : everyone.filter((a) => panelFilter(p, a, myContinent) && (!focusKind || a.kinds.includes(focusKind)));
               return (
                 <section key={`${p}-${i}`} className="lor-panel">
-                  {compact ? <h2 className="lor-panel-title">{t(panelLabel(p))} <span>{rows.length}</span></h2> : null}
+                  <h2 className="lor-panel-title">
+                    {t(panelLabel(p))} <span>{rows.length}</span>
+                  </h2>
                   <ul className={`lor-list${prefs.cardSize === 'compact' ? ' lor-list--tiles' : ''}`}>
                     {rows.length === 0 ? <li className="lor-empty">{t('lor.empty')}</li> : null}
                     {rows.map((a) => card(a, compact))}
@@ -580,8 +635,13 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
             })}
           </div>
         </aside>
-      </div>
-      {demo ? null : <ActivityBar items={items} dtMax={prefs.dtMax} band={bandOf(dialHz)} />}
+      ) : null}
+      {sel ? (
+        <div className="lor-pop" style={{ '--y': `${selY}px` } as React.CSSProperties}>
+          <Detail item={sel} lookup={prefs.lookup && !demo} demoQsos={demo?.qsos} colors={colors} macros={prefs.macros} onClose={() => setSelected(null)} />
+        </div>
+      ) : null}
+      <div ref={footRef} className="lor-foot-wrap">{demo ? null : <ActivityBar items={items} dtMax={prefs.dtMax} band={bandOf(dialHz)} coord={mapStatus.coord} utc={mapStatus.utc} />}</div>
       {menu ? (
         <div className="lor-menu" role="menu" style={{ left: menu.x / pageZoom(), top: menu.y / pageZoom() }} onClick={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" onClick={() => { requestReply(items.get(menu.call)?.decodeId ?? -1); setMenu(null); }}>{t('lor.reply')}</button>

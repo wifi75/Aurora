@@ -983,3 +983,270 @@
 .lor-card--mini.lor-card--dtout .lor-snr {
   color: var(--warn);
 }
+
+/* ---- Disposizione a vista piena: la vista e' lo sfondo a filo dei bordi, barre e pannelli galleggiano sopra, traslucidi ---- */
+.lor {
+  /* notte, griglia, terminatore, Sole e Luna della Terra: dal tema (la notte resta scura anche in tema chiaro) */
+  --lor-night: color-mix(in srgb, var(--bg) 85%, var(--accent));
+  --lor-grid: var(--text);
+  --lor-terminator: color-mix(in srgb, var(--warn) 55%, var(--lor-grid));
+  --lor-sun: var(--warn);
+  --lor-moon: color-mix(in srgb, var(--text-muted) 40%, var(--lor-grid));
+  --lor-gap: 0.4rem;
+}
+:root[data-theme='light'] .lor {
+  --lor-night: color-mix(in srgb, var(--text) 85%, var(--accent));
+  --lor-grid: var(--bg);
+}
+.lor--float {
+  display: block;
+  padding: 0;
+  gap: 0;
+}
+.lor--float .lor-stage {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+.lor-glass {
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  backdrop-filter: blur(8px) saturate(1.1);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  box-shadow: 0 0.3rem 1.2rem color-mix(in srgb, var(--lor-night) 30%, transparent);
+}
+.lor--float .lor-head {
+  position: absolute;
+  top: var(--lor-gap);
+  left: var(--lor-gap);
+  right: var(--lor-gap);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+.lor--float .lor-logo {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.lor-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.lor--float .lor-title {
+  font-size: 0.95rem;
+}
+.lor-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.lor--float .lor-stat {
+  padding: 0.05rem 0.45rem;
+  font-size: 0.75rem;
+}
+.lor--float .lor-views {
+  margin-left: 0;
+}
+.lor--float .lor-view {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+}
+.lor--float .lor-head select,
+.lor--float .lor-head .lor-search {
+  height: 1.55rem;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+}
+.lor--float .lor-search {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  max-width: 16rem;
+}
+.lor--float .lor-check {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.lor-head-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+.lor--float .lor-band {
+  font-size: 0.8rem;
+}
+.lor--float .lor-btn {
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+}
+/* riepilogo e tipi di avviso: menu a tendina */
+.lor-drop {
+  position: relative;
+}
+.lor-drop > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.lor-drop > summary::-webkit-details-marker {
+  display: none;
+}
+.lor-drop[open] > summary {
+  border-color: var(--accent);
+}
+.lor-drop-body {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 8;
+  width: max-content;
+  max-width: min(32rem, 90vw);
+  padding: 0.4rem;
+  border-radius: 8px;
+}
+/* le stazioni: colonna che galleggia sul lato scelto, tessere su 2 colonne che diventano 3, 4... allargando la finestra */
+.lor--float .lor-side {
+  position: absolute;
+  top: calc(var(--lor-gap) * 2 + var(--lor-head-h, 2.6rem));
+  bottom: calc(var(--lor-gap) * 2 + var(--lor-foot-h, 2rem));
+  z-index: 5;
+  width: clamp(12.5rem, 30vw, 46rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  border-radius: 8px;
+  gap: 0;
+  overflow: hidden;
+}
+.lor--side-right .lor-side {
+  right: var(--lor-gap);
+}
+.lor--side-left .lor-side {
+  left: var(--lor-gap);
+}
+.lor--float .lor-panels {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.lor--float .lor-panel {
+  flex: 1 1 0;
+  min-height: 3rem;
+}
+.lor--float .lor-panel-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+}
+.lor--float .lor-list--tiles {
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+}
+/* la scheda della stazione: finestrella sovrapposta accanto alla colonna, all'altezza della tessera */
+.lor-pop {
+  position: absolute;
+  z-index: 7;
+  top: clamp(3rem, calc(var(--y) - 2rem), calc(100% - 22rem));
+  max-height: calc(100% - 6rem);
+  display: flex;
+}
+.lor--side-right .lor-pop {
+  right: calc(var(--lor-gap) * 2 + clamp(12.5rem, 30vw, 46rem));
+}
+.lor--side-left .lor-pop {
+  left: calc(var(--lor-gap) * 2 + clamp(12.5rem, 30vw, 46rem));
+}
+.lor--bare .lor-pop {
+  right: var(--lor-gap);
+  left: auto;
+}
+.lor-pop .lor-detail {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  max-height: 100%;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+/* la barra di stato: sottile, in basso */
+.lor-foot-wrap {
+  position: absolute;
+  left: var(--lor-gap);
+  right: var(--lor-gap);
+  bottom: var(--lor-gap);
+  z-index: 6;
+}
+.lor--float .lor-foot {
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lor--float .lor-act {
+  height: 1.3rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.lor--float .lor-solar {
+  margin-left: auto;
+}
+.lor-foot-coord,
+.lor-foot-utc {
+  font-family: var(--font-data);
+}
+.lor-foot-utc {
+  color: var(--text);
+}
+.lor-map-fit {
+  position: absolute;
+  left: 50%;
+  bottom: 2.6rem;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.lor--float .lor-map-note {
+  top: 3rem;
+  bottom: auto;
+}
+.lor--float .lor-canvas {
+  cursor: grab;
+}
+.lor--float .lor-canvas:active {
+  cursor: grabbing;
+}
+@media (max-width: 900px) {
+  .lor--float .lor-side {
+    width: clamp(12rem, 36vw, 30rem);
+  }
+  .lor--side-right .lor-pop,
+  .lor--side-left .lor-pop {
+    right: auto;
+    left: var(--lor-gap);
+  }
+}
+.lor-list--tiles .lor-empty {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  padding: 0.4rem;
+}

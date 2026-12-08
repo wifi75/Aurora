@@ -6,7 +6,7 @@ import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, CARD_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
+import { ALERT_KINDS, CARD_SIZES, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
@@ -89,6 +89,22 @@ export function LorenzoTab() {
                 ))}
               </select>
             </Cell>
+            <Cell label={t('lor.set.uiSize')} hint={t('tip.lor.set.uiSize')}>
+              <select value={p.uiSize} onChange={(e) => set({ uiSize: e.target.value as UiSize })}>
+                {UI_SIZES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`lor.ui.${v}` as Key)}
+                  </option>
+                ))}
+              </select>
+            </Cell>
+            <Cell label={t('lor.set.side')}>
+              <select value={p.side} onChange={(e) => set({ side: e.target.value === 'left' ? 'left' : 'right' })}>
+                <option value="right">{t('lor.side.right')}</option>
+                <option value="left">{t('lor.side.left')}</option>
+              </select>
+            </Cell>
+            <Check label={t('lor.set.grid')} checked={p.grid} onChange={(v) => set({ grid: v })} />
             <Cell label={t('lor.set.cardSize')} hint={t('tip.lor.set.cardSize')}>
               <select value={p.cardSize} onChange={(e) => set({ cardSize: e.target.value as CardSize })}>
                 {CARD_SIZES.map((v) => (
