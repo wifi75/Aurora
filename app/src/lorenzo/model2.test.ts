@@ -155,3 +155,23 @@ describe('preferenze della fase 2', () => {
     expect(p.ignored).toEqual([]);
   });
 });
+
+describe('stati USA e province canadesi (fase 3)', () => {
+  it('la novita’ dello stato dal motore diventa un tipo di avviso', () => {
+    expect(classify({ ...dec(1, 'CQ VE3XX FN03'), state_novelty: 'new_state' }, EMPTY_WISHLIST, '20m', null)).toEqual(['state']);
+    expect(classify({ ...dec(1, 'CQ K1ABC FN42'), state_novelty: 'new_state_band' }, EMPTY_WISHLIST, '20m', null)).toEqual(['stateBand']);
+    expect(classify({ ...dec(1, 'CQ K1ABC FN42'), state_novelty: null }, EMPTY_WISHLIST, '20m', null)).toEqual([]);
+  });
+  it('lo stato resta sulla stazione anche quando un messaggio dopo non lo porta', () => {
+    const first = collect(new Map(), [dec(1, 'CQ VE3XX FN03', { state: 'ON', state_novelty: 'new_state' })], new Map(), ctx());
+    expect(first.get('VE3XX')?.state).toBe('ON');
+    const next = collect(first, [dec(2, 'IU3ABC VE3XX -05')], new Map(), ctx());
+    expect(next.get('VE3XX')?.state).toBe('ON');
+    expect(panelFilter('todo', { kinds: ['stateBand'], continent: 'NA' }, 'EU')).toBe(true);
+  });
+  it('telefono dal programma: spento di fabbrica, letto dalle preferenze', () => {
+    expect(defaultLorenzoPrefs().phoneEngine).toBe(false);
+    expect(readLorenzoPrefs({ getItem: () => JSON.stringify({ phoneEngine: true }) }).phoneEngine).toBe(true);
+    expect(readLorenzoPrefs({ getItem: () => JSON.stringify({ phoneEngine: 'si' }) }).phoneEngine).toBe(false);
+  });
+});

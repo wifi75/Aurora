@@ -565,7 +565,14 @@ export interface AwardStats {
   grids: number;
   prefixes: number;
   calls: number;
-  bands: Array<{ band: string; dxcc: number; qsos: number }>;
+  bands: Array<{ band: string; dxcc: number; qsos: number; was?: number }>;
+  /** WAS (stati USA, su 50) e province canadesi (su 13): dal campo STATE del log e da cio' che dice il nominativo. Assenti con un motore vecchio. */
+  was_worked?: number;
+  was_confirmed?: number;
+  was_total?: number;
+  ve_worked?: number;
+  ve_confirmed?: number;
+  ve_total?: number;
 }
 
 export interface StatsResponse {

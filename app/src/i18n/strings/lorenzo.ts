@@ -229,4 +229,16 @@ export const lorenzoStrings = {
     'Fora das horas ativas voz e sons calam-se; pop-ups e telefone continuam.',
   ],
   'lor.set.colorReset': ['Colore dei decode', 'Decode colour', 'Farbe der Dekodierungen', 'Couleur des décodages', 'Color de las decodificaciones', 'Cor das descodificações'],
+  'lor.k.state': ['Nuovo stato/provincia', 'New state/province', 'Neuer Staat/Provinz', 'Nouvel État/province', 'Nuevo estado/provincia', 'Novo estado/província'],
+  'lor.k.stateBand': ['Nuovo stato sulla banda', 'New state on band', 'Neuer Staat im Band', 'Nouvel État sur la bande', 'Nuevo estado en la banda', 'Novo estado na banda'],
+  'lor.b.ve': ['Province VE', 'VE provinces', 'VE-Provinzen', 'Provinces VE', 'Provincias VE', 'Províncias VE'],
+  'lor.set.phoneEngine': ['Telefono anche a finestra chiusa', 'Phone even with the window closed', 'Telefon auch bei geschlossenem Fenster', 'Téléphone même fenêtre fermée', 'Teléfono también con la ventana cerrada', 'Telefone mesmo com a janela fechada'],
+  'tip.lor.set.phoneEngine': [
+    'Le notifiche «Telefono» le manda il programma, anche senza la finestra di Lorenzo aperta (stesse regole; «Desiderato» #1 lo manda già la lista dei desiderati, «Nuovo continente» resta alla finestra).',
+    'The “Phone” notifications are sent by the program, even without the Lorenzo window open (same rules; wanted #1 is already sent by the wishlist, “New continent” stays with the window).',
+    'Die „Telefon“-Benachrichtigungen sendet das Programm, auch ohne offenes Lorenzo-Fenster (gleiche Regeln; Gesucht #1 sendet schon die Wunschliste, „Neuer Kontinent“ bleibt beim Fenster).',
+    'Les notifications « Téléphone » sont envoyées par le programme, même sans la fenêtre de Lorenzo ouverte (mêmes règles ; recherché #1 est déjà envoyé par la liste de souhaits, « Nouveau continent » reste à la fenêtre).',
+    'Las notificaciones «Teléfono» las envía el programa, aunque la ventana de Lorenzo esté cerrada (mismas reglas; deseado #1 ya lo envía la lista de deseos, «Nuevo continente» queda en la ventana).',
+    'As notificações «Telefone» são enviadas pelo programa, mesmo sem a janela do Lorenzo aberta (mesmas regras; desejado #1 já é enviado pela lista de desejos, «Novo continente» fica na janela).',
+  ],
 } as const;

@@ -62,7 +62,7 @@ describe('collect', () => {
 
 describe('filterAlerts', () => {
   const item = (call: string, top: AlertItem['top'], band: string, cq: boolean, timeMs: number): AlertItem => ({
-    call, kinds: [top], top, country: 'Japan', grid: 'PM95', band, mode: 'FT8', freqHz: 0, snr: 0, timeMs, since: 0, decodeId: 1, text: '', cq, lotw: null, continent: null, lastQso: null, closing: false,
+    call, kinds: [top], top, country: 'Japan', grid: 'PM95', band, mode: 'FT8', freqHz: 0, snr: 0, timeMs, since: 0, decodeId: 1, text: '', cq, lotw: null, continent: null, state: null, lastQso: null, closing: false,
   });
   const all = [item('A1A', 'grid', '20m', true, 3), item('B1B', 'dxcc', '40m', false, 1), item('C1C', 'grid', '20m', false, 5)];
   const f = { kinds: new Set(ALERT_KINDS), band: '', onlyCq: false, search: '' };

@@ -131,6 +131,7 @@ export function LorenzoTab() {
             </span>
           </Cell>
           <Check label={t('lor.set.sayCountry')} hint={t('tip.lor.set.sayCountry')} checked={p.sayCountry} onChange={(v) => set({ sayCountry: v })} />
+          <Check label={t('lor.set.phoneEngine')} hint={t('tip.lor.set.phoneEngine')} checked={p.phoneEngine} onChange={(v) => set({ phoneEngine: v })} />
           <Check label={t('lor.away')} hint={t('tip.lor.away')} checked={p.away} onChange={(v) => set({ away: v })} />
           <Cell label={t('lor.set.hours')} hint={t('tip.lor.set.hours')}>
             <span className="lor-hours" role="group" aria-label={t('lor.set.hours')}>

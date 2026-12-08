@@ -22,6 +22,8 @@ function Ring({ value, max, label, color, size = 112 }: { value: number; max: nu
 }
 
 export interface BoardLabels {
+  was: string;
+  ve: string;
   dxcc: string;
   waz: string;
   itu: string;
@@ -56,6 +58,8 @@ export function BoardView({ stats, items, session, colors, labels }: Props) {
           <Ring value={stats.dxcc_worked} max={stats.dxcc_total} label={labels.dxcc} color={colors.dxcc} />
           <Ring value={stats.cq_zones_worked} max={stats.cq_zones_total} label={labels.waz} color={colors.zone} />
           <Ring value={stats.itu_zones_worked} max={stats.itu_zones_total} label={labels.itu} color={colors.itu} />
+          {stats.was_total ? <Ring value={stats.was_worked ?? 0} max={stats.was_total} label={labels.was} color={colors.state} /> : null}
+          {stats.ve_total ? <Ring value={stats.ve_worked ?? 0} max={stats.ve_total} label={labels.ve} color={colors.stateBand} /> : null}
           <div className="lor-board-count">
             <b>{stats.grids}</b>
             <span>{labels.grids}</span>

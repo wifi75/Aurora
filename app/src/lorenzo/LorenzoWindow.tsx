@@ -46,6 +46,8 @@ export const KIND_COLOR: Record<AlertKind, string> = {
   wanted3: 'var(--mode-fst4, var(--accent))',
   dxcc: 'var(--tag-new-dxcc, var(--rare))',
   dxccBand: 'var(--tag-new-dxcc-band, var(--rare))',
+  state: 'var(--mode-jt65, var(--accent))',
+  stateBand: 'var(--mode-jt4, var(--accent))',
   continent: 'var(--mode-msk144, var(--rare))',
   zone: 'var(--tag-new-zone, var(--accent))',
   itu: 'var(--tag-new-itu, var(--accent))',
@@ -263,7 +265,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         }
       }
       // sul telefono con ntfy, all'indirizzo gia' scelto per la lista dei desiderati
-      if (fire.phone && /^https:\/\//.test(list.notify_url)) {
+      if (fire.phone && !prefs.phoneEngine && /^https:\/\//.test(list.notify_url)) {
         void fetch(list.notify_url, { method: 'POST', body: phoneText(a, name), headers: { Title: 'Lorenzo' } }).catch(() => undefined);
       }
     }
@@ -325,6 +327,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           <span className="lor-call">{a.call}</span>
           <span className="lor-country">
             {a.country ?? '—'}
+            {a.state ? ` · ${a.state}` : ''}
             {a.grid ? ` · ${a.grid}` : ''}
           </span>
           <span className="lor-kinds">
@@ -397,7 +400,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           {bandOf(dialHz) ?? '—'} · {mode || '—'}
         </span>
       </header>
-      <div className={`lor-body${compact ? ' lor-body--panels' : ''}`}>
+      <div className={`lor-body${compact ? ' lor-body--panels' : ''}${panels.length >= 3 ? ' lor-body--wide' : ''}`}>
         <section className="lor-stage">
           {prefs.view === 'earth' ? (
             <EarthView items={shown} fresh={fresh} where={where} home={home} selected={selected} colors={colors} animate={canvasAnim} noGridLabel={t('lor.noGrid')} onPick={setSelected} />
@@ -413,6 +416,8 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
                 dxcc: 'DXCC',
                 waz: 'WAZ',
                 itu: 'ITU',
+                was: 'WAS',
+                ve: t('lor.b.ve'),
                 grids: t('lor.b.grids'),
                 qsos: t('lor.b.qsos'),
                 session: t('lor.b.session'),
@@ -526,7 +531,8 @@ function Detail({ item, lookup, demoQsos, colors, onClose }: { item: AlertItem; 
   });
   const qsos = demoQsos ?? log.data?.qsos ?? [];
   const p = info.data?.person ?? null;
-  const state = p?.state?.trim().toUpperCase() || null;
+  // lo stato lo dice il motore (log, Alaska/Hawaii, prefisso canadese); altrimenti la ricerca online
+  const state = item.state ?? (p?.state?.trim().toUpperCase() || null);
   const byCall = qsos.filter((q) => q.call.toUpperCase() === item.call);
   const byCountry = item.country ? qsos.filter((q) => q.country.toLowerCase() === item.country?.toLowerCase()) : [];
   const byState = state ? qsos.filter((q) => (q.state ?? '').toUpperCase() === state && q.country.toLowerCase() === (item.country ?? '').toLowerCase()) : [];

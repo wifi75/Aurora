@@ -10,7 +10,7 @@ import { baseCall, senderOf, wishReason, type Wishlist } from '../lib/wishlist';
  */
 
 /** I tipi di avviso, dal piu' importante. */
-export const ALERT_KINDS = ['wanted', 'wanted2', 'wanted3', 'dxcc', 'dxccBand', 'continent', 'zone', 'itu', 'grid', 'px', 'cqDirected', 'pota', 'sota', 'keyword', 'call', 'callBand'] as const;
+export const ALERT_KINDS = ['wanted', 'wanted2', 'wanted3', 'dxcc', 'dxccBand', 'state', 'stateBand', 'continent', 'zone', 'itu', 'grid', 'px', 'cqDirected', 'pota', 'sota', 'keyword', 'call', 'callBand'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** La novita' del motore che corrisponde a ogni tipo (il motore da' un'etichetta sola per decodifica, la piu' importante). */
@@ -88,7 +88,7 @@ export function keywordIn(text: string, keywords: readonly string[]): boolean {
 
 /** I tipi di avviso di una decodifica: l'etichetta del motore, le liste dei cercati, POTA/SOTA, CQ diretti, parole chiave, continente nuovo. */
 export function classify(
-  d: Pick<DecodedMessage, 'text' | 'tag' | 'country'> & { continent?: string | null },
+  d: Pick<DecodedMessage, 'text' | 'tag' | 'country'> & { continent?: string | null; state_novelty?: DecodedMessage['state_novelty'] },
   wishlist: Wishlist,
   band: string | null,
   grid: string | null,
@@ -102,6 +102,9 @@ export function classify(
   if (inList(extra.wanted3, sender.call)) out.push('wanted3');
   const k = d.tag ? TAG_KIND[d.tag] : undefined;
   if (k) out.push(k);
+  // stato USA / provincia canadese nuovi: li calcola il motore dal log (campo STATE) e dal nominativo
+  if (d.state_novelty === 'new_state') out.push('state');
+  if (d.state_novelty === 'new_state_band') out.push('stateBand');
   const cont = d.continent ?? null;
   if (cont && extra.workedContinents && !extra.workedContinents.has(cont)) out.push('continent');
   // attivazioni dai parchi e dalle cime: lo dice il CQ stesso («CQ POTA ...», «CQ SOTA ...»)
@@ -161,7 +164,7 @@ export function panelFilter(kind: PanelKind, a: Pick<AlertItem, 'kinds' | 'conti
     case 'dx':
       return !!myContinent && !!a.continent && a.continent !== myContinent;
     case 'todo':
-      return a.kinds.some((k) => k === 'dxcc' || k === 'dxccBand' || k === 'wanted' || k === 'wanted2' || k === 'wanted3' || k === 'continent');
+      return a.kinds.some((k) => k === 'dxcc' || k === 'dxccBand' || k === 'state' || k === 'stateBand' || k === 'wanted' || k === 'wanted2' || k === 'wanted3' || k === 'continent');
   }
 }
 
@@ -188,6 +191,8 @@ export interface AlertItem {
   cq: boolean;
   lotw: string | null;
   continent: string | null;
+  /** Stato USA o provincia canadese (codice ADIF), se il motore lo sa. */
+  state: string | null;
   /** Data dell'ultimo QSO con la stazione su questa banda (dal motore), o null se mai collegata. */
   lastQso: string | null;
   /** L'ultimo messaggio e' un saluto finale (73 o RR73): la stazione sta chiudendo un QSO. */
@@ -253,6 +258,7 @@ export function collect(prev: ReadonlyMap<string, AlertItem>, decodes: readonly 
       cq: /^(CQ|QRZ)\s/i.test(d.text.trim()),
       lotw: d.lotw_last_upload ?? old?.lotw ?? null,
       continent: d.continent ?? old?.continent ?? null,
+      state: d.state ?? old?.state ?? null,
       lastQso: d.last_qso ?? old?.lastQso ?? null,
       closing: /\s(RR)?73$/i.test(d.text.trim()),
     });
@@ -346,6 +352,8 @@ export interface LorenzoPrefs {
   away: boolean;
   /** I pannelli dell'elenco, da sinistra (1-4). */
   panels: PanelKind[];
+  /** Notifiche sul telefono mandate dal programma anche a finestra chiusa (la finestra allora non le manda). */
+  phoneEngine: boolean;
 }
 
 const KEY = 'aurora-lorenzo';
@@ -357,7 +365,7 @@ export function defaultRule(kind: AlertKind): KindRule {
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'] };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false };
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -390,6 +398,7 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     }
     if (Array.isArray(o.hours) && o.hours.length === 24 && o.hours.every((h) => typeof h === 'boolean')) p.hours = o.hours as boolean[];
     if (typeof o.away === 'boolean') p.away = o.away;
+    if (typeof o.phoneEngine === 'boolean') p.phoneEngine = o.phoneEngine;
     if (Array.isArray(o.panels)) {
       const panels = o.panels.filter((x): x is PanelKind => (PANEL_KINDS as readonly string[]).includes(x as string)).slice(0, 4);
       if (panels.length > 0) p.panels = panels;
@@ -469,6 +478,9 @@ export const KIND_VOICE: Record<AlertKind, SoundEvent> = {
   wanted3: 'wanted',
   dxcc: 'new_dxcc',
   dxccBand: 'new_dxcc_band',
+  // nessuna frase registrata per lo stato: la voce dice il nominativo dopo il suono generico
+  state: 'first_message',
+  stateBand: 'first_message',
   zone: 'new_zone',
   itu: 'new_itu',
   grid: 'new_grid',

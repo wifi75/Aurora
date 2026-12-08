@@ -67,6 +67,7 @@ function fakeItem(now: number): AlertItem {
     cq: Math.random() < 0.7,
     lotw: Math.random() < 0.5 ? '2026-11-30' : null,
     continent: null,
+    state: null,
     lastQso: Math.random() < 0.3 ? '2026-10-02' : null,
     closing: false,
   };
@@ -85,6 +86,12 @@ function fakeBatch(n: number): Map<string, AlertItem> {
 const STATS: AwardStats = {
   qsos: 4821,
   dxcc_worked: 187,
+  was_worked: 41,
+  was_confirmed: 33,
+  was_total: 50,
+  ve_worked: 9,
+  ve_confirmed: 6,
+  ve_total: 13,
   dxcc_total: 340,
   cq_zones_worked: 34,
   cq_zones_total: 40,

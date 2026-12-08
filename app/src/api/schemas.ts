@@ -114,6 +114,10 @@ export const DecodedMessageSchema = z.object({
   unconfirmed: z.boolean().optional(),
   /** Data (AAAA-MM-GG) dell'ultimo QSO in log con chi trasmette, sulla banda in uso (e sul modo con «per modo»); assente se mai collegato. */
   last_qso: z.string().nullable().optional(),
+  /** Stato USA o provincia canadese (codice ADIF) di chi trasmette, se il motore lo sa (log, Alaska/Hawaii, prefisso canadese). */
+  state: z.string().nullable().optional(),
+  /** Novita' dello stato rispetto al log: mai collegato o non sulla banda. */
+  state_novelty: z.enum(['new_state', 'new_state_band']).nullable().optional(),
 });
 export type DecodedMessage = z.infer<typeof DecodedMessageSchema>;
 
