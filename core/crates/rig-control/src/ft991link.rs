@@ -350,6 +350,8 @@ struct Inner {
     /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
     cw_mode: CatMode,
     cw_active: AtomicBool,
+    /// «FM dati sulle frequenze FM» (#180).
+    fm_auto: bool,
     /// Split simulato (anche se e' scelto quello «della radio»: c'e' solo il VFO A).
     split: bool,
     power_on: bool,
@@ -548,6 +550,7 @@ impl Ft991Rig {
             address,
             cat_mode: config.cat_mode,
             cw_mode: config.cw_mode,
+            fm_auto: config.fm_auto,
             cw_active: AtomicBool::new(false),
             split: config.split != SplitMode::None,
             power_on: config.power_on,
@@ -588,15 +591,18 @@ impl Ft991Rig {
     }
 
     /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
-    fn active_cat_mode(&self) -> CatMode {
-        crate::cat_config::active_cat_mode(self.inner.cat_mode, self.inner.cw_mode, self.inner.cw_active.load(Ordering::SeqCst))
+    /// Con «FM dati sulle frequenze FM» (#180) conta anche la frequenza `dial_hz` su cui si scrive il modo.
+    fn active_cat_mode(&self, dial_hz: Option<u64>) -> CatMode {
+        let i = &self.inner;
+        crate::cat_config::effective_cat_mode(i.cat_mode, i.cw_mode, i.cw_active.load(Ordering::SeqCst), i.fm_auto, dial_hz, true)
     }
 
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
     pub fn set_cw_active(&self, on: bool) {
-        let before = self.active_cat_mode();
+        let dial = self.status().frequency_hz;
+        let before = self.active_cat_mode(dial);
         self.inner.cw_active.store(on, Ordering::SeqCst);
-        let now = self.active_cat_mode();
+        let now = self.active_cat_mode(dial);
         if now == before || self.transmitting() || self.inner.connected().is_err() {
             return;
         }
@@ -808,7 +814,7 @@ impl Rig for Ft991Rig {
         }
         let band_before = self.status().frequency_hz.map(|f| f / 1_000_000);
         self.inner.write_frequency(hz)?;
-        if let Some(code) = mode_code(self.active_cat_mode()) {
+        if let Some(code) = mode_code(self.active_cat_mode(Some(hz))) {
             let wanted = mode_name(code);
             // cambiando banda l'FT-991 riprende il modo salvato per quella banda (spesso FM): il modo si rimanda sempre, dopo
             // una breve attesa perche' la radio finisca la commutazione (prima, con il modo letto ancora della banda vecchia, non partiva)

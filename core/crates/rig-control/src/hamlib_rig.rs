@@ -191,6 +191,8 @@ struct Inner {
     pktusb_fallback: AtomicBool,
     /// Come `pktusb_fallback` per `PKTLSB`: la radio non ha l'LSB dati e si scrive `LSB` (richiesta #129).
     pktlsb_fallback: AtomicBool,
+    /// Come `pktusb_fallback` per `PKTFM`, solo con l'FM automatico sulle frequenze FM (#180): la radio non ha l'FM dati e si scrive `FM`.
+    pktfm_fallback: AtomicBool,
     /// Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer): vale «Modo per il CW» (`cw_mode`), se scelto.
     cw_active: AtomicBool,
     /// I modi scelti che la radio ha rifiutato (CW, CWR, RTTY...): non si riscrivono piu' in questa sessione e l'avviso esce una volta sola.
@@ -658,14 +660,21 @@ impl Inner {
     }
 
     /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
-    fn active_cat_mode(&self) -> CatMode {
-        crate::cat_config::active_cat_mode(self.config.cat_mode, self.config.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    /// Con «FM dati sulle frequenze FM» (#180) conta anche la frequenza `dial_hz` su cui si scrive il modo.
+    fn active_cat_mode(&self, dial_hz: Option<u64>) -> CatMode {
+        crate::cat_config::effective_cat_mode(self.config.cat_mode, self.config.cw_mode, self.cw_active.load(Ordering::SeqCst), self.config.fm_auto, dial_hz, true)
+    }
+
+    /// La frequenza di ricezione conosciuta (0 = non ancora letta).
+    fn known_dial(&self) -> Option<u64> {
+        Some(self.rx_dial.load(Ordering::SeqCst)).filter(|&hz| hz != 0)
     }
 
     /// Il nome per Hamlib del modo da scrivere adesso, con i ripieghi gia' scoperti (`PKTUSB` -> `USB`, `PKTLSB` -> `LSB`); `None` = non si
     /// tocca (scelta «Non cambiare», oppure un modo che la radio ha gia' rifiutato in questa sessione).
-    fn wanted_cat_mode(&self) -> Option<&'static str> {
-        match self.active_cat_mode() {
+    fn wanted_cat_mode(&self, dial_hz: Option<u64>) -> Option<&'static str> {
+        match self.active_cat_mode(dial_hz) {
+            CatMode::DataFm if self.config.fm_auto && self.pktfm_fallback.load(Ordering::SeqCst) => Some("FM"),
             CatMode::Data if self.pktusb_fallback.load(Ordering::SeqCst) => Some("USB"),
             CatMode::DataLsb if self.pktlsb_fallback.load(Ordering::SeqCst) => Some("LSB"),
             mode => {
@@ -681,8 +690,8 @@ impl Inner {
     /// la banda laterale giusta e' sempre la superiore) e il ripiego resta per la sessione, senza riprovarlo a ogni banda.
     /// Le scelte della richiesta #129 (LSB, LSB dati, CW, CW inverso, RTTY, RTTY inverso): `PKTLSB` rifiutato ripiega su `LSB` come sopra;
     /// gli altri modi rifiutati non si scrivono piu' (la radio resta com'e') e l'avviso esce una volta sola.
-    fn set_cat_mode(&self, link: &Link) -> Option<String> {
-        let wanted = self.wanted_cat_mode()?;
+    fn set_cat_mode(&self, link: &Link, dial_hz: Option<u64>) -> Option<String> {
+        let wanted = self.wanted_cat_mode(dial_hz)?;
         let current = link.client().mode().map(|m| m.0).ok();
         if current.as_deref().is_some_and(|c| mode_satisfies(wanted, c)) {
             return Some(wanted.to_string());
@@ -692,8 +701,13 @@ impl Inner {
                 self.update(|s| s.mode = Some(wanted.to_string()));
                 Some(wanted.to_string())
             }
-            Err(e) if wanted == "PKTUSB" || wanted == "PKTLSB" => {
-                let (plain, flag) = if wanted == "PKTUSB" { ("USB", &self.pktusb_fallback) } else { ("LSB", &self.pktlsb_fallback) };
+            // `PKTFM` ripiega su `FM` solo con l'FM automatico (#180): scelto a mano, un PKTFM rifiutato non si riscrive, come prima
+            Err(e) if wanted == "PKTUSB" || wanted == "PKTLSB" || (wanted == "PKTFM" && self.config.fm_auto) => {
+                let (plain, flag) = match wanted {
+                    "PKTUSB" => ("USB", &self.pktusb_fallback),
+                    "PKTLSB" => ("LSB", &self.pktlsb_fallback),
+                    _ => ("FM", &self.pktfm_fallback),
+                };
                 tracing::warn!("modo dati {wanted} non supportato dalla radio: si usa {plain} ({e})");
                 flag.store(true, Ordering::SeqCst);
                 // se la radio e' gia' in USB non si riscrive: una Icom senza modo dati in Hamlib (IC-756PRO) puo' essere su USB-D, che Hamlib
@@ -788,7 +802,7 @@ impl Inner {
         let mut mode = link.client().mode().ok();
         // il modo scelto in «Modo» (dati/USB) si scrive anche al collegamento, come WSJT-X (`RadioModePolicy`): prima solo al cambio di frequenza, e
         // dopo l'avvio sulla stessa frequenza si poteva trasmettere nel modo che la radio aveva (USB analogico, FM...)
-        if let Some(name) = self.set_cat_mode(&link) {
+        if let Some(name) = self.set_cat_mode(&link, Some(freq)) {
             mode = link.client().mode().ok().or(Some((name, 0)));
         }
         self.ptt_readable.store(true, Ordering::SeqCst);
@@ -1370,7 +1384,7 @@ impl Inner {
         let (current, passband) = self.status.lock().map(|s| (s.mode.clone(), s.passband_hz.unwrap_or(0))).unwrap_or((None, 0));
         // modo scelto: banda normale del modo (0); modo copiato dalla ricezione: anche la sua banda passante
         // la radio senza modo dati (ripiego su USB, vedi `set_cat_mode`): anche il VFO di trasmissione va in USB
-        let chosen = self.wanted_cat_mode();
+        let chosen = self.wanted_cat_mode(self.known_dial());
         let Some((mode, passband)) = chosen.map(|m| (m.to_string(), 0)).or(current.map(|m| (m, passband))) else {
             return;
         };
@@ -1453,6 +1467,7 @@ impl HamlibRig {
             powered_on: AtomicBool::new(false),
             pktusb_fallback: AtomicBool::new(false),
             pktlsb_fallback: AtomicBool::new(false),
+            pktfm_fallback: AtomicBool::new(false),
             cw_active: AtomicBool::new(false),
             refused_modes: Mutex::new(Vec::new()),
             split_mode_unsupported: AtomicBool::new(false),
@@ -1740,14 +1755,15 @@ impl HamlibRig {
     /// scrive subito, come a un cambio di frequenza; mai in trasmissione (si scrive allora al prossimo cambio di frequenza).
     pub fn set_cw_active(&self, on: bool) {
         let inner = &self.inner;
-        let before = inner.active_cat_mode();
+        let dial = inner.known_dial();
+        let before = inner.active_cat_mode(dial);
         inner.cw_active.store(on, Ordering::SeqCst);
-        if inner.active_cat_mode() == before || inner.transmitting() {
+        if inner.active_cat_mode(dial) == before || inner.transmitting() {
             return;
         }
         let Ok(link) = inner.connected_link() else { return };
         inner.epoch.fetch_add(1, Ordering::SeqCst);
-        inner.set_cat_mode(&link);
+        inner.set_cat_mode(&link, dial);
         inner.queue_quick_reads();
     }
 
@@ -2288,7 +2304,7 @@ impl Rig for HamlibRig {
         }
         inner.rx_dial.store(hz, Ordering::SeqCst);
         inner.update(|s| s.frequency_hz = Some(hz));
-        inner.set_cat_mode(&link);
+        inner.set_cat_mode(&link, Some(hz));
         // split vero: al cambio di frequenza (banda) la radio esce dallo split. Il VFO di trasmissione si rimette sulla banda nuova solo un
         // attimo prima del PTT (`set_tx_audio_frequency`, chiamato da Aurora prima di ogni trasmissione): cosi' la radio non resta mai in split
         // con il VFO B sulla banda vecchia o su una frequenza che il proprietario non si aspetta (segnalazione del 2026-11-11)

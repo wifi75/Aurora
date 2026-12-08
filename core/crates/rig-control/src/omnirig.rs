@@ -39,6 +39,10 @@ static PTT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::ne
 static CAT_MODES: std::sync::Mutex<(CatMode, CatMode)> = std::sync::Mutex::new((CatMode::None, CatMode::None));
 /// Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer): vale «Modo per il CW».
 static CW_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// «FM dati sulle frequenze FM» (#180): OmniRig non ha l'FM dati, sulle frequenze FM si scrive l'FM (PM_FM).
+static FM_AUTO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// L'ultima frequenza scritta da Aurora (0 = nessuna): serve all'FM automatico quando si entra o si esce dal CW.
+static LAST_DIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// L'avviso «modo non scrivibile su questa radio» e' gia' stato dato (una volta per scelta).
 static MODE_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -242,7 +246,8 @@ fn report_mode(outcome: ModeWrite, wanted: i32) {
 }
 
 /// Sceglie «Modo scritto nella radio» per OmniRig (dalla configurazione: con un altro sistema di controllo si passa «Non cambiare»).
-pub fn set_cat_modes(digital: CatMode, cw: CatMode) {
+pub fn set_cat_modes(digital: CatMode, cw: CatMode, fm_auto: bool) {
+    FM_AUTO.store(fm_auto, std::sync::atomic::Ordering::SeqCst);
     if let Ok(mut modes) = CAT_MODES.lock()
         && *modes != (digital, cw)
     {
@@ -255,9 +260,11 @@ pub fn set_cat_modes(digital: CatMode, cw: CatMode) {
 static UNSUPPORTED_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Il valore `PM_*` da scrivere adesso (nessuno con «Non cambiare»).
-fn wanted_mode() -> Option<i32> {
+/// `dial_hz`: la frequenza su cui si scrive (FM automatico, #180).
+fn wanted_mode(dial_hz: Option<u64>) -> Option<i32> {
     let (digital, cw) = CAT_MODES.lock().map(|m| *m).unwrap_or_default();
-    let chosen = crate::cat_config::active_cat_mode(digital, cw, CW_ACTIVE.load(std::sync::atomic::Ordering::SeqCst));
+    let (cw_active, fm_auto) = (CW_ACTIVE.load(std::sync::atomic::Ordering::SeqCst), FM_AUTO.load(std::sync::atomic::Ordering::SeqCst));
+    let chosen = crate::cat_config::effective_cat_mode(digital, cw, cw_active, fm_auto, dial_hz, false);
     let pm = omnirig_mode(chosen);
     if pm.is_none() && chosen != CatMode::None && !UNSUPPORTED_WARNED.swap(true, std::sync::atomic::Ordering::SeqCst) {
         tracing::warn!("OmniRig: il modo {chosen:?} scelto in «Modo scritto nella radio» non esiste in OmniRig: il modo della radio resta com'e'");
@@ -274,9 +281,10 @@ fn mode_write_due(wanted: Option<i32>, transmitting: bool, connected: bool) -> O
 /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione, mai con «Non cambiare»), come per gli
 /// altri sistemi di controllo.
 pub fn set_cw_active(on: bool) {
-    let before = wanted_mode();
+    let dial = Some(LAST_DIAL.load(std::sync::atomic::Ordering::SeqCst)).filter(|&hz| hz != 0);
+    let before = wanted_mode(dial);
     CW_ACTIVE.store(on, std::sync::atomic::Ordering::SeqCst);
-    let now = wanted_mode();
+    let now = wanted_mode(dial);
     if now == before {
         return;
     }
@@ -672,7 +680,8 @@ pub fn reset_split() {
 pub fn set_dx_split(rx_hz: u64, tx_hz: u64) -> Result<(), RigError> {
     let (rx, tx) = (hz_i32(rx_hz)?, hz_i32(tx_hz)?);
     DX_SPLIT.store(true, std::sync::atomic::Ordering::SeqCst);
-    let wanted = mode_write_due(wanted_mode(), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
+    LAST_DIAL.store(rx_hz, std::sync::atomic::Ordering::SeqCst);
+    let wanted = mode_write_due(wanted_mode(Some(rx_hz)), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
     match on_rig(&workers::MAIN, move |r| dx_split_sequence(r, rx, tx, wanted)) {
         Ok(()) => {
             SPLIT_BY_US.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -826,9 +835,11 @@ impl Rig for WindowsRig {
     }
 
     fn set_frequency(&self, hz: u64) -> Result<(), RigError> {
+        let dial = hz;
         let hz = hz_i32(hz)?;
+        LAST_DIAL.store(dial, std::sync::atomic::Ordering::SeqCst);
         // il modo scelto si riscrive a ogni cambio di frequenza, mai a PTT acceso
-        let wanted = mode_write_due(wanted_mode(), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
+        let wanted = mode_write_due(wanted_mode(Some(dial)), PTT_ON.load(std::sync::atomic::Ordering::SeqCst), true);
         let attempt = || on_rig(&workers::MAIN, move |r| tune(r, hz, wanted));
         // OmniRig a volte e' occupato un istante (un altro programma che legge la radio): un secondo tentativo basta. Dopo un tempo scaduto
         // (OmniRig che si avvia o bloccato) non si riprova: si aspetterebbe di nuovo tutto il tempo, due volte

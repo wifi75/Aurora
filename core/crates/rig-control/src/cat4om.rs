@@ -765,6 +765,8 @@ struct Inner {
     /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
     cw_mode: CatMode,
     cw_active: AtomicBool,
+    /// «FM dati sulle frequenze FM» (#180).
+    fm_auto: bool,
     /// Il modo scelto che la radio non dichiara: l'avviso si scrive una volta sola.
     unsupported_warned: AtomicBool,
     split: SplitMode,
@@ -860,15 +862,19 @@ impl Inner {
 
     /// La radio scelta, dallo stato ricevuto.
     /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
-    fn active_cat_mode(&self) -> CatMode {
-        crate::cat_config::active_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    /// Con «FM dati sulle frequenze FM» (#180) conta anche la frequenza `dial_hz` su cui si scrive il modo.
+    fn active_cat_mode(&self, dial_hz: Option<u64>) -> CatMode {
+        crate::cat_config::effective_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst), self.fm_auto, dial_hz, true)
     }
 
     /// Scrive il modo scelto col nome che la radio dichiara, se non e' gia' quello (come prima della richiesta #129 al cambio di frequenza).
-    fn write_cat_mode(&self) -> Result<(), RigError> {
-        let chosen = self.active_cat_mode();
+    /// `dial_hz`: la frequenza su cui si scrive (serve all'FM automatico, #180).
+    fn write_cat_mode(&self, dial_hz: Option<u64>) -> Result<(), RigError> {
+        let chosen = self.active_cat_mode(dial_hz);
         let supported = self.view().map(|v| v.supported_modes).unwrap_or_default();
-        let Some(mode) = cat4om_mode(chosen, &supported) else {
+        // FM automatico (#180) su una radio che non dichiara l'FM dati: FM
+        let fm_fallback = || (self.fm_auto && chosen == CatMode::DataFm).then(|| cat4om_mode(CatMode::Fm, &supported)).flatten();
+        let Some(mode) = cat4om_mode(chosen, &supported).or_else(fm_fallback) else {
             if chosen != CatMode::None && !self.unsupported_warned.swap(true, Ordering::SeqCst) {
                 tracing::warn!("Cat4OM: la radio non dichiara il modo {chosen:?} scelto in «Modo scritto nella radio» (modi: {}): non lo scrivo", supported.join(", "));
             }
@@ -1588,6 +1594,7 @@ impl Cat4omRig {
             wanted_radio: config.cat4om_radio.trim().to_string(),
             cat_mode: config.cat_mode,
             cw_mode: config.cw_mode,
+            fm_auto: config.fm_auto,
             cw_active: AtomicBool::new(false),
             unsupported_warned: AtomicBool::new(false),
             split: config.split,
@@ -1712,12 +1719,13 @@ impl Cat4omRig {
 
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
     pub fn set_cw_active(&self, on: bool) {
-        let before = self.inner.active_cat_mode();
+        let dial = self.inner.dial();
+        let before = self.inner.active_cat_mode(dial);
         self.inner.cw_active.store(on, Ordering::SeqCst);
-        if self.inner.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+        if self.inner.active_cat_mode(dial) == before || self.transmitting() || self.inner.connected().is_err() {
             return;
         }
-        if let Err(e) = self.inner.write_cat_mode() {
+        if let Err(e) = self.inner.write_cat_mode(dial) {
             tracing::warn!("Cat4OM: modo non scritto: {}", e.0);
         }
     }
@@ -2674,7 +2682,7 @@ impl Rig for Cat4omRig {
         if let Err(e) = inner.xit_split_off() {
             tracing::warn!("Cat4OM: split non spento dopo il cambio di frequenza: {e}");
         }
-        inner.write_cat_mode()
+        inner.write_cat_mode(Some(hz))
     }
 
     fn frequency(&self) -> Result<u64, RigError> {

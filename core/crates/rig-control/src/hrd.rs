@@ -717,6 +717,8 @@ struct Inner {
     /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
     cw_mode: CatMode,
     cw_active: AtomicBool,
+    /// «FM dati sulle frequenze FM» (#180).
+    fm_auto: bool,
     /// Il modo scelto che la radio non ha in HRD: l'avviso si scrive una volta sola.
     unsupported_warned: AtomicBool,
     /// Split simulato di FT8 (anche con quello «della radio»).
@@ -856,6 +858,7 @@ impl HrdRig {
             wanted_radio: config.hrd_radio.clone(),
             cat_mode: config.cat_mode,
             cw_mode: config.cw_mode,
+            fm_auto: config.fm_auto,
             cw_active: AtomicBool::new(false),
             unsupported_warned: AtomicBool::new(false),
             split: config.split != SplitMode::None,
@@ -892,14 +895,16 @@ impl HrdRig {
     }
 
     /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
-    fn active_cat_mode(&self) -> CatMode {
-        crate::cat_config::active_cat_mode(self.inner.cat_mode, self.inner.cw_mode, self.inner.cw_active.load(Ordering::SeqCst))
+    /// Con «FM dati sulle frequenze FM» (#180) conta anche la frequenza `dial_hz` su cui si scrive il modo.
+    fn active_cat_mode(&self, dial_hz: Option<u64>) -> CatMode {
+        let i = &self.inner;
+        crate::cat_config::effective_cat_mode(i.cat_mode, i.cw_mode, i.cw_active.load(Ordering::SeqCst), i.fm_auto, dial_hz, true)
     }
 
     /// Scrive il modo scelto se la radio non e' gia' li' (o sempre, con `force`: dopo un cambio di banda). Un modo che la radio non offre non
     /// fa fallire niente: la frequenza e' gia' cambiata.
-    fn write_cat_mode(&self, force: bool) {
-        let cat_mode = self.active_cat_mode();
+    fn write_cat_mode(&self, force: bool, dial_hz: Option<u64>) {
+        let cat_mode = self.active_cat_mode(dial_hz);
         let Some(wanted) = cat_mode.hamlib_name() else { return };
         if !force && self.status().mode.as_deref() == Some(wanted) {
             return;
@@ -918,12 +923,13 @@ impl HrdRig {
 
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
     pub fn set_cw_active(&self, on: bool) {
-        let before = self.active_cat_mode();
+        let dial = self.status().frequency_hz;
+        let before = self.active_cat_mode(dial);
         self.inner.cw_active.store(on, Ordering::SeqCst);
-        if self.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+        if self.active_cat_mode(dial) == before || self.transmitting() || self.inner.connected().is_err() {
             return;
         }
-        self.write_cat_mode(false);
+        self.write_cat_mode(false, dial);
     }
 
     pub fn status(&self) -> RigStatus {
@@ -1148,7 +1154,7 @@ impl Rig for HrdRig {
         let band_before = self.status().frequency_hz.map(|f| f / 1_000_000);
         self.inner.write_frequency(hz)?;
         // cambiando banda la radio puo' riprendere il modo salvato per quella banda: si rimanda
-        self.write_cat_mode(band_before != Some(hz / 1_000_000));
+        self.write_cat_mode(band_before != Some(hz / 1_000_000), Some(hz));
         Ok(())
     }
 

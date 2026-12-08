@@ -228,9 +228,9 @@ fn omnirig_split(config: &RigConfig) -> crate::cat_config::SplitMode {
 fn set_omnirig_modes(config: &RigConfig) {
     use crate::cat_config::CatMode;
     if config.backend == Backend::Omnirig {
-        crate::omnirig::set_cat_modes(config.cat_mode, config.cw_mode);
+        crate::omnirig::set_cat_modes(config.cat_mode, config.cw_mode, config.fm_auto);
     } else {
-        crate::omnirig::set_cat_modes(CatMode::None, CatMode::None);
+        crate::omnirig::set_cat_modes(CatMode::None, CatMode::None, false);
     }
 }
 

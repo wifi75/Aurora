@@ -134,6 +134,55 @@ pub fn active_cat_mode(digital: CatMode, cw: CatMode, cw_active: bool) -> CatMod
     if cw_active && cw != CatMode::None { cw } else { digital }
 }
 
+/// I tratti dove l'FM e' il modo previsto (richiesta #180), in Hz, estremi compresi. 10 m dal piano HF IARU Regione 1 (2020: FM simplex
+/// 29200-29300, ingresso ripetitori, chiamata, simplex e uscita ripetitori 29520-29700); 6 m, 2 m e 70 cm dal Band Plan ARI (FM simplex e
+/// gateway 50540-50580, ingresso ripetitori FM/DV 51210-51390, simplex 51410-51590, uscita 51810-51990; 2 m ingresso ripetitori da 144962,5
+/// a 145193,5, FM/DV simplex e uscita ripetitori 145206-145793,5; 70 cm uscita 430025-430375, ingresso 431225-431975, uscita 432825-433200,
+/// simplex 433400-433587,5). Fuori: i tratti «tutti i modi», satelliti (145194, 145800-146000), MGM/APRS (144800) e il 4 m, che nel piano
+/// non ha tratti FM propri.
+const FM_SEGMENTS_HZ: &[(u64, u64)] = &[
+    (29_200_000, 29_300_000),
+    (29_520_000, 29_700_000),
+    (50_540_000, 50_580_000),
+    (51_210_000, 51_390_000),
+    (51_410_000, 51_590_000),
+    (51_810_000, 51_990_000),
+    (144_962_500, 145_193_500),
+    (145_206_000, 145_793_500),
+    (430_025_000, 430_375_000),
+    (431_225_000, 431_975_000),
+    (432_825_000, 433_200_000),
+    (433_400_000, 433_587_500),
+];
+
+/// La frequenza cade in un tratto FM del piano di banda?
+pub fn in_fm_segment(hz: u64) -> bool {
+    FM_SEGMENTS_HZ.iter().any(|&(lo, hi)| (lo..=hi).contains(&hz))
+}
+
+/// «Modo FM dati automatico sulle frequenze FM» (richiesta #180, spento di fabbrica): con l'opzione accesa e la frequenza in un tratto FM,
+/// USB dati e LSB dati diventano FM dati, USB e LSB diventano FM. Gli altri modi (CW, RTTY, FM, «Non toccare») restano come sono: con
+/// «Non toccare» non si scrive niente nemmeno sulle frequenze FM. `has_data_fm = false` (TCI, OmniRig, radio senza FM dati) da' l'FM.
+pub fn auto_fm_cat_mode(chosen: CatMode, dial_hz: Option<u64>, enabled: bool, has_data_fm: bool) -> CatMode {
+    if !enabled || !dial_hz.is_some_and(in_fm_segment) {
+        return chosen;
+    }
+    match chosen {
+        CatMode::Data | CatMode::DataLsb if has_data_fm => CatMode::DataFm,
+        CatMode::Data | CatMode::DataLsb | CatMode::Usb | CatMode::Lsb => CatMode::Fm,
+        other => other,
+    }
+}
+
+/// Il modo da scrivere adesso con l'opzione FM automatica: solo sulla strada dei modi digitali (in CW con «Modo per il CW» scelto non cambia).
+pub fn effective_cat_mode(digital: CatMode, cw: CatMode, cw_active: bool, fm_auto: bool, dial_hz: Option<u64>, has_data_fm: bool) -> CatMode {
+    if cw_active && cw != CatMode::None {
+        cw
+    } else {
+        auto_fm_cat_mode(digital, dial_hz, fm_auto, has_data_fm)
+    }
+}
+
 /// Tutto cio' che serve per collegare una radio.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -164,6 +213,9 @@ pub struct RigConfig {
     /// «Modo per il CW»: vale quando Aurora e' in CW (pagina dei modi testuali in CW, WinKeyer). `None` (di fabbrica) = come i modi digitali,
     /// cioe' il comportamento di prima.
     pub cw_mode: CatMode,
+    /// «Sulle frequenze FM scrivi FM dati invece di USB dati» (richiesta #180): spento di fabbrica; acceso, dove il modo scelto si scrive gia'
+    /// (cambio di frequenza, collegamento, CW) sulle frequenze FM del piano di banda va FM dati (o FM), vedi [`auto_fm_cat_mode`].
+    pub fm_auto: bool,
     /// Indirizzo CI-V delle Icom; 0 = quello del modello.
     pub civ_address: u8,
     /// Intervallo di lettura (s); per le seriali non scende sotto 2.
@@ -258,6 +310,7 @@ impl Default for RigConfig {
             split: SplitMode::None,
             cat_mode: CatMode::None,
             cw_mode: CatMode::None,
+            fm_auto: false,
             civ_address: 0,
             poll_secs: 2,
             auto_connect: false,
@@ -1077,6 +1130,33 @@ mod tests {
         }
         assert_eq!(active_cat_mode(CatMode::Data, CatMode::Cw, true), CatMode::Cw);
         assert_eq!(active_cat_mode(CatMode::Data, CatMode::Cw, false), CatMode::Data);
+    }
+
+    #[test]
+    fn fm_frequencies_turn_data_usb_into_data_fm_only_with_the_option() {
+        // #180: 145.500 (chiamata FM 2 m) e 29.600 (simplex FM 10 m) sono FM
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(145_500_000), true, true), CatMode::DataFm);
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(29_600_000), true, true), CatMode::DataFm);
+        assert_eq!(auto_fm_cat_mode(CatMode::Usb, Some(145_500_000), true, true), CatMode::Fm);
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(433_500_000), true, true), CatMode::DataFm);
+        // senza FM dati (TCI, OmniRig): FM
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(145_500_000), true, false), CatMode::Fm);
+        // 144.800 (APRS/MGM), 144.300 SSB e 14.074 HF non cambiano
+        for hz in [144_800_000, 144_300_000, 14_074_000, 145_800_000] {
+            assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, true), CatMode::Data, "{hz}");
+        }
+        // opzione spenta, frequenza ignota, «Non toccare», CW e RTTY: nulla cambia
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(145_500_000), false, true), CatMode::Data);
+        assert_eq!(auto_fm_cat_mode(CatMode::Data, None, true, true), CatMode::Data);
+        for mode in [CatMode::None, CatMode::Cw, CatMode::Rtty, CatMode::Fm, CatMode::DataFm] {
+            assert_eq!(auto_fm_cat_mode(mode, Some(145_500_000), true, true), mode);
+        }
+        // in CW con «Modo per il CW» scelto vale quello
+        assert_eq!(effective_cat_mode(CatMode::Data, CatMode::Cw, true, true, Some(145_500_000), true), CatMode::Cw);
+        assert_eq!(effective_cat_mode(CatMode::Data, CatMode::None, true, true, Some(145_500_000), true), CatMode::DataFm);
+        // file vecchi senza la chiave: spenta
+        let old: RigConfig = serde_json::from_str(r#"{"model":1036,"cat_mode":"data"}"#).expect("file vecchio");
+        assert!(!old.fm_auto && !RigConfig::default().fm_auto);
     }
 
     #[test]

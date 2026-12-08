@@ -478,6 +478,8 @@ struct Inner {
     /// «Modo per il CW» e se Aurora e' in CW adesso (richiesta #129).
     cw_mode: CatMode,
     cw_active: AtomicBool,
+    /// «FM dati sulle frequenze FM» (#180).
+    fm_auto: bool,
     split: SplitMode,
     power_on: bool,
     power_off: bool,
@@ -566,13 +568,15 @@ impl Inner {
     }
 
     /// La scelta in uso adesso: «Modo per il CW» se Aurora e' in CW (e la scelta c'e'), altrimenti quella dei modi digitali.
-    fn active_cat_mode(&self) -> CatMode {
-        crate::cat_config::active_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst))
+    /// Con «FM dati sulle frequenze FM» (#180) conta anche la frequenza `dial_hz` su cui si scrive il modo.
+    /// TCI non ha l'FM dati: l'FM automatico scrive l'FM.
+    fn active_cat_mode(&self, dial_hz: Option<u64>) -> CatMode {
+        crate::cat_config::effective_cat_mode(self.cat_mode, self.cw_mode, self.cw_active.load(Ordering::SeqCst), self.fm_auto, dial_hz, false)
     }
 
     /// Scrive il modo scelto, se la radio non e' gia' li' (come prima della richiesta #129 al cambio di frequenza).
-    fn write_cat_mode(&self) -> Result<(), RigError> {
-        if let Some(mode) = tci_mode(self.active_cat_mode())
+    fn write_cat_mode(&self, dial_hz: Option<u64>) -> Result<(), RigError> {
+        if let Some(mode) = tci_mode(self.active_cat_mode(dial_hz))
             && !self.mode_is(mode)
         {
             self.confirm(&cmd_modulation(self.rx, mode), MODE_ECHO, |s| s.mode_is(mode))?;
@@ -923,6 +927,7 @@ impl TciRig {
             address,
             cat_mode: config.cat_mode,
             cw_mode: config.cw_mode,
+            fm_auto: config.fm_auto,
             cw_active: AtomicBool::new(false),
             split: config.split,
             power_on: config.power_on,
@@ -1003,12 +1008,13 @@ impl TciRig {
 
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).
     pub fn set_cw_active(&self, on: bool) {
-        let before = self.inner.active_cat_mode();
+        let dial = self.inner.dial();
+        let before = self.inner.active_cat_mode(dial);
         self.inner.cw_active.store(on, Ordering::SeqCst);
-        if self.inner.active_cat_mode() == before || self.transmitting() || self.inner.connected().is_err() {
+        if self.inner.active_cat_mode(dial) == before || self.transmitting() || self.inner.connected().is_err() {
             return;
         }
-        if let Err(e) = self.inner.write_cat_mode() {
+        if let Err(e) = self.inner.write_cat_mode(dial) {
             tracing::warn!("TCI: modo non scritto: {}", e.0);
         }
     }
@@ -1461,7 +1467,7 @@ impl Rig for TciRig {
         if let Err(e) = inner.xit_split_off() {
             tracing::warn!("TCI: split non spento dopo il cambio di frequenza: {e}");
         }
-        inner.write_cat_mode()
+        inner.write_cat_mode(Some(hz))
     }
 
     fn frequency(&self) -> Result<u64, RigError> {
