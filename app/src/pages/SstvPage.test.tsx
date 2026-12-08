@@ -23,7 +23,7 @@ vi.mock('../components/sstv/Composer', () => ({ Composer: () => <div data-testid
 vi.mock('../components/sstv/History', () => ({ History: () => <div data-testid="history" /> }));
 vi.mock('../components/FreqPicker', () => ({ FreqPicker: () => null }));
 vi.mock('../lib/settingsWindow', () => ({ openSettingsWindow: vi.fn() }));
-import { addLogQso, getCallsign, getSstv, sstvCleanLive, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
+import { addLogQso, getCallsign, getSstv, sstvCleanLive, sstvForce, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
 import { emitSstv } from '../lib/sstvBus';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { usePrefs } from '../lib/prefs';
@@ -60,25 +60,45 @@ beforeEach(() => {
 });
 
 describe('SstvPage, ricezione', () => {
-  it('puts the tuning box in the image column and the small log next to the mode card', async () => {
+  it('puts the tuning box under the picture, in its own movable frame, and the small log in the right column under the mode card', async () => {
     const { container, unmount } = page();
-    await screen.findByText('In attesa di un’immagine: Aurora riconosce il modo dal codice VIS o, senza VIS, dal ritmo delle righe.');
+    await screen.findByText(/^Martin 1\s+1:54$/);
     const rx = container.querySelector('.sstv-rx');
     expect(rx).toHaveClass('sstv-rx--log');
-    // il riquadro di sintonia sta nella colonna del visore, sotto lo schermo: stessi bordi della scheda dell'immagine
+    // il menu laterale (aside) e il contenuto sono fratelli: il menu e' prima, il visore dentro il contenuto
+    const menu = container.querySelector('aside.sstv-menu');
+    expect(menu).not.toBeNull();
+    expect(menu?.parentElement).toBe(container.querySelector('.sstv-layout'));
+    expect((menu as Element).compareDocumentPosition(rx as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // il riquadro di sintonia sta nella colonna del visore, sotto lo schermo e sopra la riga di stato, in un riquadro spostabile suo
     const stage = rx?.querySelector(':scope > .sstv-stage');
     const tuning = screen.getByTestId('sstv-tuning');
     expect(stage?.contains(tuning)).toBe(true);
-    expect(stage?.querySelector('.sstv-screen')?.compareDocumentPosition(tuning)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const imgBox = stage?.querySelector(':scope > .sstv-movable--img');
+    const tuneBox = stage?.querySelector(':scope > .sstv-movable--tune');
+    expect(imgBox?.querySelector('.sstv-screen')).not.toBeNull();
+    expect(tuneBox?.contains(tuning)).toBe(true);
+    expect(imgBox?.compareDocumentPosition(tuneBox as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const bar = stage?.querySelector(':scope > .sstv-statusbar');
+    expect(tuneBox?.compareDocumentPosition(bar as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // entrambi i riquadri hanno la striscia per spostarli e il bordo per allargarli
+    for (const box of [imgBox, tuneBox]) {
+      expect(box?.querySelector('.sstv-grip')).not.toBeNull();
+      expect(box?.querySelector('.sstv-rs')).not.toBeNull();
+    }
     // niente piu' spettro verde ne' riquadro «Rx 1200»
     expect(screen.queryByTestId('sstv-spectrum')).toBeNull();
     expect(screen.queryByText('Rx 1200')).toBeNull();
-    // niente piu' cascata
+    // niente cascata in ricezione (lo spettro con la cascata c'e' solo in trasmissione)
     expect(container.querySelector('.digi-wf')).toBeNull();
-    // il log e' la terza colonna, subito dopo la scheda del modo
+    // la colonna di destra: scheda del modo e subito sotto il log, dopo il visore
+    const aside = rx?.querySelector(':scope > .sstv-rx-aside');
+    expect(aside).not.toBeNull();
+    expect(stage?.compareDocumentPosition(aside as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     const log = screen.getByRole('region', { name: 'Log QSO' });
-    expect(log.parentElement).toBe(rx);
+    expect(log.parentElement).toBe(aside);
     expect(log.previousElementSibling).toHaveClass('sstv-side');
+    expect(log.previousElementSibling?.parentElement).toBe(aside);
     for (const name of ['Nominativo', 'Inviato', 'Ricevuto', 'Nome', 'QTH', 'Locatore', 'Note']) expect(within(log).getByLabelText(name)).toBeInTheDocument();
     expect(within(log).getByRole('button', { name: 'Metti a log' })).toBeInTheDocument();
     expect(within(log).getByRole('button', { name: 'Pulisci' })).toBeInTheDocument();
@@ -117,22 +137,74 @@ describe('SstvPage, ricezione', () => {
     act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 0 } as never }));
   });
 
-  it('keeps only the operating controls on the page; the settings are behind the gear', async () => {
+  it('keeps only the operating controls in the side menu; the settings are behind the gear', async () => {
     page();
     await screen.findByText(/^Martin 1\s+1:54$/);
-    for (const name of ['TX', 'Ferma ascolto', 'Scarta immagine', 'Ricevi ora']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    const menu = screen.getByRole('complementary', { name: 'SSTV' });
+    // Trasmetti | Ricevi sono due schede in cima al menu; si parte da Ricevi
+    const tx = within(menu).getByRole('tab', { name: 'Trasmetti' });
+    const rxTab = within(menu).getByRole('tab', { name: 'Ricevi' });
+    expect(rxTab).toHaveAttribute('aria-selected', 'true');
+    expect(tx).toHaveAttribute('aria-selected', 'false');
+    // i gruppi del menu in Ricevi: Frequenza, Modo (con «Ricevi ora») e Vista; il gruppo dell'invio non c'e'
+    for (const name of ['Frequenza', 'Modo', 'Vista']) expect(within(menu).getByRole('region', { name })).toBeInTheDocument();
+    expect(within(menu).queryByRole('region', { name: 'Invio' })).toBeNull();
+    const force = within(within(menu).getByRole('region', { name: 'Modo' })).getByRole('button', { name: 'Ricevi ora' });
+    const view = within(menu).getByRole('region', { name: 'Vista' });
+    for (const name of ['Originale', 'Pulita', 'Dimensione reale', 'Ripristina disposizione']) expect(within(view).getByRole('button', { name })).toBeInTheDocument();
+    // «Scarta immagine» sta nella scheda della ricezione, spento finche' non arriva un'immagine
+    expect(screen.getByRole('button', { name: 'Scarta immagine' })).toBeDisabled();
+    // l'ascolto e' sempre acceso: niente interruttore, e nessuna impostazione sulla pagina
+    expect(screen.queryByRole('button', { name: 'Ferma ascolto' })).toBeNull();
     expect(screen.queryByLabelText('Ingrandimento morbido')).toBeNull();
     expect(screen.queryByText('Impostazioni SSTV', { selector: 'summary' })).toBeNull();
     expect(screen.queryByText('Cartella delle immagini')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni SSTV' }));
+    // «Ricevi ora» forza il modo scelto
+    fireEvent.click(force);
+    await vi.waitFor(() => expect(sstvForce).toHaveBeenCalledWith('m1'));
+    // la rotella e' l'ultimo pulsante del menu e apre le impostazioni sulle schede SSTV
+    fireEvent.click(within(menu).getByRole('button', { name: 'Impostazioni SSTV' }));
     expect(openSettingsWindow).toHaveBeenCalledWith('sstv');
+    // passando a Trasmetti il menu cambia gruppo (Invio al posto di Vista) e la ricezione si nasconde senza smontarsi
+    fireEvent.click(tx);
+    expect(tx).toHaveAttribute('aria-selected', 'true');
+    expect(within(menu).getByRole('region', { name: 'Invio' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('region', { name: 'Vista' })).toBeNull();
+    expect(screen.getByTestId('composer')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Scarta immagine' })).toBeNull();
+    fireEvent.click(within(menu).getByRole('tab', { name: 'Ricevi' }));
+    expect(within(menu).getByRole('region', { name: 'Vista' })).toBeInTheDocument();
   });
 
-  it('tells how far to move the VFO from the AFC estimate', async () => {
-    vi.mocked(getSstv).mockResolvedValue({ ...SNAP, rx: { ...SNAP.rx, rows: 40, offset_hz: 35 } });
+  it('lets the operator discard the picture being received', async () => {
+    vi.mocked(sstvRx).mockClear();
+    vi.mocked(getSstv).mockResolvedValue({ ...SNAP, rx: { ...SNAP.rx, receiving: true, rows: 40 } });
     page();
     await screen.findByText(/^Martin 1\s+1:54$/);
-    expect(screen.getByTestId('sstv-tuning')).toHaveTextContent('Sposta il VFO di +35 Hz');
+    const discard = await screen.findByRole('button', { name: 'Scarta immagine' });
+    await vi.waitFor(() => expect(discard).toBeEnabled());
+    fireEvent.click(discard);
+    await vi.waitFor(() => expect(vi.mocked(sstvRx)).toHaveBeenCalledWith('cancel'));
+  });
+
+  it('shows the AFC estimate in the tuning readout of the reception card', async () => {
+    vi.mocked(getSstv).mockResolvedValue({ ...SNAP, rx: { ...SNAP.rx, rows: 40, offset_hz: 35 } });
+    const { container } = page();
+    await screen.findByText(/^Martin 1\s+1:54$/);
+    // la scheda della ricezione dice di quanto il segnale e' fuori sintonia, col segno (il vecchio avviso «Sposta il VFO» non c'e' piu')
+    const readouts = container.querySelector('.sstv-readouts') as HTMLElement;
+    const row = within(readouts).getByText('Sintonia').closest('div') as HTMLElement;
+    await vi.waitFor(() => expect(row).toHaveTextContent('+35 Hz'));
+    // il riquadro di sintonia resta in automatico (AFC) finche' non si corregge a mano
+    expect(screen.getByTestId('sstv-tuning')).toHaveTextContent('Auto (AFC)');
+  });
+
+  it('shows no tuning estimate while nothing is being received', async () => {
+    const { container } = page();
+    await screen.findByText(/^Martin 1\s+1:54$/);
+    const row = within(container.querySelector('.sstv-readouts') as HTMLElement).getByText('Sintonia').closest('div') as HTMLElement;
+    expect(row).toHaveTextContent('—');
+    expect(row).not.toHaveTextContent('Hz');
   });
 
   it('resets the manual tuning when the radio goes to another frequency', async () => {
@@ -162,7 +234,11 @@ describe('SstvPage, ricezione', () => {
     // un'immagine nuova toglie il nominativo di quella di prima
     act(() => emitSstv({ type: 'sstv', kind: 'rx_start', mode: 'm1', width: 320, height: 256, message: 'sync' }));
     expect(container.querySelector('.sstv-fskid')).toBeNull();
-    expect(screen.getByText('dal ritmo delle righe (senza VIS)')).toBeInTheDocument();
+    // il modo e come e' stato riconosciuto (qui dal ritmo delle righe, senza VIS) stanno nella riga di stato; l'FSK ID della scheda torna vuoto
+    const status = screen.getByRole('status');
+    expect(within(status).getByText('Martin 1')).toBeInTheDocument();
+    expect(within(status).getByTitle('dal ritmo delle righe (senza VIS)')).toHaveTextContent('Martin 1');
+    expect(container.querySelector('.sstv-fskid-text')).toHaveTextContent('—');
   });
 
   it('looks the callsign up and fills name, QTH and locator without touching what was typed', async () => {
