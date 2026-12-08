@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **CAT, indirizzo CI-V in esadecimale (#173)**: il campo era numerico e chi scriveva «B2» (indirizzo della IC-7760, come sul manuale) si ritrovava «2» e la radio non rispondeva piu' a Hamlib. Ora accetta anche «B2», «B2h» e «0xB2» (lettere A-F, suffisso h o prefisso 0x = esadecimale; altrimenti decimale); 0 resta l'indirizzo di fabbrica del modello.
+
 ## 1.5.5 - 2026-12-08
 
 - **SSTV, «Pulita» non rovina piu' le immagini buone**: con un'immagine ricca di dettaglio (una foto con scritte colorate in sovraimpressione) la pulizia scambiava il dettaglio per rumore e sbavava scritte e colori. Il rumore ora si stima dalle zone lisce dell'immagine e ogni punto non si sposta mai piu' di pochi gradi oltre il rumore stimato: un'immagine gia' buona resta com'era, quella rumorosa si pulisce ancora. Cursori «Ordine» e «Levigatezza» invariati.

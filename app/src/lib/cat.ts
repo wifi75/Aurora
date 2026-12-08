@@ -160,3 +160,17 @@ export function applyCandidate(c: CatConfig, cand: CatCandidate, model: CatModel
 export function sameCat(a: CatConfig, b: CatConfig): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+/**
+ * Indirizzo CI-V scritto a mano. I manuali Icom lo danno in esadecimale (IC-7760: B2h = 178): chi scrive «B2» in un campo numerico
+ * si ritrovava «2». Con lettere A-F, suffisso «h» o prefisso «0x» e' esadecimale; altrimenti decimale. `null` se non valido (0-255).
+ */
+export function parseCivText(text: string): number | null {
+  const t = text.trim().toLowerCase();
+  if (t === '') return 0;
+  const hex = /^(?:0x)?([0-9a-f]{1,2})h?$/.exec(t);
+  const dec = /^[0-9]{1,3}$/.exec(t);
+  const isHex = t.startsWith('0x') || t.endsWith('h') || /[a-f]/.test(t);
+  const v = isHex ? (hex?.[1] ? parseInt(hex[1], 16) : NaN) : dec ? parseInt(t, 10) : NaN;
+  return Number.isInteger(v) && v >= 0 && v <= 255 ? v : null;
+}

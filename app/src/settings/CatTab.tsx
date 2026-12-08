@@ -28,7 +28,7 @@ import {
 } from '../api/client';
 import { useT, type Key, type T } from '../i18n';
 import { coreText } from '../lib/coreText';
-import { BAUDS, applyCandidate, catIssue, catModesFor, filterModels, isSerialPort, modelForCandidate, modelLabel, sameCat, visibleFields } from '../lib/cat';
+import { BAUDS, applyCandidate, catIssue, catModesFor, filterModels, isSerialPort, modelForCandidate, modelLabel, parseCivText, sameCat, visibleFields } from '../lib/cat';
 import { icomBaudWarning, presetApplied, presetFor, type RigPreset } from '../lib/rigPresets';
 import { Check, Help, Row } from './common';
 import { TxCheck } from './TxCheck';
@@ -716,7 +716,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
             </Field>
             {fields.civ ? (
               <Field label={t('cat.civ')} className="cat-w-s" hint={t('tip.cat.civ')}>
-                <input type="number" min={0} max={255} value={config.civ_address} onChange={(e) => set({ civ_address: Number(e.target.value) })} />
+                <CivInput value={config.civ_address} onChange={(v) => set({ civ_address: v })} />
                 {/* i manuali Icom danno l'indirizzo in esadecimale (IC-7100: 88h = 136): chi scrive 88 qui mette 58h e la radio non risponde */}
                 {config.civ_address > 0 && parseInt(String(config.civ_address), 16) <= 255 ? (
                   <small className="cat-civ-hex" role="note">
@@ -983,5 +983,28 @@ export function CatTab() {
       <CatGroups />
       <CatNotes />
     </Page>
+  );
+}
+
+/** Campo dell'indirizzo CI-V: accetta decimale e esadecimale («B2», «B2h», «0xB2»); il testo si tiene finche' non e' valido. */
+function CivInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => {
+    setText((cur) => (parseCivText(cur) === value ? cur : String(value)));
+  }, [value]);
+  return (
+    <input
+      type="text"
+      inputMode="text"
+      maxLength={5}
+      placeholder="B2h"
+      value={text}
+      aria-invalid={parseCivText(text) === null}
+      onChange={(e) => {
+        setText(e.target.value);
+        const v = parseCivText(e.target.value);
+        if (v !== null) onChange(v);
+      }}
+    />
   );
 }

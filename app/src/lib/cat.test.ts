@@ -150,3 +150,17 @@ describe('model search', () => {
     expect(sameCat(base, { ...base })).toBe(true);
   });
 });
+
+import { parseCivText } from './cat';
+describe('parseCivText', () => {
+  it('legge esadecimale e decimale', () => {
+    expect(parseCivText('B2')).toBe(178);
+    expect(parseCivText('b2h')).toBe(178);
+    expect(parseCivText('0xB2')).toBe(178);
+    expect(parseCivText('88')).toBe(88);
+    expect(parseCivText('88h')).toBe(136);
+    expect(parseCivText('')).toBe(0);
+    expect(parseCivText('300')).toBeNull();
+    expect(parseCivText('zz')).toBeNull();
+  });
+});
