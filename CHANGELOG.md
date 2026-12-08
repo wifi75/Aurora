@@ -2,6 +2,12 @@
 
 ## 1.5.9 - 2026-12-08
 
+- **Messaggi dell'autore, anteprima delle grafiche in grande**: un clic su una grafica della pagina «Messaggi dell'autore» la sceglie e la apre ingrandita sopra la pagina (clic o Esc per chiudere), per vedere com'e' la cartolina prima di pubblicare.
+
+- **Display, TUNE e SPLIT allineati**: i due pulsanti nel display compatto hanno la stessa altezza e il testo centrato (prima il testo risultava un po' piu' in alto).
+
+- **Split con Hamlib, nuovi tentativi dopo il timeout (FT-2000)**: se la scrittura del modo del VFO di trasmissione va in timeout, rigctld si riconnette e per qualche decimo di secondo rifiuta tutto («I: parametro non valido (-1)»); ora frequenza e split si riprovano fino a 3 volte e lo split si accende al primo clic.
+
 - **HamDRM, livello di uscita piu' alto di 1,5 dB**: il segnale DRM (molte portanti, media bassa rispetto al picco) risultava debole rispetto al tono SSTV; il picco massimo passa da 0,8 a 0,95 con lo stesso margine interno. Le prove di trasmissione (nessun taglio di sicurezza) restano verdi.
 - **SSTV, menu laterale piu' largo con i pulsanti della stessa funzione affiancati**: la colonna di sinistra passa da 176 a 264 px; in Vista stanno uno accanto all'altro «Dimensione reale» e «Ripristina disposizione» (come gia' Originale e Pulita), in Trasmetti i due pulsanti del tono per i ripetitori, ogni gruppo con le sue etichette e nello stesso ordine di prima. Con la vista Pulita (due cursori) il menu entra tutto in 1400x800 senza barra di scorrimento laterale; le lingue lunghe (olandese, tedesco, russo, francese) vanno a capo dentro il pulsante, senza uscirne. La barra di stato sotto l'immagine non taglia piu' il testo a destra: se manca la larghezza va a capo.
 
