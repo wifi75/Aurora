@@ -103,7 +103,6 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
   // tetto della scala verticale: sale subito con una punta nuova, scende piano (niente sfarfallio)
   const scale = useRef({ top: SCALE_FLOOR, at: 0 });
   const [steps, setSteps] = useState(Math.round((rx.tune_hz ?? 0) / TUNE_STEP_HZ));
-  const [offset, setOffset] = useState(rx.offset_hz);
   const pending = useRef(0);
 
   // lo stato del core (ogni 0,4 s mentre si ascolta) porta istogramma e correzione; un comando appena partito ha la precedenza
@@ -118,7 +117,6 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
           return;
         }
         if (ev.kind !== 'rx_status') return;
-        if (typeof ev.offset_hz === 'number') setOffset(ev.offset_hz);
         if (typeof ev.tune_hz === 'number' && Date.now() - pending.current > 1500) setSteps(Math.round(ev.tune_hz / TUNE_STEP_HZ));
       }),
     [],
@@ -285,9 +283,6 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
     redraw.current();
   }, [tuneHz]);
 
-  // la stima dell'AFC (o la correzione a mano) dice di quanto spostare il VFO; in USB alzare il VFO abbassa il segnale nell'audio
-  const shift = steps !== 0 ? tuneHz : rx.receiving || rx.rows > 0 ? offset : null;
-  const hint = shift === null ? t('sstv.tune.idle') : Math.abs(shift) < GOOD_HZ ? t('sstv.tune.good') : t('sstv.tune.move', { hz: `${shift > 0 ? '+' : '−'}${Math.round(Math.abs(shift))}` });
   const value = steps === 0 ? t('sstv.tune.auto') : `${tuneHz > 0 ? '+' : '−'}${Math.abs(tuneHz).toFixed(tuneHz % 1 === 0 ? 0 : 2)} Hz`;
 
   return (
@@ -328,9 +323,6 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
         <b className="sstv-tune-value" onDoubleClick={() => apply(0)}>
           {value}
         </b>
-        <span className={`sstv-tune-hint${shift !== null && Math.abs(shift) < GOOD_HZ ? ' sstv-tune-hint--ok' : ''}`} role="status">
-          {hint}
-        </span>
       </div>
     </div>
   );

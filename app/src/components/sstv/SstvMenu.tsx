@@ -8,7 +8,7 @@ import { DigitalAdvancedMenu, DigitalModeFields, FamilySwitch, familyOf } from '
 
 /**
  * Il menu laterale della pagina SSTV: UNA colonna a sinistra, uguale in «Ricevi» e in «Componi»; a destra c'e' solo il contenuto.
- * Dall'alto: Analogico | Digitale, Componi | Ricevi, Frequenza (banda e kHz), Modo (modo analogico, oppure robustezza e banda del digitale), in «Ricevi» la Vista (originale o pulita, dimensione reale),
+ * Dall'alto: Analogico | Digitale, Trasmetti | Ricevi, Frequenza (banda e kHz), Modo (modo analogico, oppure robustezza e banda del digitale), in «Ricevi» la Vista (originale o pulita, dimensione reale),
  * solo in «Componi» la Trasmissione (Trasmetti, Annulla, Ripeti, Nuova) e in fondo le Impostazioni SSTV.
  * Il modo analogico e i comandi della trasmissione li disegna la vista attiva (ricezione o compositore) dentro gli spazi `setModeSlot`,
  * `setTxSlot` e `setEditSlot` con un portale: cosi' lo stato (modo scelto, composizione) resta dove sta.
@@ -48,8 +48,8 @@ export function SstvMenu({
       <div className="sstv-menu-grp">{snap ? <FamilySwitch snap={snap} onChanged={onChanged} disabled={sending} /> : null}</div>
       <div className="sstv-menu-grp">
         <div className="sstv-views" role="tablist">
-          <button type="button" role="tab" aria-selected={view === 'tx'} className={view === 'tx' ? 'on' : ''} title={t('sstv.view.tx')} onClick={() => onView('tx')}>
-            {t('sstv.menu.compose')}
+          <button type="button" role="tab" aria-selected={view === 'tx'} className={view === 'tx' ? 'on' : ''} onClick={() => onView('tx')}>
+            {t('sstv.view.tx')}
           </button>
           <button type="button" role="tab" aria-selected={view === 'rx'} className={view === 'rx' ? 'on' : ''} onClick={() => onView('rx')}>
             {t('sstv.view.rx')}

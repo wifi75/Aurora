@@ -285,3 +285,60 @@ export function DigitalRxPanel({ snap, onChanged }: { snap: SstvSnapshot; onChan
     </div>
   );
 }
+
+/** Lo stato della ricezione digitale in poche voci su una riga (dentro la barra di stato della pagina): sincronismo, livello, segmenti, qualita'. */
+export function DigitalRxStatus({ snap, onChanged }: { snap: SstvSnapshot; onChanged?: () => void }) {
+  const t = useT();
+  if (!snap.digital_rx_available) {
+    return (
+      <span className="sstv-st-item" title={t('sstv.dig.rxPending')}>
+        {t('sstv.status.notReady')}
+      </span>
+    );
+  }
+  const d = snap.rx.digital;
+  const quality = Math.round(Math.max(0, Math.min(1, d?.quality ?? 0)) * 100);
+  const level = snap.rx.level_db;
+  return (
+    <>
+      {d?.locked ? (
+        <span className="sstv-st-item">
+          <b>{`${t('sstv.status.locked')} ${d.robustness ?? ''}`}</b>
+          {d.call ? <b> · {d.call}</b> : null}
+        </span>
+      ) : null}
+      <span className="sstv-st-item sstv-st-lamps" title={t('sstv.dig.syncTip')}>
+        <Lamp on={!!d?.locked} label="TIME/FRAME" />
+        <Lamp on={!!d?.locked && !!d.fac_ok} label="FAC" />
+        <Lamp on={!!d?.locked && !!d.msc_ok} label="MSC" />
+      </span>
+      {Number.isFinite(level) && level > -120 ? (
+        <span className="sstv-st-item">
+          <em>{t('sstv.dig.level')}</em> <b>{Math.round(level)} dB</b>
+        </span>
+      ) : null}
+      {d?.locked ? (
+        <>
+          <span className="sstv-st-item">{d.total > 0 ? t('sstv.dig.segments', { done: d.received, total: d.total }) : t('sstv.dig.segmentsOpen', { done: d.received })}</span>
+          <span className="sstv-st-item" title={t('sstv.dig.qualityTip')}>
+            <em>{t('sstv.dig.quality')}</em> <b>{quality}%</b>
+          </span>
+        </>
+      ) : null}
+      {!d?.locked && d?.bsr_ready ? (
+        <span className="sstv-st-item">
+          <span title={(d.missing_list ?? []).slice(0, 40).join(', ')}>{t('sstv.dig.missing', { n: d.missing ?? 0, total: d.total })}</span>{' '}
+          <button
+            type="button"
+            className="sstv-st-btn"
+            title={t('sstv.dig.sendBsrTip')}
+            disabled={!snap.can_transmit || !snap.digital_tx_available || snap.tx.state === 'sending'}
+            onClick={() => sstvTransmitBsr().then(() => onChanged?.(), () => toast(t('sstv.dig.bsrError'), 'error'))}
+          >
+            {t('sstv.dig.sendBsr')}
+          </button>
+        </span>
+      ) : null}
+    </>
+  );
+}

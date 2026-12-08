@@ -677,6 +677,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
       <div className="sstv-editor" style={{ '--sstv-art-w': `min(520px, calc(38vh / var(--ui-zoom, 1) * ${W} / ${H}))`, '--sstv-ar': String(W / H) } as CSSProperties}>
         {/* a sinistra il pannello a schede; a destra l'anteprima (solo con schermo largo), alto quanto l'anteprima */}
         <div className="sstv-center">
+          <div className="sstv-previewcard">
           <div
             ref={stage}
             className={`sstv-artboard${dropping ? ' sstv-artboard--drop' : ''}`}
@@ -730,22 +731,42 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
             ) : null}
             {!bg && !sending ? <div className="sstv-drop-hint">{t('sstv.bg.drop')}</div> : null}
           </div>
-          <p className="sstv-hint sstv-preview-cap">{t('sstv.preview', { w: W, h: H })}</p>
+          </div>
 
-          {sending ? (
-            <div className="sstv-sendbar">
-              <div className="sstv-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(snap.tx.progress * 100)}>
-                <span style={{ width: `${snap.tx.progress * 100}%` }} />
-                <em>{t('sstv.tx.progress', { mode: snap.modes.find((m) => m.id === snap.tx.mode)?.name ?? (digital ? 'HamDRM' : ''), done: formatDuration(snap.tx.elapsed_s), total: formatDuration(snap.tx.total_s) })}</em>
-              </div>
-            </div>
-          ) : null}
-          {!snap.can_transmit ? <p className="notice">{t('sstv.tx.notReady')}</p> : digital && !snap.digital_tx_available ? <p className="notice">{t('sstv.dig.txPending')}</p> : null}
-          {problem ? (
-            <p className="notice sstv-bad" role="alert">
-              {problem}
-            </p>
-          ) : null}
+          {/* una sola riga di stato, nello stesso posto della barra della ricezione */}
+          <div className="sstv-statusbar" role="status">
+            <span className={`sstv-st-state sstv-st-state--${sending ? 'tx' : problem ? 'bad' : snap.can_transmit && !(digital && !snap.digital_tx_available) ? 'ok' : 'idle'}`}>
+              <i className="sstv-dot" aria-hidden="true" />
+              {sending ? t('sstv.state.sending') : problem ? t('sstv.tx.error') : snap.can_transmit && !(digital && !snap.digital_tx_available) ? t('sstv.status.ready') : t('sstv.status.notReady')}
+            </span>
+            <span className="sstv-st-item">
+              <em>{t('sstv.rx.mode')}</em> <b>{digital ? 'HamDRM' : (snap.modes.find((m) => m.id === modeId)?.name ?? modeId)}</b>
+            </span>
+            <span className="sstv-st-item">
+              <b>{W}×{H}</b>
+            </span>
+            {sending ? (
+              <span className="sstv-st-item sstv-st-grow">
+                {t('sstv.tx.progress', { mode: snap.modes.find((m) => m.id === snap.tx.mode)?.name ?? (digital ? 'HamDRM' : ''), done: formatDuration(snap.tx.elapsed_s), total: formatDuration(snap.tx.total_s) })}
+              </span>
+            ) : null}
+            {!sending && snap.tx.state === 'done' ? <span className="sstv-st-item sstv-ok">{t('sstv.tx.done')}</span> : null}
+            {!sending && snap.tx.state === 'aborted' ? <span className="sstv-st-item sstv-warn">{t('sstv.tx.aborted')}</span> : null}
+            {problem ? (
+              <span className="sstv-st-item sstv-bad sstv-st-grow" role="alert" title={problem}>
+                {problem}
+              </span>
+            ) : null}
+            {!snap.can_transmit ? (
+              <span className="sstv-st-item sstv-st-grow" title={t('sstv.tx.notReady')}>
+                {t('sstv.tx.notReady')}
+              </span>
+            ) : digital && !snap.digital_tx_available ? (
+              <span className="sstv-st-item sstv-st-grow" title={t('sstv.dig.txPending')}>
+                {t('sstv.dig.txPending')}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <aside className="sstv-panel sstv-tabs-panel">

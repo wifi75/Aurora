@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SstvRxStatus } from '../../api/client';
 
 vi.mock('../../api/client', () => ({ sstvTune: vi.fn(() => Promise.resolve()) }));
 import { sstvTune } from '../../api/client';
-import { emitSstv } from '../../lib/sstvBus';
 import { SstvTuning, curveAt, findPeak, hzToLevel, levelToHz, smoothHist, stepsForSyncAt, tuneMarks } from './SstvTuning';
 
 const RX: SstvRxStatus = { listening: true, receiving: true, mode: 'm1', width: 320, height: 256, rows: 20, sync: 1, offset_hz: 0, level_db: -30, last_image: null, tune_hz: 0, hist: [] };
@@ -51,15 +50,6 @@ describe('SstvTuning', () => {
     expect(screen.getByText('+106.25 Hz')).toBeInTheDocument();
     fireEvent.doubleClick(slider);
     expect(sstvTune).toHaveBeenLastCalledWith(0);
-  });
-
-  it('says the tuning is right or how far to move the VFO from the AFC estimate', () => {
-    const { rerender } = render(<SstvTuning rx={{ ...RX, offset_hz: 3 }} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Sintonia giusta');
-    rerender(<SstvTuning rx={{ ...RX, offset_hz: -60 }} />);
-    act(() => emitSstv({ type: 'sstv', kind: 'rx_status', offset_hz: -60 }));
-    act(() => emitSstv({ type: 'sstv', kind: 'rx_hist', hist: new Array(256).fill(0) }));
-    expect(screen.getByRole('status')).toHaveTextContent('Sposta il VFO di −60 Hz');
   });
 
   it('puts the sync where the histogram is clicked', () => {

@@ -26,8 +26,8 @@ export function loadLayout(): SstvLayout {
 
 export function saveLayout(l: SstvLayout): void {
   try {
-    if (Object.keys(l).length === 0) window.localStorage.removeItem(LAYOUT_KEY);
-    else window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(l));
+    // anche vuota si scrive (non si toglie la chiave): le preferenze si copiano sul server solo se cambiano per scrittura
+    window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(l));
   } catch {
     // senza archivio la disposizione vale solo finche' la pagina e' aperta
   }

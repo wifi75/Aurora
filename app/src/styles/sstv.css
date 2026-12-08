@@ -45,7 +45,7 @@
 /* ricezione */
 /* ricezione: le informazioni (modo, righe, sincronismo, livello, sintonia) a sinistra e l'immagine ricevuta grande al centro (richiesta di Luc, #102) */
 .sstv-rx { --sstv-art-w: min(520px, calc(38vh / var(--ui-zoom, 1) * 4 / 3)); display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, var(--sstv-art-w)); gap: 1.4rem; align-items: start; justify-content: start; }
-.sstv-rx > .sstv-side { order: -1; }
+.sstv-rx .sstv-side { order: -1; }
 .sstv-stage { display: flex; flex-direction: column; gap: 0.5rem; }
 .sstv-screen { position: relative; width: 100%; max-width: 620px; max-height: calc(46vh / var(--ui-zoom, 1)); margin: 0 auto 0 0; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.35); }
 .sstv-canvas { display: block; width: 100%; height: 100%; }
@@ -149,14 +149,10 @@
 .sstv-lightbox-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .sstv-lightbox .sstv-check { color: #e7eef7; }
 
-@media (min-width: 821px) {
-  /* il pannello a schede a sinistra, l'anteprima a destra (richiesta del proprietario, 2026-11-26) */
-  .sstv-editor > .sstv-center { order: 2; }
-}
 @media (max-width: 820px) {
   .sstv-rx, .sstv-editor { grid-template-columns: minmax(0, 1fr); }
   /* una colonna sola: l'immagine sta sopra, le informazioni sotto */
-  .sstv-rx > .sstv-side { order: 0; }
+  .sstv-rx .sstv-side { order: 0; }
   .sstv-editor { align-items: start; }
   .sstv-panel { max-height: none; }
   .sstv-toolbar-edit { margin-left: 0; }
@@ -202,7 +198,7 @@ html[data-theme='light'] .sstv-modesel { background: #ffffff; color: #0b1322; bo
 .sstv-rx .sstv-stage { height: 100%; min-height: 0; }
 .sstv-rx .sstv-screen { flex: 0 0 auto; width: 100%; height: auto; min-height: 0; max-height: none; max-width: var(--sstv-art-w); margin: 0; aspect-ratio: 4 / 3 !important; }
 /* la scheda laterale e' alta quanto il suo contenuto (non si allunga fino in fondo): richiesta del proprietario, 2026-11-25 */
-.sstv-rx > .sstv-side { align-self: start; }
+.sstv-rx .sstv-side { align-self: start; }
 .sstv-rx .sstv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .sstv-head h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -310,15 +306,15 @@ html[data-theme='light'] .sstv-log-f input { background: #ffffff; color: #0b1322
 /* finestra meno larga: il log va sotto, su tutta la riga, con i campi in fila; stretta: tutto in colonna */
 @media (max-width: 1179px) {
   .sstv-rx--log { grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); }
-  .sstv-rx--log > .sstv-log { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr); }
-  .sstv-rx--log > .sstv-log .sstv-log-call { grid-column: auto; }
-  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 1 / 4; }
-  .sstv-rx--log > .sstv-log .sstv-log-btns { grid-column: 4 / 6; }
+  .sstv-rx--log .sstv-log { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .sstv-rx--log .sstv-log .sstv-log-call { grid-column: auto; }
+  .sstv-rx--log .sstv-log .sstv-log-note { grid-column: 1 / 4; }
+  .sstv-rx--log .sstv-log .sstv-log-btns { grid-column: 4 / 6; }
 }
 @media (max-width: 820px) {
   .sstv-rx--log { grid-template-columns: minmax(0, 1fr); }
-  .sstv-rx--log > .sstv-log { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sstv-rx--log > .sstv-log .sstv-log-call, .sstv-rx--log > .sstv-log .sstv-log-note, .sstv-rx--log > .sstv-log .sstv-log-btns { grid-column: 1 / -1; }
+  .sstv-rx--log .sstv-log { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sstv-rx--log .sstv-log .sstv-log-call, .sstv-rx--log .sstv-log .sstv-log-note, .sstv-rx--log .sstv-log .sstv-log-btns { grid-column: 1 / -1; }
 }
 /* il pulsante delle Impostazioni accanto a «Componi e trasmetti»: con la scritta e il bordo in tinta, non piu' una rotella sola (#144) */
 button.solo-btn.sstv-gear { flex: none; margin-left: 0.6rem; width: auto; height: auto; opacity: 1; font-size: 0.85rem; line-height: 1.2; color: var(--text); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid var(--accent, #2cf5a4); border-radius: 999px; color: inherit; font-weight: 600; white-space: nowrap; }
@@ -344,14 +340,14 @@ html[data-theme='light'] .sstv-readouts .sstv-source, html[data-theme='light'] .
 html[data-theme='light'] .sstv-log-info { color: #46556f; }
 .sstv-log .sstv-log-note { grid-column: auto; }
 @media (max-width: 1179px) {
-  .sstv-rx--log > .sstv-log { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 1 / 5; }
-  .sstv-rx--log > .sstv-log .sstv-log-btns { grid-column: 5 / 7; }
+  .sstv-rx--log .sstv-log { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .sstv-rx--log .sstv-log .sstv-log-note { grid-column: 1 / 5; }
+  .sstv-rx--log .sstv-log .sstv-log-btns { grid-column: 5 / 7; }
 }
 @media (max-width: 820px) {
-  .sstv-rx--log > .sstv-log { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: auto; }
-  .sstv-rx--log > .sstv-log .sstv-log-btns { grid-column: 1 / -1; }
+  .sstv-rx--log .sstv-log { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sstv-rx--log .sstv-log .sstv-log-note { grid-column: auto; }
+  .sstv-rx--log .sstv-log .sstv-log-btns { grid-column: 1 / -1; }
 }
 
 /* ===== compositore compatto: righe basse, controlli affiancati, tavolozza piccola; con 3-4 testi tutto resta in vista ===== */
@@ -522,10 +518,10 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 /* ===== log: con lo Stato (USA) la riga si chiude su Stato e Locatore, le note prendono tutta la riga (o le colonne libere) ===== */
 .sstv-log .sstv-log-note { grid-column: 1 / -1; }
 @media (max-width: 1179px) {
-  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 2 / 5; }
+  .sstv-rx--log .sstv-log .sstv-log-note { grid-column: 2 / 5; }
 }
 @media (max-width: 820px) {
-  .sstv-rx--log > .sstv-log .sstv-log-note { grid-column: 1 / -1; }
+  .sstv-rx--log .sstv-log .sstv-log-note { grid-column: 1 / -1; }
 }
 
 /* Contenuto allineato al menu laterale (prima centrato) e indicatore di sintonia largo come l'immagine (proposta di Luc ON7KEC, #171) */
@@ -722,24 +718,51 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-menu .sstv-digital-adv-pop { left: 0; top: calc(100% + 4px); }
 }
 
-/* ===== schermo grande e alto: il menu e' alto quanto la pagina e il contenuto riempie tutto lo spazio che resta, in larghezza e in altezza;
-   le schede (informazioni, immagine con sintonia, log; pannello e anteprima) sono alte uguali. Sotto questa misura la pagina scorre come prima. ===== */
+/* ===== Ricevi e Trasmetti hanno lo stesso schema: scheda principale (immagine o anteprima in 4:3, stessa misura e stesso posto) a sinistra,
+   sotto la sintonia (solo in ricezione) e in fondo UNA riga di stato; a destra una colonna da 400 px (informazioni e log, oppure il pannello del compositore) ===== */
+.sstv-rx-aside { display: contents; }
+.sstv-previewcard { position: relative; box-sizing: border-box; width: 100%; max-width: var(--sstv-main-w, var(--sstv-art-w, 520px)); aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--border); background: #000; }
+.sstv-previewcard .sstv-artboard { width: min(100cqw, calc(100cqh * var(--sstv-ar, 1.25))); max-width: none; margin: 0; box-shadow: none; }
+.sstv-statusbar { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-width: 0; height: 28px; padding: 0 10px; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
+.sstv-statusbar em { font-style: normal; font-weight: 600; color: var(--text-muted); }
+.sstv-statusbar b { font-weight: 700; }
+.sstv-st-item { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.sstv-st-grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
+.sstv-st-state { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 700; }
+.sstv-st-state .sstv-dot { width: 8px; height: 8px; background: var(--text-muted); }
+.sstv-st-state--ok .sstv-dot { background: var(--ok); }
+.sstv-st-state--sync .sstv-dot, .sstv-st-state--rx .sstv-dot { background: var(--ok); animation: sstv-pulse 0.9s ease-in-out infinite; }
+.sstv-st-state--tx .sstv-dot, .sstv-st-state--bad .sstv-dot { background: var(--danger); }
+.sstv-st-state--tx .sstv-dot { animation: sstv-pulse 0.7s ease-in-out infinite; }
+.sstv-st-lamps { gap: 6px; }
+.sstv-st-btn { height: 20px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--sb-bd, var(--border)); background: var(--panel-raised); color: var(--text); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.sstv-st-btn:disabled { opacity: 0.5; cursor: default; }
+
 @media (min-width: 1180px) and (min-height: 640px) {
-  .sstv-page:not(.sstv-page--solo) .sstv-main { container-type: size; overflow: auto; }
+  .sstv-page:not(.sstv-page--solo) .sstv-main {
+    container-type: size; overflow: auto;
+    --sstv-main-w: max(12rem, min(calc(100cqw - 400px - 0.8rem), calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)));
+  }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
-  .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: 250px fit-content(calc(100cqw - 490px - 1.6rem)) 240px; justify-content: start; gap: 0.8rem; align-items: stretch; }
-  .sstv-page:not(.sstv-page--solo) .sstv-rx > .sstv-side { align-self: stretch; }
-  .sstv-page:not(.sstv-page--solo) .sstv-rx > .sstv-log { align-self: stretch; align-content: start; }
-  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-stage { min-height: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: start; gap: 0.8rem; align-items: stretch; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx-aside { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-side { order: 0; align-self: stretch; flex: none; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-log { grid-column: auto; align-self: stretch; align-content: start; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-log .sstv-log-note { grid-column: 1 / -1; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-stage { min-height: 0; height: 100%; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx-aside .sstv-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0 0.8rem 0.6rem; }
+  .sstv-rx-aside .sstv-side-title { flex: 1 0 100%; }
+  .sstv-rx-aside .sstv-readouts { flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem 0.8rem; }
+  .sstv-rx-aside .sstv-readouts dt { font-size: 0.7rem; }
   /* l'immagine non si allunga mai: il riquadro tiene il rapporto standard 4:3 (l'immagine ci sta intera, object-fit: contain) e prende il massimo che entra nello spazio */
-  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-screen:not(.sstv-screen--native) { flex: none; width: max(12rem, min(var(--mv-w, calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)), calc(100cqw - 250px - 240px - 1.6rem))); max-width: none; height: auto; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-screen:not(.sstv-screen--native) { flex: none; width: var(--mv-w, var(--sstv-main-w)); max-width: none; height: auto; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-stage .sstv-tune { max-width: none; }
+  .sstv-page:not(.sstv-page--solo) .sstv-statusbar { margin-top: auto; contain: inline-size; width: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-composer { min-height: 100%; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor {
-    flex: 1 0 auto; min-height: 100%; grid-template-columns: 400px minmax(0, 1fr); gap: 0.8rem; align-items: stretch;
-    --sstv-art-w: min(calc(100cqw - 400px - 0.8rem), 1000px, calc((100cqh - 4.6rem) * var(--sstv-ar, 1.25))) !important;
-  }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; gap: 0.8rem; align-items: stretch; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; position: sticky; top: 0; height: 100cqh; }
+  .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: visible; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: static; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabbody { overflow: visible; }

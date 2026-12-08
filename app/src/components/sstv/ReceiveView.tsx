@@ -26,6 +26,7 @@ export function ReceiveView({
   modeSlot,
   viewSlot,
   tuning,
+  digitalStatus,
   log,
 }: {
   snap: SstvSnapshot;
@@ -38,6 +39,8 @@ export function ReceiveView({
   /** Il posto del menu laterale dove vanno i comandi della vista (Originale, Pulita, Dimensione reale, regolazioni). */
   viewSlot?: HTMLElement | null;
   tuning?: ReactNode;
+  /** Le voci di stato della ricezione digitale (al posto di modo, livello e sincronismo dell'analogico). */
+  digitalStatus?: ReactNode;
   log?: ReactNode;
 }) {
   const t = useT();
@@ -183,7 +186,6 @@ export function ReceiveView({
   const modeName = snap.modes.find((m) => m.id === mode)?.name ?? mode ?? '—';
   const total = size.h;
   const syncPct = Math.round((rx.sync || 0) * 100);
-  const level01 = Math.max(0, Math.min(100, ((rx.level_db + 60) / 60) * 100));
   const hasImage = rows > 0 || image.current !== null;
   const act = (fn: () => Promise<void>) => () => {
     fn().then(onChanged, onChanged);
@@ -267,7 +269,7 @@ export function ReceiveView({
     : null;
 
   return (
-    <section className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'} style={{ '--sstv-below': digital ? '16rem' : '8.5rem' } as CSSProperties}>
+    <section className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'} style={{ '--sstv-below': '8.5rem' } as CSSProperties}>
       {forceBox}
       {viewBox}
       <div className="sstv-stage">
@@ -284,7 +286,6 @@ export function ReceiveView({
             />
           ) : null}
           {rx.receiving ? <div className="sstv-scanline" style={{ top: `${(rows / Math.max(1, total)) * 100}%` }} aria-hidden="true" /> : null}
-          {!rx.receiving && rows === 0 ? <p className="sstv-screen-msg">{digital ? t('sstv.dig.waiting') : t('sstv.rx.waiting')}</p> : null}
           {/* il nominativo dell'FSK ID, accanto all'immagine come nell'MMSSTV */}
           {fskCall ? (
             <span className="sstv-fskid" title={t('sstv.rx.fskIdHint')}>
@@ -293,28 +294,41 @@ export function ReceiveView({
           ) : null}
         </div>
         </Movable>
-        {note ? (
-          <div className="sstv-rxbar">
-            <span className={`sstv-note sstv-note--${note}`} role="status">
-              {note === 'saved' ? t('sstv.rx.saved') : t('sstv.rx.lost')}
-            </span>
-          </div>
-        ) : null}
         {tuning ? (
           <Movable id="tune" layout={layout} onLayout={setLayout}>
             {tuning}
           </Movable>
         ) : null}
+        <div className="sstv-statusbar" role="status">
+          <span className={`sstv-st-state sstv-st-state--${rx.receiving ? (rows === 0 ? 'sync' : 'rx') : 'idle'}`}>
+            <i className="sstv-dot" aria-hidden="true" />
+            {rx.receiving ? (rows === 0 ? t('sstv.status.sync') : t('sstv.status.receiving')) : t('sstv.status.waiting')}
+          </span>
+          {digital ? (
+            digitalStatus
+          ) : (
+            <>
+              <span className="sstv-st-item" title={sourceText ?? undefined}>
+                <em>{t('sstv.rx.mode')}</em> <b>{modeName}</b>
+              </span>
+              <span className="sstv-st-item">
+                <em>{t('sstv.rx.level')}</em> <b>{rx.listening ? `${Math.round(rx.level_db)} dB` : '—'}</b>
+              </span>
+              <span className="sstv-st-item">
+                <em>{t('sstv.rx.sync')}</em> <b>{rx.receiving || rows > 0 ? `${syncPct} %` : '—'}</b>
+              </span>
+            </>
+          )}
+          {note ? (
+            <span className={`sstv-st-item sstv-note sstv-note--${note}`}>{note === 'saved' ? t('sstv.rx.saved') : t('sstv.rx.lost')}</span>
+          ) : null}
+        </div>
       </div>
 
+      <div className="sstv-rx-aside">
       <aside className="sstv-side">
         <div className="sstv-side-title">{t('wefax.card.rx')}</div>
         <dl className="sstv-readouts">
-          <div>
-            <dt>{t('sstv.rx.mode')}</dt>
-            <dd className="sstv-big">{modeName}</dd>
-            {sourceText && mode ? <dd className="sstv-source">{sourceText}</dd> : null}
-          </div>
           <div>
             <dt>{t('sstv.rx.fskId')}</dt>
             <dd>
@@ -327,24 +341,6 @@ export function ReceiveView({
               <span className="sstv-meter">
                 <span style={{ width: `${(rows / Math.max(1, total)) * 100}%` }} />
               </span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t('sstv.rx.sync')}</dt>
-            <dd>
-              <span className={`sstv-meter sstv-meter--${syncPct > 80 ? 'ok' : syncPct > 40 ? 'warn' : 'bad'}`}>
-                <span style={{ width: `${syncPct}%` }} />
-              </span>
-              <b>{rx.receiving || rows > 0 ? `${syncPct} %` : '—'}</b>
-            </dd>
-          </div>
-          <div>
-            <dt>{t('sstv.rx.level')}</dt>
-            <dd>
-              <span className="sstv-meter">
-                <span style={{ width: `${level01}%` }} />
-              </span>
-              <b>{rx.listening ? `${Math.round(rx.level_db)} dB` : '—'}</b>
             </dd>
           </div>
           <div>
@@ -362,6 +358,7 @@ export function ReceiveView({
         </div>
       </aside>
       {log}
+      </div>
     </section>
   );
 }
