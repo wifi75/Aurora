@@ -45,6 +45,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Nova janela opcional (desligada de fábrica; Definições › Aspeto e avisos › Lorenzo, depois «Páginas» › «Abrir Lorenzo»): as estações a não perder (novo DXCC, zona, quadrícula, prefixo, POTA, SOTA, desejadas) em tempo real, na Terra da NASA com a linha dia/noite, no radar do feixe ou no painel dos diplomas, com lista filtrável, chamada com um clique e regras por tipo para som, voz, popup e telefone. Nenhum programa externo para ligar.',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      'CAT: FM dati da solo sulle frequenze FM',
+      'CAT: data FM by itself on FM frequencies',
+      'CAT: FM-Daten automatisch auf FM-Frequenzen',
+      'CAT : FM données automatique sur les fréquences FM',
+      'CAT: FM datos automático en las frecuencias FM',
+      'CAT: FM dados automático nas frequências FM',
+    ],
+    text: [
+      'Nuova casella in Impostazioni › Stazione › Radio (CAT e PTT), spenta di fabbrica: «Sulle frequenze FM scrivi FM dati invece di USB dati». Accesa, sui tratti FM del piano di banda (10 m, 6 m, 2 m e 70 cm, per esempio 145,500) Aurora scrive DATA-FM/PKTFM invece di DATA-USB, e FM invece di USB, come QSSTV; altrove il modo resta quello scelto. Con TCI, OmniRig e radio senza FM dati scrive l’FM (#180).',
+      'New checkbox in Settings › Station › Radio (CAT and PTT), off by default: “On FM frequencies write data FM instead of data USB”. When on, in the FM segments of the band plan (10 m, 6 m, 2 m and 70 cm, for example 145.500) Aurora writes DATA-FM/PKTFM instead of DATA-USB, and FM instead of USB, like QSSTV; elsewhere the chosen mode stays. With TCI, OmniRig and radios without data FM it writes FM (#180).',
+      'Neues Kästchen unter Einstellungen › Station › Funkgerät (CAT und PTT), ab Werk aus: „Auf FM-Frequenzen FM-Daten statt USB-Daten schreiben“. Eingeschaltet schreibt Aurora in den FM-Bereichen des Bandplans (10 m, 6 m, 2 m und 70 cm, zum Beispiel 145,500) DATA-FM/PKTFM statt DATA-USB und FM statt USB, wie QSSTV; sonst bleibt die gewählte Betriebsart. Mit TCI, OmniRig und Geräten ohne FM-Daten wird FM geschrieben (#180).',
+      'Nouvelle case dans Réglages › Station › Radio (CAT et PTT), désactivée d’usine : « Sur les fréquences FM écrire FM données au lieu d’USB données ». Activée, dans les segments FM du plan de bande (10 m, 6 m, 2 m et 70 cm, par exemple 145,500) Aurora écrit DATA-FM/PKTFM au lieu de DATA-USB, et FM au lieu d’USB, comme QSSTV ; ailleurs le mode choisi reste. Avec TCI, OmniRig et les radios sans FM données, la FM est écrite (#180).',
+      'Nueva casilla en Ajustes › Estación › Radio (CAT y PTT), desactivada de fábrica: «En las frecuencias FM escribir FM datos en lugar de USB datos». Activada, en los segmentos FM del plan de banda (10 m, 6 m, 2 m y 70 cm, por ejemplo 145,500) Aurora escribe DATA-FM/PKTFM en lugar de DATA-USB, y FM en lugar de USB, como QSSTV; en otros sitios queda el modo elegido. Con TCI, OmniRig y radios sin FM datos se escribe FM (#180).',
+      'Nova caixa em Definições › Estação › Rádio (CAT e PTT), desligada de origem: «Nas frequências FM escrever FM dados em vez de USB dados». Ligada, nos segmentos FM do plano de banda (10 m, 6 m, 2 m e 70 cm, por exemplo 145,500) a Aurora escreve DATA-FM/PKTFM em vez de DATA-USB, e FM em vez de USB, como o QSSTV; noutros sítios fica o modo escolhido. Com TCI, OmniRig e rádios sem FM dados escreve-se FM (#180).',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [
