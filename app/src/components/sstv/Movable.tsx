@@ -59,7 +59,9 @@ export function measureGrid(section: HTMLElement | null, applied: SstvLayout): G
   const barR = bar ? rect(bar) : null;
   const asideR = aside ? rect(aside) : null;
   const menuR = menu ? rect(menu) : null;
-  const fixed = [barR, asideR, menuR].filter((r): r is Rect => r !== null && r.w > 0 && r.h > 0);
+  // in Trasmetti l'anteprima (non spostabile) e la scheda a destra sono ostacoli fissi come nella ricezione l'immagine e la scheda dei dati
+  const previewR = [...section.querySelectorAll('.sstv-previewcard, .sstv-tabs-panel')].map(rect);
+  const fixed = [barR, asideR, menuR, ...previewR].filter((r): r is Rect => r !== null && r.w > 0 && r.h > 0);
   const belowH = (tune ? tune.cur.h + gap : 0) + (barR ? barR.h + gap : 0);
   return { k, geo: { bounds, gap, fixed, belowH, asideW: asideR?.w ?? 0, img, tune } };
 }
