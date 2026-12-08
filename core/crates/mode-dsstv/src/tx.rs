@@ -302,6 +302,27 @@ pub fn estimate_seconds(cfg: &TxConfig, name: &str, len: usize) -> Result<f64, T
     Ok(cfg.samples_for_frames(frames) as f64 / f64::from(SAMPLE_RATE_TX))
 }
 
+/// Byte massimi di un file chiamato `name` che stanno in `max_seconds` con queste impostazioni
+/// (Reed-Solomon, MOT, run-in e run-out compresi); 0 se non ci sta neanche un byte. Ricerca
+/// binaria su [`estimate_seconds`], senza codificare niente.
+pub fn max_bytes(cfg: &TxConfig, name: &str, max_seconds: f64) -> Result<usize, TxError> {
+    let bps = cfg
+        .bits_per_second()
+        .ok_or_else(|| TxError::Settings(format!("protezione {}", cfg.protection)))?;
+    // limite alto: il flusso nudo, senza intestazioni ne' Reed-Solomon
+    let mut hi = (bps * max_seconds.max(0.0) / 8.0).ceil() as usize + 1;
+    let mut lo = 0usize;
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        if estimate_seconds(cfg, name, mid)? <= max_seconds {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    Ok(lo)
+}
+
 fn frames_for_len(cfg: &TxConfig, name: &str, len: usize) -> Result<usize, TxError> {
     if len == 0 {
         return Err(TxError::Settings("file vuoto".into()));
@@ -1070,6 +1091,25 @@ mod tests {
         .unwrap();
         assert!(two.frames().len() > plan.frames().len() + plan.body_segments() - 1);
         assert_eq!(cfg.bits_per_second().map(|b| b > 1000.0), Some(true));
+    }
+
+    #[test]
+    fn byte_massimi_nel_tempo() {
+        for (msc, rs) in [
+            (MscCoding::Qam4, Some(RsType::Rs4)),
+            (MscCoding::Qam64, None),
+        ] {
+            let cfg = TxConfig {
+                callsign: "IU3ABC".into(),
+                msc,
+                rs,
+                ..TxConfig::default()
+            };
+            let n = max_bytes(&cfg, "IU3ABC.jp2", 60.0).unwrap();
+            assert!(n > 100, "{msc:?}: {n}");
+            assert!(estimate_seconds(&cfg, "IU3ABC.jp2", n).unwrap() <= 60.0);
+            assert!(estimate_seconds(&cfg, "IU3ABC.jp2", n + 1).unwrap() > 60.0);
+        }
     }
 
     #[test]

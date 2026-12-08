@@ -347,3 +347,56 @@ fn segnale_interrotto_bsr_e_nuovo_invio() {
     assert_eq!(files.len(), 1, "{:?}", rx.status());
     assert_eq!(files[0].data, data);
 }
+
+/// Le opzioni avanzate del trasmettitore (interleaver lungo, protezione normale, Reed-Solomon
+/// RS1 e RS4, QAM 4 e 64) arrivano intere al ricevitore a flusso, che le legge dal FAC.
+#[test]
+fn opzioni_avanzate_dal_trasmettitore_al_ricevitore() {
+    let data: Vec<u8> = (0..400u32).map(|i| (i * 7 % 251) as u8).collect();
+    for (mode, msc, il, prot, rs) in [
+        (
+            RobustnessMode::B,
+            MscCoding::Qam16,
+            Interleaving::Long,
+            1u8,
+            Some(RsType::Rs1),
+        ),
+        (
+            RobustnessMode::A,
+            MscCoding::Qam4,
+            Interleaving::Short,
+            1,
+            Some(RsType::Rs4),
+        ),
+        (
+            RobustnessMode::E,
+            MscCoding::Qam64,
+            Interleaving::Long,
+            0,
+            None,
+        ),
+    ] {
+        let c = TxConfig {
+            interleaving: il,
+            protection: prot,
+            rs,
+            ..cfg(mode, SpectrumOccupancy::So1, msc)
+        };
+        let plan = TxPlan::from_file(&c, "IU3ABC.bin", &data).expect("piano");
+        let audio = channel(&play(&plan), (0.0, 0.0), 10.0, 30.0, 3);
+        let mut rx = StreamReceiver::new();
+        feed(&mut rx, &audio);
+        let st = rx.status().clone();
+        let files = rx.take_files();
+        assert_eq!(
+            files.len(),
+            1,
+            "{mode:?} {msc:?} {il:?} {prot} {rs:?}: stato {st:?}"
+        );
+        assert_eq!(files[0].data, data, "{mode:?}: file diverso");
+        assert_eq!(
+            (st.msc, st.interleaving, st.protection),
+            (Some(msc), Some(il), Some(prot))
+        );
+    }
+}

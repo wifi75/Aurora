@@ -20,7 +20,8 @@ use crate::msc::{CellDeinterleaver, MscParams, decode_frame, interleaver_depth};
 use crate::ofdm::{Demodulator, baseband_taps, dc_phase};
 use crate::packet::{PacketDecoder, bits_to_bytes};
 use crate::params::{
-    DECIMATION, FRAMES_PER_SUPERFRAME, RobustnessMode, SAMPLE_RATE_RX, SpectrumOccupancy,
+    DECIMATION, FRAMES_PER_SUPERFRAME, Interleaving, MscCoding, RobustnessMode, SAMPLE_RATE_RX,
+    SpectrumOccupancy,
 };
 use crate::rs::RsType;
 use crate::rx::acquire;
@@ -119,6 +120,15 @@ pub struct RxStatus {
     pub mode: Option<RobustnessMode>,
     pub occupancy: Option<SpectrumOccupancy>,
     pub callsign: Option<String>,
+    /// Modulazione, interleaver e protezione del MSC letti dal FAC all'aggancio.
+    pub msc: Option<MscCoding>,
+    pub interleaving: Option<Interleaving>,
+    /// Protezione del MSC: 0 alta, 1 normale.
+    pub protection: Option<u8>,
+    /// L'ultima supertrama ha dato almeno un FAC con CRC giusto.
+    pub fac_ok: bool,
+    /// L'ultima trama MSC ha il CRC giusto.
+    pub msc_ok: bool,
     pub freq_offset_hz: f64,
     pub clock_ppm: f64,
     /// Trame MSC lette con CRC giusto e sbagliato.
@@ -278,6 +288,11 @@ impl StreamReceiver {
         self.status.locked = true;
         self.status.mode = Some(acq.mode);
         self.status.occupancy = Some(acq.info.occupancy);
+        self.status.msc = Some(acq.info.msc);
+        self.status.interleaving = Some(acq.info.interleaving);
+        self.status.protection = Some(acq.info.protection);
+        self.status.fac_ok = true;
+        self.status.msc_ok = false;
         self.track = Some(Track {
             demod: Demodulator::new(map.clone()),
             dil: CellDeinterleaver::new(p.n_mux, acq.info.interleaving),
@@ -425,11 +440,14 @@ impl StreamReceiver {
         } else {
             tr.fac_fail = 0;
         }
+        self.status.fac_ok = fac_ok > 0;
         if misaligned || tr.fac_fail >= MAX_FAC_FAIL || changed.is_some() {
             // segnale perso o cambiato: si riparte dalla posizione attuale
             let restart = (tr.pos - ctx).max(0.0) as usize;
             self.track = None;
             self.status.locked = false;
+            self.status.fac_ok = false;
+            self.status.msc_ok = false;
             self.last_acq_try = 0;
             self.drop_before(restart);
             return true;
@@ -490,8 +508,10 @@ impl StreamReceiver {
         let group = self.packets.push(p);
         if self.packets.crc_errors > before {
             self.status.packets_bad += 1;
+            self.status.msc_ok = false;
         } else {
             self.status.packets_ok += 1;
+            self.status.msc_ok = true;
         }
         if let Some(g) = group
             && let Some(tid) = self.mot.push_group(&g)
