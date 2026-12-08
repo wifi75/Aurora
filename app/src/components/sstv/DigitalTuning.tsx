@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { onSstv } from '../../lib/sstvBus';
+import { paintSpectrumFill } from './SpectrumFill';
 
 /** Finestra mostrata (come QSSTV: da 200 a 2900 Hz); il motore manda 256 cassetti da 0 Hz. */
 export const VIEW_LO_HZ = 200;
@@ -70,11 +71,12 @@ function palette(probe: CanvasRenderingContext2D, bg: string, mid: string, hot: 
  * cadono sui marcatori (frequenze mandate dal motore, 725, 1475 e 1850 Hz). Sotto: l'errore stimato dal ricevitore (verde sul
  * marcatore, ambra da correggere) e la barra della qualita' (verde i pacchetti buoni, rosso quelli persi).
  */
-export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
+export function DigitalTuning({ snap, kind = 'rx' }: { snap: SstvSnapshot; kind?: 'rx' | 'tx' }) {
   const t = useT();
   const specCanvas = useRef<HTMLCanvasElement>(null);
   const wfCanvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<DigitalSpectrum | null>(null);
+  const shown = useRef<number[]>([]);
   const [offset, setOffset] = useState<number | null>(null);
   const [pilots, setPilots] = useState<number[]>([]);
   const redraw = useRef<(row: boolean) => void>(() => undefined);
@@ -84,14 +86,14 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
   useEffect(
     () =>
       onSstv((ev) => {
-        if (ev.kind !== 'rx_dspec' || !ev.spectrum) return;
+        if (ev.kind !== (kind === 'tx' ? 'tx_spec' : 'rx_dspec') || !ev.spectrum) return;
         const s: DigitalSpectrum = { levels: ev.spectrum, step: ev.spectrum_step_hz ?? 3000 / 256, pilots: ev.pilots_hz ?? [], offset: ev.offset_hz ?? null };
         last.current = s;
         setOffset(s.offset);
         setPilots((p) => (p.length === s.pilots.length && p.every((v, i) => v === s.pilots[i]) ? p : s.pilots));
         redraw.current(true);
       }),
-    [],
+    [kind],
   );
 
   useEffect(() => {
@@ -139,7 +141,20 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
       }
       ctx.stroke();
       const s = last.current;
-      if (s) {
+      if (s && kind === 'tx') {
+        // spettro pieno e reattivo: sale subito alle punte nuove, scende in fretta (alcuni fotogrammi)
+        const target = s.levels;
+        const sh = shown.current;
+        for (let i = 0; i < target.length; i += 1) {
+          const t = target[i] ?? 0;
+          const cur = sh[i] ?? 0;
+          sh[i] = t > cur ? cur + (t - cur) * 0.85 : cur + (t - cur) * 0.3;
+        }
+        const view: DigitalSpectrum = { ...s, levels: sh };
+        const css = getComputedStyle(sc);
+        const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
+        paintSpectrumFill(ctx, w, strip, base, dpr, (x) => (levelAt(view, VIEW_LO_HZ + (x / w) * (VIEW_HI_HZ - VIEW_LO_HZ)) / 255) ** 0.6, { top: v('--sp-top', col.line), mid: v('--sp-mid', ''), bottom: v('--sp-bottom', col.line), line: v('--sp-line', col.line) });
+      } else if (s) {
         ctx.strokeStyle = col.line;
         ctx.lineWidth = Math.max(1, 1.25 * dpr);
         ctx.beginPath();
@@ -204,6 +219,8 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
     const run = () => {
       frame = 0;
       paintSpectrum(colors());
+      // in trasmissione ridisegna a ogni fotogramma: la discesa dei picchi resta fluida anche fra un evento e l'altro
+      if (kind === 'tx' && typeof requestAnimationFrame !== 'undefined') frame = requestAnimationFrame(run);
     };
     // la riga della cascata si disegna subito (costa poco): a fotogrammi rallentati o fermi le righe non si perdono e il tempo resta giusto
     const schedule = (row: boolean) => {
@@ -235,6 +252,22 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
   const quality = Math.round(Math.max(0, Math.min(1, d?.quality ?? 0)) * 100);
   const sign = al.hz > 0 ? '+' : al.hz < 0 ? '−' : '±';
   const marks = pilots.length ? pilots.map((p) => Math.round(p)).join(', ') : '725, 1475, 1850';
+
+  // in trasmissione: lo stesso spettro e la stessa cascata, ma dell'audio che parte (il motore manda `tx_spec`); niente piloti ne' qualita'
+  if (kind === 'tx') {
+    return (
+      <div className="sstv-dtune sstv-dtune--tx" data-testid="sstv-tx-spectrum">
+        <canvas ref={specCanvas} className="sstv-dtune-spec" role="img" aria-label={t('sstv.dtune.tx')} />
+        <canvas ref={wfCanvas} className="sstv-dtune-wf" width={540} height={WF_ROWS} aria-hidden="true" />
+        <div className="sstv-dtune-row">
+          <span className="sstv-dtune-align sstv-dtune-align--ok" role="status">
+            <i aria-hidden="true" />
+            {t('sstv.dtune.tx')}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="sstv-dtune" data-testid="sstv-digital-tuning" title={t('sstv.dtune.hint', { hz: marks })}>

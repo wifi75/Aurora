@@ -280,6 +280,9 @@ html[data-theme='light'] .sstv-photo { border-color: #7d8bb0; }
 .sstv-tune { --sstv-hist-bg: #08111f; --sstv-hist-line: #3cf0d0; --sstv-hist-fill: #14c8c0; --sstv-hist-mark: #ff5a64; --sstv-hist-peak: #ffc83d; --sstv-hist-ok: #4dff9a; --sstv-hist-text: #cfe0ff; --sstv-hist-grid: rgba(150, 180, 255, 0.16); flex: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 400px; padding: 2px 4px 3px; border: 1px solid #2f4279; border-radius: 6px; background: var(--panel); }
 .sstv-dtune { --dt-bg: var(--bg); --dt-mid: var(--mode-ft8); --dt-hot: var(--text); --dt-line: var(--mode-ft8); --dt-mark: var(--warn); --dt-ok: var(--ok); --dt-grid: color-mix(in srgb, var(--text) 18%, transparent); --dt-text: var(--text-muted, var(--text)); display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; box-sizing: border-box; padding: 3px 4px; border: 1px solid var(--sb-bd, color-mix(in srgb, var(--mode-ft8) 42%, transparent)); border-radius: var(--sb-r, 8px); background: var(--panel); color: var(--text); }
 .sstv-dtune-spec { display: block; width: 100%; height: 48px; }
+.sstv-dtune--tx { --sp-top: color-mix(in srgb, var(--danger) 65%, var(--warn)); --sp-mid: color-mix(in srgb, var(--accent) 75%, var(--mode-ft8)); --sp-bottom: color-mix(in srgb, var(--accent) 40%, transparent); --sp-line: var(--accent); --dt-line: var(--accent); }
+.sstv-dtune--tx .sstv-dtune-spec { height: 52px; }
+.sstv-dtune--tx .sstv-dtune-wf { height: 56px; }
 .sstv-dtune-wf { display: block; width: 100%; height: 72px; image-rendering: auto; border-radius: 3px; border: 1px solid var(--dt-grid); box-sizing: border-box; background: var(--dt-bg); }
 .sstv-dtune-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; font-size: var(--sb-fs, 12px); line-height: 1.25; }
 .sstv-dtune-align { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
@@ -632,7 +635,7 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 
 /* pagina: testata sottile (modo, finestra) e sotto due colonne, il menu a sinistra e il contenuto a destra */
 .sstv-head { flex-wrap: nowrap; }
-.sstv-layout { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 0.8rem; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.sstv-layout { display: grid; grid-template-columns: var(--sstv-menu-w, 264px) minmax(0, 1fr); gap: 0.8rem; align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .sstv-layout > .sstv-body { display: contents; }
 .sstv-layout > .sstv-main-wrap { min-width: 0; }
 .sstv-title-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -653,6 +656,12 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-menu-edit .sstv-toolbar-edit .sstv-btn { min-width: 0; padding-inline: 4px; justify-content: center; }
 .sstv-menu-edit .sstv-toolbar-edit .sstv-btn:last-child { grid-column: 1 / -1; }
 .sstv-menu-end { margin-top: auto; padding-top: 4px; }
+/* menu largo: i pulsanti della stessa funzione stanno uno accanto all'altro (Dimensione reale | Ripristina disposizione, Trasmetti-con-tono | Solo tono), il resto resta a tutta larghezza; se il testo non entra va a capo dentro il pulsante, che cresce pari all'altro */
+.sstv-menu .sstv-menu-view, .sstv-menu .sstv-menu-tx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.sstv-menu .sstv-menu-view > .sstv-views, .sstv-menu .sstv-menu-view > .sstv-slider, .sstv-menu .sstv-menu-tx > .sstv-btn--big, .sstv-menu .sstv-menu-tx > .sstv-toolbar-state { grid-column: 1 / -1; }
+html:root:root .sstv-page .sstv-menu :is(.sstv-menu-view > :is(.sstv-native, .sstv-layout-reset), .sstv-menu-tx > .sstv-btn:not(.sstv-btn--big)) {
+  height: auto; min-height: var(--sb-h); padding: 3px 5px; justify-content: center; text-align: center; line-height: 1.15; font-size: 11.5px; overflow-wrap: anywhere; min-width: 0; width: 100%;
+}
 .sstv-menu .sstv-toolbar-state { white-space: normal; font-size: 11px; line-height: 1.25; }
 .sstv-menu .freq-picker { width: 100%; }
 .sstv-menu-mode > .sstv-btn { width: 100%; justify-content: center; }
@@ -673,7 +682,7 @@ html:root:root .sstv-menu .sstv-views { display: flex; width: 100%; padding: 0; 
 html:root:root .sstv-menu .sstv-views button {
   flex: 1 1 0; min-width: 0; box-sizing: border-box; min-height: var(--sb-h); height: auto; padding: 3px 6px; margin: 0; cursor: pointer;
   border: 1px solid var(--sb-bd) !important; background: var(--sb-bg) !important; background-image: none !important; color: var(--sb-fg) !important; box-shadow: none !important;
-  font: inherit; font-size: var(--sb-fs); font-weight: var(--sb-fw); line-height: 1.15; text-align: center; white-space: normal;
+  font: inherit; font-size: var(--sb-fs); font-weight: var(--sb-fw); line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: anywhere;
 }
 html:root:root .sstv-menu .sstv-views button:hover:not(:disabled):not(.on) { background: var(--sb-hover) !important; }
 html:root:root .sstv-menu .sstv-views button.on { background: var(--sb-on-bg) !important; color: var(--sb-on-fg) !important; border-color: var(--sb-on-bd) !important; position: relative; z-index: 1; }
@@ -741,7 +750,7 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 .sstv-rx-aside { display: contents; }
 .sstv-previewcard { position: relative; box-sizing: border-box; width: 100%; max-width: var(--sstv-main-w, var(--sstv-art-w, 520px)); aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--border); background: #000; }
 .sstv-previewcard .sstv-artboard { width: min(100cqw, calc(100cqh * var(--sstv-ar, 1.25))); max-width: none; margin: 0; box-shadow: none; }
-.sstv-statusbar { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-width: 0; height: 28px; padding: 0 10px; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
+.sstv-statusbar { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-width: 0; min-height: 28px; padding: 3px 10px; overflow: hidden; white-space: normal; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
 .sstv-statusbar em { font-style: normal; font-weight: 600; color: var(--text-muted); }
 .sstv-statusbar b { font-weight: 700; }
 .sstv-st-item { display: inline-flex; align-items: center; gap: 4px; flex: none; }
@@ -761,6 +770,8 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
     container-type: size; overflow: auto;
     --sstv-main-w: max(12rem, min(calc(100cqw - 400px - 0.8rem), calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)));
   }
+  /* scheda Trasmetti: sotto l'immagine ci sono anche spettro e cascata del segnale trasmesso (spazio sempre riservato), l'immagine ne tiene conto */
+  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 11.5rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
@@ -784,13 +795,16 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
   .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; }
   .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: visible; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: static; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabbody { overflow: visible; }
+  /* il pannello di destra non allunga la pagina: ha l'altezza della colonna a sinistra e, se serve, scorre solo il corpo della scheda (Corrispondente e schede restano fissi in alto) */
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: hidden; min-height: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: absolute; inset: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabbody { flex: 1 1 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 }
 
 /* ===== riquadri dell'immagine e della sintonia spostabili e ridimensionabili a mano (solo schermo grande); l'immagine tiene sempre il suo rapporto ===== */
 .sstv-movable { position: relative; min-width: 0; }
+/* spettro e cascata del segnale trasmesso: lo spazio e' sempre riservato (altezza del riquadro), cosi' a inizio e fine trasmissione il resto non salta */
+.sstv-txspec-slot { flex: none; min-height: 140px; min-width: 0; width: 100%; }
 .sstv-grip, .sstv-rs { display: none; }
 @media (min-width: 1180px) and (min-height: 640px) {
   .sstv-page:not(.sstv-page--solo) .sstv-movable { transform: translate(var(--mv-x, 0px), var(--mv-y, 0px)); }

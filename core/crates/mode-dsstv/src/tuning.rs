@@ -44,11 +44,18 @@ pub struct SpectrumMeter {
     blocks: usize,
     /// Potenza media dell'ultimo blocco (per riconoscere il silenzio).
     last_mean: f32,
+    /// Peso di un blocco nuovo nella media.
+    avg: f32,
 }
 
 impl SpectrumMeter {
     /// Misuratore per audio a `sample_rate` Hz (multiplo di 12 kHz: 12 o 48 kHz).
     pub fn new(sample_rate: u32) -> Self {
+        Self::with_avg(sample_rate, AVG)
+    }
+
+    /// Come [`SpectrumMeter::new`] ma con il peso `avg` (0,05-1) di un blocco nuovo nella media: piu' alto = piu' reattivo.
+    pub fn with_avg(sample_rate: u32, avg: f32) -> Self {
         let n = (1024 * sample_rate as usize / 12_000).max(64);
         let window = (0..n)
             .map(|i| {
@@ -64,6 +71,7 @@ impl SpectrumMeter {
             power: vec![0.0; SPECTRUM_BINS],
             blocks: 0,
             last_mean: 0.0,
+            avg: if avg.is_finite() { avg.clamp(0.05, 1.0) } else { AVG },
         }
     }
 
@@ -90,7 +98,7 @@ impl SpectrumMeter {
             for (k, p) in self.power.iter_mut().enumerate() {
                 let v = scratch[k].norm_sqr();
                 sum += v;
-                *p = if self.blocks == 0 { v } else { *p * (1.0 - AVG) + v * AVG };
+                *p = if self.blocks == 0 { v } else { *p * (1.0 - self.avg) + v * self.avg };
             }
             self.last_mean = sum / SPECTRUM_BINS as f32;
             self.blocks += 1;

@@ -5052,6 +5052,7 @@ export const NL_UI: Record<string, string> = {
   "sstv.dtune.move": "Signaal {hz} Hz verschoven: corrigeer de afstemming",
   "sstv.dtune.ok": "Piloten op de markeringen ({hz} Hz)",
   "sstv.dtune.spectrum": "Audiospectrum en waterval met de pilootmarkeringen",
+  "sstv.dtune.tx": "Verzonden signaal: spectrum en waterval",
   "sstv.dtune.wait": "Niet vergrendeld: breng de drie lijnen op de markeringen",
   "sstv.family.analog": "Analoog",
   "sstv.family.compat": "compatibel met QSSTV en EasyPal",
