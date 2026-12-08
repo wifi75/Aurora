@@ -47,7 +47,7 @@ Da verificare dal vivo: display esteso e secondo VFO su radio reali (ogni modell
 | 16 ✔ | **Lingue** (italiano, inglese, tedesco, francese, spagnolo, portoghese) | M | Tabelle in `app/src/i18n/strings` |
 | 17 ◐ | **Modo SWL, Hound, JT65/JT9**: visualizzazione e comandi per modo | M | Fatti nel motore proprio con la 0.11.24 (selettore, ricezione, trasmissione, RRR, frequenze di JTDX); sottomodi JT65 B/C con media dei periodi fatti (2026-11-11). Resta la parita' con JTDX sul segnale debole (`docs/2026-10-26-jt65-jt9.md`) |
 | 18 | Riproduzione dei cicli decodificati, statistiche di propagazione | B | |
-| 19 | Tipo `HighlightCallsign` (evidenziare i lavorati dentro JTDX) | B | |
+| 19 ◐ | Tipo `HighlightCallsign` (evidenziare i lavorati dentro JTDX) | B | In ingresso fatto (colori da JTAlert/GridTracker nelle liste, #173, 2026-12-08); non provato con JTAlert vero |
 | 20 | Il bool finale dello `Status` di JTDX: capire che cosa e' | B | |
 
 | 21 | ~~Wiki in-app~~ | fatto | Pagina `#/guida`, 11 argomenti in sei lingue (0.7.0) |
