@@ -15,13 +15,16 @@ import {
   historyRedo,
   historyStart,
   historyUndo,
+  MACRO_KEYS,
   moveLayer,
+  reorderLayer,
   NEUTRAL_ADJUST,
   PALETTES,
   parseTemplates,
   pointInRotatedRect,
   presetLayers,
   shapeLayer,
+  SSTV_DRAG_TYPE,
   textLayer,
   updateLayer,
   ZOOM_MAX,
@@ -77,6 +80,38 @@ type Drag =
   | { kind: 'rotate'; id: string; before: Composition; cx: number; cy: number }
   | { kind: 'pan'; before: Composition; x: number; y: number; panX: number; panY: number };
 
+/** Occhio aperto (livello visibile) o barrato (nascosto): si capisce senza leggere il suggerimento. */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {off ? <path d="M3 3l18 18" /> : null}
+    </svg>
+  );
+}
+
+/** Tipo del trascinamento di una riga dell'elenco dei livelli. */
+const SSTV_LAYER_DRAG = 'application/x-aurora-sstv-layer';
+const COMP_KEY = 'aurora.sstv.composition';
+
+/** La composizione di lavoro ricordata nel browser (senza la foto ricevuta, che dipende dall'ultima arrivata), cosi' livelli nascosti e testi restano riaprendo la pagina. */
+function loadComposition(): Composition {
+  try {
+    const raw = browserStorage()?.getItem(COMP_KEY);
+    if (raw) {
+      const c: unknown = JSON.parse(raw);
+      if (c && typeof c === 'object' && Array.isArray((c as Composition).layers) && typeof (c as Composition).background === 'object' && (c as Composition).background !== null) {
+        const comp = c as Composition;
+        return { ...comp, layers: comp.layers.filter((l) => l && l.kind !== 'image') };
+      }
+    }
+  } catch {
+    // dato rovinato: si riparte dal modello CQ
+  }
+  return { ...emptyComposition(), layers: presetLayers('cq') };
+}
+
 function loadTemplates(): SavedTemplate[] {
   try {
     return parseTemplates(browserStorage()?.getItem(TEMPLATES_KEY) ?? null);
@@ -86,7 +121,7 @@ function loadTemplates(): SavedTemplate[] {
 }
 
 /** Il compositore: foto di sfondo inquadrata, livelli di testo e forme, modelli, anteprima alla risoluzione del modo, «Trasmetti». */
-export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived }: { snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null> }) {
+export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived, loadReceived }: { snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null> }) {
   const t = useT();
   const station = useStatusPick(['de_call', 'de_grid', 'dx_call', 'report']);
   // il modo di trasmissione segue quello della ricezione (scelto o dell'ultima immagine in arrivo); si puo' sempre cambiare a mano
@@ -101,7 +136,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
   const canTransmit = snap.can_transmit && (!digital || snap.digital_tx_available === true);
   const W = digital ? 320 : mode?.width ?? 320;
   const H = digital ? 240 : mode?.height ?? 256;
-  const [hist, setHist] = useState(() => historyStart<Composition>({ ...emptyComposition(), layers: presetLayers('cq') }));
+  const [hist, setHist] = useState(() => historyStart<Composition>(loadComposition()));
   const comp = hist.present;
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<ComposerTab>(loadTab);
@@ -112,12 +147,21 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
       // niente memoria del browser: la scheda si sceglie di nuovo
     }
   }, [tab]);
+  useEffect(() => {
+    try {
+      browserStorage()?.setItem(COMP_KEY, JSON.stringify({ ...comp, layers: comp.layers.filter((l) => l.kind !== 'image') }));
+    } catch {
+      // niente memoria del browser: la composizione non si ricorda
+    }
+  }, [comp]);
   const [bg, setBg] = useState<HTMLCanvasElement | null>(null);
   // l'ultima foto ricevuta portata qui con «Rispondi con la sua foto» (i pixel non stanno nella composizione, che e' solo numeri)
   const [rxPic, setRxPic] = useState<HTMLCanvasElement | null>(null);
   const [call, setCall] = useState('');
   const [problem, setProblem] = useState('');
   const [dropping, setDropping] = useState(false);
+  // riordino delle righe dell'elenco trascinandole: quale riga si porta e dove cadrebbe
+  const [rowDrag, setRowDrag] = useState<{ id: string; over: string | null; above: boolean } | null>(null);
   const [templates, setTemplates] = useState<SavedTemplate[]>(loadTemplates);
   const [fontsTick, setFontsTick] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -259,7 +303,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
 
   /** Porta una foto ricevuta nel riquadro sopra l'immagine da trasmettere (uno solo: una nuova sostituisce la vecchia), pronta da spostare e ridimensionare. */
   const takeReceived = useCallback(
-    async (file: Blob) => {
+    async (file: Blob, at?: { x: number; y: number }) => {
       const img = await loadImageFile(file);
       if (!img) {
         setProblem(t('sstv.bg.badFile'));
@@ -267,7 +311,14 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
       }
       setProblem('');
       setRxPic(img);
-      const layer = imageLayer(img.width / Math.max(1, img.height), W / H);
+      const aspect = img.width / Math.max(1, img.height);
+      let layer = imageLayer(aspect, W / H);
+      if (at) {
+        // trascinata sull'anteprima: il centro cade dove si lascia, tenendo il riquadro dentro l'immagine
+        const hw = layer.w / 2;
+        const hh = (layer.w * (W / H)) / layer.aspect / 2;
+        layer = { ...layer, x: Math.min(Math.max(at.x, hw), Math.max(hw, 1 - hw)), y: Math.min(Math.max(at.y, hh), Math.max(hh, 1 - hh)) };
+      }
       setHist((h) => historyPush(h, { ...h.present, layers: [...h.present.layers.filter((l) => l.kind !== 'image'), layer] }));
       setSelected(layer.id);
       setTab('layers');
@@ -611,7 +662,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
             className={`sstv-artboard${dropping ? ' sstv-artboard--drop' : ''}`}
             style={{ aspectRatio: `${W} / ${H}` }}
             onDragOver={(e) => {
-              if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) {
+              if (Array.from(e.dataTransfer.types ?? []).includes(SSTV_DRAG_TYPE)) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                setDropping(true);
+              } else if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) {
                 e.preventDefault();
                 setDropping(true);
               }
@@ -620,6 +675,16 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
             onDrop={(e) => {
               e.preventDefault();
               setDropping(false);
+              // un'immagine ricevuta trascinata dalla cronologia: diventa il riquadro «Foto ricevuta», dove la si lascia
+              const rxId = e.dataTransfer.getData?.(SSTV_DRAG_TYPE);
+              if (rxId) {
+                const p = toImage(e);
+                void (loadReceived?.(rxId) ?? Promise.resolve(null)).then((blob) => {
+                  if (blob) void takeReceived(blob, { x: p.x / W, y: p.y / H });
+                  else setProblem(t('sstv.bg.badFile'));
+                });
+                return;
+              }
               const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
               if (file) void takeFile(file);
               else setProblem(t('sstv.bg.badFile'));
@@ -696,6 +761,23 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
                     <button type="button" className="glass sstv-btn" onClick={() => add(textLayer('{MYCALL}'))}>
                       {t('sstv.add.text')}
                     </button>
+                    <select
+                      className="glass sstv-btn sstv-macro"
+                      value=""
+                      title={t('sstv.macro.tip')}
+                      aria-label={t('sstv.macro.add')}
+                      onChange={(e) => {
+                        const k = e.target.value;
+                        if (k) add(textLayer(t(`sstv.macro.${k}` as Key)));
+                      }}
+                    >
+                      <option value="">{t('sstv.macro.add')}</option>
+                      {MACRO_KEYS.map((k) => (
+                        <option key={k} value={k}>
+                          {t(`sstv.macro.${k}` as Key)}
+                        </option>
+                      ))}
+                    </select>
                     <button type="button" className="glass sstv-btn" title={t('sstv.add.picture.tip')} disabled={!rxPic && !lastReceived} onClick={() => void addReceived()}>
                       {t('sstv.add.picture')}
                     </button>
@@ -712,13 +794,38 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
                       {t('sstv.add.bars')}
                     </button>
                   </div>
+                  {loadReceived ? <p className="sstv-hint">{t('sstv.add.picture.drag')}</p> : null}
                   {comp.layers.length === 0 ? <p className="sstv-hint">{t('sstv.layers.empty')}</p> : null}
                   <ol className="sstv-layers">
                     {[...comp.layers].reverse().map((l) => (
-                      <li key={l.id} className={l.id === selected ? 'sstv-layer sstv-layer--on' : 'sstv-layer'}>
+                      <li
+                        key={l.id}
+                        className={`sstv-layer${l.id === selected ? ' sstv-layer--on' : ''}${rowDrag?.over === l.id ? (rowDrag.above ? ' sstv-layer--drop-above' : ' sstv-layer--drop-below') : ''}${rowDrag?.id === l.id ? ' sstv-layer--dragging' : ''}`}
+                        draggable
+                        title={t('sstv.layer.drag')}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData(SSTV_LAYER_DRAG, l.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                          setRowDrag({ id: l.id, over: null, above: true });
+                        }}
+                        onDragOver={(e) => {
+                          if (!rowDrag) return;
+                          e.preventDefault();
+                          const r = e.currentTarget.getBoundingClientRect();
+                          // la lista va dal davanti (in alto) al dietro (in basso): meta' alta = sopra questa riga
+                          const above = e.clientY < r.top + r.height / 2;
+                          if (rowDrag.over !== l.id || rowDrag.above !== above) setRowDrag({ ...rowDrag, over: l.id, above });
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (rowDrag?.over) commit({ ...comp, layers: reorderLayer(comp.layers, rowDrag.id, rowDrag.over, rowDrag.above) });
+                          setRowDrag(null);
+                        }}
+                        onDragEnd={() => setRowDrag(null)}
+                      >
                         <button type="button" className="sstv-layer-name" aria-pressed={l.id === selected} onClick={() => setSelected(l.id === selected ? null : l.id)}>
                           <span className={`sstv-layer-kind sstv-layer-kind--${l.kind}`} aria-hidden="true" />
-                          <span className={l.hidden ? 'sstv-muted' : ''}>{layerName(l)}</span>
+                          <span className={l.hidden ? 'sstv-muted sstv-layer-off' : ''}>{layerName(l)}</span>
                         </button>
                         {/* i comandi stanno sulla stessa riga del nome, piccoli: con tre o quattro testi la lista resta corta */}
                         <span className="sstv-layer-tools">
@@ -730,12 +837,13 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived 
                           </button>
                           <button
                             type="button"
-                            title={l.hidden ? t('sstv.layer.show') : t('sstv.layer.hide')}
+                            className={l.hidden ? 'sstv-eye sstv-eye--off' : 'sstv-eye'}
+                            title={l.hidden ? t('sstv.layer.showTip') : t('sstv.layer.hideTip')}
                             aria-label={l.hidden ? t('sstv.layer.show') : t('sstv.layer.hide')}
                             aria-pressed={l.hidden}
                             onClick={() => commit({ ...comp, layers: updateLayer(comp.layers, l.id, { hidden: !l.hidden }) })}
                           >
-                            {l.hidden ? '○' : '◉'}
+                            <EyeIcon off={l.hidden} />
                           </button>
                           <button type="button" title={t('sstv.layer.dup')} aria-label={t('sstv.layer.dup')} onClick={() => commit({ ...comp, layers: duplicateLayer(comp.layers, l.id) })}>
                             ⧉

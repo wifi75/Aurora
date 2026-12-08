@@ -77,6 +77,9 @@ export interface ImageLayer {
 export type Layer = TextLayer | ShapeLayer | ImageLayer;
 
 /** Punto di partenza del riquadro: un quarto della larghezza, in basso a destra, con cornice grigia. */
+/** Tipo del trascinamento di un'immagine ricevuta dalla cronologia al compositore (il dato e' l'id dell'immagine). */
+export const SSTV_DRAG_TYPE = 'application/x-aurora-sstv-image';
+
 export function imageLayer(aspect: number, canvasAspect = 1.25, over: Partial<ImageLayer> = {}): ImageLayer {
   const a = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
   const w = 0.27;
@@ -352,6 +355,19 @@ export function historyRedo<S>(h: History<S>): History<S> {
 }
 
 /** Sposta un livello: `+1` sopra (verso la fine dell'elenco, disegnato dopo), `-1` sotto. */
+/** Porta il livello `id` accanto a `targetId`: sopra (dopo nell'elenco di sovrapposizione, cioe' disegnato piu' in cima) o sotto. */
+export function reorderLayer(layers: readonly Layer[], id: string, targetId: string, above: boolean): Layer[] {
+  const from = layers.find((l) => l.id === id);
+  if (!from || id === targetId || !layers.some((l) => l.id === targetId)) return [...layers];
+  const rest = layers.filter((l) => l.id !== id);
+  const at = rest.findIndex((l) => l.id === targetId);
+  rest.splice(above ? at + 1 : at, 0, from);
+  return rest;
+}
+
+/** I segnaposto che si aggiungono come livello di testo con «+ Macro»: nell'ordine del menu. */
+export const MACRO_KEYS = ['mycall', 'call', 'grid', 'rst', 'name', 'mode', 'date', 'time'] as const;
+
 export function moveLayer(layers: readonly Layer[], id: string, dir: 1 | -1): Layer[] {
   const i = layers.findIndex((l) => l.id === id);
   const j = i + dir;

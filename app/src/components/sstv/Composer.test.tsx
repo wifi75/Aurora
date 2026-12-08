@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SstvSnapshot } from '../../api/client';
 
@@ -26,6 +26,7 @@ vi.mock('../../lib/sstvRender', () => ({
 import { sstvTransmit, sstvTransmitTone } from '../../api/client';
 import { boxPoint, layerBox, renderComposition } from '../../lib/sstvRender';
 import type { Composition, ImageLayer } from '../../lib/sstv';
+import { reorderLayer } from '../../lib/sstv';
 import { Composer, type IncomingImage } from './Composer';
 
 const SNAP: SstvSnapshot = {
@@ -37,10 +38,10 @@ const SNAP: SstvSnapshot = {
   modes: [{ id: 'm1', name: 'Martin 1', width: 320, height: 256, vis: 44, seconds: 114, color: 'rgb' }],
 };
 
-function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null>; snap?: SstvSnapshot } = {}) {
+function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null>; snap?: SstvSnapshot } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Composer snap={props.snap ?? SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} />
+      <Composer snap={props.snap ?? SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} loadReceived={props.loadReceived} />
     </QueryClientProvider>,
   );
 }
@@ -100,7 +101,7 @@ describe('Composer, pannello a schede', () => {
     expect(within(panel).queryByText('Testo')).toBeNull();
     fireEvent.click(within(panel).getByRole('button', { name: '+ Testo' }));
     // il livello appena aggiunto e' scelto: le sue proprieta' compaiono nella stessa scheda
-    expect(within(panel).getByRole('combobox')).toBeInTheDocument();
+    expect(within(panel).getAllByRole('combobox')).toHaveLength(2); // il menu «+ Macro» e il carattere
     expect(within(panel).getByRole('textbox')).toHaveValue('{MYCALL}');
   });
 
@@ -216,6 +217,95 @@ describe('Composer, la foto ricevuta nel riquadro', () => {
   });
 });
 
+describe('Composer, immagine ricevuta trascinata dalla cronologia', () => {
+  it('adds the dragged received picture as a framed layer where it is dropped, replacing any previous one', async () => {
+    const loadReceived = vi.fn(() => Promise.resolve(new Blob(['r'])));
+    const { container } = composer({ loadReceived });
+    const board = container.querySelector('.sstv-artboard') as Element;
+    const types = ['application/x-aurora-sstv-image'];
+    const dt = { types, items: [], files: [], getData: (k: string) => (k === types[0] ? 'img-7' : '') };
+    // il canvas finto e' 320x256: un rilascio a (80, 64) e' a un quarto in orizzontale e in verticale
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        // jsdom non ha DragEvent: le coordinate si mettono a mano sull'evento
+        const ev = createEvent.drop(board, { dataTransfer: dt });
+        Object.assign(ev, { clientX: 80, clientY: 64 });
+        fireEvent(board, ev);
+      });
+      await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    }
+    expect(loadReceived).toHaveBeenCalledWith('img-7');
+    expect(lastRender().comp.layers.filter((l) => l.kind === 'image')).toHaveLength(1);
+    const pic = imageOf(lastRender().comp);
+    expect(pic?.frame).toBe(true);
+    expect(pic?.x).toBeCloseTo(0.25, 2);
+    expect(pic?.y).toBeCloseTo(0.25, 2);
+    expect(lastRender().received).toBeInstanceOf(HTMLCanvasElement);
+  });
+});
+
+describe('Composer, livelli nascosti', () => {
+  const textRow = () => within(screen.getByRole('tabpanel')).getAllByRole('listitem')[0] as HTMLElement;
+  const drawnTexts = () => lastRender().comp.layers.filter((l) => l.kind === 'text' && !l.hidden).length;
+
+  it('hides a text layer without deleting it, draws only the visible ones, and keeps it hidden after changing tab, reopening and saving as template', async () => {
+    const first = composer();
+    fireEvent.click(tab('Livelli'));
+    const before = lastRender().comp.layers.length;
+    const visibleBefore = drawnTexts();
+    fireEvent.click(within(textRow()).getByRole('button', { name: 'Nascondi' }));
+    expect(lastRender().comp.layers).toHaveLength(before);
+    expect(drawnTexts()).toBe(visibleBefore - 1);
+    expect(within(textRow()).getByRole('button', { name: 'Mostra' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(tab('Foto'));
+    fireEvent.click(tab('Livelli'));
+    expect(within(textRow()).getByRole('button', { name: 'Mostra' })).toBeInTheDocument();
+    vi.spyOn(window, 'prompt').mockReturnValue('Nascosto');
+    fireEvent.click(tab('Modelli'));
+    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Salva come modello' }));
+    const saved = JSON.parse(localStorage.getItem('aurora.sstv.templates') ?? '[]') as { composition: Composition }[];
+    expect(saved[0]?.composition.layers.filter((l) => l.hidden)).toHaveLength(1);
+    first.unmount();
+    composer();
+    fireEvent.click(tab('Livelli'));
+    expect(drawnTexts()).toBe(visibleBefore - 1);
+    expect(within(textRow()).getByRole('button', { name: 'Mostra' })).toBeInTheDocument();
+  });
+});
+
+describe('Composer, macro e riordino dei livelli', () => {
+  it('adds a text layer already filled with the chosen placeholder from the + Macro menu', () => {
+    composer();
+    fireEvent.click(tab('Livelli'));
+    const before = lastRender().comp.layers.length;
+    fireEvent.change(within(screen.getByRole('tabpanel')).getByRole('combobox', { name: '+ Macro…' }), { target: { value: 'grid' } });
+    const layers = lastRender().comp.layers;
+    expect(layers).toHaveLength(before + 1);
+    const last = layers.at(-1);
+    expect(last?.kind === 'text' ? last.text : '').toBe('Locatore {GRID}');
+  });
+
+  it('reorders the list by dragging a row and keeps the stacking logic (first row of the list = front)', () => {
+    composer();
+    fireEvent.click(tab('Livelli'));
+    const rows = () => within(screen.getByRole('tabpanel')).getAllByRole('listitem');
+    const order = () => lastRender().comp.layers.map((l) => l.id);
+    const start = order();
+    expect(start.length).toBeGreaterThan(2);
+    // la riga in cima all'elenco e' l'ultimo livello (il piu' davanti): la si porta sotto l'ultima riga (la piu' dietro)
+    const top = rows()[0] as HTMLElement;
+    const bottom = rows().at(-1) as HTMLElement;
+    const dt = { setData: vi.fn(), types: [], effectAllowed: '' };
+    fireEvent.dragStart(top, { dataTransfer: dt });
+    const ev = createEvent.dragOver(bottom, { dataTransfer: dt });
+    Object.assign(ev, { clientY: 10000 });
+    fireEvent(bottom, ev);
+    fireEvent.drop(bottom, { dataTransfer: dt });
+    expect(order()).toEqual([start.at(-1), ...start.slice(0, -1)]);
+    expect(rows()[0]).not.toBe(top);
+  });
+});
+
 describe('Composer, tono di accesso al ripetitore', () => {
   const withTone: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, repeater_tone: true, repeater_tone_hz: 1750, repeater_tone_s: 3 } };
 
@@ -282,5 +372,17 @@ describe('Composer, tono di accesso al ripetitore', () => {
     const sending: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, family: 'digital' }, digital_tx_available: true, tx: { state: 'sending', mode: null, progress: 0.25, elapsed_s: 30, total_s: 120, message: null } };
     composer({ snap: sending });
     expect(screen.getByText(/Trasmissione HamDRM/)).toBeInTheDocument();
+  });
+});
+
+describe('reorderLayer', () => {
+  const L = (id: string) => ({ id }) as never;
+  const ids = (a: readonly { id: string }[]) => a.map((l) => l.id).join('');
+  it('puts a layer above or below another in stacking order', () => {
+    const layers = [L('a'), L('b'), L('c'), L('d')];
+    expect(ids(reorderLayer(layers, 'a', 'c', true))).toBe('bcad');
+    expect(ids(reorderLayer(layers, 'd', 'b', false))).toBe('adbc');
+    expect(ids(reorderLayer(layers, 'b', 'b', true))).toBe('abcd');
+    expect(ids(reorderLayer(layers, 'x', 'b', true))).toBe('abcd');
   });
 });

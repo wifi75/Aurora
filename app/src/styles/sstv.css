@@ -581,3 +581,12 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-digital-adv-fields .sstv-field { flex-direction: row; align-items: center; gap: 0.4rem; justify-content: space-between; }
 
 
+.sstv-layer-off { text-decoration: line-through; opacity: 0.6; }
+.sstv-layer-tools .sstv-eye { display: inline-flex; align-items: center; justify-content: center; }
+.sstv-layer-tools .sstv-eye--off { background: var(--panel-raised); color: var(--text-muted); border-color: var(--accent); }
+.sstv-composer .sstv-layer-tools .sstv-eye svg { width: 0.95rem; height: 0.95rem; }
+.sstv-layer[draggable='true'] { cursor: grab; }
+.sstv-layer--dragging { opacity: 0.45; }
+.sstv-layer--drop-above { box-shadow: 0 -3px 0 0 var(--accent); }
+.sstv-layer--drop-below { box-shadow: 0 3px 0 0 var(--accent); }
+.sstv-add .sstv-macro { appearance: auto; cursor: pointer; }

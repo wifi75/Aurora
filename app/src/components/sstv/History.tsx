@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { deleteSstvImage, deleteSstvImages, sstvImageCleanUrl, sstvImageUrl, SSTV_DIGITAL_MODE, type SstvImageEntry, type SstvModeInfo } from '../../api/client';
 import { useT } from '../../i18n';
+import { SSTV_DRAG_TYPE } from '../../lib/sstv';
 import { askConfirm } from '../ConfirmHost';
 
 function when(ms: number): string {
@@ -135,6 +136,12 @@ export function History({ images, modes, onChanged, onReuse, onReplyPicture }: {
               type="button"
               className={`sstv-thumb${img.complete ? '' : ' sstv-thumb--partial'}${selecting === d ? ' sstv-thumb--select' : ''}${picked.has(img.id) ? ' sstv-thumb--picked' : ''}`}
               onClick={() => (selecting === d ? toggle(img.id) : setOpen(img))}
+              draggable={d === 'rx' && selecting !== d}
+              onDragStart={(e) => {
+                // trascinata sull'anteprima del compositore diventa il riquadro «Foto ricevuta»
+                e.dataTransfer.setData(SSTV_DRAG_TYPE, img.id);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
               aria-pressed={selecting === d ? picked.has(img.id) : undefined}
               title={`${modeName(img.mode)} · ${when(img.time_ms)}`}
             >

@@ -127,6 +127,9 @@ function SstvBody({ solo }: { solo: boolean }) {
     return last ? getSstvImageBlob(last.id).catch(() => null) : null;
   }, [imageList]);
 
+  // l'immagine ricevuta trascinata dalla cronologia sul compositore
+  const loadReceived = useCallback((id: string) => getSstvImageBlob(id).catch(() => null), []);
+
   const data = snap.data;
   const rx = data?.rx;
   const sending = data?.tx.state === 'sending';
@@ -222,7 +225,7 @@ function SstvBody({ solo }: { solo: boolean }) {
           </div>
           {/* il compositore resta montato: il lavoro non si perde passando a Ricevi */}
           <div hidden={view !== 'tx'}>
-            <Composer snap={data} incoming={incoming} onChanged={refresh} sendRequest={sendRequest} lastReceived={lastReceived} />
+            <Composer snap={data} incoming={incoming} onChanged={refresh} sendRequest={sendRequest} lastReceived={lastReceived} loadReceived={loadReceived} />
           </div>
           </div>
           {/* le immagini ricevute e trasmesse stanno sotto: tutto resta in una pagina; le impostazioni sono nelle Impostazioni (rotella) */}
