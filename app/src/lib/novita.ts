@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'changed',
     title: [
       'SSTV: menu e contenuto al centro con la finestra larga',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'fixed',
     title: [
       'SSTV: la vista «Pulita» torna a funzionare con le immagini disturbate',
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'changed',
     title: [
       'SSTV: strisce Ricevute e Trasmesse con due freccette',
@@ -115,7 +115,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'changed',
     title: [
       'Pulsanti a interruttore: lo stato acceso si vede subito',
@@ -136,7 +136,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'fixed',
     title: [
       'Livello d’ingresso: AUTO sale anche con il volume molto basso',
@@ -157,7 +157,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'changed',
     title: [
       'Guida aggiornata: JTAlert, Attività di banda e sintonia SSTV digitale',
@@ -178,7 +178,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.7',
-    released: '2026-12-08T12:05:00Z',
+    released: '2026-12-08T12:18:02Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
