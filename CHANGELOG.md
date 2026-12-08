@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Lorenzo, la finestra degli avvisi** (facoltativa, spenta di fabbrica: Impostazioni > Aspetto e avvisi > Lorenzo, poi «Pagine» > «Apri Lorenzo»): in una finestra a parte le stazioni da non perdere (nuovo DXCC, zona CQ/ITU, griglia, prefisso, POTA, SOTA, desiderate, mai collegate) in tre viste, Terra NASA con linea giorno/notte, impulsi e archi, radar del fascio (azimut e distanza) e plancia dei premi DXCC/WAZ/ITU con i contatori della sessione; elenco con filtri e ricerca, scheda della stazione con le ricerche online, «Chiama» eseguito dalla finestra principale come il doppio clic sui decode, aggiunta ai desiderati; regole per tipo per suono, voce, popup e telefono (ntfy), solo CQ, solo 73 e SNR minimo. Non trasmette mai da solo. Guida e Novita' in tutte le lingue.
+
 - **Guida JTAlert aggiornata**: dice il limite noto (JTAlert parte solo se trova WSJT-X, JTDX o MSHV in esecuzione, Aurora per lui e' sconosciuta, non provato con JTAlert vero) e l'alternativa di mandare i QSO direttamente al log (per esempio Logger32) in ADIF su UDP; sei lingue piu' olandese e russo.
 
 - **Messaggi dell'autore, il token si verifica**: il campo ora si chiama «Token dell'amministratore» e spiega da dove si prende; accanto c'e' il pulsante «Salva e verifica» e una riga che dice se il servizio accetta il token («salvato e corretto», «sbagliato: accesso negato» o «servizio non raggiungibile»); il controllo parte anche da solo a ogni modifica.
