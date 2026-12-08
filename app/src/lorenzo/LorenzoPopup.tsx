@@ -7,7 +7,7 @@ import { LORENZO_POPUP_KEY, closeLorenzoWindow, requestReply, useLorenzoPrefs, t
 function readPopups(): PopupAlert[] {
   try {
     const v = JSON.parse(localStorage.getItem(LORENZO_POPUP_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? (v as PopupAlert[]).filter((a) => a && typeof a.call === 'string') : [];
+    return Array.isArray(v) ? (v as PopupAlert[]).filter((a) => a && typeof a.call === 'string' && Number.isFinite(a.at)) : [];
   } catch {
     return [];
   }
