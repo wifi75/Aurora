@@ -51,6 +51,11 @@ Aurora legge ogni 90 secondi gli spot pubblici degli attivatori da `api.pota.app
 niente di personale (nessun nominativo, nessuno spot): il sito vede solo il tuo indirizzo IP. Spegnendo l'opzione la lettura si ferma e gli
 spot letti si dimenticano.
 
+**Autospot POTA** (spento di fabbrica, Impostazioni → Modi → FT8 · FT4 → Attivatore POTA → «Permetti l'invio dello spot POTA»). Solo se lo
+accendi e premi «Spotta ora» (o accendi anche il reinvio al cambio di frequenza o modo, durante un'attivazione), Aurora manda a
+`api.pota.app/spot` il tuo nominativo, il parco, la frequenza e il modo: e' uno spot pubblico, visibile a tutti sul sito di POTA. Non serve
+registrazione e non si manda nient'altro.
+
 Restano spenti finche' non li accendi tu, perche' chiedono un tuo account: eQSL, LoTW, ClubLog, QRZ.com, HRDLog, Wavelog,
 ricerca dei nominativi su QRZ.com e HamQTH. Con la ricerca accesa Aurora manda a quei servizi solo il nominativo da cercare (anche in
 anticipo, per i nominativi visibili nel DX Cluster e in Attivita' di banda); se sono accese tutte e due e QRZ.com non da' le informazioni

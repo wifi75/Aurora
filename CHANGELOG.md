@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.8 - in preparazione
+
+- **Attivatore POTA, autospot opzionale** (#176, Constantino): in Impostazioni › Modi › FT8 · FT4 › Attivatore POTA si puo' permettere l'invio dello spot della propria attivazione a `api.pota.app` (spento di fabbrica, nessuna registrazione). «Spotta ora» (nella pagina e nel riquadro dell'attivazione) manda solo nominativo, parco, frequenza in kHz e modo (corpo JSON come gli altri programmi: `activator` = `spotter`, `source` «Aurora», commento «Aurora FT8»). Lo stesso parco sulla stessa frequenza non si rimanda prima di 60 s; i modi che POTA non conosce (FT2, FST4W, WSPR, JT9, JT4, SSTV...) non si spottano e Aurora lo dice. «Rimanda lo spot se cambio frequenza o modo» (spento di fabbrica) rimanda solo con un'attivazione in corso, dopo un primo spot manuale riuscito, con frequenza e modo fermi da 15 s e al massimo uno al minuto; all'avvio non manda niente. Ora ed esito dell'ultimo spot, con l'errore di POTA (stato HTTP e corpo troncato) se va male. Solo dal PC. Da provare in un'attivazione vera.
+
 ## 1.5.7 - 2026-12-08
 
 - **SSTV, il blocco menu + contenuto sta al centro della finestra larga** (#178, Luc): con la finestra larga il menu da 176 px, l'immagine 4:3, la sintonia e la colonna destra restano al centro invece che a sinistra; con la finestra stretta (blocco a tutta larghezza) nulla cambia. Misure, ordine, riquadri spostabili e strisce delle miniature in basso invariati.
