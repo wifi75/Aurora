@@ -293,27 +293,41 @@ impl OnlineService {
     /// Manda lo spot POTA dell'attivatore (bloccante). Niente rete se l'opzione e' spenta, se un dato manca, se il modo non e' di POTA o se un
     /// limite lo vieta; `auto` e' il reinvio al cambio di frequenza o modo (serve anche la sua opzione, e prima uno spot manuale riuscito).
     /// Gli errori di preparazione e dei limiti non toccano lo stato mostrato; quelli della rete e di POTA si'.
-    pub fn send_pota_spot(&self, callsign: &str, reference: &str, dial_hz: u64, mode: &str, auto: bool, now_ms: u64) -> Result<pota_spot::SpotStatus, String> {
+    pub fn send_pota_spot(&self, callsign: &str, reference: &str, dial_hz: u64, mode: &str, auto: bool, now_ms: u64) -> Result<pota_spot::SpotStatus, pota_spot::SpotError> {
+        use pota_spot::SpotError;
         let settings = self.settings();
         if !settings.pota_spot {
-            return Err("autospot POTA spento".to_string());
+            return Err(SpotError::new("off", "", "autospot POTA spento"));
         }
         if auto && !settings.pota_spot_auto {
-            return Err("reinvio automatico spento".to_string());
+            return Err(SpotError::new("auto_off", "", "reinvio automatico spento"));
         }
         let body = pota_spot::build_body(callsign, reference, dial_hz, mode)?;
         {
             let mut state = lock(&self.state);
             if auto && state.spot_limiter.same_as_last(&body) {
-                return Err("niente da rimandare: parco e frequenza invariati".to_string());
+                return Err(SpotError::new("unchanged", "", "niente da rimandare: parco, frequenza e modo invariati"));
             }
             state.spot_limiter.check(&body, auto, now_ms)?;
             state.spot_limiter.attempted(now_ms);
         }
-        let json = serde_json::to_string(&body).map_err(|e| e.to_string())?;
-        let result = self.fetch.post_json(pota_spot::URL, &json).and_then(|(status, text)| pota_spot::check_response(status, &text));
+        let result = serde_json::to_string(&body)
+            .map_err(|e| SpotError::new("network", e.to_string(), e.to_string()))
+            .and_then(|json| self.fetch.post_json(pota_spot::URL, &json).map_err(|e| SpotError::new("network", e.clone(), format!("POTA non raggiungibile: {e}"))))
+            .and_then(|(status, text)| pota_spot::check_response(status, &text));
         let mut state = lock(&self.state);
-        let status = pota_spot::SpotStatus { sent_ms: now_ms, ok: result.is_ok(), auto, reference: body.reference.clone(), frequency: body.frequency.clone(), mode: body.mode.clone(), error: result.as_ref().err().cloned() };
+        let err = result.as_ref().err();
+        let status = pota_spot::SpotStatus {
+            sent_ms: now_ms,
+            ok: result.is_ok(),
+            auto,
+            reference: body.reference.clone(),
+            frequency: body.frequency.clone(),
+            mode: body.mode.clone(),
+            error: err.map(|e| e.message.clone()),
+            code: err.map(|e| e.code),
+            detail: err.map(|e| e.detail.clone()).unwrap_or_default(),
+        };
         state.spot = status.clone();
         match result {
             Ok(()) => {

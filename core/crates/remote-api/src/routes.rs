@@ -1298,7 +1298,7 @@ struct PotaSpotRequest {
 
 /// Manda lo spot POTA dell'attivatore (autospot, spento di fabbrica): nominativo, frequenza e modo li prende il core dallo stato della stazione,
 /// il parco arriva dalla pagina. Solo dal PC. `ok` dice se e' partito; `error` il motivo leggibile (anche quando non parte nulla).
-#[utoipa::path(post, path = "/api/v1/online/pota/spot", responses((status = 200, description = "`ok`, `error`, `spot` (ultimo spot)"), (status = 404, description = "Non disponibile (online_unavailable)"), (status = 403, description = "Solo dal PC (local_only)")))]
+#[utoipa::path(post, path = "/api/v1/online/pota/spot", responses((status = 200, description = "`ok`, `error` (italiano), `code`, `detail`, `retry_ms`, `spot` (ultimo spot)"), (status = 404, description = "Non disponibile (online_unavailable)"), (status = 403, description = "Solo dal PC (local_only)")))]
 async fn online_pota_spot(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, Json(req): Json<PotaSpotRequest>) -> Result<Json<Value>, ApiError> {
     settings_only_from_this_pc(peer, &headers)?;
     let service = online_service(&state)?;
@@ -1308,7 +1308,8 @@ async fn online_pota_spot(State(state): State<AppState>, _: Authed, Peer(peer): 
         move || service.send_pota_spot(&status.de_call, &req.reference, status.dial_hz, &status.mode, req.auto, unix_ms())
     };
     match tokio::task::spawn_blocking(task).await {
-        Ok(result) => Ok(Json(json!({ "ok": result.is_ok(), "error": result.err(), "spot": service.pota_spot_status() }))),
+        Ok(Ok(_)) => Ok(Json(json!({ "ok": true, "error": null, "code": null, "detail": "", "retry_ms": 0, "spot": service.pota_spot_status() }))),
+        Ok(Err(e)) => Ok(Json(json!({ "ok": false, "error": e.message, "code": e.code, "detail": e.detail, "retry_ms": e.retry_ms, "spot": service.pota_spot_status() }))),
         Err(_) => Err(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "online_task")),
     }
 }

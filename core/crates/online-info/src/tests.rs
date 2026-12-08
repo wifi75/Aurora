@@ -290,10 +290,13 @@ fn pota_spot_obeys_switches_and_limits() {
     assert!(s.send_pota_spot("IU3ABC", "IT-0001", 14_074_000, "FT8", true, 1_100_000).is_err());
     assert!(s.send_pota_spot("IU3ABC", "IT-0001", 7_074_000, "FT8", true, 1_100_000).is_ok());
     assert_eq!(posts(), 2);
+    // solo il modo cambia (FT8 -> FT4 sulla stessa frequenza): dopo 60 s il reinvio parte
+    assert!(s.send_pota_spot("IU3ABC", "IT-0001", 7_074_000, "FT4", true, 1_160_000).is_ok());
+    assert_eq!(posts(), 3);
     // errore di POTA: stato visibile
     *fake.status.lock().unwrap() = 403;
-    let e = s.send_pota_spot("IU3ABC", "IT-0001", 10_136_000, "FT8", false, 1_200_000).expect_err("rifiutato");
-    assert!(e.contains("403"));
+    let e = s.send_pota_spot("IU3ABC", "IT-0001", 10_136_000, "FT8", false, 1_300_000).expect_err("rifiutato");
+    assert!(e.detail.contains("403") && e.code == "rejected");
     let st = s.pota_spot_status();
     assert!(!st.ok && st.error.is_some());
     // spegnere la lettura degli spot non cancella lo stato dell'ultimo spot

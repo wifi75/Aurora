@@ -67,6 +67,28 @@ pub fn pota_mode(mode: &str) -> Option<&'static str> {
     })
 }
 
+/// Perche' uno spot non e' partito o non e' riuscito: `code` stabile (l'interfaccia lo traduce), `detail` il dato da mostrare (modo, stato
+/// HTTP e corpo troncato, errore di rete), `message` lo stesso in italiano per il registro, `retry_ms` quanto aspettare se e' solo presto.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SpotError {
+    pub code: &'static str,
+    pub detail: String,
+    pub message: String,
+    pub retry_ms: u64,
+}
+
+impl SpotError {
+    pub fn new(code: &'static str, detail: impl Into<String>, message: impl Into<String>) -> SpotError {
+        SpotError { code, detail: detail.into(), message: message.into(), retry_ms: 0 }
+    }
+}
+
+impl std::fmt::Display for SpotError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
 /// Il corpo JSON dello spot.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SpotBody {
@@ -80,32 +102,34 @@ pub struct SpotBody {
 }
 
 /// Prepara lo spot dai dati della stazione; ogni dato mancante o non valido e' un errore leggibile (e nessuna richiesta parte).
-pub fn build_body(callsign: &str, reference: &str, dial_hz: u64, mode: &str) -> Result<SpotBody, String> {
+pub fn build_body(callsign: &str, reference: &str, dial_hz: u64, mode: &str) -> Result<SpotBody, SpotError> {
     let call = callsign.trim().to_ascii_uppercase();
     if call.is_empty() || call.len() > 20 || !call.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'/') {
-        return Err("nominativo della stazione mancante o non valido".to_string());
+        return Err(SpotError::new("no_call", call, "nominativo della stazione mancante o non valido"));
     }
     let reference = reference.trim().to_ascii_uppercase();
     if !valid_reference(&reference) {
-        return Err(format!("codice del parco non valido: «{reference}» (es. IT-0001)"));
+        return Err(SpotError::new("park_invalid", reference.clone(), format!("codice del parco non valido: «{reference}» (es. IT-0001)")));
     }
-    let frequency = khz_text(dial_hz).ok_or_else(|| "frequenza della radio sconosciuta".to_string())?;
-    let pota = pota_mode(mode).ok_or_else(|| format!("il modo {} non e' tra quelli di POTA: spot non inviato", mode.trim()))?;
+    let frequency = khz_text(dial_hz).ok_or_else(|| SpotError::new("no_freq", "", "frequenza della radio sconosciuta"))?;
+    let shown = mode.trim().to_string();
+    let pota = pota_mode(mode).ok_or_else(|| SpotError::new("mode_unsupported", shown.clone(), format!("il modo {shown} non e' tra quelli di POTA: spot non inviato")))?;
     let comments: String = format!("Aurora {pota}").chars().take(MAX_COMMENT).collect();
     Ok(SpotBody { activator: call.clone(), spotter: call, frequency, reference, mode: pota.to_string(), source: "Aurora".to_string(), comments })
 }
 
 /// L'esito di una risposta HTTP: 2xx e' riuscito; 401/403 un rifiuto chiaro; il resto lo stato con il corpo troncato.
-pub fn check_response(status: u16, body: &str) -> Result<(), String> {
+pub fn check_response(status: u16, body: &str) -> Result<(), SpotError> {
     if (200..300).contains(&status) {
         return Ok(());
     }
     let short: String = body.trim().chars().take(MAX_ERROR_BODY).collect();
     let tail = if short.is_empty() { String::new() } else { format!(": {short}") };
+    let detail = format!("HTTP {status}{tail}");
     if status == 401 || status == 403 {
-        Err(format!("POTA ha rifiutato lo spot (HTTP {status}){tail}"))
+        Err(SpotError::new("rejected", detail.clone(), format!("POTA ha rifiutato lo spot ({detail})")))
     } else {
-        Err(format!("POTA ha risposto HTTP {status}{tail}"))
+        Err(SpotError::new("http", detail.clone(), format!("POTA ha risposto {detail}")))
     }
 }
 
@@ -119,14 +143,17 @@ pub struct SpotStatus {
     pub reference: String,
     pub frequency: String,
     pub mode: String,
+    /// Il motivo dell'errore in italiano (`None` se riuscito) e il suo codice stabile, che l'interfaccia traduce.
     pub error: Option<String>,
+    pub code: Option<&'static str>,
+    pub detail: String,
 }
 
 /// Memoria dei limiti, solo in questa sessione (all'avvio e' vuota: niente si ripristina).
 #[derive(Debug, Clone, Default)]
 pub struct Limiter {
-    /// Parco e frequenza dell'ultimo spot riuscito, e quando.
-    last: Option<(String, String, u64)>,
+    /// Parco, frequenza e modo dell'ultimo spot riuscito, e quando.
+    last: Option<(String, String, String, u64)>,
     /// Quando e' partito l'ultimo spot (riuscito o no).
     last_any_ms: u64,
     /// Vero dopo il primo spot manuale riuscito.
@@ -135,19 +162,21 @@ pub struct Limiter {
 
 impl Limiter {
     /// Se si puo' mandare adesso; altrimenti il motivo.
-    pub fn check(&self, body: &SpotBody, auto: bool, now_ms: u64) -> Result<(), String> {
+    pub fn check(&self, body: &SpotBody, auto: bool, now_ms: u64) -> Result<(), SpotError> {
         if auto && !self.manual_done {
-            return Err("il reinvio automatico parte solo dopo uno spot manuale riuscito («Spotta ora»)".to_string());
+            return Err(SpotError::new("auto_needs_manual", "", "il reinvio automatico parte solo dopo uno spot manuale riuscito («Spotta ora»)"));
         }
         if auto && self.last_any_ms != 0 && now_ms.saturating_sub(self.last_any_ms) < MIN_GAP_MS {
-            return Err("reinvio automatico rimandato: meno di 60 secondi dall'ultimo spot".to_string());
+            let wait = MIN_GAP_MS - now_ms.saturating_sub(self.last_any_ms);
+            return Err(SpotError { retry_ms: wait, ..SpotError::new("too_soon", "", "reinvio automatico rimandato: meno di 60 secondi dall'ultimo spot") });
         }
-        if let Some((reference, frequency, at)) = &self.last
+        if let Some((reference, frequency, _, at)) = &self.last
             && *reference == body.reference
             && *frequency == body.frequency
             && now_ms.saturating_sub(*at) < MIN_GAP_MS
         {
-            return Err("stesso parco e stessa frequenza: si rimanda dopo 60 secondi".to_string());
+            let wait = MIN_GAP_MS - now_ms.saturating_sub(*at);
+            return Err(SpotError { retry_ms: wait, ..SpotError::new("too_soon", "", "stesso parco e stessa frequenza: si rimanda dopo 60 secondi") });
         }
         Ok(())
     }
@@ -157,15 +186,15 @@ impl Limiter {
     }
 
     pub fn succeeded(&mut self, body: &SpotBody, auto: bool, now_ms: u64) {
-        self.last = Some((body.reference.clone(), body.frequency.clone(), now_ms));
+        self.last = Some((body.reference.clone(), body.frequency.clone(), body.mode.clone(), now_ms));
         if !auto {
             self.manual_done = true;
         }
     }
 
-    /// Vero se l'ultimo spot riuscito era gia' su questo parco e questa frequenza (per non rimandare quando non cambia niente).
+    /// Vero se l'ultimo spot riuscito era gia' su questo parco, questa frequenza e questo modo (per non rimandare quando non cambia niente).
     pub fn same_as_last(&self, body: &SpotBody) -> bool {
-        self.last.as_ref().is_some_and(|(r, f, _)| *r == body.reference && *f == body.frequency)
+        self.last.as_ref().is_some_and(|(r, f, m, _)| *r == body.reference && *f == body.frequency && *m == body.mode)
     }
 }
 
@@ -216,7 +245,8 @@ mod tests {
         assert!(build_body("IU3ABC", "IT-01", 14_074_000, "FT8").is_err());
         assert!(build_body("IU3ABC", "IT-0001", 0, "FT8").is_err());
         let e = build_body("IU3ABC", "IT-0001", 14_074_000, "FT2").expect_err("FT2 non e' di POTA");
-        assert!(e.contains("FT2"), "{e}");
+        assert_eq!((e.code, e.detail.as_str()), ("mode_unsupported", "FT2"));
+        assert!(e.message.contains("FT2"), "{e}");
     }
 
     #[test]
@@ -224,10 +254,12 @@ mod tests {
         assert!(check_response(200, "").is_ok());
         assert!(check_response(201, "x").is_ok());
         let e = check_response(403, "forbidden").expect_err("rifiuto");
-        assert!(e.contains("403") && e.contains("rifiutato") && e.contains("forbidden"), "{e}");
+        assert_eq!(e.code, "rejected");
+        assert!(e.detail.contains("403") && e.detail.contains("forbidden") && e.message.contains("rifiutato"), "{e}");
         let long = "è".repeat(500);
         let e = check_response(500, &long).expect_err("errore");
-        assert!(e.chars().count() < MAX_ERROR_BODY + 40, "troncato senza spezzare i caratteri");
+        assert_eq!(e.code, "http");
+        assert!(e.detail.chars().count() < MAX_ERROR_BODY + 20, "troncato senza spezzare i caratteri");
     }
 
     #[test]
@@ -246,7 +278,11 @@ mod tests {
         assert!(l.check(&b, false, 1_060_000).is_ok());
         // altra frequenza a mano subito si', in automatico solo dopo 60 s
         assert!(l.check(&other, false, 1_010_000).is_ok());
-        assert!(l.check(&other, true, 1_010_000).is_err());
+        let e = l.check(&other, true, 1_010_000).expect_err("troppo presto");
+        assert_eq!((e.code, e.retry_ms), ("too_soon", 50_000));
         assert!(l.check(&other, true, 1_060_000).is_ok());
+        // solo il modo cambia: non e' «lo stesso spot»
+        let ft4 = build_body("IU3ABC", "IT-0001", 14_074_000, "FT4").expect("valido");
+        assert!(!l.same_as_last(&ft4));
     }
 }
