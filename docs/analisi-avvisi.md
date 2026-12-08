@@ -88,6 +88,25 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
   continente). Le ore UTC e «Fuori dalla stazione» non toccano il telefono, come nella finestra.
 - Il motore di prova (sim) da' `own_continent` e uno stato finto a VE3XX e K1ABC, per provare pannelli e avvisi a schermo.
 
+## Fase 4 (2026-12-08): pareggio con JTAlert
+
+- Band Activity: dai dati che Aurora ha gia', senza servizi nuovi. Decode dell'ultima ora dall'archivio storico (`GET /history`, period
+  1h, 500 righe) e spot del cluster dell'ultima mezz'ora (`GET /dx-cluster/spots`): stazioni diverse per banda (`bandActivity`), le tre
+  piu' attive nel suggerimento. PSK Reporter in Aurora dice chi riceve la propria stazione, non l'attivita' della banda: non usato qui.
+  Nessuna attivita' «mondiale» per banda (come il servizio di JTAlert) senza una sorgente nuova.
+- Indici solari: la sorgente c'e' (servizio «Sole» delle Impostazioni > Online, `GET /online/solar`); spento, la barra lo dice.
+- DT: tolleranza `dtMax` (1 s di fabbrica, 0,1-5 s) nelle Impostazioni; DT evidenziato sulla scheda e conteggio/media nella barra.
+- Popup: prima era solo la notifica del sistema. Ora (scelta accesa di fabbrica, ma la regola «Popup» per tipo resta spenta) una
+  finestrella `#/finestra/lorenzopop` con gli ultimi 8 arrivi, che si sposta e si ridimensiona; nel programma Windows sta sempre davanti
+  (`always_on_top` nel guscio). Non c'e' un interruttore «fissa/sgancia» dalla pagina: servirebbe un comando del guscio.
+- Tasti rapidi: Chiama, Ignora sempre, Desiderati #1, Nascondi, Cambia vista; configurabili (un tasto, Esc = di fabbrica); niente con
+  Ctrl/Alt/Meta e niente mentre si scrive in un campo.
+- Testo libero dalla scheda: riusa `POST /commands/free-text` con `send=false`, cioe' mette il testo nel campo del testo libero (Tx5);
+  la trasmissione resta all'operatore dalla finestra principale. Nessuna logica di trasmissione nuova. Macro con `{call}`, controllate
+  sulle regole del motore (13 caratteri).
+- «Riepilogo avvisi»: avvisi della sessione per tipo, un clic filtra l'elenco su quel tipo.
+- La finestra di Lorenzo nel guscio e' senza cornice: aggiunta la barra da trascinare (`data-tauri-drag-region`) e il tasto ×.
+
 ## Fare meglio di JTAlert
 
 - Integrato nel motore: niente UDP, niente programma da riconoscere, si apre anche senza radio collegata.
