@@ -238,6 +238,8 @@ struct Inner {
     digital_capacity: Mutex<Option<(DigitalSettings, Option<u32>)>>,
     /// Le pagine SSTV aperte (finestra principale, staccata, telefono): lasciata l'ultima, l'ascolto si spegne.
     users: aurora_core::users::PageUsers,
+    /// La vista «Pulita» in diretta (thread suo, lavora solo se qualche pagina l'ha accesa).
+    clean: crate::clean_live::CleanHub,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -422,12 +424,17 @@ impl SstvService {
             digital_bsr: Mutex::new(None),
             digital_capacity: Mutex::new(None),
             users: aurora_core::users::PageUsers::new(aurora_core::users::PAGE_TTL),
+            clean: crate::clean_live::CleanHub::default(),
         });
         let worker = Arc::clone(&inner);
         let cfg = settings.decoder();
         let family = settings.family;
         if let Err(e) = std::thread::Builder::new().name("aurora-sstv".into()).spawn(move || rx_loop(&worker, rx, cfg, family)) {
             tracing::error!("SSTV: thread di ricezione non avviato: {e}");
+        }
+        let cleaner = Arc::clone(&inner);
+        if let Err(e) = std::thread::Builder::new().name("aurora-sstv-clean".into()).spawn(move || crate::clean_live::run(&cleaner.clean, &|ev| cleaner.emit(ev))) {
+            tracing::error!("SSTV: thread della pulizia non avviato: {e}");
         }
         SstvService { inner }
     }
@@ -642,6 +649,25 @@ impl SstvService {
     pub fn current_clean_png(&self, order: u32, smooth: f32) -> Option<Vec<u8>> {
         let img = lock(&self.inner.current).clone()?;
         encode_png(&crate::denoise::denoise(&img, order, smooth)).ok()
+    }
+
+    /// La pagina `id` ha la vista «Pulita» accesa (`on`, battito ogni 5 s) con ordine e levigatezza dati, o l'ha spenta. Solo finche'
+    /// qualche pagina la tiene accesa il motore pulisce l'immagine in arrivo, riga per riga, e manda `rx_clean_rows`; a una pagina nuova
+    /// o con regolazioni nuove si rimanda tutta l'immagine corrente pulita.
+    pub fn clean_live(&self, id: &str, order: u32, smooth: f32, on: bool) {
+        if !on {
+            self.inner.clean.unsubscribe(id);
+            return;
+        }
+        if self.inner.clean.subscribe(id, order, smooth) {
+            let Some(img) = lock(&self.inner.current).clone() else { return };
+            let (rows, mode) = {
+                let st = lock(&self.inner.rx);
+                let rows = if st.receiving && st.digital.is_none() { st.rows as usize } else { img.height as usize };
+                (rows, st.mode.map(|m| m.id().to_string()))
+            };
+            self.inner.clean.push(img, rows, mode, 0, true);
+        }
     }
 
     pub fn images(&self) -> Vec<ImageEntry> {
@@ -920,9 +946,13 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig, family:
             }
             Some(Msg::Family(_)) => {}
             Some(Msg::Tune(steps)) => {
-                if let Some((mode, img, _live)) = decoder.set_tune(steps) {
+                if let Some((mode, img, live)) = decoder.set_tune(steps) {
                     *lock(&inner.current) = Some(img.clone());
                     inner.emit(rows_event(mode.id(), &img, 0, img.height));
+                    if inner.clean.active() {
+                        let rows = if live { decoder.current().map_or(img.height as usize, |(_, _, r)| r as usize) } else { img.height as usize };
+                        inner.clean.push(img.clone(), rows, Some(mode.id().to_string()), 0, true);
+                    }
                 }
                 lock(&inner.rx).tune_hz = decoder.tune_hz();
                 last_status = Instant::now().checked_sub(STATUS_EVERY).unwrap_or_else(Instant::now);
@@ -1090,6 +1120,10 @@ fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
             }
             inner.emit(SstvEvent { kind: "rx_start".into(), mode: Some(DIGITAL_MODE_ID.into()), width: Some(image.width), height: Some(image.height), message: Some("digital".into()), ..SstvEvent::default() });
             inner.emit(rows_event(DIGITAL_MODE_ID, &image, 0, image.height));
+            inner.clean.reset();
+            if inner.clean.active() {
+                inner.clean.push(image.clone(), image.height as usize, Some(DIGITAL_MODE_ID.into()), 0, true);
+            }
             inner.emit(SstvEvent { kind: "rx_done".into(), mode: Some(DIGITAL_MODE_ID.into()), image_id: saved, sync: Some(q), width: Some(image.width), height: Some(image.height), call, ..SstvEvent::default() });
         }
         DigitalEvent::Lost => digital_lost(inner),
@@ -1127,6 +1161,7 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
             }
             memory.early_call = None;
             *lock(&inner.current) = Some(RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] });
+            inner.clean.reset();
             inner.emit(SstvEvent {
                 kind: "rx_start".into(),
                 mode: Some(mode.id().into()),
@@ -1146,6 +1181,10 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
                     st.sync = decoder.sync_quality();
                 }
                 inner.emit(rows_event(mode.id(), img, first, count));
+                // la vista «Pulita» in diretta: solo se qualche pagina l'ha accesa (altrimenti nessuna copia e nessun calcolo)
+                if inner.clean.active() {
+                    inner.clean.push(img.clone(), rows as usize, Some(mode.id().to_string()), first as usize, false);
+                }
             }
         }
         DecoderEvent::Finished(done) => {
@@ -1176,6 +1215,10 @@ fn handle(inner: &Arc<Inner>, decoder: &Decoder, memory: &mut RxMemory, ev: Deco
             memory.last_saved = saved.clone().map(|id| (id, Instant::now()));
             // l'immagine finita e' ridisegnata con l'inclinazione corretta: si rimanda tutta
             inner.emit(rows_event(done.mode.id(), &done.image, 0, done.image.height));
+            // la pulita finale: tutta l'immagine (raddrizzata) in una passata, uguale a quella dell'archivio
+            if inner.clean.active() {
+                inner.clean.push(done.image.clone(), done.image.height as usize, Some(done.mode.id().to_string()), 0, true);
+            }
             inner.emit(SstvEvent { kind: "rx_done".into(), mode: Some(done.mode.id().into()), image_id: saved, sync: Some(done.sync_quality), height: Some(done.image.height), width: Some(done.image.width), call, ..SstvEvent::default() });
         }
         DecoderEvent::FskId(call) => {
