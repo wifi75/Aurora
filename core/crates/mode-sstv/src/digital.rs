@@ -47,21 +47,79 @@ pub enum Bandwidth {
     Wide,
 }
 
-/// Impostazioni della trasmissione digitale.
+/// Modulazione del MSC (il canale dei dati): 4-QAM la piu' robusta, 64-QAM la piu' veloce.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Qam {
+    Qam4,
+    #[default]
+    Qam16,
+    Qam64,
+}
+
+/// Interleaver del MSC: corto (meno ritardo) o lungo (resiste meglio all'evanescenza).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Interleave {
+    #[default]
+    Short,
+    Long,
+}
+
+/// Protezione del MSC: alta (codice piu' forte, piu' lenta) o normale.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Protection {
+    #[default]
+    High,
+    Normal,
+}
+
+/// Reed-Solomon a livello di file: nessuno o rs1..rs4 (piu' alto = piu' segmenti persi recuperabili, file piu' lungo).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReedSolomon {
+    None,
+    Rs1,
+    #[default]
+    Rs2,
+    Rs3,
+    Rs4,
+}
+
+/// Impostazioni della trasmissione digitale. I valori di fabbrica sono quelli di sempre (16-QAM, interleaver corto, protezione alta,
+/// RS2): chi non tocca niente trasmette come prima.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DigitalSettings {
     pub robustness: Robustness,
     pub bandwidth: Bandwidth,
+    pub qam: Qam,
+    pub interleave: Interleave,
+    pub protection: Protection,
+    pub rs: ReedSolomon,
+}
+
+/// Parametri del segnale letti dal FAC all'aggancio.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DigitalSignal {
+    pub robustness: Robustness,
+    pub bandwidth: Bandwidth,
+    pub qam: Qam,
+    pub interleave: Interleave,
+    pub protection: Protection,
 }
 
 /// Quello che il ricevitore digitale racconta al servizio.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DigitalEvent {
-    /// Segnale agganciato: robustezza e banda lette dal FAC, nominativo se gia' noto.
-    Locked { robustness: Robustness, bandwidth: Bandwidth, call: Option<String> },
-    /// Avanzamento del file in arrivo: segmenti ricevuti su quelli attesi (0 se non ancora noti), mancanti, qualita' 0..1.
-    Progress { received: u32, total: u32, missing: u32, quality: f32 },
+    /// Segnale agganciato: parametri letti dal FAC, nominativo se gia' noto.
+    Locked { signal: DigitalSignal, call: Option<String> },
+    /// Spie del sincronismo cambiate: FAC (CRC dell'ultima supertrama) e MSC (CRC dell'ultima trama dati).
+    Sync { fac: bool, msc: bool },
+    /// Avanzamento del file in arrivo: segmenti ricevuti su quelli attesi (0 se non ancora noti), noti (il totale, o il piu' alto
+    /// visto + 1), mancanti fra i noti (numero e primi indici), qualita' 0..1.
+    Progress { received: u32, total: u32, known: u32, missing: u32, missing_list: Vec<u32>, quality: f32 },
     /// Immagine finita: `complete` falso per la parte ricevuta di un file rimasto a meta'.
     Finished { image: RgbImage, call: Option<String>, quality: f32, complete: bool },
     /// File rimasto incompleto a fine trasmissione: segmenti mancanti (indici) e testo del BSR da mandare al corrispondente.
@@ -76,6 +134,14 @@ pub trait DigitalEncoder: Send + Sync {
     fn encode(&self, image: &RgbImage, settings: DigitalSettings, call: &str) -> Result<Vec<f32>, String>;
     /// L'onda di un file qualunque (per esempio il BSR `bsr.bin`).
     fn encode_file(&self, name: &str, data: &[u8], settings: DigitalSettings, call: &str) -> Result<Vec<f32>, String>;
+    /// Byte massimi dell'immagine compressa che stanno nel tempo massimo con queste impostazioni (`None` = non si sa).
+    fn capacity_bytes(&self, _settings: DigitalSettings) -> Option<u32> {
+        None
+    }
+    /// Tempo massimo di una trasmissione d'immagine, in secondi (`None` = non si sa).
+    fn max_seconds(&self) -> Option<f32> {
+        None
+    }
 }
 
 /// Il ricevitore e il trasmettitore digitale visti dal servizio. Audio a 12 kHz (vedi il modulo).
@@ -121,9 +187,12 @@ mod tests {
 
     #[test]
     fn le_impostazioni_si_leggono_e_si_scrivono_in_minuscolo() {
-        let s = DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow };
+        let s = DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow, ..DigitalSettings::default() };
         let j = serde_json::to_string(&s).expect("json");
-        assert_eq!(j, r#"{"robustness":"E","bandwidth":"narrow"}"#);
+        assert_eq!(j, r#"{"robustness":"E","bandwidth":"narrow","qam":"qam16","interleave":"short","protection":"high","rs":"rs2"}"#);
+        // le impostazioni salvate prima delle opzioni avanzate restano valide e prendono i valori di sempre
+        let old: DigitalSettings = serde_json::from_str(r#"{"robustness":"A","bandwidth":"wide"}"#).expect("vecchie");
+        assert_eq!((old.robustness, old.qam, old.interleave, old.protection, old.rs), (Robustness::A, Qam::Qam16, Interleave::Short, Protection::High, ReedSolomon::Rs2));
         assert_eq!(serde_json::to_string(&SstvFamily::Digital).expect("json"), r#""digital""#);
         let back: DigitalSettings = serde_json::from_str("{}").expect("vuoto");
         assert_eq!(back, DigitalSettings::default());

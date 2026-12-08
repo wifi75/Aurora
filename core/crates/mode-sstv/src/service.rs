@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Decoder, DecoderConfig, DecoderEvent, RATE, RgbImage, SstvError, SstvMode,
-    digital::{Bandwidth, DIGITAL_HEIGHT, DIGITAL_MODE_ID, DIGITAL_WIDTH, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, PendingDigital, Robustness, SstvFamily},
+    digital::{Bandwidth, DIGITAL_HEIGHT, DIGITAL_MODE_ID, DIGITAL_WIDTH, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, Interleave, PendingDigital, Protection, Qam, Robustness, SstvFamily},
     encoder::encode_with_id,
     image_io::{decode_image, encode_png, fit_cover},
     resample::Resampler,
@@ -146,23 +146,32 @@ pub struct DigitalRx {
     pub locked: bool,
     pub robustness: Option<Robustness>,
     pub bandwidth: Option<Bandwidth>,
+    /// Modulazione, interleaver e protezione del MSC letti dal FAC.
+    pub qam: Option<Qam>,
+    pub interleave: Option<Interleave>,
+    pub protection: Option<Protection>,
+    /// Spie del sincronismo: FAC e MSC con CRC giusto nell'ultima supertrama / trama (tempo e trama sono `locked`).
+    pub fac_ok: bool,
+    pub msc_ok: bool,
     /// Segmenti del file ricevuti e attesi (0 se non ancora noti).
     pub received: u32,
     pub total: u32,
+    /// Segmenti noti: il totale, o il piu' alto visto + 1 finche' il totale non e' arrivato.
+    pub known: u32,
     /// Qualita' 0..1.
     pub quality: f32,
     /// Nominativo letto dal FAC.
     pub call: Option<String>,
     /// Segmenti mancanti del file in arrivo (o di quello rimasto incompleto).
     pub missing: u32,
-    /// I primi segmenti mancanti (al massimo [`MISSING_SHOWN`]), per l'interfaccia.
+    /// I primi segmenti mancanti fra i noti (al massimo [`MISSING_SHOWN`]), per la griglia dell'interfaccia.
     pub missing_list: Vec<u32>,
     /// File rimasto incompleto: c'e' un BSR pronto da mandare (`POST /sstv/tx?mode=hamdrm&bsr=true`).
     pub bsr_ready: bool,
 }
 
 /// Quanti segmenti mancanti si mostrano per nome.
-pub const MISSING_SHOWN: usize = 40;
+pub const MISSING_SHOWN: usize = 512;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct TxStatus {
@@ -187,6 +196,10 @@ pub struct Snapshot {
     pub digital_rx_available: bool,
     /// Il trasmettitore digitale e' pronto.
     pub digital_tx_available: bool,
+    /// Byte massimi dell'immagine compressa con le impostazioni digitali attuali (solo in digitale, se il trasmettitore lo sa).
+    pub digital_capacity_bytes: Option<u32>,
+    /// Tempo massimo di una trasmissione digitale d'immagine, in secondi.
+    pub digital_max_seconds: Option<f32>,
 }
 
 enum Msg {
@@ -221,6 +234,8 @@ struct Inner {
     digital_encoder: Mutex<Option<Arc<dyn DigitalEncoder>>>,
     /// Il BSR dell'ultimo file digitale rimasto incompleto.
     digital_bsr: Mutex<Option<String>>,
+    /// Ultimo calcolo dei byte massimi (impostazioni, risultato): si rifa' solo quando le impostazioni cambiano.
+    digital_capacity: Mutex<Option<(DigitalSettings, Option<u32>)>>,
     /// Le pagine SSTV aperte (finestra principale, staccata, telefono): lasciata l'ultima, l'ascolto si spegne.
     users: aurora_core::users::PageUsers,
 }
@@ -405,6 +420,7 @@ impl SstvService {
             digital_rx: AtomicBool::new(false),
             digital_encoder: Mutex::new(None),
             digital_bsr: Mutex::new(None),
+            digital_capacity: Mutex::new(None),
             users: aurora_core::users::PageUsers::new(aurora_core::users::PAGE_TTL),
         });
         let worker = Arc::clone(&inner);
@@ -450,7 +466,23 @@ impl SstvService {
         let settings = lock(&self.inner.settings).clone();
         // mai il mutex del ricevitore digitale: il thread di ricezione lo tiene mentre calcola
         let digital_rx_available = self.inner.digital_rx.load(Ordering::SeqCst);
-        let digital_tx_available = lock(&self.inner.digital_encoder).is_some();
+        let encoder = lock(&self.inner.digital_encoder).clone();
+        let digital_tx_available = encoder.is_some();
+        let (digital_capacity_bytes, digital_max_seconds) = match encoder.filter(|_| settings.family == SstvFamily::Digital) {
+            Some(enc) => {
+                let cached = *lock(&self.inner.digital_capacity);
+                let bytes = match cached {
+                    Some((s, b)) if s == settings.digital => b,
+                    _ => {
+                        let b = enc.capacity_bytes(settings.digital);
+                        *lock(&self.inner.digital_capacity) = Some((settings.digital, b));
+                        b
+                    }
+                };
+                (bytes, enc.max_seconds())
+            }
+            None => (None, None),
+        };
         Snapshot {
             rx: lock(&self.inner.rx).clone(),
             tx: lock(&self.inner.tx).clone(),
@@ -460,6 +492,8 @@ impl SstvService {
             modes: crate::mode_infos(),
             digital_rx_available,
             digital_tx_available,
+            digital_capacity_bytes,
+            digital_max_seconds,
         }
     }
 
@@ -965,7 +999,7 @@ fn digital_lost(inner: &Arc<Inner>) {
 /// Gli eventi del ricevitore digitale: l'immagine finita entra nella stessa cronologia dell'analogico (modo `hamdrm`).
 fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
     match ev {
-        DigitalEvent::Locked { robustness, bandwidth, call } => {
+        DigitalEvent::Locked { signal, call } => {
             // un nuovo aggancio: il BSR del file precedente non vale piu'
             *lock(&inner.digital_bsr) = None;
             {
@@ -973,18 +1007,36 @@ fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
                 st.receiving = true;
                 st.mode = None;
                 st.source = Some("digital".into());
-                st.digital = Some(DigitalRx { locked: true, robustness: Some(robustness), bandwidth: Some(bandwidth), call, ..DigitalRx::default() });
+                st.digital = Some(DigitalRx {
+                    locked: true,
+                    robustness: Some(signal.robustness),
+                    bandwidth: Some(signal.bandwidth),
+                    qam: Some(signal.qam),
+                    interleave: Some(signal.interleave),
+                    protection: Some(signal.protection),
+                    fac_ok: true,
+                    call,
+                    ..DigitalRx::default()
+                });
             }
             inner.rx_status_event();
         }
-        DigitalEvent::Progress { received, total, missing, quality } => {
+        DigitalEvent::Sync { fac, msc } => {
+            let mut st = lock(&inner.rx);
+            let d = st.digital.get_or_insert_with(DigitalRx::default);
+            d.fac_ok = fac;
+            d.msc_ok = msc;
+        }
+        DigitalEvent::Progress { received, total, known, missing, missing_list, quality } => {
             let q = if quality.is_finite() { quality.clamp(0.0, 1.0) } else { 0.0 };
             let mut st = lock(&inner.rx);
             st.sync = q;
             let d = st.digital.get_or_insert_with(DigitalRx::default);
             d.received = received;
             d.total = total;
+            d.known = known.max(total);
             d.missing = missing;
+            d.missing_list = missing_list.into_iter().take(MISSING_SHOWN).collect();
             d.quality = q;
         }
         DigitalEvent::Incomplete { missing, total, bsr } => {
@@ -996,6 +1048,7 @@ fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
                 d.missing = u32::try_from(missing.len()).unwrap_or(u32::MAX);
                 d.missing_list = missing.iter().copied().take(MISSING_SHOWN).collect();
                 d.total = total;
+                d.known = d.known.max(total);
                 d.bsr_ready = true;
             }
             inner.rx_status_event();
@@ -1397,7 +1450,7 @@ mod cartelle_tests {
 #[cfg(test)]
 mod digitale_tests {
     use super::*;
-    use crate::digital::{Bandwidth, Robustness};
+    use crate::digital::{Bandwidth, DigitalSignal, Robustness};
 
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("aurora-sstv-dig-{name}-{}", std::process::id()));
@@ -1425,7 +1478,14 @@ mod digitale_tests {
         fn push(&mut self, _samples: &[f32]) -> Vec<DigitalEvent> {
             self.blocks += 1;
             match self.blocks {
-                1 => vec![DigitalEvent::Locked { robustness: Robustness::B, bandwidth: Bandwidth::Wide, call: Some("IU3ABC".into()) }, DigitalEvent::Progress { received: 3, total: 10, missing: 7, quality: 0.8 }],
+                1 => vec![
+                    DigitalEvent::Locked {
+                        signal: DigitalSignal { robustness: Robustness::B, bandwidth: Bandwidth::Wide, qam: Qam::Qam64, interleave: Interleave::Long, protection: Protection::Normal },
+                        call: Some("IU3ABC".into()),
+                    },
+                    DigitalEvent::Sync { fac: true, msc: true },
+                    DigitalEvent::Progress { received: 3, total: 10, known: 10, missing: 7, missing_list: vec![3, 4, 5, 6, 7, 8, 9], quality: 0.8 },
+                ],
                 2 => vec![DigitalEvent::Finished { image: RgbImage { width: 4, height: 3, data: vec![200; 36] }, call: Some("IU3ABC".into()), quality: 0.9, complete: true }],
                 3 => vec![DigitalEvent::Lost, DigitalEvent::Incomplete { missing: vec![4, 5], total: 10, bsr: "1\nH_OK\n100\n4\n5\n-99\n".into() }],
                 _ => Vec::new(),
@@ -1485,7 +1545,7 @@ mod digitale_tests {
     fn la_famiglia_digitale_si_salva_e_si_rilegge() {
         let data = temp("salva");
         let svc = open(&data);
-        let s = SstvSettings { family: SstvFamily::Digital, digital: DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow }, ..svc.settings() };
+        let s = SstvSettings { family: SstvFamily::Digital, digital: DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow, qam: Qam::Qam4, rs: crate::digital::ReedSolomon::Rs4, ..DigitalSettings::default() }, ..svc.settings() };
         svc.apply_settings(s.clone()).expect("impostazioni");
         drop(svc);
         let again = open(&data);

@@ -12,8 +12,8 @@
 //!   basta un campione ogni quattro, con il passo mantenuto fra un blocco e l'altro. Il filtro va tenuto acceso (`bandpass: true`).
 //!
 //! # Trasmissione
-//! Robustezza e banda dalle impostazioni SSTV; il resto come [`TxConfig::default`] (16-QAM, interleaver corto, Reed-Solomon RS2,
-//! run-in 24 e run-out 10 come QSSTV). Il tempo massimo non e' nelle impostazioni: [`DEFAULT_MAX_SECONDS`] (120 s, come
+//! Robustezza, banda, QAM, interleaver, protezione e Reed-Solomon dalle impostazioni SSTV (di fabbrica come [`TxConfig::default`]:
+//! 16-QAM, interleaver corto, protezione alta, RS2); run-in 24 e run-out 10 come QSSTV. Il tempo massimo non e' nelle impostazioni: [`DEFAULT_MAX_SECONDS`] (120 s, come
 //! [`ImageLimits::default`]); l'immagine si riduce e si comprime quanto basta per starci. Resta sotto i 330 s che la catena di
 //! trasmissione di Aurora concede a una trasmissione SSTV. L'onda si calcola tutta prima (a 12 kHz sono pochi MB) e parte con la
 //! stessa catena dell'analogico: PTT, Abilita Tx, protezioni e Stop sono quelli del servizio.
@@ -29,14 +29,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use mode_dsstv::bsr;
 use mode_dsstv::image::{self as dimage, RgbImage as DImage};
-use mode_dsstv::params::{RobustnessMode, SpectrumOccupancy};
-use mode_dsstv::stream::{ObjectStatus, StreamReceiver};
-use mode_dsstv::tx::{ImageLimits, TxConfig, TxError, TxPlan};
+use mode_dsstv::params::{Interleaving, MscCoding, RobustnessMode, SpectrumOccupancy};
+use mode_dsstv::rs::RsType;
+use mode_dsstv::stream::{ObjectStatus, RxStatus, StreamReceiver};
+use mode_dsstv::tx::{ImageLimits, TxConfig, TxError, TxPlan, max_bytes};
 use mode_sstv::RgbImage;
-use mode_sstv::digital::{Bandwidth, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, Robustness};
+use mode_sstv::digital::{Bandwidth, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, DigitalSignal, Interleave, Protection, Qam, ReedSolomon, Robustness};
 
 /// Tempo massimo di una trasmissione digitale d'immagine, in secondi (non c'e' una scelta nelle impostazioni).
 pub const DEFAULT_MAX_SECONDS: f64 = 120.0;
+/// Quanti indici di segmenti mancanti viaggiano con un avanzamento (la griglia dell'interfaccia).
+const MISSING_SENT: usize = 512;
 /// Rapporto fra la frequenza di `mode-dsstv` (48 kHz) e quella del servizio (12 kHz).
 const FACTOR: usize = 4;
 
@@ -70,6 +73,69 @@ fn bandwidth_of(o: SpectrumOccupancy) -> Bandwidth {
     }
 }
 
+fn msc_of(q: Qam) -> MscCoding {
+    match q {
+        Qam::Qam4 => MscCoding::Qam4,
+        Qam::Qam16 => MscCoding::Qam16,
+        Qam::Qam64 => MscCoding::Qam64,
+    }
+}
+
+fn qam_of(m: MscCoding) -> Qam {
+    match m {
+        MscCoding::Qam4 => Qam::Qam4,
+        MscCoding::Qam16 => Qam::Qam16,
+        MscCoding::Qam64 => Qam::Qam64,
+    }
+}
+
+fn interleaving_of(i: Interleave) -> Interleaving {
+    match i {
+        Interleave::Short => Interleaving::Short,
+        Interleave::Long => Interleaving::Long,
+    }
+}
+
+fn interleave_of(i: Interleaving) -> Interleave {
+    match i {
+        Interleaving::Short => Interleave::Short,
+        Interleaving::Long => Interleave::Long,
+    }
+}
+
+/// Protezione del FAC/`TxConfig`: 0 alta, 1 normale.
+fn protection_level(p: Protection) -> u8 {
+    match p {
+        Protection::High => 0,
+        Protection::Normal => 1,
+    }
+}
+
+fn protection_of(level: u8) -> Protection {
+    if level == 0 { Protection::High } else { Protection::Normal }
+}
+
+fn rs_of(r: ReedSolomon) -> Option<RsType> {
+    match r {
+        ReedSolomon::None => None,
+        ReedSolomon::Rs1 => Some(RsType::Rs1),
+        ReedSolomon::Rs2 => Some(RsType::Rs2),
+        ReedSolomon::Rs3 => Some(RsType::Rs3),
+        ReedSolomon::Rs4 => Some(RsType::Rs4),
+    }
+}
+
+/// I parametri del segnale agganciato, se il ricevitore li ha tutti.
+fn signal_of(st: &RxStatus) -> Option<DigitalSignal> {
+    Some(DigitalSignal {
+        robustness: robustness_of(st.mode?),
+        bandwidth: bandwidth_of(st.occupancy?),
+        qam: qam_of(st.msc?),
+        interleave: interleave_of(st.interleaving?),
+        protection: protection_of(st.protection?),
+    })
+}
+
 fn to_u32(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
@@ -77,7 +143,7 @@ fn to_u32(n: usize) -> u32 {
 fn message(e: &TxError) -> String {
     match e {
         TxError::TooLong { seconds, limit } => {
-            format!("l'immagine non entra in {limit:.0} s neanche alla misura e qualita' piu' basse (servirebbero {seconds:.0} s): scegli la robustezza A o la banda larga")
+            format!("l'immagine non entra in {limit:.0} s neanche alla misura e qualita' piu' basse (servirebbero {seconds:.0} s): scegli la robustezza A, la banda larga, una QAM piu' alta o meno Reed-Solomon")
         }
         other => other.to_string(),
     }
@@ -107,7 +173,17 @@ impl HamDrmEncoder {
         if call.is_empty() {
             return Err("nominativo della stazione mancante: serve per il FAC dell'SSTV digitale".into());
         }
-        let mut cfg = TxConfig { mode: mode_of(settings.robustness), occupancy: occupancy_of(settings.bandwidth), callsign: call.to_ascii_uppercase(), bandpass: true, ..TxConfig::default() };
+        let mut cfg = TxConfig {
+            mode: mode_of(settings.robustness),
+            occupancy: occupancy_of(settings.bandwidth),
+            msc: msc_of(settings.qam),
+            interleaving: interleaving_of(settings.interleave),
+            protection: protection_level(settings.protection),
+            rs: rs_of(settings.rs),
+            callsign: call.to_ascii_uppercase(),
+            bandpass: true,
+            ..TxConfig::default()
+        };
         if let Some((run_in, run_out)) = self.run {
             cfg.run_in = run_in;
             cfg.run_out = run_out;
@@ -161,6 +237,16 @@ impl DigitalEncoder for HamDrmEncoder {
         let plan = TxPlan::from_file(&cfg, name, data).map_err(|e| message(&e))?;
         Self::render(&plan)
     }
+
+    fn capacity_bytes(&self, settings: DigitalSettings) -> Option<u32> {
+        // il nominativo serve solo al FAC: per il conto basta uno qualunque
+        let cfg = self.config(settings, "N0CALL").ok()?;
+        max_bytes(&cfg, "N0CALL_000000.jp2", self.limits.max_seconds).ok().map(to_u32)
+    }
+
+    fn max_seconds(&self) -> Option<f32> {
+        Some(self.limits.max_seconds as f32)
+    }
 }
 
 /// Ricevitore e trasmettitore HamDRM per il servizio SSTV.
@@ -173,6 +259,8 @@ pub struct HamDrmBackend {
     call: Option<String>,
     /// (ricevuti, attesi, mancanti) dell'ultimo avanzamento mandato.
     last_progress: Option<(u32, u32, u32)>,
+    /// Spie FAC e MSC dell'ultimo evento `Sync`.
+    last_sync: Option<(bool, bool)>,
     /// Pacchetti buoni e cattivi all'ultimo avanzamento.
     last_packets: (usize, usize),
     quality: f32,
@@ -204,6 +292,7 @@ impl HamDrmBackend {
             acquisitions: 0,
             call: None,
             last_progress: None,
+            last_sync: None,
             last_packets: (0, 0),
             quality: 0.0,
             delivered: Vec::new(),
@@ -274,10 +363,20 @@ impl DigitalBackend for HamDrmBackend {
         let new_call = st.locked && st.callsign.is_some() && st.callsign != self.call;
         if st.locked && (!self.locked || relocked || new_call) {
             self.call = st.callsign.clone().filter(|c| !c.trim().is_empty());
-            if let (Some(m), Some(o)) = (st.mode, st.occupancy) {
-                events.push(DigitalEvent::Locked { robustness: robustness_of(m), bandwidth: bandwidth_of(o), call: self.call.clone() });
+            if let Some(signal) = signal_of(&st) {
+                events.push(DigitalEvent::Locked { signal, call: self.call.clone() });
                 self.last_progress = None;
+                self.last_sync = None;
             }
+        }
+        if st.locked {
+            let sync = (st.fac_ok, st.msc_ok);
+            if self.last_sync != Some(sync) {
+                self.last_sync = Some(sync);
+                events.push(DigitalEvent::Sync { fac: sync.0, msc: sync.1 });
+            }
+        } else {
+            self.last_sync = None;
         }
         self.acquisitions = st.acquisitions;
 
@@ -304,7 +403,16 @@ impl DigitalBackend for HamDrmBackend {
                 let p = Self::progress_of(o);
                 if before != Some(p) {
                     self.last_progress = Some(p);
-                    events.push(DigitalEvent::Progress { received: p.0, total: p.1, missing: p.2, quality: self.quality });
+                    // i noti sono i ricevuti piu' i mancanti fra loro (il totale, appena arriva l'ultimo segmento)
+                    let known = o.total.unwrap_or(o.received + o.missing.len());
+                    events.push(DigitalEvent::Progress {
+                        received: p.0,
+                        total: p.1,
+                        known: to_u32(known),
+                        missing: p.2,
+                        missing_list: o.missing.iter().take(MISSING_SENT).map(|&m| to_u32(m)).collect(),
+                        quality: self.quality,
+                    });
                 }
             } else {
                 self.update_quality(st.packets_ok, st.packets_bad);
@@ -324,8 +432,21 @@ mod tests {
     #[test]
     fn le_impostazioni_diventano_la_configurazione_del_trasmettitore() {
         let enc = HamDrmEncoder::default();
-        let cfg = enc.config(DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow }, " iu3abc ").expect("cfg");
+        let cfg = enc.config(DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow, ..DigitalSettings::default() }, " iu3abc ").expect("cfg");
         assert_eq!((cfg.mode, cfg.occupancy, cfg.callsign.as_str(), cfg.bandpass), (RobustnessMode::E, SpectrumOccupancy::So0, "IU3ABC", true));
+        // di fabbrica come prima delle opzioni avanzate
+        let def = TxConfig::default();
+        assert_eq!((cfg.msc, cfg.interleaving, cfg.protection, cfg.rs), (def.msc, def.interleaving, def.protection, def.rs));
+        let adv = enc
+            .config(DigitalSettings { qam: Qam::Qam64, interleave: Interleave::Long, protection: Protection::Normal, rs: ReedSolomon::None, ..DigitalSettings::default() }, "IU3ABC")
+            .expect("avanzate");
+        assert_eq!((adv.msc, adv.interleaving, adv.protection, adv.rs), (MscCoding::Qam64, Interleaving::Long, 1, None));
+        assert_eq!(protection_of(protection_level(Protection::Normal)), Protection::Normal);
+        // piu' robusto = meno byte nello stesso tempo
+        let fast = enc.capacity_bytes(DigitalSettings { robustness: Robustness::A, qam: Qam::Qam64, rs: ReedSolomon::None, ..DigitalSettings::default() }).expect("veloce");
+        let slow = enc.capacity_bytes(DigitalSettings { robustness: Robustness::E, bandwidth: Bandwidth::Narrow, qam: Qam::Qam4, rs: ReedSolomon::Rs4, ..DigitalSettings::default() }).expect("lento");
+        assert!(fast > slow && slow > 0, "{fast} {slow}");
+        assert_eq!(enc.max_seconds(), Some(DEFAULT_MAX_SECONDS as f32));
         assert!(enc.config(DigitalSettings::default(), "  ").is_err(), "senza nominativo niente FAC");
         assert_eq!(robustness_of(mode_of(Robustness::A)), Robustness::A);
         assert_eq!(bandwidth_of(occupancy_of(Bandwidth::Wide)), Bandwidth::Wide);
