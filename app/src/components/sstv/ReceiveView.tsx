@@ -1,12 +1,13 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getSstvCurrentBlob, sstvCurrentCleanUrl, sstvForce, sstvRx, type SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { usePrefs } from '../../lib/prefs';
 import { useSstvMode } from '../../lib/sstvMode';
 import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
-import { Movable, loadLayout, saveLayout, type SstvLayout } from './Movable';
+import { layoutValid, loadLayout, normalizeLayout, sameLayout, saveLayout, type SstvLayout } from '../../lib/sstvLayout';
+import { Movable, measureGrid } from './Movable';
 
 /** Ogni quanto si ripulisce l'immagine mentre arriva (con «Pulita» scelta): la pulizia costa, non si rifa' a ogni riga. */
 const CLEAN_REFRESH_MS = 4000;
@@ -91,6 +92,58 @@ export function ReceiveView({
   // disposizione scelta a mano (larghezza e posto dei riquadri dell'immagine e della sintonia), ricordata nel browser
   const [layout, setLayout] = useState<SstvLayout>(loadLayout);
   const layoutSet = Object.keys(layout).length > 0;
+  // quella mostrata: la salvata agganciata alla griglia, dentro l'area e senza sovrapposizioni (la salvata non si tocca finche' non la si cambia)
+  const section = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState<SstvLayout>(layout);
+  const shownRef = useRef(shown);
+  const tries = useRef(0);
+  const hasTuning = Boolean(tuning);
+  const measure = useCallback(() => measureGrid(section.current, shownRef.current), []);
+  const settle = useCallback(() => {
+    const m = measure();
+    const next = m ? normalizeLayout(layout, m.geo) : layout;
+    if (sameLayout(next, shownRef.current)) {
+      tries.current = 0;
+      return;
+    }
+    // la larghezza dell'immagine sposta i posti naturali: si ripete finche' si ferma (al massimo qualche volta)
+    if (tries.current++ >= 6) return;
+    shownRef.current = next;
+    setShown(next);
+  }, [layout, measure]);
+  useLayoutEffect(() => {
+    tries.current = 0;
+    settle();
+  }, [layout, settle, size.w, size.h, native, hasTuning]);
+  useLayoutEffect(() => {
+    settle();
+  }, [shown, settle]);
+  useEffect(() => {
+    const el = section.current;
+    const main = el?.closest('.sstv-main');
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      tries.current = 0;
+      settle();
+    });
+    ro.observe(el);
+    if (main) ro.observe(main);
+    return () => ro.disconnect();
+  }, [settle]);
+  const commitLayout = (next: SstvLayout, back: SstvLayout) => {
+    setLayout(next);
+    saveLayout(next);
+    // dopo il rilascio la pagina si riassesta (il blocco e' centrato e un'immagine piu' larga sposta tutto): se non torna valida si rimette com'era
+    window.requestAnimationFrame(() => {
+      const m = measure();
+      if (!m) return;
+      const { img, tune, bounds, fixed } = m.geo;
+      if (!layoutValid([img?.cur, tune?.cur], bounds, fixed)) {
+        setLayout(back);
+        saveLayout(back);
+      }
+    });
+  };
 
   // all'apertura si riprende l'immagine in corso (o l'ultima finita) dal core
   useEffect(() => {
@@ -269,11 +322,11 @@ export function ReceiveView({
     : null;
 
   return (
-    <section className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'} style={{ '--sstv-below': '8.5rem' } as CSSProperties}>
+    <section ref={section} className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'} style={{ '--sstv-below': '8.5rem' } as CSSProperties}>
       {forceBox}
       {viewBox}
       <div className="sstv-stage">
-        <Movable id="img" layout={layout} onLayout={setLayout}>
+        <Movable id="img" layout={shown} onCommit={commitLayout} measure={measure}>
         <div className={native ? 'sstv-screen sstv-screen--native' : 'sstv-screen'} style={native ? { width: size.w, height: size.h, aspectRatio: `${size.w} / ${size.h}` } : { aspectRatio: `${size.w} / ${size.h}` }}>
           <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} aria-label={t('sstv.view.rx')} />
           {clean && hasImage ? (
@@ -295,7 +348,7 @@ export function ReceiveView({
         </div>
         </Movable>
         {tuning ? (
-          <Movable id="tune" layout={layout} onLayout={setLayout}>
+          <Movable id="tune" layout={shown} onCommit={commitLayout} measure={measure}>
             {tuning}
           </Movable>
         ) : null}
