@@ -4622,7 +4622,6 @@ sstv.dig.intro,"Analog: the picture travels as tones (Martin, Scottie, Robot, PD
 sstv.dig.level,Level,Niveau
 sstv.dig.sync,Sync,Synchronisatie
 sstv.dig.syncTip,"TIME/FRAME: time and frame locked (the receiver finds them together). FAC: the last superframe has a readable service channel. MSC: the last data frame arrived with a good CRC. Green = yes, off = no.","TIME/FRAME: tijd en frame vergrendeld (de ontvanger vindt ze samen). FAC: het laatste superframe heeft een leesbaar servicekanaal. MSC: het laatste dataframe kwam binnen met een juiste CRC. Groen = ja, uit = nee."
-sstv.dig.signal,Signal,Signaal
 sstv.dig.qam,QAM,QAM
 sstv.dig.interleave,Interleave,Interleave
 sstv.dig.il.short,Short,Kort

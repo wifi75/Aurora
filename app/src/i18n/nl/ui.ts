@@ -4995,7 +4995,6 @@ export const NL_UI: Record<string, string> = {
   "sstv.dig.segmentsOpen": "Ontvangen segmenten: {done}",
   "sstv.dig.sendBsr": "BSR verzenden",
   "sstv.dig.sendBsrTip": "Zendt het verzoek om de ontbrekende segmenten (BSR) naar het andere station, met de gekozen robuustheid en bandbreedte: als hun station dit ondersteunt, herhaalt het alleen die segmenten.",
-  "sstv.dig.signal": "Signaal",
   "sstv.dig.sync": "Synchronisatie",
   "sstv.dig.syncTip": "TIME/FRAME: tijd en frame vergrendeld (de ontvanger vindt ze samen). FAC: het laatste superframe heeft een leesbaar servicekanaal. MSC: het laatste dataframe kwam binnen met een juiste CRC. Groen = ja, uit = nee.",
   "sstv.dig.txPending": "De digitale zender is nog niet klaar: beelden kunnen voorlopig alleen analoog worden verzonden.",

@@ -500,7 +500,6 @@ export const sstvStrings = {
     'TIME/FRAME: tiempo y trama enganchados (el receptor los encuentra juntos). FAC: la última supertrama tiene el canal de servicio legible. MSC: la última trama de datos llegó con CRC correcto. Verde = sí, apagado = no.',
     'TIME/FRAME: tempo e trama sincronizados (o recetor encontra-os juntos). FAC: a última supertrama tem o canal de serviço legível. MSC: a última trama de dados chegou com CRC certo. Verde = sim, apagado = não.',
   ],
-  'sstv.dig.signal': ['Segnale', 'Signal', 'Signal', 'Signal', 'Señal', 'Sinal'],
   'sstv.dig.qam': ['QAM', 'QAM', 'QAM', 'QAM', 'QAM', 'QAM'],
   'sstv.dig.interleave': ['Interleave', 'Interleave', 'Interleave', 'Entrelacement', 'Entrelazado', 'Entrelaçamento'],
   'sstv.dig.il.short': ['Corto', 'Short', 'Kurz', 'Court', 'Corto', 'Curto'],

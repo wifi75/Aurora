@@ -4622,7 +4622,6 @@ sstv.dig.intro,"Analog: the picture travels as tones (Martin, Scottie, Robot, PD
 sstv.dig.level,Level,Уровень
 sstv.dig.sync,Sync,Синхронизация
 sstv.dig.syncTip,"TIME/FRAME: time and frame locked (the receiver finds them together). FAC: the last superframe has a readable service channel. MSC: the last data frame arrived with a good CRC. Green = yes, off = no.","TIME/FRAME: время и кадр захвачены (приёмник находит их вместе). FAC: в последнем суперкадре служебный канал читается. MSC: последний кадр данных пришёл с верным CRC. Зелёный = да, погашен = нет."
-sstv.dig.signal,Signal,Сигнал
 sstv.dig.qam,QAM,QAM
 sstv.dig.interleave,Interleave,Перемежение
 sstv.dig.il.short,Short,Короткое
@@ -4630,7 +4629,7 @@ sstv.dig.il.long,Long,Длинное
 sstv.dig.protection,Protection,Защита
 sstv.dig.prot.high,High,Высокая
 sstv.dig.prot.normal,Normal,Обычная
-sstv.dig.rs,Reed-Solomon,Рида-Соломона
+sstv.dig.rs,Reed-Solomon,Код Рида-Соломона
 sstv.dig.rs.none,None,Нет
 sstv.dig.advanced,Advanced options,Дополнительные параметры
 sstv.dig.advice,"Advice (as in QSSTV): on HF mode B or E, narrow band, long interleave and Reed-Solomon on; on VHF/UHF mode A or B and wide band. The defaults are 16-QAM, short interleave, high protection and RS2.","Советы (как в QSSTV): на КВ режим B или E, узкая полоса, длинное перемежение и код Рида-Соломона; на УКВ режим A или B и широкая полоса. По умолчанию: 16-QAM, короткое перемежение, высокая защита и RS2."
