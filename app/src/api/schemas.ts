@@ -260,6 +260,9 @@ export const EventSchema = z.discriminatedUnion('type', [
     spectrum: z.array(z.number()).optional(),
     spectrum_step_hz: z.number().optional(),
     pilots_hz: z.array(z.number()).optional(),
+    // vista «Pulita» in diretta (rx_clean_rows): ordine e levigatezza con cui sono state pulite le righe
+    clean_order: z.number().optional(),
+    clean_smooth: z.number().optional(),
   }),
   // WEFAX: righe grigie della cartina in arrivo, cartina finita o persa, stato di ricezione
   z.object({

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { getSstvCurrentBlob, sstvCurrentCleanUrl, sstvForce, sstvRx, type SstvSnapshot } from '../../api/client';
+import { getSstvCurrentBlob, sstvCleanLive, sstvForce, sstvRx, type SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { usePrefs } from '../../lib/prefs';
 import { useSstvMode } from '../../lib/sstvMode';
@@ -8,8 +8,8 @@ import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
 import { Movable, loadLayout, saveLayout, type SstvLayout } from './Movable';
 
-/** Ogni quanto si ripulisce l'immagine mentre arriva (con «Pulita» scelta): la pulizia costa, non si rifa' a ogni riga. */
-const CLEAN_REFRESH_MS = 4000;
+/** Ogni quanto la pagina ricorda al core che ha «Pulita» accesa (il core la considera spenta dopo 15 s senza battito). */
+const CLEAN_BEAT_MS = 5000;
 
 /**
  * Ricezione: l'immagine in arrivo si riempie riga per riga su un canvas alla risoluzione vera del modo, ingrandito senza sfocare
@@ -84,9 +84,13 @@ export function ReceiveView({
   const [order, setOrder] = useState(3);
   const [level, setLevel] = useState(0.4);
   const [applied, setApplied] = useState({ order: 3, level: 0.4 });
-  const [version, setVersion] = useState(0);
   const [cleanBusy, setCleanBusy] = useState(false);
-  const lastClean = useRef(0);
+  // la vista «Pulita» si riempie con le righe pulite spinte dal core (rx_clean_rows), di pari passo con l'originale
+  const cleanCanvas = useRef<HTMLCanvasElement>(null);
+  const cleanImage = useRef<{ el: HTMLCanvasElement; data: ImageData } | null>(null);
+  const cleanParams = useRef(applied);
+  cleanParams.current = applied;
+  const cleanId = useRef(`clean-${Math.random().toString(36).slice(2)}`);
   const rx = snap.rx;
   // disposizione scelta a mano (larghezza e posto dei riquadri dell'immagine e della sintonia), ricordata nel browser
   const [layout, setLayout] = useState<SstvLayout>(loadLayout);
@@ -119,11 +123,52 @@ export function ReceiveView({
     return () => window.clearTimeout(id);
   }, [order, level]);
 
+  // «Pulita» accesa: il core pulisce in diretta solo per chi lo chiede; si rinnova finche' resta accesa e si spegne all'uscita
+  useEffect(() => {
+    if (!clean) return;
+    const id = cleanId.current;
+    const beat = () => {
+      sstvCleanLive(id, applied.order, applied.level, true).catch(() => undefined);
+    };
+    setCleanBusy(true);
+    beat();
+    const timer = window.setInterval(beat, CLEAN_BEAT_MS);
+    return () => window.clearInterval(timer);
+  }, [clean, applied.order, applied.level]);
+  useEffect(() => {
+    if (!clean) return;
+    const id = cleanId.current;
+    return () => {
+      const p = cleanParams.current;
+      sstvCleanLive(id, p.order, p.level, false).catch(() => undefined);
+    };
+  }, [clean]);
+
   useEffect(
     () =>
       onSstv((ev) => {
         if (ev.kind === 'rx_fskid' && ev.call) {
           setFskCall(ev.call);
+          return;
+        }
+        if (ev.kind === 'rx_clean_rows') {
+          const p = cleanParams.current;
+          const cc = cleanCanvas.current;
+          // righe pulite con altre regolazioni (un'altra pagina, o una richiesta superata) o vista spenta: non sono per noi
+          if (!cc || !ev.rgb || !ev.width || ev.first_row === undefined || ev.clean_order !== p.order || Math.abs((ev.clean_smooth ?? -1) - p.level) > 1e-3) return;
+          const ctx = cc.getContext('2d');
+          if (!ctx) return;
+          const h = ev.height ?? cc.height;
+          let img = cleanImage.current;
+          if (!img || img.el !== cc || img.data.width !== ev.width || img.data.height !== h) {
+            cc.width = ev.width;
+            cc.height = h;
+            img = { el: cc, data: ctx.getImageData(0, 0, ev.width, h) };
+            cleanImage.current = img;
+          }
+          rgbIntoRgba(base64ToBytes(ev.rgb), img.data.data, ev.width, ev.first_row);
+          ctx.putImageData(img.data, 0, 0);
+          setCleanBusy(false);
           return;
         }
         const c = canvas.current;
@@ -144,6 +189,13 @@ export function ReceiveView({
             ctx.fillRect(0, 0, ev.width, ev.height);
             image.current = ctx.getImageData(0, 0, ev.width, ev.height);
           }
+          // anche la pulita riparte da capo: le righe nuove arrivano dal core man mano
+          const cc = cleanCanvas.current;
+          if (cc) {
+            cc.width = ev.width;
+            cc.height = ev.height;
+          }
+          cleanImage.current = null;
         } else if (ev.kind === 'rx_rows' && ev.rgb && ev.width && ev.first_row !== undefined) {
           const ctx = c.getContext('2d');
           if (!ctx) return;
@@ -158,14 +210,9 @@ export function ReceiveView({
           ctx.putImageData(image.current, 0, 0);
           setRows((r) => Math.max(r, ev.first_row! + (ev.rows ?? 0)));
           if (ev.mode) setMode(ev.mode);
-          if (Date.now() - lastClean.current > CLEAN_REFRESH_MS) {
-            lastClean.current = Date.now();
-            setVersion((v) => v + 1);
-          }
         } else if (ev.kind === 'rx_done') {
           setNote(ev.image_id ? 'saved' : null);
           if (ev.call) setFskCall(ev.call);
-          setVersion((v) => v + 1);
           onSaved();
           onChanged();
         } else if (ev.kind === 'rx_lost') {
@@ -177,11 +224,6 @@ export function ReceiveView({
       }),
     [onChanged, onSaved],
   );
-
-  const cleanSrc = sstvCurrentCleanUrl(applied.order, applied.level, version);
-  useEffect(() => {
-    if (clean) setCleanBusy(true);
-  }, [clean, cleanSrc]);
 
   const modeName = snap.modes.find((m) => m.id === mode)?.name ?? mode ?? '—';
   const total = size.h;
@@ -277,12 +319,13 @@ export function ReceiveView({
         <div className={native ? 'sstv-screen sstv-screen--native' : 'sstv-screen'} style={native ? { width: size.w, height: size.h, aspectRatio: `${size.w} / ${size.h}` } : { aspectRatio: `${size.w} / ${size.h}` }}>
           <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} aria-label={t('sstv.view.rx')} />
           {clean && hasImage ? (
-            <img
-              src={cleanSrc}
-              alt={t('sstv.clean.cleaned')}
+            <canvas
+              ref={cleanCanvas}
+              width={size.w}
+              height={size.h}
+              role="img"
+              aria-label={t('sstv.clean.cleaned')}
               className={`sstv-canvas sstv-canvas--clean${smooth ? '' : ' sstv-canvas--crisp'}${cleanBusy ? ' sstv-busy' : ''}`}
-              onLoad={() => setCleanBusy(false)}
-              onError={() => setCleanBusy(false)}
             />
           ) : null}
           {rx.receiving ? <div className="sstv-scanline" style={{ top: `${(rows / Math.max(1, total)) * 100}%` }} aria-hidden="true" /> : null}
