@@ -6862,6 +6862,11 @@ lor.macroReady,“{text}” ready in free text,«{text}» готов в своб
 lor.popupWin,Alerts,Оповещения
 lor.popupClear,Clear,Очистить
 lor.set.window,Window and keys,Окно и клавиши
+lor.set.cardSize,Card size,Размер карточек
+tip.lor.set.cardSize,"Compact: tiny tiles in a grid (call, alert colour, SNR); country, band, DT and the rest on hover or in the open card. Normal: as before. Large: full cards in the panels too.","Компактный: маленькие плитки в сетке (позывной, цвет оповещения, SNR); страна, диапазон, DT и остальное — при наведении мыши или в открытой карточке. Обычный: как раньше. Крупный: полные карточки и в панелях."
+lor.size.compact,Compact,Компактный
+lor.size.normal,Normal,Обычный
+lor.size.wide,Large,Крупный
 lor.set.popupWindow,Pop-ups in a small window,Всплывающие окна в маленьком окне
 tip.lor.set.popupWindow,"Alerts with “Popup” go to a small window you can move and resize which, in the Windows program, stays on top; off, system notifications.","Оповещения с «Всплывающим окном» попадают в маленькое окно, которое можно перемещать и менять в размере и которое в программе для Windows остаётся поверх остальных; если выключить, системные уведомления."
 lor.set.dtMax,DT tolerance (s),Допуск DT (с)

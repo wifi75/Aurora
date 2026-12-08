@@ -6862,6 +6862,11 @@ lor.macroReady,“{text}” ready in free text,“{text}” klaar in vrije tekst
 lor.popupWin,Alerts,Meldingen
 lor.popupClear,Clear,Wissen
 lor.set.window,Window and keys,Venster en toetsen
+lor.set.cardSize,Card size,Grootte van de kaarten
+tip.lor.set.cardSize,"Compact: tiny tiles in a grid (call, alert colour, SNR); country, band, DT and the rest on hover or in the open card. Normal: as before. Large: full cards in the panels too.","Compact: kleine tegels in een raster (roepletters, kleur van de melding, SNR); land, band, DT en de rest bij het aanwijzen met de muis of in de geopende kaart. Normaal: zoals voorheen. Groot: volledige kaarten ook in de panelen."
+lor.size.compact,Compact,Compact
+lor.size.normal,Normal,Normaal
+lor.size.wide,Large,Groot
 lor.set.popupWindow,Pop-ups in a small window,Pop-ups in een klein venster
 tip.lor.set.popupWindow,"Alerts with “Popup” go to a small window you can move and resize which, in the Windows program, stays on top; off, system notifications.","Meldingen met “Popup” gaan naar een klein venster dat je kunt verplaatsen en vergroten en dat in het Windows-programma bovenop blijft; uit, systeemmeldingen."
 lor.set.dtMax,DT tolerance (s),DT-tolerantie (s)
