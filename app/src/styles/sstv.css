@@ -647,7 +647,7 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 }
 
 /* il menu: una colonna di gruppi, ognuno col suo titolo; l'ultimo (Impostazioni SSTV) in fondo */
-.sstv-menu { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 10px; min-height: 100%; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
+.sstv-menu { box-sizing: border-box; display: flex; flex-direction: column; gap: 9px; padding: 9px; min-height: 100%; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
 .sstv-menu > *, .sstv-menu-grp > *, .sstv-menu-mode > *, .sstv-menu-tx > *, .sstv-menu-view > * { flex-shrink: 0; }
 .sstv-menu-grp { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sstv-menu-title { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
@@ -676,6 +676,14 @@ html:root:root .sstv-page .sstv-menu .sstv-native.on { background-color: var(--s
 .sstv-menu .sstv-digital-adv { position: relative; }
 .sstv-menu .sstv-digital-adv > summary { width: 100%; justify-content: center; list-style: none; }
 .sstv-menu .sstv-digital-adv-pop { left: calc(100% + 18px); right: auto; top: 0; }
+
+/* finestra bassa (1366x768 e simili): il menu, con le lingue lunghe e le opzioni del digitale, deve entrare senza scorrere */
+@media (min-width: 1180px) and (max-height: 820px) {
+  .sstv-menu { gap: 5px; padding: 7px; }
+  .sstv-menu-grp, .sstv-menu-mode, .sstv-menu-tx, .sstv-menu-edit, .sstv-menu-view { gap: 4px; }
+  .sstv-menu .sstv-menu-view, .sstv-menu .sstv-menu-tx, .sstv-menu-edit .sstv-toolbar-edit { gap: 4px; }
+  .sstv-menu-end { padding-top: 0; }
+}
 
 /* gruppi a segmenti (Analogico/Digitale, Ricevi/Componi): stessa altezza, bordo e raggio degli altri controlli, un solo bordo fra i segmenti */
 html:root:root .sstv-menu .sstv-views { display: flex; width: 100%; padding: 0; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -755,6 +763,8 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 .sstv-statusbar b { font-weight: 700; }
 .sstv-st-item { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .sstv-st-grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
+/* la nota lunga (motivo del "non pronto", errore) fa al massimo due righe, il resto e' nel suggerimento: la riga di stato non supera mai la sua altezza riservata */
+.sstv-statusbar .sstv-st-grow { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .sstv-st-state { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 700; }
 .sstv-st-state .sstv-dot { width: 8px; height: 8px; background: var(--text-muted); }
 .sstv-st-state--ok .sstv-dot { background: var(--ok); }
@@ -771,7 +781,9 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
     --sstv-main-w: max(12rem, min(calc(100cqw - 400px - 0.8rem), calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)));
   }
   /* scheda Trasmetti: sotto l'immagine ci sono anche spettro e cascata del segnale trasmesso (spazio sempre riservato), l'immagine ne tiene conto */
-  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 11.5rem; }
+  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 15rem; }
+  /* ricezione digitale: sotto l'immagine ci sono l'indicatore di sintonia del digitale (piu' alto dell'analogico) e la riga di stato, che devono restare in vista senza scorrere */
+  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-dtune) { --sstv-below: 13.5rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
