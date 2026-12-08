@@ -176,7 +176,7 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
     };
 
     const paintRow = (col: ReturnType<typeof colors>) => {
-      const ctx = wc.getContext?.('2d');
+      const ctx = wc.getContext?.('2d', { willReadFrequently: true });
       const s = last.current;
       if (!ctx || !s || !probe) return;
       const key = `${col.bg}|${col.mid}|${col.hot}`;
@@ -186,7 +186,8 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
       }
       const w = wc.width;
       // la cascata scende di una riga; la nuova in cima
-      ctx.drawImage(wc, 0, 0, w, WF_ROWS - 1, 0, 1, w, WF_ROWS - 1);
+      // (drawImage del canvas su se stesso non scorre in tutti i browser: si copiano i pixel)
+      ctx.putImageData(ctx.getImageData(0, 0, w, WF_ROWS - 1), 0, 1);
       const row = ctx.createImageData(w, 1);
       for (let x = 0; x < w; x += 1) {
         const hz = VIEW_LO_HZ + ((x + 0.5) / w) * (VIEW_HI_HZ - VIEW_LO_HZ);
@@ -200,16 +201,13 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
     };
 
     let frame = 0;
-    let rowPending = false;
     const run = () => {
       frame = 0;
-      const col = colors();
-      if (rowPending) paintRow(col);
-      rowPending = false;
-      paintSpectrum(col);
+      paintSpectrum(colors());
     };
+    // la riga della cascata si disegna subito (costa poco): a fotogrammi rallentati o fermi le righe non si perdono e il tempo resta giusto
     const schedule = (row: boolean) => {
-      rowPending = rowPending || row;
+      if (row) paintRow(colors());
       if (typeof requestAnimationFrame === 'undefined') {
         run();
         return;
@@ -218,7 +216,7 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
     };
     redraw.current = schedule;
     // la cascata si riempie dal fondo del tema (cambia tema: le righe nuove prendono i colori nuovi)
-    const wctx = wc.getContext?.('2d');
+    const wctx = wc.getContext?.('2d', { willReadFrequently: true });
     if (wctx) {
       wctx.fillStyle = colors().bg || 'transparent';
       wctx.fillRect(0, 0, wc.width, wc.height);
