@@ -434,7 +434,8 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
         )
         .min_inner_size(if display_only { 160.0 } else if settings { 1120.0 } else { 360.0 }, if display_only { 40.0 } else if settings { 760.0 } else { 260.0 })
         .resizable(!settings)
-        .always_on_top(settings)
+        // anche la finestrella degli avvisi di Lorenzo: un avviso che finisce sotto le altre non serve
+        .always_on_top(settings || page == "lorenzopop")
         .visible(false)
         .additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-logging --log-level=3 --autoplay-policy=no-user-gesture-required")
         // la finestra si mostra a pagina caricata: mostrarla subito faceva vedere un lampo vuoto prima del contenuto

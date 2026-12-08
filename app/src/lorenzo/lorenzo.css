@@ -808,3 +808,112 @@
     border-color: var(--k);
   }
 }
+
+/* fase 4: barra in basso (attivita' per banda, DT, indici solari), riepilogo avvisi, testi liberi, finestrella degli avvisi */
+.lor-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 0.35rem;
+}
+.lor-act {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+  height: 2.2rem;
+}
+.lor-act-band {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 1.6rem;
+  height: 100%;
+}
+.lor-act-bar {
+  width: 0.7rem;
+  height: var(--h);
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--accent) 70%, var(--panel));
+}
+.lor-act-band--on .lor-act-bar {
+  background: var(--ok);
+}
+.lor-act-band--on .lor-act-name {
+  color: var(--text);
+  font-weight: 500;
+}
+.lor-act-name {
+  font-family: var(--font-data);
+  font-size: 0.68rem;
+}
+.lor-foot-dt {
+  font-family: var(--font-data);
+}
+.lor-solar {
+  margin-left: auto;
+  font-family: var(--font-data);
+}
+.lor-solar b {
+  color: var(--text);
+  font-weight: 500;
+}
+.lor-dt {
+  font-family: var(--font-data);
+}
+.lor-dt--out {
+  color: var(--warn);
+  font-weight: 600;
+}
+.lor-summary summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.3rem;
+}
+.lor-summary-empty {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.lor-sum {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.lor-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.3rem;
+}
+.lor-macros .lor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.lor-pop {
+  padding: 0.4rem 0.5rem;
+}
+.lor-pop-head {
+  gap: 0.4rem;
+}
+.lor-pop-head .lor-title {
+  flex: 1;
+  font-size: 0.95rem;
+}
+.lor-pop-list {
+  flex: 1;
+  min-height: 0;
+}
+.lor-pop .lor-card--tile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.lor-set-key {
+  width: 7rem;
+  font-family: var(--font-data);
+  text-align: center;
+  cursor: pointer;
+}

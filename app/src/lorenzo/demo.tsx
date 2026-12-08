@@ -68,6 +68,7 @@ function fakeItem(now: number): AlertItem {
     lotw: Math.random() < 0.5 ? '2026-11-30' : null,
     continent: null,
     state: null,
+    dt: Math.round((Math.random() * 3 - 1) * 10) / 10,
     lastQso: Math.random() < 0.3 ? '2026-10-02' : null,
     closing: false,
   };

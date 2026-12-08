@@ -193,6 +193,8 @@ export interface AlertItem {
   continent: string | null;
   /** Stato USA o provincia canadese (codice ADIF), se il motore lo sa. */
   state: string | null;
+  /** Scarto di tempo (DT, secondi) dell'ultima ricezione. */
+  dt: number;
   /** Data dell'ultimo QSO con la stazione su questa banda (dal motore), o null se mai collegata. */
   lastQso: string | null;
   /** L'ultimo messaggio e' un saluto finale (73 o RR73): la stazione sta chiudendo un QSO. */
@@ -260,6 +262,7 @@ export function collect(prev: ReadonlyMap<string, AlertItem>, decodes: readonly 
       continent: d.continent ?? old?.continent ?? null,
       state: d.state ?? old?.state ?? null,
       lastQso: d.last_qso ?? old?.lastQso ?? null,
+      dt: d.delta_time,
       closing: /\s(RR)?73$/i.test(d.text.trim()),
     });
   }
@@ -352,6 +355,14 @@ export interface LorenzoPrefs {
   away: boolean;
   /** I pannelli dell'elenco, da sinistra (1-4). */
   panels: PanelKind[];
+  /** Scarto DT oltre il quale la stazione si evidenzia (secondi). */
+  dtMax: number;
+  /** I tasti rapidi della finestra (un tasto ciascuno). */
+  keys: Record<HotAction, string>;
+  /** Testi liberi pronti dalla scheda (13 caratteri; `{call}` = il nominativo). */
+  macros: string[];
+  /** Le finestrelle degli avvisi («Popup») invece delle notifiche di sistema. */
+  popupWindow: boolean;
   /** Notifiche sul telefono mandate dal programma anche a finestra chiusa (la finestra allora non le manda). */
   phoneEngine: boolean;
 }
@@ -365,7 +376,7 @@ export function defaultRule(kind: AlertKind): KindRule {
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true };
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -399,6 +410,15 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     if (Array.isArray(o.hours) && o.hours.length === 24 && o.hours.every((h) => typeof h === 'boolean')) p.hours = o.hours as boolean[];
     if (typeof o.away === 'boolean') p.away = o.away;
     if (typeof o.phoneEngine === 'boolean') p.phoneEngine = o.phoneEngine;
+    if (typeof o.popupWindow === 'boolean') p.popupWindow = o.popupWindow;
+    if (typeof o.dtMax === 'number' && Number.isFinite(o.dtMax)) p.dtMax = Math.min(5, Math.max(0.1, Math.round(o.dtMax * 10) / 10));
+    if (o.keys && typeof o.keys === 'object') {
+      for (const a of HOT_ACTIONS) {
+        const v = (o.keys as Record<string, unknown>)[a];
+        if (typeof v === 'string' && v.length >= 1 && v.length <= 12) p.keys[a] = v;
+      }
+    }
+    if (Array.isArray(o.macros)) p.macros = o.macros.filter((x): x is string => typeof x === 'string' && x.trim() !== '' && x.length <= 20).map((x) => x.toUpperCase()).slice(0, 6);
     if (Array.isArray(o.panels)) {
       const panels = o.panels.filter((x): x is PanelKind => (PANEL_KINDS as readonly string[]).includes(x as string)).slice(0, 4);
       if (panels.length > 0) p.panels = panels;
@@ -417,6 +437,85 @@ export function parseList(text: string): string[] {
     if (v && v.length <= 40 && !out.includes(v)) out.push(v);
   }
   return out.slice(0, 500);
+}
+
+/** Le azioni dei tasti rapidi sulla stazione scelta (cambio vista: su tutta la finestra). */
+export type HotAction = 'reply' | 'ignore' | 'wanted' | 'hide' | 'view';
+export const HOT_ACTIONS: readonly HotAction[] = ['reply', 'ignore', 'wanted', 'hide', 'view'];
+export const DEFAULT_KEYS: Record<HotAction, string> = { reply: 'Enter', ignore: 'i', wanted: 'w', hide: 'Delete', view: 'v' };
+
+/** L'azione di un tasto premuto (senza Ctrl/Alt/Meta, che restano al sistema). */
+export function keyAction(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey'>, keys: Record<HotAction, string>): HotAction | null {
+  if (e.ctrlKey || e.altKey || e.metaKey) return null;
+  return HOT_ACTIONS.find((a) => keys[a].toLowerCase() === e.key.toLowerCase()) ?? null;
+}
+
+/** Lo scarto DT e' fuori tolleranza. */
+export function dtOut(dt: number, max: number): boolean {
+  return Number.isFinite(dt) && Math.abs(dt) > max;
+}
+
+/** Il testo libero che il motore accetta: 13 caratteri, lettere, cifre, spazio e `+-./?` (vedi `POST /commands/free-text`). */
+export function validFreeText(text: string): boolean {
+  return text.length > 0 && text.length <= 13 && /^[A-Z0-9 +\-./?]+$/.test(text);
+}
+
+/** Una macro con il nominativo al posto di `{call}`, in maiuscolo e senza spazi doppi. */
+export function expandMacro(macro: string, call: string): string {
+  return macro.replace(/\{call\}/gi, call).toUpperCase().replace(/\s+/g, ' ').trim();
+}
+
+export interface BandActivity {
+  band: string;
+  /** Stazioni diverse ricevute dai decode dell'ultima ora. */
+  decoded: number;
+  /** Stazioni diverse spottate dal cluster nell'ultima mezz'ora. */
+  spotted: number;
+}
+
+/** Stazioni attive per banda: dai decode dell'ultima ora (archivio storico) e dagli spot recenti del cluster, solo bande della tabella. */
+export function bandActivity(
+  rows: ReadonlyArray<{ ts_ms: number; band: string | null; call: string | null }>,
+  spots: ReadonlyArray<{ received_ms: number; band: string | null; dx_call: string }>,
+  nowMs: number,
+): BandActivity[] {
+  const dec = new Map<string, Set<string>>();
+  const spt = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const b = r.band?.toLowerCase();
+    if (!b || !r.call || nowMs - r.ts_ms > 3_600_000) continue;
+    (dec.get(b) ?? dec.set(b, new Set()).get(b))?.add(r.call.toUpperCase());
+  }
+  for (const s of spots) {
+    const b = s.band?.toLowerCase();
+    if (!b || nowMs - s.received_ms > 1_800_000) continue;
+    (spt.get(b) ?? spt.set(b, new Set()).get(b))?.add(s.dx_call.toUpperCase());
+  }
+  return TABLE_BANDS.map((band) => ({ band, decoded: dec.get(band)?.size ?? 0, spotted: spt.get(band)?.size ?? 0 }));
+}
+
+/** Le bande piu' attive (decode + spot), dalla piu' attiva, senza quelle vuote. */
+export function busiestBands(activity: readonly BandActivity[], n = 3): BandActivity[] {
+  return [...activity].filter((a) => a.decoded + a.spotted > 0).sort((a, b) => b.decoded + b.spotted - (a.decoded + a.spotted)).slice(0, n);
+}
+
+/** La finestrella degli avvisi: gli ultimi arrivi, scritti nell'archivio del browser (la finestrella lo ascolta). */
+export const LORENZO_POPUP_KEY = 'aurora.lorenzo.popup';
+export interface PopupAlert {
+  call: string;
+  kind: AlertKind;
+  country: string | null;
+  snr: number;
+  band: string | null;
+  at: number;
+  decodeId: number;
+}
+
+/** Aggiunge gli arrivi in cima, senza doppioni dello stesso nominativo, al massimo `max`. */
+export function pushPopup(list: readonly PopupAlert[], add: readonly PopupAlert[], max = 8): PopupAlert[] {
+  const out = [...add];
+  for (const a of list) if (!out.some((x) => x.call === a.call)) out.push(a);
+  return out.slice(0, max);
 }
 
 /** Le azioni che un arrivo fa scattare, secondo le regole dei suoi tipi (un tipo basta). */
@@ -507,6 +606,17 @@ export function openLorenzoWindow(): void {
 }
 
 /** Chiave dell'archivio con cui la finestra di Lorenzo chiede alla finestra principale di rispondere a una decodifica. */
+/** Chiude la finestra di Lorenzo o la finestrella: nel programma per Windows (finestre senza cornice) serve l'indirizzo speciale. */
+export function closeLorenzoWindow(): void {
+  window.close();
+  location.href = `${location.origin}/__chiudi-finestra`;
+}
+
+/** Apre (o porta davanti) la finestrella degli avvisi: nel programma Windows sta sempre davanti alle altre. */
+export function openLorenzoPopup(): void {
+  window.open(`${location.origin}/?w=380&h=320#/finestra/lorenzopop`, 'aurora-lorenzopop', 'width=380,height=300');
+}
+
 export const LORENZO_REPLY_KEY = 'aurora.lorenzo.reply';
 
 /** Dalla finestra di Lorenzo: la risposta la fa la finestra principale, con le stesse regole del doppio clic sull'elenco dei decode. */

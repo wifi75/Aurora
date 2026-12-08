@@ -1,4 +1,5 @@
 import { LorenzoPage } from './lorenzo/LorenzoPage';
+import { LorenzoPopup } from './lorenzo/LorenzoPopup';
 import { ConfirmHost } from './components/ConfirmHost';
 import { DxMapPage } from './pages/DxMapPage';
 import { attachAll, dropClosed, reopenAll, useGroups } from './lib/detached';
@@ -178,6 +179,9 @@ export function App() {
   // Lorenzo: la sua finestra a parte, solo se l'opzione e' accesa
   if (route.name === 'window' && route.id === 'lorenzo' && session.data === true) {
     return <LorenzoPage />;
+  }
+  if (route.name === 'window' && route.id === 'lorenzopop' && session.data === true) {
+    return <LorenzoPopup />;
   }
   // finestra a parte (secondo schermo): solo la pagina, senza menu, barre e finestre di avviso
   if (route.name === 'window' && session.data === true) {

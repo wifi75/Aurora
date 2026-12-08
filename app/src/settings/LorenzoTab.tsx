@@ -6,7 +6,7 @@ import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, KIND_TAG, PANEL_KINDS, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
+import { ALERT_KINDS, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
@@ -26,6 +26,28 @@ function ListBox({ k }: { k: ListKey }) {
     <Cell label={t(`lor.set.list.${k}` as Key)} hint={t(`tip.lor.set.list.${k}` as Key)}>
       <textarea className="lor-set-list" rows={2} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => set({ [k]: parseList(text) } as Partial<LorenzoPrefs>)} />
     </Cell>
+  );
+}
+
+/** Le macro di testo libero, una per riga: si salvano uscendo dal campo; una troppo lunga per IU3ABC viene segnalata. */
+function MacroBox() {
+  const t = useT();
+  const value = useLorenzoPrefs((s) => s.prefs.macros);
+  const set = useLorenzoPrefs((s) => s.set);
+  const [text, setText] = useState(value.join('\n'));
+  useEffect(() => setText(value.join('\n')), [value]);
+  const bad = text.split('\n').map((m) => m.trim()).filter((m) => m && !validFreeText(expandMacro(m, 'IU3ABC')));
+  return (
+    <>
+      <textarea
+        className="lor-set-list"
+        rows={3}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => set({ macros: text.split('\n').map((m) => m.trim().toUpperCase()).filter((m) => m !== '' && m.length <= 20).slice(0, 6) })}
+      />
+      {bad.length > 0 ? <span className="sx-hint lor-dt--out">{t('lor.set.macrosBad', { list: bad.join(', ') })}</span> : null}
+    </>
   );
 }
 
@@ -97,6 +119,34 @@ export function LorenzoTab() {
               </Cell>
             ) : null,
           )}
+        </Group>
+      ) : null}
+      {on ? (
+        <Group title={t('lor.set.window')}>
+          <Check label={t('lor.set.popupWindow')} hint={t('tip.lor.set.popupWindow')} checked={p.popupWindow} onChange={(v) => set({ popupWindow: v })} />
+          <Cell label={t('lor.set.dtMax')} hint={t('tip.lor.set.dtMax')}>
+            <input type="number" min={0.1} max={5} step={0.1} value={p.dtMax} onChange={(e) => set({ dtMax: Math.min(5, Math.max(0.1, Math.round((Number(e.target.value) || 1) * 10) / 10)) })} />
+          </Cell>
+          <p className="sx-hint">{t('tip.lor.set.keys')}</p>
+          {HOT_ACTIONS.map((a) => (
+            <Cell key={a} label={t(`lor.key.${a}` as Key)}>
+              <input
+                className="lor-set-key"
+                value={p.keys[a]}
+                readOnly
+                aria-label={t(`lor.key.${a}` as Key)}
+                onKeyDown={(e) => {
+                  e.preventDefault();
+                  if (e.key === 'Tab') return;
+                  if (e.key === 'Escape') set({ keys: { ...p.keys, [a]: DEFAULT_KEYS[a] } });
+                  else if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key.length <= 12) set({ keys: { ...p.keys, [a]: e.key } });
+                }}
+              />
+            </Cell>
+          ))}
+          <Cell label={t('lor.set.macros')} hint={t('tip.lor.set.macros')}>
+            <MacroBox />
+          </Cell>
         </Group>
       ) : null}
       {on ? (

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getCallsign, getDxcc, getDxccMatrix, getHistory, getLogQsos, getStats, getWishlist, putWishlist, type AwardStats, type LogQso } from '../api/client';
+import { getCallsign, getDxcc, getDxccMatrix, getHistory, getLogQsos, getStats, getWishlist, postFreeText, putWishlist, type AwardStats, type LogQso } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { flagCode } from '../lib/flags';
 import { bandOf } from '../lib/format';
@@ -13,8 +13,18 @@ import { useStation } from '../state/station';
 import { BoardView } from './BoardView';
 import { EarthView } from './EarthView';
 import { RadarView } from './RadarView';
+import { ActivityBar } from './ActivityBar';
 import {
   ALERT_KINDS,
+  LORENZO_POPUP_KEY,
+  closeLorenzoWindow,
+  dtOut,
+  expandMacro,
+  keyAction,
+  openLorenzoPopup,
+  pushPopup,
+  validFreeText,
+  type PopupAlert,
   KIND_VOICE,
   TABLE_BANDS,
   VIEWS,
@@ -166,6 +176,8 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const [selected, setSelected] = useState<string | null>(null);
   const [centers, setCenters] = useState<Map<string, Point>>(() => new Map());
   const [menu, setMenu] = useState<Menu | null>(null);
+  // «Riepilogo avvisi»: un clic su un tipo mostra solo quello
+  const [focusKind, setFocusKind] = useState<AlertKind | null>(null);
 
   useEffect(() => {
     document.title = 'Lorenzo';
@@ -245,6 +257,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     const st = ringState(status?.transmitting ?? false);
     const quiet = !st.enabled || (st.muteWhileTx && st.transmitting) || !soundAllowed(prefs.hours, prefs.away, new Date());
     let rang = false;
+    const popups: PopupAlert[] = [];
     for (const a of arrived) {
       const fire = triggered(a, prefs.rules);
       if (!fire.kind) continue;
@@ -257,7 +270,9 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         playAlert(prefs.soundId, st.volume, { call: a.call });
         rang = true;
       }
-      if (fire.popup && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      if (fire.popup && prefs.popupWindow) {
+        popups.push({ call: a.call, kind: fire.kind, country: a.country, snr: a.snr, band: a.band, at: Date.now(), decodeId: a.decodeId });
+      } else if (fire.popup && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try {
           new Notification(t('lor.popupTitle', { kind: name }), { body: `${a.call} · ${a.country ?? ''} · ${a.snr} dB`, tag: `lor-${a.call}` });
         } catch {
@@ -269,13 +284,23 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         void fetch(list.notify_url, { method: 'POST', body: phoneText(a, name), headers: { Title: 'Lorenzo' } }).catch(() => undefined);
       }
     }
+    // le finestrelle degli avvisi: la lista nell'archivio (la finestrella la ascolta) e la finestrella aperta o portata davanti
+    if (popups.length > 0) {
+      try {
+        const old = JSON.parse(localStorage.getItem(LORENZO_POPUP_KEY) ?? '[]') as PopupAlert[];
+        localStorage.setItem(LORENZO_POPUP_KEY, JSON.stringify(pushPopup(Array.isArray(old) ? old : [], popups)));
+        openLorenzoPopup();
+      } catch {
+        // archivio pieno o finestra bloccata: restano l'elenco e i suoni
+      }
+    }
     const timer = window.setTimeout(() => setFresh(new Set()), 6000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
   const kinds = useMemo(() => new Set(ALERT_KINDS.filter((k) => prefs.rules[k].show)), [prefs.rules]);
-  const shown = useMemo(() => filterAlerts(items.values(), { kinds, band, onlyCq, search }, hidden), [items, kinds, band, onlyCq, search, hidden]);
+  const shown = useMemo(() => filterAlerts(items.values(), { kinds: focusKind ? new Set([focusKind]) : kinds, band, onlyCq, search }, hidden), [items, kinds, focusKind, band, onlyCq, search, hidden]);
   const everyone = useMemo(() => {
     const q = search.trim().toUpperCase();
     return [...items.values()]
@@ -305,6 +330,29 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   const addTo = (key: 'wanted2' | 'wanted3' | 'ignored', call: string) => {
     if (!prefs[key].includes(call)) setPrefs({ [key]: [...prefs[key], call] });
   };
+  // tasti rapidi (Impostazioni > Lorenzo): sulla stazione scelta; non mentre si scrive in un campo
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const act = keyAction(e, prefs.keys);
+      if (!act) return;
+      if (act === 'view') {
+        setPrefs({ view: VIEWS[(VIEWS.indexOf(prefs.view) + 1) % VIEWS.length] ?? 'earth' });
+        e.preventDefault();
+        return;
+      }
+      const a = selected ? items.get(selected) : undefined;
+      if (!a) return;
+      e.preventDefault();
+      if (act === 'reply') requestReply(a.decodeId);
+      else if (act === 'wanted') void addWanted(a.call);
+      else if (act === 'hide') setHidden((h) => new Set([...h, a.call]));
+      else if (act === 'ignore') addTo('ignored', a.call);
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
   const removeFromLists = (call: string) => setPrefs({ wanted2: prefs.wanted2.filter((c) => c !== call), wanted3: prefs.wanted3.filter((c) => c !== call) });
 
   const card = (a: AlertItem, compact: boolean) => {
@@ -346,6 +394,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         {compact ? (
           <span className="lor-data lor-data--tile">
             <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr} dB</span>
+            <span className={dtOut(a.dt, prefs.dtMax) ? 'lor-dt lor-dt--out' : 'lor-dt'} title={t('tip.lor.dt', { max: prefs.dtMax.toFixed(1) })}>DT {a.dt.toFixed(1)}</span>
             <span>{utcTime(a.timeMs).slice(0, 5)}</span>
           </span>
         ) : (
@@ -353,6 +402,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
             <span className="lor-data">
               <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr} dB</span>
               <span>{utcTime(a.timeMs)}</span>
+              <span className={dtOut(a.dt, prefs.dtMax) ? 'lor-dt lor-dt--out' : 'lor-dt'} title={t('tip.lor.dt', { max: prefs.dtMax.toFixed(1) })}>DT {a.dt.toFixed(1)}</span>
               <span>
                 {a.band ?? '—'} {a.mode}
               </span>
@@ -377,7 +427,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
 
   return (
     <div className={`lor${anim ? ' lor--anim' : ''}`} onClick={() => setMenu(null)}>
-      <header className="lor-head">
+      <header className="lor-head" data-tauri-drag-region>
         <span className="lor-logo" aria-hidden="true" />
         <h1 className="lor-title">{t('lor.title')}</h1>
         <span className="lor-stat">
@@ -399,6 +449,11 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         <span className="lor-band">
           {bandOf(dialHz) ?? '—'} · {mode || '—'}
         </span>
+        {demo ? null : (
+          <button type="button" className="lor-btn lor-close" aria-label={t('lor.close')} title={t('lor.close')} onClick={closeLorenzoWindow}>
+            ×
+          </button>
+        )}
       </header>
       <div className={`lor-body${compact ? ' lor-body--panels' : ''}${panels.length >= 3 ? ' lor-body--wide' : ''}`}>
         <section className="lor-stage">
@@ -428,9 +483,28 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
               }}
             />
           )}
-          {sel ? <Detail item={sel} lookup={prefs.lookup && !demo} demoQsos={demo?.qsos} colors={colors} onClose={() => setSelected(null)} /> : null}
+          {sel ? <Detail item={sel} lookup={prefs.lookup && !demo} demoQsos={demo?.qsos} colors={colors} macros={prefs.macros} onClose={() => setSelected(null)} /> : null}
         </section>
         <aside className="lor-side">
+          <details className="lor-summary" open>
+            <summary>{t('lor.summary')}</summary>
+            <div className="lor-chips" role="group" aria-label={t('lor.summary')}>
+              {ALERT_KINDS.filter((k) => (session.get(k) ?? 0) > 0).length === 0 ? <span className="lor-summary-empty">{t('lor.summaryEmpty')}</span> : null}
+              {ALERT_KINDS.filter((k) => (session.get(k) ?? 0) > 0).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`lor-chip lor-chip-btn lor-sum${focusKind === k ? ' lor-chip--on' : ''}`}
+                  style={{ '--k': colors[k] } as React.CSSProperties}
+                  aria-pressed={focusKind === k}
+                  title={t('tip.lor.summary')}
+                  onClick={() => setFocusKind((f) => (f === k ? null : k))}
+                >
+                  {t(kindLabel(k))} <span className="lor-count">{session.get(k)}</span>
+                </button>
+              ))}
+            </div>
+          </details>
           <details className="lor-types" open>
             <summary>{t('lor.types')}</summary>
             <div className="lor-chips" role="group">
@@ -482,6 +556,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           </div>
         </aside>
       </div>
+      {demo ? null : <ActivityBar items={items} dtMax={prefs.dtMax} band={bandOf(dialHz)} />}
       {menu ? (
         <div className="lor-menu" role="menu" style={{ left: menu.x / pageZoom(), top: menu.y / pageZoom() }} onClick={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" onClick={() => { requestReply(items.get(menu.call)?.decodeId ?? -1); setMenu(null); }}>{t('lor.reply')}</button>
@@ -518,7 +593,8 @@ function BandRow({ label, table }: { label: string; table: Record<string, BandCe
  * La scheda della stazione scelta: dati del decode; con la ricerca accesa nome, citta' e QSL (QRZ.com, HamQTH); la tabella lavorato/confermato
  * per banda per nominativo, paese e stato USA dal log di Aurora; la storia dei QSO e dei decode con il nominativo.
  */
-function Detail({ item, lookup, demoQsos, colors, onClose }: { item: AlertItem; lookup: boolean; demoQsos?: LogQso[]; colors: Record<AlertKind, string>; onClose(): void }) {
+function Detail({ item, lookup, demoQsos, colors, macros, onClose }: { item: AlertItem; lookup: boolean; demoQsos?: LogQso[]; colors: Record<AlertKind, string>; macros: readonly string[]; onClose(): void }) {
+  const [macroSent, setMacroSent] = useState<string | null>(null);
   const t = useT();
   const [tab, setTab] = useState<'info' | 'qsos' | 'decodes'>('info');
   const info = useQuery({ queryKey: ['callsign', item.call], queryFn: () => getCallsign(item.call), enabled: lookup, retry: false, staleTime: 3_600_000 });
@@ -579,6 +655,30 @@ function Detail({ item, lookup, demoQsos, colors, onClose }: { item: AlertItem; 
             </tbody>
           </table>
           <span className="lor-detail-note">{t('lor.d.legend')}</span>
+          {macros.length > 0 ? (
+            <span className="lor-macros" title={t('tip.lor.macro')}>
+              {macros.map((m) => {
+                const text = expandMacro(m, item.call);
+                const ok = validFreeText(text);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    className="lor-btn"
+                    disabled={!ok || !!demoQsos}
+                    title={ok ? t('tip.lor.macro') : t('tip.lor.macroBad')}
+                    onClick={() => {
+                      // solo nel campo del testo libero (Tx5): la trasmissione resta all'operatore, dalla finestra principale
+                      void postFreeText(text, false).then(() => setMacroSent(text)).catch(() => setMacroSent(null));
+                    }}
+                  >
+                    {text}
+                  </button>
+                );
+              })}
+            </span>
+          ) : null}
+          {macroSent ? <span className="lor-detail-note">{t('lor.macroReady', { text: macroSent })}</span> : null}
           {lookup && info.data?.lookup === 'off' ? <span className="lor-detail-note">{t('lor.lookupOff')}</span> : null}
         </>
       ) : tab === 'qsos' ? (
