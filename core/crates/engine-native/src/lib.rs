@@ -449,7 +449,12 @@ pub fn start_with_save(
             while let Ok(command) = command_rx.try_recv() {
                 if let Some(d) = driver.as_mut() {
                     let otp_changed = matches!(command, TxCommand::Fox(aurora_core::FoxCommand::Otp { .. }));
-                    let cq_text = if let TxCommand::SetTxText { n: 6, text } = &command { Some(text.clone()) } else { None };
+                    // un modificatore scelto apposta toglie il CQ scritto a mano (la sequenza lo dimentica): si toglie anche dal file
+                    let cq_text = match &command {
+                        TxCommand::SetTxText { n: 6, text } => Some(text.clone()),
+                        TxCommand::CallCq { modifier: Some(m) } if qso_native::message::normalize_cq_modifier(m).is_ok_and(|m| m.is_some()) => Some(String::new()),
+                        _ => None,
+                    };
                     for line in d.handle(command, now_unix_ms() as f64 / 1000.0) {
                         tracing::info!("trasmissione: {line}");
                     }

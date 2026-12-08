@@ -192,6 +192,20 @@ pub fn is_modifier(token: &str) -> bool {
         || (token.len() == 3 && token.chars().all(|c| c.is_ascii_digit()))
 }
 
+/// Il modificatore del CQ scritto dall'operatore, pronto per il messaggio standard di FT8/FT4: maiuscolo, senza spazi
+/// (« p o t a » -> POTA). Vuoto = nessun modificatore. Ammessi da 1 a 4 lettere A-Z oppure 3 cifre: il resto non entra
+/// nel pacchetto del CQ standard e uscirebbe come testo libero troncato, quindi e' un errore.
+pub fn normalize_cq_modifier(raw: &str) -> Result<Option<String>, crate::types::SeqError> {
+    let clean: String = raw.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_uppercase();
+    if clean.is_empty() {
+        return Ok(None);
+    }
+    if !is_modifier(&clean) {
+        return Err(crate::types::SeqError::InvalidModifier(raw.trim().to_string()));
+    }
+    Ok(Some(clean))
+}
+
 /// Suffissi che non fanno parte del nominativo di base.
 fn is_suffix(part: &str) -> bool {
     matches!(part, "P" | "R" | "M" | "A" | "QRP" | "MM" | "AM" | "LH")

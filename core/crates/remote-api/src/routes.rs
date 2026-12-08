@@ -975,6 +975,15 @@ async fn fox_clublog(State(state): State<AppState>, _: Authed, Json(body): Json<
     }
 }
 
+/// Il modificatore del CQ come lo vuole il messaggio standard di FT8/FT4 (stessa regola della sequenza): maiuscolo, senza
+/// spazi, vuoto oppure da 1 a 4 lettere A-Z oppure 3 cifre. `None` se non entra nel pacchetto.
+fn cq_modifier(raw: &str) -> Option<String> {
+    let clean: String = raw.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_uppercase();
+    let letters = clean.len() <= 4 && clean.chars().all(|c| c.is_ascii_uppercase());
+    let digits = clean.len() == 3 && clean.chars().all(|c| c.is_ascii_digit());
+    (letters || digits).then_some(clean)
+}
+
 #[derive(Deserialize, Default)]
 struct CqBody {
     #[serde(default)]
@@ -984,10 +993,7 @@ struct CqBody {
 #[utoipa::path(post, path = "/api/v1/commands/cq", responses((status = 200, description = "CQ chiesto a JTDX"), (status = 400, description = "Modificatore non valido"), (status = 403, description = "Trasmissione non abilitata o non consentita da questa via")))]
 async fn call_cq(State(state): State<AppState>, _: Authed, headers: HeaderMap, body: Option<Json<CqBody>>) -> Result<Json<Value>, ApiError> {
     segna_origine(&state, &headers);
-    let modifier = body.map(|Json(b)| b.modifier).unwrap_or_default().trim().to_uppercase();
-    if modifier.len() > 4 || !modifier.chars().all(|c| c.is_ascii_uppercase()) {
-        return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_modifier"));
-    }
+    let modifier = cq_modifier(&body.map(|Json(b)| b.modifier).unwrap_or_default()).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "bad_modifier"))?;
     check_tx_allowed(&state, &headers)?;
     dispatch(&state, Command::CallCq { modifier })
 }
@@ -4199,7 +4205,7 @@ async fn openapi() -> Json<Value> {
 
 #[cfg(test)]
 mod photo_reason_tests {
-    use super::photo_reason;
+    use super::{cq_modifier, photo_reason};
 
     #[test]
     fn the_hamqth_photo_comes_after_qrz_and_says_why_it_is_missing() {
@@ -4230,5 +4236,17 @@ mod photo_reason_tests {
         assert_eq!(photo_reason(true, Some("found"), None, false), Some("no_photo"));
         assert_eq!(photo_reason(true, Some("not_found"), Some(true), false), Some("not_found"));
         assert_eq!(photo_reason(true, Some("error"), None, false), Some("error"));
+    }
+
+    /// Il modificatore del CQ: maiuscolo e senza spazi; 1-4 lettere o 3 cifre, il resto e' rifiutato prima di trasmettere.
+    #[test]
+    fn cq_modifier_follows_the_standard_message_rule() {
+        assert_eq!(cq_modifier(" p o t a ").as_deref(), Some("POTA"));
+        assert_eq!(cq_modifier("").as_deref(), Some(""));
+        assert_eq!(cq_modifier("000").as_deref(), Some("000"));
+        assert_eq!(cq_modifier("dx").as_deref(), Some("DX"));
+        for bad in ["POTAX", "12", "1234", "A1", "D-X", "àb"] {
+            assert_eq!(cq_modifier(bad), None, "{bad}");
+        }
     }
 }

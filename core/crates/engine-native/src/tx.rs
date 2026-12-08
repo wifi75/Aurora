@@ -2870,6 +2870,36 @@ mod tests {
         assert!(port.requests.lock().expect("richieste").is_empty());
     }
 
+    /// Campo CQ libero: «pota» scritto a mano (anche con spazi) esce «CQ POTA IU3ABC IO91», 3 cifre vanno bene, il resto non trasmette.
+    #[test]
+    fn the_free_cq_field_normalizes_validates_and_sends_a_standard_message() {
+        for (typed, expected) in [("pota", "CQ POTA IU3ABC IO91"), (" P o T a ", "CQ POTA IU3ABC IO91"), ("000", "CQ 000 IU3ABC IO91"), ("s", "CQ S IU3ABC IO91")] {
+            let (mut d, port, _) = driver();
+            d.handle(TxCommand::CallCq { modifier: Some(typed.to_string()) }, BASE + 1.0);
+            assert_eq!(last_text(&port), vec![expected.to_string()], "{typed}");
+            // il messaggio entra nel pacchetto standard: impacchettato e riletto torna identico (un testo libero sarebbe troncato a 13 caratteri)
+            let mut hashes = ft8::message::CallHashes::default();
+            let bits = ft8::message::pack(expected, &mut hashes).expect("pack");
+            assert_eq!(ft8::message::unpack(&bits, &mut hashes).expect("unpack"), expected);
+            assert_eq!(ft8::message::message_type(&bits).0, 1, "tipo standard per {expected}");
+        }
+        for bad in ["POTAX", "12", "1234", "A1", "D-X"] {
+            let (mut d, port, _) = driver();
+            let log = d.handle(TxCommand::CallCq { modifier: Some(bad.to_string()) }, BASE + 1.0);
+            assert!(log.iter().any(|l| l.contains("CQ non possibile")), "{bad}: {log:?}");
+            assert!(port.requests.lock().expect("richieste").is_empty(), "{bad}: niente in onda");
+        }
+    }
+
+    /// Un CQ scritto a mano prima non vince sul modificatore scelto dopo: esce il CQ con il modificatore.
+    #[test]
+    fn a_chosen_cq_modifier_replaces_the_hand_written_cq() {
+        let (mut d, port, _) = driver();
+        d.handle(TxCommand::SetTxText { n: 6, text: "CQ TEST IU3ABC IO91".into() }, BASE + 0.5);
+        d.handle(TxCommand::CallCq { modifier: Some("POTA".into()) }, BASE + 1.0);
+        assert_eq!(last_text(&port), vec!["CQ POTA IU3ABC IO91".to_string()]);
+    }
+
     /// Hound con salti di frequenza: il primo R+rapporto va sulla frequenza della spedizione, i successivi 300 Hz piu' su; fuori da Hound, con Split spento o su
     /// una frequenza comune dell'FT8 non salta.
     #[test]

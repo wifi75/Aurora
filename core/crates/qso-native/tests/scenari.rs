@@ -1663,6 +1663,10 @@ fn errors_are_reported_not_panicked() {
         Err(SeqError::InvalidModifier(_))
     ));
     assert!(b.seq.call_cq(Some("")).is_ok());
+    // nominativo non standard: il modificatore non entrerebbe nel CQ, quindi errore invece di un CQ diverso da quello scritto
+    let mut odd = Sequencer::new(Mode::Ft8, Station::new("PJ4/IU3ABC", "JN55"), opts()).expect("ok");
+    assert!(matches!(odd.call_cq(Some("POTA")), Err(SeqError::ModifierNeedsStandardCall(_))));
+    assert!(odd.call_cq(None).is_ok());
     let s = b.slot(1);
     assert!(matches!(
         b.seq.reply_to(s, &Decoded::new("HELLO", 0, 1000)),

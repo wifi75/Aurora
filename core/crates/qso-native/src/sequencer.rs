@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet};
 use crate::contest::{Activity, ContestSeq, contest_cq, contest_msgs, sent_exchange, translate};
 use crate::classify::{DisplayState, RxContext, classify_rx, classify_tx, de_call_and_grid, report as decoded_report, words};
 use crate::history::{Autoseq, Qso, QsoHistory, Sec, Status, algo};
-use crate::message::{Body, Message, base_call, is_modifier, is_std_call, is_valid_call, is_valid_locator, parse, same_station};
+use crate::message::{Body, Message, base_call, is_std_call, normalize_cq_modifier, is_valid_call, is_valid_locator, parse, same_station};
 use crate::score::{CallerFacts, caller_score};
 use crate::slot::{Mode, Slot};
 use crate::stdmsg::{StdMessages, apply_msk144_short, gen_cq, gen_std_msgs};
@@ -776,17 +776,17 @@ impl Sequencer {
     ///
     /// E' il comando `TriggerCQ` con l'invio (`MainWindow`, connessione `trigger_CQ`): preme il Tx6 e poi, se non e' gia' acceso, «Abilita Tx».
     pub fn call_cq(&mut self, modifier: Option<&str>) -> Result<(), SeqError> {
-        let modifier = match modifier.map(str::trim).filter(|m| !m.is_empty()) {
-            Some(m) => {
-                let up = m.to_ascii_uppercase();
-                if !is_modifier(&up) {
-                    return Err(SeqError::InvalidModifier(m.to_string()));
-                }
-                Some(up)
-            }
-            None => None,
-        };
+        let modifier = normalize_cq_modifier(modifier.unwrap_or(""))?;
+        // con un nominativo non standard il CQ non ha posto per il modificatore (`gen_cq` lo toglierebbe): meglio fermarsi che
+        // trasmettere un CQ diverso da quello scritto. In contest il CQ ha la sua forma e resta com'era.
+        if modifier.is_some() && self.contest.is_none() && !is_std_call(&self.my.call) {
+            return Err(SeqError::ModifierNeedsStandardCall(self.my.call.clone()));
+        }
         self.txwatchdog(false);
+        // un modificatore scelto apposta vale piu' del CQ scritto a mano prima: altrimenti uscirebbe ancora il testo vecchio
+        if modifier.is_some() {
+            self.tx_edits[5] = None;
+        }
         self.opts.cq_modifier = modifier;
         self.txb(6);
         self.enabled = true;

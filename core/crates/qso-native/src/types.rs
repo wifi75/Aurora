@@ -442,6 +442,8 @@ pub enum SeqError {
     OwnCall,
     /// Modificatore di CQ non ammesso.
     InvalidModifier(String),
+    /// Modificatore di CQ con un nominativo non standard: il messaggio standard non lo puo' portare.
+    ModifierNeedsStandardCall(String),
     /// Numero di messaggio fuori da 1..=6.
     InvalidTxNumber(u8),
     /// Il messaggio richiede un DX in collegamento.
@@ -455,7 +457,8 @@ impl fmt::Display for SeqError {
             SeqError::InvalidGrid(g) => write!(f, "locatore non valido: {g}"),
             SeqError::NotReplyable(t) => write!(f, "nessun mittente a cui rispondere in «{t}»"),
             SeqError::OwnCall => write!(f, "il messaggio e' del proprio nominativo"),
-            SeqError::InvalidModifier(m) => write!(f, "modificatore di CQ non ammesso: {m}"),
+            SeqError::InvalidModifier(m) => write!(f, "modificatore di CQ non ammesso: {m} (da 1 a 4 lettere A-Z oppure 3 cifre)"),
+            SeqError::ModifierNeedsStandardCall(c) => write!(f, "modificatore di CQ non possibile con il nominativo non standard {c}"),
             SeqError::InvalidTxNumber(n) => write!(f, "numero di messaggio fuori da 1..6: {n}"),
             SeqError::NoDx => write!(f, "nessun DX in collegamento"),
         }
