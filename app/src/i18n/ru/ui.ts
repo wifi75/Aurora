@@ -5031,6 +5031,7 @@ export const RU_UI: Record<string, string> = {
   "sstv.dtune.move": "Сигнал смещён на {hz} Гц: подстройте частоту",
   "sstv.dtune.ok": "Пилоты на метках ({hz} Гц)",
   "sstv.dtune.spectrum": "Спектр и водопад звука с метками пилотов",
+  "sstv.dtune.tx": "Передаваемый сигнал: спектр и водопад",
   "sstv.dtune.wait": "Нет захвата: совместите три линии с метками",
   "sstv.family.analog": "Аналоговый",
   "sstv.family.compat": "совместим с QSSTV и EasyPal",

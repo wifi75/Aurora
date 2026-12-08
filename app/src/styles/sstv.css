@@ -792,6 +792,8 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 
 /* ===== riquadri dell'immagine e della sintonia spostabili e ridimensionabili a mano (solo schermo grande); l'immagine tiene sempre il suo rapporto ===== */
 .sstv-movable { position: relative; min-width: 0; }
+/* spettro e cascata del segnale trasmesso: lo spazio e' sempre riservato (altezza del riquadro), cosi' a inizio e fine trasmissione il resto non salta */
+.sstv-txspec-slot { flex: none; min-height: 152px; min-width: 0; width: 100%; }
 .sstv-grip, .sstv-rs { display: none; }
 @media (min-width: 1180px) and (min-height: 640px) {
   .sstv-page:not(.sstv-page--solo) .sstv-movable { transform: translate(var(--mv-x, 0px), var(--mv-y, 0px)); }

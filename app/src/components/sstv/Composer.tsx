@@ -2,6 +2,8 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
+import { DigitalTuning } from './DigitalTuning';
+import { Movable, loadLayout, type SstvLayout } from './Movable';
 import { DigitalAdvancedMenu, DigitalModeFields, familyOf } from './Digital';
 import { useT, type Key } from '../../i18n';
 import {
@@ -514,6 +516,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
 
   // trasmissione
   const sending = snap.tx.state === 'sending';
+  // la posizione del riquadro dello spettro e' quella scelta per la sintonia in ricezione (stessa chiave): si rilegge a ogni trasmissione
+  const [layout, setLayout] = useState<SstvLayout>(loadLayout);
+  useEffect(() => {
+    if (sending) setLayout(loadLayout());
+  }, [sending]);
   const txFailed = (e: unknown) => {
     const code = e instanceof ApiError ? e.code : '';
     setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : code === 'digital_unavailable' ? t('sstv.dig.txPending') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
@@ -731,6 +738,15 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
             ) : null}
             {!bg && !sending ? <div className="sstv-drop-hint">{t('sstv.bg.drop')}</div> : null}
           </div>
+          </div>
+
+          {/* spettro e cascata del segnale che parte, come la sintonia in ricezione: solo mentre si trasmette; lo spazio resta riservato e il riquadro e' lo stesso (anche spostabile) */}
+          <div className="sstv-txspec-slot" data-testid="sstv-tx-spectrum-slot">
+            {sending ? (
+              <Movable id="tune" layout={layout} onLayout={setLayout}>
+                <DigitalTuning snap={snap} kind="tx" />
+              </Movable>
+            ) : null}
           </div>
 
           {/* una sola riga di stato, nello stesso posto della barra della ricezione */}

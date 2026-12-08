@@ -70,7 +70,7 @@ function palette(probe: CanvasRenderingContext2D, bg: string, mid: string, hot: 
  * cadono sui marcatori (frequenze mandate dal motore, 725, 1475 e 1850 Hz). Sotto: l'errore stimato dal ricevitore (verde sul
  * marcatore, ambra da correggere) e la barra della qualita' (verde i pacchetti buoni, rosso quelli persi).
  */
-export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
+export function DigitalTuning({ snap, kind = 'rx' }: { snap: SstvSnapshot; kind?: 'rx' | 'tx' }) {
   const t = useT();
   const specCanvas = useRef<HTMLCanvasElement>(null);
   const wfCanvas = useRef<HTMLCanvasElement>(null);
@@ -84,14 +84,14 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
   useEffect(
     () =>
       onSstv((ev) => {
-        if (ev.kind !== 'rx_dspec' || !ev.spectrum) return;
+        if (ev.kind !== (kind === 'tx' ? 'tx_spec' : 'rx_dspec') || !ev.spectrum) return;
         const s: DigitalSpectrum = { levels: ev.spectrum, step: ev.spectrum_step_hz ?? 3000 / 256, pilots: ev.pilots_hz ?? [], offset: ev.offset_hz ?? null };
         last.current = s;
         setOffset(s.offset);
         setPilots((p) => (p.length === s.pilots.length && p.every((v, i) => v === s.pilots[i]) ? p : s.pilots));
         redraw.current(true);
       }),
-    [],
+    [kind],
   );
 
   useEffect(() => {
@@ -235,6 +235,22 @@ export function DigitalTuning({ snap }: { snap: SstvSnapshot }) {
   const quality = Math.round(Math.max(0, Math.min(1, d?.quality ?? 0)) * 100);
   const sign = al.hz > 0 ? '+' : al.hz < 0 ? '−' : '±';
   const marks = pilots.length ? pilots.map((p) => Math.round(p)).join(', ') : '725, 1475, 1850';
+
+  // in trasmissione: lo stesso spettro e la stessa cascata, ma dell'audio che parte (il motore manda `tx_spec`); niente piloti ne' qualita'
+  if (kind === 'tx') {
+    return (
+      <div className="sstv-dtune sstv-dtune--tx" data-testid="sstv-tx-spectrum">
+        <canvas ref={specCanvas} className="sstv-dtune-spec" role="img" aria-label={t('sstv.dtune.tx')} />
+        <canvas ref={wfCanvas} className="sstv-dtune-wf" width={540} height={WF_ROWS} aria-hidden="true" />
+        <div className="sstv-dtune-row">
+          <span className="sstv-dtune-align sstv-dtune-align--ok" role="status">
+            <i aria-hidden="true" />
+            {t('sstv.dtune.tx')}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="sstv-dtune" data-testid="sstv-digital-tuning" title={t('sstv.dtune.hint', { hz: marks })}>

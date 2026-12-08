@@ -1,4 +1,4 @@
-﻿key,English,Russian
+key,English,Russian
 confirm.ok,OK,OK
 confirm.cancel,Cancel,Отмена
 nav.modeSoon,Coming soon,Скоро
@@ -4394,6 +4394,7 @@ sstv.rx.bySync,from the line rhythm (no VIS),по ритму строк (без 
 sstv.rx.byHand,chosen by hand,выбран вручную
 sstv.dtune.spectrum,Audio spectrum and waterfall with the pilot markers,Спектр и водопад звука с метками пилотов
 sstv.dtune.hint,The three frequency pilots of the HamDRM signal are steady tones: in the waterfall they show as three still vertical lines. With the right tuning they sit on the markers ({hz} Hz).,Три частотных пилота сигнала HamDRM — непрерывные тоны: в водопаде они видны как три неподвижные вертикальные линии. При правильной настройке они стоят на метках ({hz} Гц).
+sstv.dtune.tx,Transmitted signal: spectrum and waterfall,Передаваемый сигнал: спектр и водопад
 sstv.dtune.wait,Not locked: bring the three lines onto the markers,Нет захвата: совместите три линии с метками
 sstv.dtune.ok,Pilots on the markers ({hz} Hz),Пилоты на метках ({hz} Гц)
 sstv.dtune.move,Signal off by {hz} Hz: correct the tuning,Сигнал смещён на {hz} Гц: подстройте частоту
