@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato
+
+- **SSTV: quando la stazione smette di trasmettere la ricezione si chiude subito, senza righe di rumore**: prima, se il segnale spariva a meta' immagine, Aurora continuava fino a 30 secondi a disegnare righe di fruscio (il CAG della radio lo alza fino al livello del segnale) e in Robot 36 riempiva l'immagine. Ora, come MixW, dopo 4 righe di fila (e almeno un secondo) senza sincronismo e senza segnale SSTV la ricezione si chiude: si salva la parte ricevuta fino all'ultima riga buona e si torna in ascolto del prossimo VIS. Un buco di una o due righe (evanescenza) non interrompe l'immagine. Cambia anche il caso di un'interruzione lunga a meta' immagine (#93): l'immagine si chiude e, al ritorno del segnale, ne parte una nuova.
+
 ## 1.5.7 - 2026-12-08
 
 - **SSTV, il blocco menu + contenuto sta al centro della finestra larga** (#178, Luc): con la finestra larga il menu da 176 px, l'immagine 4:3, la sintonia e la colonna destra restano al centro invece che a sinistra; con la finestra stretta (blocco a tutta larghezza) nulla cambia. Misure, ordine, riquadri spostabili e strisce delle miniature in basso invariati.
