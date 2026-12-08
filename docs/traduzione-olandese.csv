@@ -1330,6 +1330,18 @@ pact.spotNever,No spot sent in this session.,In deze sessie is geen spot verstuu
 pact.spotLastOk,Last spot sent at {time}: {ref} {freq} kHz {mode}.,Laatste spot verstuurd om {time}: {ref} {freq} kHz {mode}.
 pact.spotLastErr,Spot failed at {time} ({ref} {freq} kHz {mode}): {error},Spot mislukt om {time} ({ref} {freq} kHz {mode}): {error}
 pact.spotFailed,Aurora could not request the spot (engine unreachable or command allowed only from the PC).,Aurora kon de spot niet aanvragen (engine niet bereikbaar of opdracht alleen vanaf de pc toegestaan).
+pact.err.off,Sending the POTA spot is off.,Het versturen van de POTA-spot staat uit.
+pact.err.auto_off,Automatic resending is off.,Automatisch opnieuw versturen staat uit.
+pact.err.park_invalid,Invalid park reference “{detail}”: write it like IT-0001.,Ongeldige parkreferentie “{detail}”: schrijf hem als IT-0001.
+pact.err.no_call,The station callsign is missing (Settings › Personal data).,De roepnaam van het station ontbreekt (Instellingen › Persoonlijke gegevens).
+pact.err.no_freq,Radio frequency unknown: spot not sent.,Frequentie van de radio onbekend: spot niet verstuurd.
+pact.err.mode_unsupported,Mode {detail} is not one of POTA’s: spot not sent.,Mode {detail} hoort niet bij die van POTA: spot niet verstuurd.
+pact.err.too_soon,Too soon: the same spot is sent again after 60 seconds.,Te vroeg: dezelfde spot wordt pas na 60 seconden opnieuw verstuurd.
+pact.err.auto_needs_manual,Automatic resending starts only after a first successful “Spot now”.,Automatisch opnieuw versturen begint pas na een eerste geslaagde “Nu spotten”.
+pact.err.unchanged,"Park, frequency and mode have not changed: nothing to resend.","Park, frequentie en mode zijn niet veranderd: niets opnieuw te versturen."
+pact.err.rejected,POTA rejected the spot ({detail}).,POTA heeft de spot geweigerd ({detail}).
+pact.err.http,POTA answered with an error: {detail},POTA antwoordde met een fout: {detail}
+pact.err.network,POTA unreachable: {detail},POTA niet bereikbaar: {detail}
 pact.park,Park,Park
 tip.pact.park,"The park reference, for example IT-0001","De parkreferentie, bijvoorbeeld IT-0001"
 pact.badPark,Invalid reference (example: IT-0001),Ongeldige referentie (voorbeeld: IT-0001)

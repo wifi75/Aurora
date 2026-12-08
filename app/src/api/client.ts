@@ -523,11 +523,24 @@ export interface PotaSpotStatus {
   frequency: string;
   mode: string;
   error: string | null;
+  /** Codice stabile dell'errore (l'interfaccia lo traduce) e dato da mostrare (modo, stato HTTP e corpo troncato). */
+  code?: string | null;
+  detail?: string;
+}
+
+/** La risposta a «Spotta ora»: `code`/`detail` per tradurre il motivo, `retry_ms` l'attesa se era solo troppo presto. */
+export interface PotaSpotResult {
+  ok: boolean;
+  error: string | null;
+  code?: string | null;
+  detail?: string;
+  retry_ms?: number;
+  spot: PotaSpotStatus;
 }
 
 /** Manda lo spot POTA dell'attivatore; nominativo, frequenza e modo li prende il core. `auto` = reinvio al cambio di frequenza o modo. */
-export async function sendPotaSpot(reference: string, auto: boolean): Promise<{ ok: boolean; error: string | null; spot: PotaSpotStatus }> {
-  return (await (await request('/online/pota/spot', { ...jsonInit({ reference, auto }), method: 'POST' })).json()) as { ok: boolean; error: string | null; spot: PotaSpotStatus };
+export async function sendPotaSpot(reference: string, auto: boolean): Promise<PotaSpotResult> {
+  return (await (await request('/online/pota/spot', { ...jsonInit({ reference, auto }), method: 'POST' })).json()) as PotaSpotResult;
 }
 
 export async function getPota(): Promise<PotaState> {

@@ -1330,6 +1330,18 @@ pact.spotNever,No spot sent in this session.,В этом сеансе спот �
 pact.spotLastOk,Last spot sent at {time}: {ref} {freq} kHz {mode}.,Последний спот отправлен в {time}: {ref} {freq} кГц {mode}.
 pact.spotLastErr,Spot failed at {time} ({ref} {freq} kHz {mode}): {error},Спот не удался в {time} ({ref} {freq} кГц {mode}): {error}
 pact.spotFailed,Aurora could not request the spot (engine unreachable or command allowed only from the PC).,Aurora не смогла запросить спот (движок недоступен или команда разрешена только с ПК).
+pact.err.off,Sending the POTA spot is off.,Отправка спота POTA выключена.
+pact.err.auto_off,Automatic resending is off.,Автоматическая повторная отправка выключена.
+pact.err.park_invalid,Invalid park reference “{detail}”: write it like IT-0001.,Неверный код парка «{detail}»: пишите как IT-0001.
+pact.err.no_call,The station callsign is missing (Settings › Personal data).,Нет позывного станции (Настройки › Личные данные).
+pact.err.no_freq,Radio frequency unknown: spot not sent.,Частота радиостанции неизвестна: спот не отправлен.
+pact.err.mode_unsupported,Mode {detail} is not one of POTA’s: spot not sent.,Вид связи {detail} не входит в список POTA: спот не отправлен.
+pact.err.too_soon,Too soon: the same spot is sent again after 60 seconds.,Слишком рано: тот же спот отправляется повторно только через 60 секунд.
+pact.err.auto_needs_manual,Automatic resending starts only after a first successful “Spot now”.,Автоматическая повторная отправка начинается только после первой успешной «Отправить спот».
+pact.err.unchanged,"Park, frequency and mode have not changed: nothing to resend.","Парк, частота и вид связи не изменились: повторно отправлять нечего."
+pact.err.rejected,POTA rejected the spot ({detail}).,POTA отклонил спот ({detail}).
+pact.err.http,POTA answered with an error: {detail},POTA ответил ошибкой: {detail}
+pact.err.network,POTA unreachable: {detail},POTA недоступен: {detail}
 pact.park,Park,Парк
 tip.pact.park,"The park reference, for example IT-0001","Референс парка, например IT-0001"
 pact.badPark,Invalid reference (example: IT-0001),Неверный референс (пример: IT-0001)

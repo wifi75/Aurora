@@ -74,7 +74,6 @@ export function PotaActivatorTab() {
             )}
           </Row>
         </Cells>
-        {spotOn && park !== '' && !parkOk ? <Message kind="alert">{t('pact.parkInvalid')}</Message> : null}
         <PotaSpotNow on={spotOn} park={park} className="pact-row" />
       </Group>
     </Page>

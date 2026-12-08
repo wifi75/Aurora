@@ -28,12 +28,22 @@ export function PotaSelfSpotter() {
     const previous = seen.current;
     seen.current = key;
     if (!armed || previous === null || previous === key) return;
-    const timer = window.setTimeout(() => {
+    let timer = 0;
+    let cancelled = false;
+    // se il core dice «troppo presto» (meno di 60 s dall'ultimo spot) si riprova una volta sola, allo scadere, se nel frattempo non e' cambiato niente
+    const send = (retry: boolean) => {
       sendPotaSpot(park, true)
+        .then((r) => {
+          if (!cancelled && !retry && !r.ok && r.code === 'too_soon' && r.retry_ms && r.retry_ms > 0) timer = window.setTimeout(() => send(true), r.retry_ms + 1000);
+        })
         .catch(() => null)
         .finally(() => void client.invalidateQueries({ queryKey: ['online-pota'] }));
-    }, AUTO_SETTLE_MS);
-    return () => window.clearTimeout(timer);
+    };
+    timer = window.setTimeout(() => send(false), AUTO_SETTLE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [key, armed, park, client]);
 
   return null;

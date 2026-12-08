@@ -15,3 +15,12 @@ describe('autospot POTA', () => {
     expect(spotKey(14_074_000, '')).toBeNull();
   });
 });
+
+describe('codici d’errore dello spot', () => {
+  it('traduce i codici noti e lascia il testo del core per gli altri', async () => {
+    const { spotErrorKey } = await import('./potaSelfSpot');
+    expect(spotErrorKey('mode_unsupported')).toBe('pact.err.mode_unsupported');
+    expect(spotErrorKey('boh')).toBeNull();
+    expect(spotErrorKey(null)).toBeNull();
+  });
+});
