@@ -101,6 +101,7 @@ own.publishAsk,"Publish «{title}»? It goes {who}, as a card with sound, until 
 own.previewTitle,How they will see it,Zo zien ze het
 own.previewEmpty,Write a title or pick a template: the card appears here.,Schrijf een titel of kies een sjabloon: de kaart verschijnt hier.
 own.previewWho,"It goes {who}, from {from} to {to}, bottom right with sound. ↺ = language not written: they see English or Italian.","Het gaat {who}, van {from} tot {to}, rechtsonder met geluid. ↺ = taal niet ingevuld: ze zien Engels of Italiaans."
+own.bigClose,Click or press Esc to close,
 own.previewSound,Try on my PC with sound,Proberen op mijn pc met geluid
 own.theme,Card theme,Kaartthema
 own.theme.none,Normal,Normaal

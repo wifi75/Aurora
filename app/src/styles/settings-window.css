@@ -553,3 +553,7 @@ html[data-theme='light'] .sw-l2.sw-on, html[data-theme='light'] .sw-l3.sw-on { b
 .own-style-mini { display: block; width: 144px; height: 92px; overflow: hidden; position: relative; pointer-events: none; }
 .own-style-mini .agent-card { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 360px; transform: scale(0.4); transform-origin: top left; animation: none; }
 .own-style-mini .agent-card.agent-card--t-natale { overflow: hidden; }
+.own-big { position: fixed; inset: 0; z-index: var(--layer-menu); display: grid; place-content: center; justify-items: center; gap: 14px; background: color-mix(in srgb, #000 62%, transparent); cursor: zoom-out; }
+.own-big-card { width: 360px; zoom: 1.5; }
+.own-big-card .agent-card { position: relative; left: auto; top: auto; right: auto; bottom: auto; animation: none; }
+.own-big-hint { margin: 0; color: #fff; font-size: 13px; }

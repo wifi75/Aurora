@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { askConfirm } from '../components/ConfirmHost';
 import { AgentCard, showAgentPopup, type AgentNotice } from '../components/AgentPopup';
 import {
@@ -169,6 +170,22 @@ function noticeOf(m: SignedMessage, lang: string, t: ReturnType<typeof useT>): A
  * «Messaggi agli utenti» (solo per l'autore): dalla 1.5.3 ogni messaggio e' firmato con la chiave privata dell'autore (file .pem, tenuto
  * solo in memoria); il servizio e Aurora controllano la firma. Le operazioni chiedono anche il segreto dell'amministratore, che resta su questo PC.
  */
+/** La cartolina ingrandita sopra la pagina: un clic fuori, sulla cartolina o Esc la chiudono. */
+function BigPreview({ children, onClose, hint }: { children: React.ReactNode; onClose: () => void; hint: string }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return createPortal(
+    <div className="own-big" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="own-big-card">{children}</div>
+      <p className="own-big-hint">{hint}</p>
+    </div>,
+    document.body,
+  );
+}
+
 export function OwnerMessagesTab() {
   const t = useT();
   const uiLang = useLang((st) => st.lang) as Lang;
@@ -185,6 +202,8 @@ export function OwnerMessagesTab() {
   const [before, setBefore] = useState('');
   const [festive, setFestive] = useState(false);
   const [theme, setTheme] = useState<Theme>('');
+  // grafica aperta in grande (clic su una miniatura); null = chiusa
+  const [big, setBig] = useState<Theme | null>(null);
   const [mode, setMode] = useState<LangMode>('all');
   const [langs, setLangs] = useState<MsgLang[]>([]);
   const [position, setPosition] = useState<MsgPosition>('tray');
@@ -604,7 +623,10 @@ export function OwnerMessagesTab() {
         <div className="own-styles" role="radiogroup" aria-label={t('own.styles')}>
           {MSG_STYLES.map((th) => {
             const name = th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none');
-            const pick = () => setTheme(th);
+            const pick = () => {
+              setTheme(th);
+              setBig(th);
+            };
             return (
               <div
                 key={th || 'none'}
@@ -629,6 +651,12 @@ export function OwnerMessagesTab() {
           })}
         </div>
       </Group>
+
+      {big !== null && (
+        <BigPreview onClose={() => setBig(null)} hint={t('own.bigClose')}>
+          <AgentCard notice={{ kind: 'IU3WJQ', title: draft ? inLang(draft.titolo, shown) : big ? t(`own.theme.${big}` as 'own.theme.natale') : t('own.theme.none'), text: draft ? inLang(draft.testo, shown) : '', primary: 'OK', secondary: '', theme: big || undefined, festive: festive }} still onLeave={() => undefined} />
+        </BigPreview>
+      )}
 
       <Group title={t('own.list')} className="own-g-list">
         {list === null ? (
