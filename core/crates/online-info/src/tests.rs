@@ -46,15 +46,15 @@ fn service(name: &str, fake: &Arc<Fake>) -> (Arc<OnlineService>, PathBuf) {
 }
 
 fn on(psk: bool, solar: bool) -> Settings {
-    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
+    Settings { psk, solar, dxped: false, pota: false, pota_dupes: false, pota_park_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
 }
 
 #[test]
 fn everything_is_on_from_the_factory_and_nothing_is_asked_once_switched_off() {
     let fake = Fake::new();
     let (s, path) = service("off", &fake);
-    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }, "accesi di fabbrica, POTA spento");
-    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }).expect("salvato");
+    assert_eq!(s.settings(), Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_park_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }, "accesi di fabbrica, POTA spento");
+    s.set_settings(Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_park_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }).expect("salvato");
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert!(!s.refresh_now(1_000_000, "IU3ABC"));
     assert_eq!((fake.psk_calls.load(Ordering::SeqCst), fake.solar_calls.load(Ordering::SeqCst)), (0, 0));
@@ -207,7 +207,7 @@ fn pota_spots_are_read_only_when_switched_on_every_90_seconds() {
     let path = std::env::temp_dir().join(format!("aurora-online-{}-pota.json", std::process::id()));
     std::fs::remove_file(&path).ok();
     let s = OnlineService::open(&path, fake.clone());
-    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true };
+    let off = Settings { psk: false, solar: false, dxped: false, pota: false, pota_dupes: false, pota_park_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true };
     s.set_settings(off).unwrap();
     assert!(!s.refresh_due(1_000_000, "IU3ABC"));
     assert_eq!(fake.calls.load(Ordering::SeqCst), 0, "spento: nessuna richiesta");
@@ -216,6 +216,13 @@ fn pota_spots_are_read_only_when_switched_on_every_90_seconds() {
     let snap = s.pota();
     assert_eq!(snap.fetched_ms, 1_000_000);
     assert_eq!(snap.spots["IU3ABC/P"].reference, "IT-0001");
+    // il parco per il doppione al cambio di parco (#176): solo con l'opzione accesa e con spot freschi
+    assert_eq!(s.current_park("IU3ABC", 1_000_000), None, "doppione al cambio di parco spento");
+    s.set_settings(Settings { pota: true, pota_park_dupes: true, ..off }).unwrap();
+    assert_eq!(s.current_park("IU3ABC", 1_000_000).as_deref(), Some("IT-0001"));
+    assert_eq!(s.current_park("IU3ABC/P", 1_000_000).as_deref(), Some("IT-0001"));
+    assert_eq!(s.current_park("IU3ABC", 1_000_000 + 10 * 60_000 + 1), None, "spot vecchi");
+    s.set_settings(Settings { pota: true, ..off }).unwrap();
     assert!(!s.refresh_due(1_000_000 + POTA_EVERY_MS - 1, "IU3ABC"), "non prima di 90 s");
     assert!(s.refresh_due(1_000_000 + POTA_EVERY_MS, "IU3ABC"));
     assert_eq!(fake.calls.load(Ordering::SeqCst), 2);

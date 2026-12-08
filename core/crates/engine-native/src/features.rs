@@ -233,6 +233,28 @@ impl PouncePolicy {
     }
 }
 
+/// Un riferimento POTA scritto bene (`IT-0001`, `K-12345`: da 1 a 4 lettere o cifre, un trattino, 4 o 5 cifre), in maiuscolo e senza spazi;
+/// `None` se vuoto o scritto male. E' la stessa forma che controlla l'autospot (`online_info::pota_spot`).
+pub fn pota_park(text: &str) -> Option<String> {
+    let park = text.trim().to_ascii_uppercase();
+    let (prefix, number) = park.split_once('-')?;
+    let prefix_ok = (1..=4).contains(&prefix.len()) && prefix.chars().all(|c| c.is_ascii_alphanumeric());
+    let number_ok = (4..=5).contains(&number.len()) && number.chars().all(|c| c.is_ascii_digit());
+    (prefix_ok && number_ok).then_some(park)
+}
+
+/// «Consenti il doppione se la stazione ha cambiato parco» (POTA, spento di fabbrica; segnalazione #176): Wait and Pounce puo' richiamare una
+/// stazione gia' collegata in questa sessione solo se l'opzione e' accesa, il parco attuale (`current`, dagli spot POTA) e' noto e scritto bene,
+/// il parco di **ogni** QSO precedente con lei (`previous`) e' noto e nessuno e' uguale a quello attuale. Se manca un dato resta il doppione
+/// (nessuna chiamata): chi e' gia' stato collegato in A, poi in B, e torna in A non si richiama.
+pub fn park_dupe_allowed(on: bool, current: Option<&str>, previous: &[Option<String>]) -> bool {
+    if !on || previous.is_empty() {
+        return false;
+    }
+    let Some(current) = current.and_then(pota_park) else { return false };
+    previous.iter().all(|p| p.as_deref().and_then(pota_park).is_some_and(|p| p != current))
+}
+
 /// Wait and Pounce (`updateRespondTarget` di `widgets/mainwindow.cpp` e `AutoRespondScoring.hpp` di WSJT-X 3.3): fra i CQ del periodo sceglie quello
 /// a cui rispondere. Come WSJT-X si scartano le stazioni gia' chiamate o collegate in questa sessione (`txLog`, `skip`) e, con «Max Dist», i CQ senza
 /// locatore; a parita' vince il primo (il confronto e' stretto come `considerDistance`/`considerMaximumDb`). Restituisce l'indice del decode scelto.
@@ -411,6 +433,24 @@ mod tests {
             let hz = hound_tx_hz(600, seed);
             assert!((HOUND_MIN_TX_HZ..HOUND_MAX_TX_HZ).contains(&hz), "{hz}");
         }
+    }
+
+    /// Doppione POTA al cambio di parco (#176): ammesso solo con parco attuale e precedenti noti e tutti diversi, e con l'opzione accesa.
+    #[test]
+    fn park_dupe_is_allowed_only_when_the_park_really_changed() {
+        let prev = |p: &[Option<&str>]| p.iter().map(|x| x.map(str::to_string)).collect::<Vec<_>>();
+        assert!(park_dupe_allowed(true, Some("IT-0002"), &prev(&[Some("IT-0001")])), "parco cambiato");
+        assert!(park_dupe_allowed(true, Some(" it-0002 "), &prev(&[Some("IT-0001")])), "maiuscole e spazi non contano");
+        assert!(!park_dupe_allowed(true, Some("IT-0001"), &prev(&[Some("it-0001")])), "stesso parco");
+        assert!(!park_dupe_allowed(true, None, &prev(&[Some("IT-0001")])), "parco attuale ignoto");
+        assert!(!park_dupe_allowed(true, Some("IT-0002"), &prev(&[None])), "parco del QSO precedente ignoto");
+        assert!(!park_dupe_allowed(true, Some("IT-0002"), &prev(&[Some("IT-0001"), None])), "uno dei precedenti ignoto");
+        assert!(!park_dupe_allowed(false, Some("IT-0002"), &prev(&[Some("IT-0001")])), "opzione spenta");
+        assert!(!park_dupe_allowed(true, Some("IT-0001"), &prev(&[Some("IT-0001"), Some("IT-0002")])), "tornato in un parco gia' collegato");
+        assert!(!park_dupe_allowed(true, Some("PARCO"), &prev(&[Some("IT-0001")])), "parco attuale scritto male");
+        assert!(!park_dupe_allowed(true, Some("IT-0002"), &[]), "senza QSO precedenti non c'e' doppione da consentire");
+        assert_eq!(pota_park("k-12345"), Some("K-12345".into()));
+        assert_eq!(pota_park("IT-01"), None);
     }
 
     /// Wait and Pounce: i quattro criteri di WSJT-X sugli stessi CQ, con le stazioni gia' chiamate scartate.

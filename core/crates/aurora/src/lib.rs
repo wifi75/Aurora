@@ -3465,6 +3465,14 @@ pub async fn run(
             let enrich = enrichment.map(|(db, worked)| Arc::new(Mutex::new(engine_jtdx::enrich::Enrichment::with_shared(db, worked).with_flags(Arc::clone(&highlight_flags)))));
             let mode_controls = Arc::clone(&native_controls);
             let (pota_online, pota_log) = (Arc::clone(&online), Arc::clone(&logbook));
+            // doppione POTA al cambio di parco (#176, spento di fabbrica): il parco attuale di una stazione dagli spot gia' letti, niente rete in piu'
+            {
+                let online = Arc::clone(&online);
+                native_controls.set_pota_park_hook(Arc::new(move |call: &str| {
+                    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+                    online.current_park(call, now_ms)
+                }));
+            }
             // con le Automazioni accese in modo reale il motore non risponde a chi le loro regole o i filtri di Attivita' di banda escludono
             {
                 let (automation, enrich, dial, controls) = (caller_automation.clone(), enrich.clone(), Arc::clone(&dial_hz), Arc::clone(&native_controls));

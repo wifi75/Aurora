@@ -354,6 +354,8 @@ type AttenuationHook = Arc<dyn Fn(u32) + Send + Sync>;
 
 /// Il filtro delle Automazioni sui chiamanti: riceve nominativo e testo del messaggio, restituisce il motivo se la stazione non va lavorata.
 pub type CallerFilter = Arc<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
+/// Il parco POTA attuale di un nominativo dagli spot (`NativeControls::set_pota_park_hook`).
+pub type PotaParkHook = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// Lo stato dei pulsanti: il decoder lo legge a ogni periodo.
 pub struct NativeControls {
@@ -452,6 +454,9 @@ pub struct NativeControls {
     ptt_lead_ms: AtomicU32,
     /// Chi porta il ritardo cambiato alla catena di trasmissione gia' costruita.
     ptt_lead_hook: Mutex<Option<Arc<dyn Fn(u32) + Send + Sync>>>,
+    /// Il parco POTA attuale di un nominativo dagli spot pubblici (`None` se ignoto o se le opzioni POTA sono spente): serve al doppione
+    /// consentito al cambio di parco (#176). Lo imposta chi avvia il motore.
+    pota_park_hook: Mutex<Option<PotaParkHook>>,
     /// Lo stato del CAT per «Non decodificare a radio scollegata» (lo scrive il programma, lo legge il ciclo della decodifica).
     pub radio_gate: crate::radio_gate::RadioGate,
 }
@@ -480,7 +485,7 @@ impl Default for NativeControls {
             .filter(|c| c.kind == Kind::Toggle && c.id != "monitor")
             .map(|c| (c.id.to_string(), matches!(c.id, "autoseq" | "agc" | "show_wanted" | "tx_period" | "auto_tx" | "split" | "ap_list" | "mtd")))
             .collect();
-        NativeControls { automation_live: AtomicBool::new(false), caller_filter: Mutex::new(None), monitor: AtomicBool::new(true), decoding: AtomicBool::new(false), rx_df: AtomicU32::new(1500), tx_df: AtomicU32::new(1500), mode_code: AtomicU8::new(0), redecode: AtomicBool::new(false), attenuation: AtomicU32::new(DEFAULT_ATTENUATION_TENTHS), levels: Mutex::new(BandLevels::default()), switches: Mutex::new(switches), tx_view: Mutex::new(TxView::default()), fox_view: Mutex::new(aurora_core::FoxSnapshot::default()), transmitting: AtomicBool::new(false), sender: Mutex::new(None), meters: Mutex::new(None), s_estimate: Mutex::new(None), band_memory: AtomicBool::new(false), tune_memory: AtomicBool::new(false), tuning: AtomicBool::new(false), halt_now: Mutex::new(None), on_air: Mutex::new(None), attenuation_hook: Mutex::new(None), sequence: Mutex::new(None), contest: Mutex::new(None), all_txt: AtomicU8::new(1), session_grid: Mutex::new(None), swr_limit: AtomicU32::new(DEFAULT_SWR_LIMIT_HUNDREDTHS), alerts: Mutex::new(Vec::new()), tx_chain: Mutex::new(None), decoder_start: AtomicU8::new(crate::features::DecoderStart::Normal.code()), full_duplex: AtomicBool::new(false), hound_auto: AtomicBool::new(true), wait_features: AtomicBool::new(false), pounce_policy: AtomicU8::new(crate::features::PouncePolicy::First.code()), otp: Mutex::new(crate::features::OtpSettings::default()), otp_hook: Mutex::new(None), fox_verification: Mutex::new(None), ultrafox_seen_ms: AtomicU64::new(0), status_published: AtomicBool::new(false), split_probe: Mutex::new(None), tx_audio_planned: AtomicU32::new(0), erase_hook: Mutex::new(None), tx_audio_hook: Mutex::new(None), ptt_lead_ms: AtomicU32::new(DEFAULT_PTT_LEAD_MS), ptt_lead_hook: Mutex::new(None), radio_gate: crate::radio_gate::RadioGate::default() }
+        NativeControls { automation_live: AtomicBool::new(false), caller_filter: Mutex::new(None), monitor: AtomicBool::new(true), decoding: AtomicBool::new(false), rx_df: AtomicU32::new(1500), tx_df: AtomicU32::new(1500), mode_code: AtomicU8::new(0), redecode: AtomicBool::new(false), attenuation: AtomicU32::new(DEFAULT_ATTENUATION_TENTHS), levels: Mutex::new(BandLevels::default()), switches: Mutex::new(switches), tx_view: Mutex::new(TxView::default()), fox_view: Mutex::new(aurora_core::FoxSnapshot::default()), transmitting: AtomicBool::new(false), sender: Mutex::new(None), meters: Mutex::new(None), s_estimate: Mutex::new(None), band_memory: AtomicBool::new(false), tune_memory: AtomicBool::new(false), tuning: AtomicBool::new(false), halt_now: Mutex::new(None), on_air: Mutex::new(None), attenuation_hook: Mutex::new(None), sequence: Mutex::new(None), contest: Mutex::new(None), all_txt: AtomicU8::new(1), session_grid: Mutex::new(None), swr_limit: AtomicU32::new(DEFAULT_SWR_LIMIT_HUNDREDTHS), alerts: Mutex::new(Vec::new()), tx_chain: Mutex::new(None), decoder_start: AtomicU8::new(crate::features::DecoderStart::Normal.code()), full_duplex: AtomicBool::new(false), hound_auto: AtomicBool::new(true), wait_features: AtomicBool::new(false), pounce_policy: AtomicU8::new(crate::features::PouncePolicy::First.code()), otp: Mutex::new(crate::features::OtpSettings::default()), otp_hook: Mutex::new(None), fox_verification: Mutex::new(None), ultrafox_seen_ms: AtomicU64::new(0), status_published: AtomicBool::new(false), split_probe: Mutex::new(None), tx_audio_planned: AtomicU32::new(0), erase_hook: Mutex::new(None), tx_audio_hook: Mutex::new(None), ptt_lead_ms: AtomicU32::new(DEFAULT_PTT_LEAD_MS), ptt_lead_hook: Mutex::new(None), pota_park_hook: Mutex::new(None), radio_gate: crate::radio_gate::RadioGate::default() }
     }
 }
 
@@ -1230,6 +1235,19 @@ impl NativeControls {
         if let Ok(mut slot) = self.ptt_lead_hook.lock() {
             *slot = Some(hook);
         }
+    }
+
+    /// Chi da' il parco POTA attuale di un nominativo (vedi `pota_park_hook`).
+    pub fn set_pota_park_hook(&self, hook: PotaParkHook) {
+        if let Ok(mut slot) = self.pota_park_hook.lock() {
+            *slot = Some(hook);
+        }
+    }
+
+    /// Il parco POTA attuale di `call` dagli spot, se noto e se il doppione al cambio di parco e' acceso.
+    pub fn pota_park_of(&self, call: &str) -> Option<String> {
+        let hook = self.pota_park_hook.lock().ok().and_then(|slot| slot.clone())?;
+        hook(call).as_deref().and_then(crate::features::pota_park)
     }
 
     /// Chi avvisa gli altri della «Cancella» premuta qui (vedi `erase_hook`).

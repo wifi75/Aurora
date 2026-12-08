@@ -53,6 +53,25 @@ pub fn parse(body: &str) -> Result<BTreeMap<String, PotaSpot>, String> {
     Ok(out)
 }
 
+/// Il nominativo senza prefissi e suffissi di barra (`IU3ABC/P` -> `IU3ABC`): la parte piu' lunga.
+fn base_call(call: &str) -> String {
+    call.trim().split('/').max_by_key(|p| p.len()).unwrap_or_default().to_ascii_uppercase()
+}
+
+/// Il parco dello spot di `call`: prima il nominativo intero, poi quello senza barre (come `spotFor` dell'interfaccia). `None` se non c'e' spot.
+pub fn park_of(spots: &BTreeMap<String, PotaSpot>, call: &str) -> Option<String> {
+    let full = call.trim().to_ascii_uppercase();
+    if full.is_empty() {
+        return None;
+    }
+    let spot = spots.get(&full).or_else(|| {
+        let base = base_call(&full);
+        spots.get(&base).or_else(|| spots.iter().find(|(k, _)| base_call(k) == base).map(|(_, s)| s))
+    })?;
+    let park = spot.reference.trim().to_ascii_uppercase();
+    (!park.is_empty()).then_some(park)
+}
+
 /// Vero se il messaggio e' un «CQ POTA ...».
 pub fn is_pota_cq(text: &str) -> bool {
     let mut tokens = text.split_whitespace();
@@ -89,6 +108,16 @@ mod tests {
         let b = &spots["IU3ABD"];
         assert_eq!((b.name.as_str(), b.mode.as_str()), ("Parco col nome vecchio", "FT4"));
         assert!((b.freq_khz - 10136.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn finds_the_park_by_full_or_base_callsign() {
+        let spots = parse(SAMPLE).expect("lista valida");
+        assert_eq!(park_of(&spots, "IU3ABC/P").as_deref(), Some("IT-0001"), "lo spot che il parser tiene (il primo della lista)");
+        assert_eq!(park_of(&spots, "iu3abc").as_deref(), Some("IT-0001"), "senza barre");
+        assert_eq!(park_of(&spots, "IU3ABD").as_deref(), Some("IT-0003"));
+        assert_eq!(park_of(&spots, "IU3XYZ"), None);
+        assert_eq!(park_of(&spots, ""), None);
     }
 
     #[test]

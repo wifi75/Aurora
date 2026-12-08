@@ -313,7 +313,8 @@ pub struct TxDriver<P: TxPort + ?Sized> {
     /// «Usa RRR» come lo ha scelto l'operatore: in JT65 e JT9 si manda sempre RRR (RR73 non e' un messaggio di quei modi).
     rrr_user: bool,
     /// Le stazioni gia' collegate in questa sessione (per «Risp B4» spento), con la banda: in contest conta solo la banda in uso.
-    logged: Vec<(String, String)>,
+    /// I QSO di questa sessione: nominativo, banda e parco POTA che aveva negli spot al momento del QSO (`None` se ignoto, #176).
+    logged: Vec<(String, String, Option<String>)>,
     /// La banda dell'ultimo periodo (minuscola).
     cur_band: String,
     /// «Consenti cambi di frequenza Tx durante la trasmissione» (scheda Generali, `TxQSYAllowed`); di base si'.
@@ -1418,7 +1419,9 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                 QEvent::QsoComplete(rec) => {
                     // chi e' stato appena collegato non serve piu' in coda; e' ora di passare alla prossima stazione
                     self.queue.retain(|q| !q.call.eq_ignore_ascii_case(&rec.call));
-                    self.logged.push((rec.call.clone(), band.to_ascii_lowercase()));
+                    // il parco POTA della stazione dagli spot, se noto e con il doppione al cambio di parco acceso: serve a Wait and Pounce (#176)
+                    let park = self.controls.pota_park_of(&rec.call);
+                    self.logged.push((rec.call.clone(), band.to_ascii_lowercase(), park.clone()));
                     // un tetto largo: in sessioni di giorni l'elenco non cresce senza fine (si perdono solo i collegamenti piu' vecchi)
                     if self.logged.len() > 5000 {
                         self.logged.drain(..self.logged.len() - 5000);
@@ -1449,6 +1452,8 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                         },
                         // Q65 Pileup: i QSO sono EME (`PROP_MODE=EME` nel log)
                         prop_mode: self.seq.contest().map(|c| c.activity.prop_mode().to_string()).unwrap_or_default(),
+                        // `SIG`=POTA e `SIG_INFO`=parco nel record ADIF (solo con il doppione al cambio di parco acceso e il parco negli spot)
+                        pota_ref: park.unwrap_or_default(),
                         ..Default::default()
                     });
                 }
@@ -1477,7 +1482,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                             StopReason::SingleQso => "single_qso",
                             _ => "finished",
                         };
-                        let call = stop_call(self.seq.dx(), reason, self.logged.last().map(|(c, _)| c.as_str()));
+                        let call = stop_call(self.seq.dx(), reason, self.logged.last().map(|(c, _, _)| c.as_str()));
                         self.controls.raise_alert(
                             aurora_core::TxAlert { kind: aurora_core::TxAlertKind::TxStopped, detail: format!("{slug}|{call}"), value: None, limit: None },
                             Some(STOP_ALERT_TTL),
@@ -1704,11 +1709,21 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         }
         let policy = crate::features::PouncePolicy::from_code(self.controls.pounce_policy.load(Ordering::Relaxed));
         let grid = self.seq.station().grid.clone();
-        let logged: Vec<String> = self.logged.iter().filter(|(_, b)| self.contest_limits.is_none() || *b == self.cur_band).map(|(c, _)| c.clone()).collect();
+        let logged: Vec<(String, Option<String>)> =
+            self.logged.iter().filter(|(_, b, _)| self.contest_limits.is_none() || *b == self.cur_band).map(|(c, _, p)| (c.clone(), p.clone())).collect();
         // «Non rispondere a chi e' stato lavorato oggi o ieri»: vale anche per Pounce, con l'ultimo QSO del log e non solo della sessione (come
         // `actionIgnoreToday` di WSJT-X, che guarda `txLog`)
         let seq = &self.seq;
-        let skip = |c: &str| logged.iter().any(|l| l.eq_ignore_ascii_case(c)) || seq.ignores_recent(c, now_s);
+        let controls = &self.controls;
+        let skip = |c: &str| {
+            let previous: Vec<Option<String>> = logged.iter().filter(|(l, _)| l.eq_ignore_ascii_case(c)).map(|(_, p)| p.clone()).collect();
+            // POTA (#176, opzione spenta di fabbrica): chi ha cambiato parco rispetto a ogni QSO di questa sessione con lei e' un contatto nuovo,
+            // e non lo ferma nemmeno «lavorato oggi o ieri»; con un parco ignoto resta il doppione
+            if !previous.is_empty() && crate::features::park_dupe_allowed(true, controls.pota_park_of(c).as_deref(), &previous) {
+                return false;
+            }
+            !previous.is_empty() || seq.ignores_recent(c, now_s)
+        };
         // con le Automazioni accese in modo reale i CQ delle stazioni escluse (continente, paese, novita'...) non si scelgono: prima il filtro valeva solo per
         // chi chiama me, e Wait and Pounce rispondeva anche a un continente escluso (segnalazione #81)
         let filter = self.controls.active_caller_filter();
@@ -1780,7 +1795,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                 continue;
             }
             let known = |c: &str| c.eq_ignore_ascii_case(&from);
-            if self.seq.dx().is_some_and(known) || self.queue.iter().any(|q| known(&q.call)) || (!self.opts.answer_worked_before && self.logged.iter().any(|(c, b)| known(c) && (self.contest_limits.is_none() || *b == self.cur_band))) {
+            if self.seq.dx().is_some_and(known) || self.queue.iter().any(|q| known(&q.call)) || (!self.opts.answer_worked_before && self.logged.iter().any(|(c, b, _)| known(c) && (self.contest_limits.is_none() || *b == self.cur_band))) {
                 continue;
             }
             // «Non rispondere a chi e' stato lavorato oggi o ieri» vale anche con «Risp B4»: la coda risponde con la scelta forzata, il filtro dei
@@ -2657,7 +2672,7 @@ mod tests {
         controls.wait_features.store(true, Ordering::Relaxed);
         controls.set_switch("pounce", true);
         controls.pounce_policy.store(crate::features::PouncePolicy::MaxSignal.code(), Ordering::Relaxed);
-        d.logged.push(("DL1AAA".into(), "20m".into()));
+        d.logged.push(("DL1AAA".into(), "20m".into(), None));
         let decoded = vec![("CQ DL1AAA JO62".to_string(), 10, 900), ("CQ K1ABC FN42".to_string(), -3, 1200), ("CQ W9XYZ EN52".to_string(), -15, 1500)];
         let (_, log) = d.after_slot(SLOT_MS, &decoded, BASE + 14.2, 14_074_000, "20m");
         assert!(d.seq.is_enabled(), "{log:?}");
@@ -2671,6 +2686,36 @@ mod tests {
         controls.set_switch("pounce", true);
         let (_, log) = d.after_slot(SLOT_MS, &decoded, BASE + 14.2, 14_074_000, "20m");
         assert!(!d.seq.is_enabled(), "{log:?}");
+    }
+
+    /// POTA (#176): Wait and Pounce richiama una stazione gia' collegata solo se negli spot ha un parco diverso da quello del QSO precedente;
+    /// stesso parco, parco ignoto (prima o adesso) o nessun parco dagli spot (opzione spenta: il gancio da' `None`) lasciano il doppione.
+    #[test]
+    fn wait_and_pounce_calls_a_worked_station_again_only_after_a_park_change() {
+        let decoded = vec![("CQ POTA DL1AAA JO62".to_string(), 10, 900)];
+        let cases: [(Option<&str>, Option<&str>, bool); 5] =
+            [(Some("DE-0002"), Some("DE-0001"), true), (Some("DE-0001"), Some("DE-0001"), false), (None, Some("DE-0001"), false), (Some("DE-0002"), None, false), (None, None, false)];
+        for (now, before, called) in cases {
+            let (mut d, _port, controls) = driver();
+            controls.wait_features.store(true, Ordering::Relaxed);
+            controls.set_switch("pounce", true);
+            let now = now.map(str::to_string);
+            controls.set_pota_park_hook(Arc::new(move |_call: &str| now.clone()));
+            d.logged.push(("DL1AAA".into(), "20m".into(), before.map(str::to_string)));
+            let (_, log) = d.after_slot(SLOT_MS, &decoded, BASE + 14.2, 14_074_000, "20m");
+            assert_eq!(d.seq.dx() == Some("DL1AAA"), called, "adesso {now:?}, prima {before:?}: {log:?}", now = controls.pota_park_of("DL1AAA"));
+        }
+    }
+
+    /// Il parco dagli spot passa solo se scritto bene (maiuscolo); senza spot o con un parco scritto male non c'e'.
+    #[test]
+    fn the_park_hook_gives_only_well_formed_parks() {
+        let (_, _port, controls) = driver();
+        controls.set_pota_park_hook(Arc::new(|call: &str| (call == "K1ABC").then(|| "us-1234".to_string())));
+        assert_eq!(controls.pota_park_of("K1ABC").as_deref(), Some("US-1234"), "maiuscolo e controllato");
+        assert_eq!(controls.pota_park_of("W9XYZ"), None);
+        controls.set_pota_park_hook(Arc::new(|_call: &str| Some("PARCO".to_string())));
+        assert_eq!(controls.pota_park_of("K1ABC"), None, "un parco scritto male non conta");
     }
 
     /// Con le Automazioni accese in modo reale Wait and Pounce non risponde ai CQ delle stazioni escluse dal filtro (segnalazione #81).
@@ -3049,7 +3094,7 @@ mod tests {
         b.controls.set_switch("answer_all", true);
         let setup = aurora_core::ContestSetup { activity: "standard".into(), bands: vec!["20m".into(), "40m".into()], modes: vec!["FT8".into()], next_serial: 1, ..Default::default() };
         b.d.handle(TxCommand::Contest(Some(setup)), BASE);
-        b.d.logged.push(("K1ABC".into(), "20m".into()));
+        b.d.logged.push(("K1ABC".into(), "20m".into(), None));
         b.d.seq.set_worked_scope("20m");
         b.d.seq.mark_worked("K1ABC");
         b.d.after_slot(SLOT_MS, &[("IU3ABC K1ABC FN42".to_string(), -10, 1200)], BASE + 14.3, 14_074_000, "20m");

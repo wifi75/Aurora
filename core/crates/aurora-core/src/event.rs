@@ -260,6 +260,10 @@ pub struct QsoRecord {
     /// Modo di propagazione (`PROP_MODE` dell'ADIF, per esempio `EME`); vuoto = non scritto.
     #[serde(default)]
     pub prop_mode: String,
+    /// Parco POTA del corrispondente (`SIG`=`POTA` e `SIG_INFO` dell'ADIF), preso dagli spot POTA al momento del QSO solo con «Consenti il doppione
+    /// se la stazione ha cambiato parco» acceso (#176); vuoto = non scritto. Va nei record ADIF (file e UDP), non nel database del log di Aurora.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pota_ref: String,
     /// QSL di carta inviata e ricevuta (`QSL_SENT`, `QSL_RCVD` dell'ADIF): `Y`, `N` o vuoto (non indicato). Si scrivono a mano nella
     /// finestra «Aggiungi QSO» o nella correzione del QSO; vanno nel log di Aurora e nel suo file ADIF, non nei datagrammi UDP.
     #[serde(default)]

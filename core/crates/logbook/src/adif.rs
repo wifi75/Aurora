@@ -291,6 +291,11 @@ pub fn jtdx_record_with(q: &QsoRecord, station: &Station, fallback_date: &str, e
     if !q.prop_mode.is_empty() {
         jtdx_field(&mut r, "PROP_MODE", &q.prop_mode);
     }
+    // il parco POTA del corrispondente dagli spot (#176): `SIG`/`SIG_INFO`, non `MY_SIG` (quello e' il parco dell'attivatore)
+    if !q.pota_ref.is_empty() {
+        jtdx_field(&mut r, "SIG", "POTA");
+        jtdx_field(&mut r, "SIG_INFO", &q.pota_ref);
+    }
     r.push_str(&contest_suffix(q, false));
     if let Some(date) = eqsl_date {
         r.push_str(" <EQSL_QSL_SENT:1>Y");
@@ -350,6 +355,11 @@ pub fn jtdx_file_record_with(q: &QsoRecord, station: &Station, fallback_date: &s
     if !q.prop_mode.is_empty() {
         jtdx_field(&mut r, "prop_mode", &q.prop_mode);
     }
+    // il parco POTA del corrispondente dagli spot (#176): `SIG`/`SIG_INFO`, non `MY_SIG` (quello e' il parco dell'attivatore)
+    if !q.pota_ref.is_empty() {
+        jtdx_field(&mut r, "sig", "POTA");
+        jtdx_field(&mut r, "sig_info", &q.pota_ref);
+    }
     // la QSL di carta scritta a mano (Y o N); vuota = non indicata, niente campo
     for (name, v) in [("qsl_sent", &q.qsl_sent), ("qsl_rcvd", &q.qsl_rcvd)] {
         let v = crate::qsl_flag(v);
@@ -382,6 +392,17 @@ mod prop_mode_tests {
         assert!(jtdx_file_record(&q, &station, "20261201").contains("<prop_mode:3>EME"));
         let plain = QsoRecord { prop_mode: String::new(), ..q };
         assert!(!jtdx_record(&plain, &station, "20261201").contains("PROP_MODE"));
+    }
+
+    /// Il parco POTA del corrispondente (#176) va in `SIG`/`SIG_INFO`; vuoto non scrive niente.
+    #[test]
+    fn hunted_park_writes_sig_and_sig_info() {
+        let station = Station { call: "IU3ABC".into(), grid: "IO91wm".into(), tx_power: String::new() };
+        let q = QsoRecord { call: "IU3ABC".into(), band: "20m".into(), mode: "FT8".into(), freq_hz: 14_074_000, pota_ref: "IT-0001".into(), ..Default::default() };
+        assert!(jtdx_record(&q, &station, "20261201").contains("<SIG:4>POTA <SIG_INFO:7>IT-0001"));
+        assert!(jtdx_file_record(&q, &station, "20261201").contains("<sig:4>POTA <sig_info:7>IT-0001"));
+        let plain = QsoRecord { pota_ref: String::new(), ..q };
+        assert!(!jtdx_record(&plain, &station, "20261201").contains("<SIG:"));
     }
 }
 

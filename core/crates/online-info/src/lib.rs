@@ -119,6 +119,9 @@ pub struct Settings {
     /// Doppioni POTA (pagina «CQ speciali», spento di fabbrica): un «CQ POTA» di una stazione gia' lavorata e' di nuovo da lavorare se oggi
     /// (giorno UTC) non e' a log sulla stessa banda e nello stesso modo (`pota::worked_tag_for_hunter`).
     pub pota_dupes: bool,
+    /// «Consenti il doppione se la stazione ha cambiato parco» (pagina «CQ speciali», spento di fabbrica; vale solo con `pota` acceso, #176):
+    /// Wait and Pounce richiama una stazione gia' collegata in questa sessione se negli spot ha un parco diverso da quello di ogni QSO precedente.
+    pub pota_park_dupes: bool,
     /// Autospot POTA dell'attivatore (pagina «CQ speciali», spento di fabbrica): permette «Spotta ora».
     pub pota_spot: bool,
     /// Con l'autospot acceso, rimanda lo spot quando cambiano frequenza o modo (spento di fabbrica).
@@ -129,7 +132,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
+        Settings { psk: true, solar: true, dxped: true, pota: false, pota_dupes: false, pota_park_dupes: false, pota_spot: false, pota_spot_auto: false, psk_tls: true }
     }
 }
 
@@ -283,6 +286,16 @@ impl OnlineService {
 
     pub fn pota(&self) -> PotaSnapshot {
         lock(&self.state).pota.clone()
+    }
+
+    /// Il parco POTA attuale di `call` dagli spot (prima il nominativo intero, poi senza barre), solo con la lettura degli spot e il doppione al
+    /// cambio di parco accesi e con spot letti senza errore negli ultimi 10 minuti; `None` altrimenti (#176).
+    pub fn current_park(&self, call: &str, now_ms: u64) -> Option<String> {
+        let state = lock(&self.state);
+        if !state.settings.pota || !state.settings.pota_park_dupes || state.pota.error.is_some() || now_ms.saturating_sub(state.pota.fetched_ms) > 10 * 60_000 {
+            return None;
+        }
+        pota::park_of(&state.pota.spots, call)
     }
 
     /// L'ultimo autospot POTA tentato in questa sessione.
