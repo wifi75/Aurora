@@ -759,9 +759,10 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-screen:not(.sstv-screen--native) { flex: none; width: var(--mv-w, var(--sstv-main-w)); max-width: none; height: auto; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-stage .sstv-tune { max-width: none; }
   .sstv-page:not(.sstv-page--solo) .sstv-statusbar { margin-top: auto; contain: inline-size; width: 100%; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar { margin-top: 0; }
   .sstv-page:not(.sstv-page--solo) .sstv-composer { min-height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; gap: 0.8rem; align-items: stretch; }
-  .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; position: sticky; top: 0; height: 100cqh; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; }
   .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: visible; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: static; }
