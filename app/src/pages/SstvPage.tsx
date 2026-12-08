@@ -194,12 +194,40 @@ function SstvBody({ solo }: { solo: boolean }) {
     </>
   );
 
+  // finestra larga: il blocco menu + contenuto sta al centro. Il contenuto si centra da se' (justify-content), il menu segue con --sstv-shift:
+  // meta' dello spazio che il contenuto (immagine 4:3 + colonna destra da 400 px) lascia libero nel riquadro principale. Le misure interne non cambiano.
+  const layoutRef = useRef<HTMLDivElement | null>(null);
+  const loaded = Boolean(data);
+  useEffect(() => {
+    const layout = layoutRef.current;
+    const main = layout?.querySelector<HTMLElement>('.sstv-main');
+    if (!layout || !main || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const wide = window.matchMedia('(min-width: 1180px) and (min-height: 640px)').matches;
+      if (solo || !wide) {
+        layout.style.removeProperty('--sstv-shift');
+        return;
+      }
+      const rem = parseFloat(getComputedStyle(main).fontSize) || 16;
+      const gap = 0.8 * rem;
+      const w = main.clientWidth;
+      const h = main.clientHeight;
+      const imgW = Math.max(12 * rem, Math.min(w - 400 - gap, ((h - 8.5 * rem) * 4) / 3));
+      const free = Math.max(0, w - imgW - 400 - gap);
+      layout.style.setProperty('--sstv-shift', `${Math.round(free / 2)}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, [solo, loaded]);
+
   return (
     <div className={`sstv-page${solo ? ' sstv-page--solo' : ''}`}>
       <h1 className="sstv-title-sr">{t('sstv.title')}</h1>
 
       {snap.isError ? <p className="notice">{t('set.loadError')}</p> : null}
-      <div className="sstv-layout">
+      <div className="sstv-layout" ref={layoutRef}>
         <SstvMenu snap={data} view={view} onView={setView} onChanged={refresh} sending={sending} freq={freqPicker} setModeSlot={setModeSlot} setViewSlot={setViewSlot} setTxSlot={setTxSlot} setEditSlot={setEditSlot} top={top} />
         {data ? (
           <div className="sstv-body">

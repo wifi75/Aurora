@@ -763,7 +763,9 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
-  .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: start; gap: 0.8rem; align-items: stretch; }
+  .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
+  /* il blocco menu + contenuto sta al centro: il contenuto si centra da se', il menu lo segue di --sstv-shift (calcolata in SstvPage) */
+  .sstv-page:not(.sstv-page--solo) .sstv-menu { transform: translateX(var(--sstv-shift, 0px)); }
   .sstv-page:not(.sstv-page--solo) .sstv-rx-aside { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-side { order: 0; align-self: stretch; flex: none; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-log { grid-column: auto; align-self: stretch; align-content: start; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -779,7 +781,7 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-page:not(.sstv-page--solo) .sstv-statusbar { margin-top: auto; contain: inline-size; width: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar { margin-top: 0; }
   .sstv-page:not(.sstv-page--solo) .sstv-composer { min-height: 100%; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; gap: 0.8rem; align-items: stretch; }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
   .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; }
   .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: visible; }
