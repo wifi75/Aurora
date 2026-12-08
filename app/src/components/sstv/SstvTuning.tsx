@@ -19,6 +19,9 @@ const SCALE_FLOOR = 8;
 const SCALE_HEADROOM = 1.2;
 /** Sotto questo scarto la sintonia si dice giusta (due passi: l'immagine non cambia a occhio). */
 const GOOD_HZ = 12.5;
+/** La curva mostrata insegue l'istogramma con questa costante di tempo; la scala dimezza in SCALE_FALL_MS. */
+const HIST_EASE_MS = 35;
+const SCALE_FALL_MS = 600;
 
 /** Frequenza al centro del livello `level`. */
 export function levelToHz(level: number): number {
@@ -102,6 +105,8 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
   const redraw = useRef<() => void>(() => undefined);
   // tetto della scala verticale: sale subito con una punta nuova, scende piano (niente sfarfallio)
   const scale = useRef({ top: SCALE_FLOOR, at: 0 });
+  const shown = useRef<number[]>([]);
+  const shownAt = useRef(0);
   const [steps, setSteps] = useState(Math.round((rx.tune_hz ?? 0) / TUNE_STEP_HZ));
   const pending = useRef(0);
 
@@ -153,6 +158,8 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
       const col = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       const line = col('--sstv-hist-line', '#3cf0d0');
       const fill = col('--sstv-hist-fill', '#19d3c5');
+      const fillLo = col('--sstv-hist-fill-lo', '#3d7bff');
+      const fillHi = col('--sstv-hist-fill-hi', '#ff4fd8');
       const mark = col('--sstv-hist-mark', '#ff5a64');
       const peakCol = col('--sstv-hist-peak', '#ffd24a');
       const okCol = col('--sstv-hist-ok', '#4dff9a');
@@ -163,11 +170,27 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
       const base = h - dpr;
       const span = base - top - dpr;
       const xOfLevel = (lv: number) => ((lv + 0.5) / HIST_BINS) * w;
-      const smooth = smoothHist(hist.current);
-      const want = Math.max(SCALE_FLOOR, smooth.reduce((m, v) => Math.max(m, v), 0) * SCALE_HEADROOM);
-      // scende con un dimezzamento ogni 1,5 s, in tempo e non a fotogrammi
+      // la curva mostrata insegue l'ultimo istogramma con una breve interpolazione nel tempo (costante HIST_EASE_MS): nessuno scatto a 25 Hz
       const now = performance.now();
-      const fall = scale.current.top * 0.5 ** ((now - scale.current.at) / 1500);
+      const target = hist.current;
+      const prev = shown.current;
+      const dt = Math.min(200, now - shownAt.current);
+      shownAt.current = now;
+      const k = 1 - Math.exp(-dt / HIST_EASE_MS);
+      let moving = prev.length !== HIST_BINS;
+      const cur = new Array<number>(HIST_BINS);
+      for (let i = 0; i < HIST_BINS; i += 1) {
+        const tv = target[i] ?? 0;
+        const pv = prev.length === HIST_BINS ? (prev[i] ?? 0) : 0;
+        const nv = Math.abs(tv - pv) < 0.05 ? tv : pv + (tv - pv) * k;
+        if (nv !== tv) moving = true;
+        cur[i] = nv;
+      }
+      shown.current = cur;
+      const smooth = smoothHist(cur);
+      const want = Math.max(SCALE_FLOOR, smooth.reduce((m, v) => Math.max(m, v), 0) * SCALE_HEADROOM);
+      // scende con un dimezzamento ogni 0,6 s, in tempo e non a fotogrammi
+      const fall = scale.current.top * 0.5 ** ((now - scale.current.at) / SCALE_FALL_MS);
       scale.current = { top: want > fall ? want : Math.max(want, fall), at: now };
       const yOf = (v: number) => base - (Math.min(scale.current.top, v) / scale.current.top) * span;
 
@@ -188,23 +211,31 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
       if (smooth.some((v) => v > 0)) {
         const pts: number[] = [];
         for (let x = 0; x <= w; x += 1) pts.push(yOf(curveAt(smooth, (x / w) * HIST_BINS - 0.5)));
-        const grad = ctx.createLinearGradient(0, top, 0, base);
-        grad.addColorStop(0, fill);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = grad;
+        // silhouette piena: tinta che cambia con la frequenza (da 1200 a 2300 Hz) e fondo che si scurisce verso il basso
+        const hue = ctx.createLinearGradient(xOfLevel(hzToLevel(1100)), 0, xOfLevel(hzToLevel(2400)), 0);
+        hue.addColorStop(0, fillLo);
+        hue.addColorStop(0.5, fill);
+        hue.addColorStop(1, fillHi);
+        ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, base);
         pts.forEach((y, x) => ctx.lineTo(x, y));
         ctx.lineTo(w, base);
         ctx.closePath();
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.clip();
+        ctx.fillStyle = hue;
+        ctx.fillRect(0, top, w, base - top + dpr);
+        const shade = ctx.createLinearGradient(0, top, 0, base);
+        shade.addColorStop(0, 'rgba(8,17,31,0)');
+        shade.addColorStop(1, 'rgba(8,17,31,0.6)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, top, w, base - top + dpr);
+        ctx.restore();
         ctx.lineWidth = Math.max(1.25, 1.5 * dpr);
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = line;
+        ctx.strokeStyle = hue;
         ctx.shadowColor = line;
-        ctx.shadowBlur = 4 * dpr;
+        ctx.shadowBlur = 8 * dpr;
         ctx.beginPath();
         pts.forEach((y, x) => (x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
         ctx.stroke();
@@ -253,6 +284,8 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
           ctx.stroke();
         }
       }
+      // finche' la curva non ha raggiunto l'ultimo istogramma o la scala sta ancora scendendo, un altro fotogramma
+      if (typeof requestAnimationFrame !== 'undefined' && (moving || scale.current.top > want * 1.01 + 0.01)) schedule();
     };
     // un solo disegno per fotogramma, anche se gli eventi arrivano piu' fitti
     let frame = 0;

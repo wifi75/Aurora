@@ -90,3 +90,36 @@ fn l_istogramma_mette_il_tono_al_suo_livello_e_poi_si_svuota() {
     // il silenzio da' valori a caso: i cassetti del tono devono essere scesi
     assert!(dec.histogram()[64] < h[64]);
 }
+
+/// Centro di massa dell'istogramma (in livelli) per un tono a frequenza nota.
+fn centro_istogramma(hz: f32) -> f64 {
+    let mut dec = Decoder::new(DecoderConfig::default());
+    let tone: Vec<f32> = (0..RATE as usize / 2).map(|n| (std::f32::consts::TAU * hz * n as f32 / RATE as f32).sin()).collect();
+    dec.push(&tone);
+    let h = dec.histogram();
+    let total: f64 = h.iter().map(|&v| f64::from(v)).sum();
+    h.iter().enumerate().map(|(i, &v)| i as f64 * f64::from(v)).sum::<f64>() / total
+}
+
+/// L'asse dell'istogramma e' quello dei segni dell'interfaccia: 1200, 1500 e 2300 Hz cadono sui livelli 16, 64 e 192 (6,25 Hz per livello,
+/// centro del cassetto), senza mezzo cassetto di scarto.
+#[test]
+fn i_toni_di_riferimento_cadono_sul_livello_dei_segni() {
+    for (hz, level) in [(1200.0f32, 16.0f64), (1500.0, 64.0), (2300.0, 192.0)] {
+        let c = centro_istogramma(hz);
+        assert!((c - level).abs() < 0.2, "{hz} Hz al livello {c:.2}, atteso {level}");
+    }
+}
+
+/// La curva segue il segnale in meno di 200 ms: dopo un salto da 1500 a 2300 Hz il vecchio picco e' sparito.
+#[test]
+fn l_istogramma_segue_un_salto_di_frequenza_in_meno_di_200_ms() {
+    let mut dec = Decoder::new(DecoderConfig::default());
+    let tone = |hz: f32, ms: usize| -> Vec<f32> { (0..RATE as usize * ms / 1000).map(|n| (std::f32::consts::TAU * hz * n as f32 / RATE as f32).sin()).collect() };
+    dec.push(&tone(1500.0, 500));
+    assert!(dec.histogram()[64] > 20);
+    dec.push(&tone(2300.0, 200));
+    let h = dec.histogram();
+    assert_eq!(h[64], 0, "il vecchio picco deve essere sceso dopo 200 ms");
+    assert!(h[192] > 20, "il nuovo picco deve essere salito");
+}
