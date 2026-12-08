@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **SSTV digitale (HamDRM) piu' chiaro, come in QSSTV ed EasyPal**: il selettore dice «Digitale (HamDRM)» con il sottotitolo «compatibile con QSSTV e EasyPal» e la ricezione spiega in breve la differenza fra analogico e digitale (niente VIS, si sceglie a mano). In ricezione: spie di sincronismo TIME/FRAME, FAC e MSC, livello dell'audio in dB, QAM, protezione e interleave del corrispondente, griglia verde/rossa dei segmenti ricevuti e mancanti. In trasmissione «Opzioni avanzate» (solo dal PC): QAM 4/16/64, interleave corto/lungo, protezione alta/normale, Reed-Solomon nessuno/RS1-RS4, con i consigli di QSSTV per HF e VHF/UHF e i byte massimi dell'immagine; di fabbrica tutto come prima. La compatibilita' in onda con QSSTV ed EasyPal non e' ancora provata.
+
 ## 1.5.4 - 2026-12-08
 
 - **Cartolina dell'aggiornamento: niente piu' pagina «connessione non privata»**: i pulsanti della cartolina (Aggiorna ora, Chiudi) aprivano `https://aurora-update/`, un nome che in alcune reti aziendali si risolve davvero e mostrava l'errore del certificato. Ora usano uno schema proprio (`aurora-update://`) che non passa mai dalla rete.
