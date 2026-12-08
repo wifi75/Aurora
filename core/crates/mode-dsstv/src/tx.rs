@@ -133,7 +133,7 @@ impl Default for TxConfig {
             run_in: crate::mot::RUN_IN,
             run_out: crate::mot::RUN_OUT,
             crest_db: None,
-            peak: 0.8,
+            peak: 0.95,
             bandpass: true,
         }
     }
@@ -835,7 +835,7 @@ impl TxStream {
             flushed: false,
             norm: 1.0,
             clip,
-            // il filtro e la ripulitura fanno ricrescere un po' i picchi: margine di 2 dB
+            // il filtro e la ripulitura fanno ricrescere un po' i picchi: margine di 2 dB (il picco massimo e' salito da 0,8 a 0,95: +1,5 dB di livello, il DRM era basso)
             gain: 0.8 * peak / a,
             peak,
             pending: Vec::new(),
