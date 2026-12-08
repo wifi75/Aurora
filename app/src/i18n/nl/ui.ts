@@ -3789,6 +3789,7 @@ export const NL_UI: Record<string, string> = {
   "own.addBtn": "Knop toevoegen",
   "own.badToken": "Verkeerde sleutel.",
   "own.before": "Alleen voor versies ouder dan",
+  "own.bigClose": "Klik of druk op Esc om te sluiten",
   "own.btnText": "Knoptekst",
   "own.buttons": "Knoppen (maximaal 3, de eerste is de hoofdknop)",
   "own.cancel": "Annuleren",

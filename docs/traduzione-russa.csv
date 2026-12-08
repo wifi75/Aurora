@@ -101,7 +101,7 @@ own.publishAsk,"Publish «{title}»? It goes {who}, as a card with sound, until 
 own.previewTitle,How they will see it,Как это увидят
 own.previewEmpty,Write a title or pick a template: the card appears here.,Напишите заголовок или выберите шаблон: карточка появится здесь.
 own.previewWho,"It goes {who}, from {from} to {to}, bottom right with sound. ↺ = language not written: they see English or Italian.","Уйдёт {who}, с {from} по {to}, в правом нижнем углу со звуком. ↺ = язык не написан: увидят английский или итальянский."
-own.bigClose,Click or press Esc to close,
+own.bigClose,Click or press Esc to close,Нажмите или Esc, чтобы закрыть
 own.previewSound,Try on my PC with sound,Проверить на моём ПК со звуком
 own.theme,Card theme,Оформление карточки
 own.theme.none,Normal,Обычное

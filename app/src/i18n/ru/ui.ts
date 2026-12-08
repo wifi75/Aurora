@@ -3789,6 +3789,7 @@ export const RU_UI: Record<string, string> = {
   "own.addBtn": "Добавить кнопку",
   "own.badToken": "Неверный секрет.",
   "own.before": "Только версиям старше",
+  "own.bigClose": "Нажмите или Esc",
   "own.btnText": "Текст кнопки",
   "own.buttons": "Кнопки (до 3, первая — главная)",
   "own.cancel": "Отмена",
