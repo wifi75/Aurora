@@ -635,7 +635,7 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 
 /* pagina: testata sottile (modo, finestra) e sotto due colonne, il menu a sinistra e il contenuto a destra */
 .sstv-head { flex-wrap: nowrap; }
-.sstv-layout { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 0.8rem; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.sstv-layout { display: grid; grid-template-columns: var(--sstv-menu-w, 264px) minmax(0, 1fr); gap: 0.8rem; align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .sstv-layout > .sstv-body { display: contents; }
 .sstv-layout > .sstv-main-wrap { min-width: 0; }
 .sstv-title-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -656,6 +656,12 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-menu-edit .sstv-toolbar-edit .sstv-btn { min-width: 0; padding-inline: 4px; justify-content: center; }
 .sstv-menu-edit .sstv-toolbar-edit .sstv-btn:last-child { grid-column: 1 / -1; }
 .sstv-menu-end { margin-top: auto; padding-top: 4px; }
+/* menu largo: i pulsanti della stessa funzione stanno uno accanto all'altro (Dimensione reale | Ripristina disposizione, Trasmetti-con-tono | Solo tono), il resto resta a tutta larghezza; se il testo non entra va a capo dentro il pulsante, che cresce pari all'altro */
+.sstv-menu .sstv-menu-view, .sstv-menu .sstv-menu-tx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.sstv-menu .sstv-menu-view > .sstv-views, .sstv-menu .sstv-menu-view > .sstv-slider, .sstv-menu .sstv-menu-tx > .sstv-btn--big, .sstv-menu .sstv-menu-tx > .sstv-toolbar-state { grid-column: 1 / -1; }
+html:root:root .sstv-page .sstv-menu :is(.sstv-menu-view > :is(.sstv-native, .sstv-layout-reset), .sstv-menu-tx > .sstv-btn:not(.sstv-btn--big)) {
+  height: auto; min-height: var(--sb-h); padding: 3px 5px; justify-content: center; text-align: center; line-height: 1.15; font-size: 11.5px; overflow-wrap: anywhere; min-width: 0; width: 100%;
+}
 .sstv-menu .sstv-toolbar-state { white-space: normal; font-size: 11px; line-height: 1.25; }
 .sstv-menu .freq-picker { width: 100%; }
 .sstv-menu-mode > .sstv-btn { width: 100%; justify-content: center; }
@@ -676,7 +682,7 @@ html:root:root .sstv-menu .sstv-views { display: flex; width: 100%; padding: 0; 
 html:root:root .sstv-menu .sstv-views button {
   flex: 1 1 0; min-width: 0; box-sizing: border-box; min-height: var(--sb-h); height: auto; padding: 3px 6px; margin: 0; cursor: pointer;
   border: 1px solid var(--sb-bd) !important; background: var(--sb-bg) !important; background-image: none !important; color: var(--sb-fg) !important; box-shadow: none !important;
-  font: inherit; font-size: var(--sb-fs); font-weight: var(--sb-fw); line-height: 1.15; text-align: center; white-space: normal;
+  font: inherit; font-size: var(--sb-fs); font-weight: var(--sb-fw); line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: anywhere;
 }
 html:root:root .sstv-menu .sstv-views button:hover:not(:disabled):not(.on) { background: var(--sb-hover) !important; }
 html:root:root .sstv-menu .sstv-views button.on { background: var(--sb-on-bg) !important; color: var(--sb-on-fg) !important; border-color: var(--sb-on-bd) !important; position: relative; z-index: 1; }
@@ -744,7 +750,7 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 .sstv-rx-aside { display: contents; }
 .sstv-previewcard { position: relative; box-sizing: border-box; width: 100%; max-width: var(--sstv-main-w, var(--sstv-art-w, 520px)); aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--border); background: #000; }
 .sstv-previewcard .sstv-artboard { width: min(100cqw, calc(100cqh * var(--sstv-ar, 1.25))); max-width: none; margin: 0; box-shadow: none; }
-.sstv-statusbar { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-width: 0; height: 28px; padding: 0 10px; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
+.sstv-statusbar { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-width: 0; min-height: 28px; padding: 3px 10px; overflow: hidden; white-space: normal; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
 .sstv-statusbar em { font-style: normal; font-weight: 600; color: var(--text-muted); }
 .sstv-statusbar b { font-weight: 700; }
 .sstv-st-item { display: inline-flex; align-items: center; gap: 4px; flex: none; }
