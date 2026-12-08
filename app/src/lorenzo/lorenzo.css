@@ -630,6 +630,22 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(15rem, 1fr) minmax(0, 1.15fr);
 }
+/* finestra stretta: una colonna anche con i pannelli; la colonna scorre e i pannelli non si schiacciano a zero */
+@media (max-width: 900px) {
+  .lor-body--panels,
+  .lor-body--wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(14rem, 1fr) minmax(0, 1.4fr);
+  }
+  .lor-body--panels .lor-side,
+  .lor-body--wide .lor-side {
+    overflow-y: auto;
+  }
+  .lor-body--panels .lor-panels,
+  .lor-body--wide .lor-panels {
+    flex: 1 0 18rem;
+  }
+}
 .lor-panels {
   flex: 1;
   min-height: 0;
