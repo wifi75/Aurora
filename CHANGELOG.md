@@ -2,7 +2,10 @@
 
 ## Non rilasciato
 
+## 1.5.4 - 2026-12-08
+
 - **Cartolina dell'aggiornamento: niente piu' pagina «connessione non privata»**: i pulsanti della cartolina (Aggiorna ora, Chiudi) aprivano `https://aurora-update/`, un nome che in alcune reti aziendali si risolve davvero e mostrava l'errore del certificato. Ora usano uno schema proprio (`aurora-update://`) che non passa mai dalla rete.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.5.3 - 2026-12-07
 
