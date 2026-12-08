@@ -86,6 +86,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
   {
     kind: 'new',
     title: [
+      'Lorenzo: attività per banda, indici solari, DT, finestrella degli avvisi e tasti rapidi',
+      'Lorenzo: band activity, solar indices, DT, alert window and hot keys',
+      'Lorenzo: Bandaktivität, Sonnenindizes, DT, Hinweisfenster und Tastenkürzel',
+      'Lorenzo : activité par bande, indices solaires, DT, fenêtre des alertes et raccourcis',
+      'Lorenzo: actividad por banda, índices solares, DT, ventana de avisos y teclas rápidas',
+      'Lorenzo: atividade por banda, índices solares, DT, janela dos alertas e teclas rápidas',
+    ],
+    text: [
+      'Barra in basso con le stazioni attive per banda (decode e spot del cluster), SFI/A/K e lo scarto DT fuori tolleranza (evidenziato anche sulle schede); riepilogo degli avvisi della sessione con clic per filtrare; popup in una finestrella che resta davanti; tasti rapidi configurabili; testi liberi pronti dalla scheda della stazione (solo nel campo del testo libero, la trasmissione resta all’operatore).',
+      'Bottom bar with the active stations per band (decodes and cluster spots), SFI/A/K and the out-of-tolerance DT offset (also highlighted on the cards); summary of the session alerts with click to filter; pop-ups in a small window that stays on top; configurable hot keys; ready free texts from the station card (only into the free-text field, transmitting stays with the operator).',
+      'Untere Leiste mit den aktiven Stationen pro Band (Dekodierungen und Cluster-Spots), SFI/A/K und dem DT-Versatz außerhalb der Toleranz (auch auf den Karten hervorgehoben); Übersicht der Hinweise der Sitzung mit Klick zum Filtern; Pop-ups in einem kleinen Fenster, das vorne bleibt; einstellbare Tastenkürzel; fertige Freitexte aus der Stationskarte (nur ins Freitextfeld, Senden bleibt beim Operator).',
+      'Barre du bas avec les stations actives par bande (décodages et spots du cluster), SFI/A/K et le décalage DT hors tolérance (aussi mis en évidence sur les fiches) ; résumé des alertes de la session avec clic pour filtrer ; pop-ups dans une petite fenêtre qui reste devant ; raccourcis configurables ; textes libres prêts depuis la fiche de la station (seulement dans le champ du texte libre, l’émission reste à l’opérateur).',
+      'Barra inferior con las estaciones activas por banda (decodificaciones y spots del cluster), SFI/A/K y el desfase DT fuera de tolerancia (resaltado también en las fichas); resumen de los avisos de la sesión con clic para filtrar; ventanas emergentes en una ventanita que queda delante; teclas rápidas configurables; textos libres listos desde la ficha de la estación (solo en el campo de texto libre, transmitir sigue siendo del operador).',
+      'Barra de baixo com as estações ativas por banda (descodificações e spots do cluster), SFI/A/K e o desvio DT fora da tolerância (também destacado nas fichas); resumo dos alertas da sessão com clique para filtrar; pop-ups numa janela pequena que fica à frente; teclas rápidas configuráveis; textos livres prontos a partir da ficha da estação (só no campo de texto livre, a transmissão fica com o operador).',
+    ],
+  },
+  {
+    kind: 'new',
+    title: [
       'CAT: FM dati da solo sulle frequenze FM',
       'CAT: data FM by itself on FM frequencies',
       'CAT: FM-Daten automatisch auf FM-Frequenzen',
