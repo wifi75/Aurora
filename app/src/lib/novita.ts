@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.4',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T06:45:16Z',
     kind: 'fixed',
     title: [
       'Cartolina dell’aggiornamento: niente più «connessione non privata»',
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.4',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T06:45:16Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
