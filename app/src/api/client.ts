@@ -1937,9 +1937,18 @@ export type SstvFamily = 'analog' | 'digital';
 export type SstvRobustness = 'A' | 'B' | 'E';
 /** Banda: stretta (~2,3 kHz) o larga (~2,5 kHz). */
 export type SstvBandwidth = 'narrow' | 'wide';
+export type SstvQam = 'qam4' | 'qam16' | 'qam64';
+export type SstvInterleave = 'short' | 'long';
+export type SstvProtection = 'high' | 'normal';
+export type SstvReedSolomon = 'none' | 'rs1' | 'rs2' | 'rs3' | 'rs4';
 export interface SstvDigitalSettings {
   robustness: SstvRobustness;
   bandwidth: SstvBandwidth;
+  /** Opzioni avanzate (assenti con un motore vecchio: valgono 16-QAM, corto, alta, RS2). */
+  qam?: SstvQam;
+  interleave?: SstvInterleave;
+  protection?: SstvProtection;
+  rs?: SstvReedSolomon;
 }
 /** Id del modo digitale nella cronologia e nella trasmissione. */
 export const SSTV_DIGITAL_MODE = 'hamdrm';
@@ -1949,8 +1958,17 @@ export interface SstvDigitalRx {
   locked: boolean;
   robustness: SstvRobustness | null;
   bandwidth: SstvBandwidth | null;
+  /** Parametri del MSC letti dal FAC (assenti con un motore vecchio). */
+  qam?: SstvQam | null;
+  interleave?: SstvInterleave | null;
+  protection?: SstvProtection | null;
+  /** Spie: FAC e MSC con CRC giusto nell'ultima supertrama / trama (tempo e trama = `locked`). */
+  fac_ok?: boolean;
+  msc_ok?: boolean;
   received: number;
   total: number;
+  /** Segmenti noti: il totale, o il piu' alto visto + 1. */
+  known?: number;
   quality: number;
   call: string | null;
   /** Segmenti mancanti del file in arrivo (o di quello rimasto incompleto) e i primi per numero. */
@@ -2002,6 +2020,9 @@ export interface SstvSnapshot {
   /** L'SSTV digitale riceve / trasmette davvero (falso finche' il motore digitale non e' pronto o con un motore vecchio). */
   digital_rx_available?: boolean;
   digital_tx_available?: boolean;
+  /** Byte massimi dell'immagine compressa con le impostazioni digitali attuali, e tempo massimo (s). */
+  digital_capacity_bytes?: number | null;
+  digital_max_seconds?: number | null;
 }
 
 export interface SstvImageEntry {

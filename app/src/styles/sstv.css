@@ -553,3 +553,21 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-digital-quality { display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: var(--text-muted); font-weight: 600; }
 .sstv-digital-quality meter { flex: 1; height: 0.9rem; }
 .sstv-digital-quality b { color: var(--text); font-family: var(--font-data); min-width: 3ch; text-align: right; }
+.sstv-family-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+.sstv-family-sub { font-size: 0.72rem; color: var(--text-muted); line-height: 1.1; white-space: nowrap; }
+.sstv-dig-intro { margin: 0; }
+.sstv-digital-params { font-weight: 500; color: var(--text-muted); }
+.sstv-digital-sync { flex-wrap: wrap; gap: 0.45rem; }
+.sstv-lamp { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-raised); color: var(--text-muted); font-family: var(--font-data); font-size: 0.78rem; }
+.sstv-lamp::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.sstv-lamp.on { color: var(--text); border-color: color-mix(in srgb, var(--ok) 55%, var(--border)); }
+.sstv-lamp.on::before { background: var(--ok); }
+.sstv-digital-level { margin-left: auto; }
+.sstv-seg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(0.6rem, 1fr)); gap: 2px; max-height: 6.5rem; overflow-y: auto; }
+.sstv-seg-grid i { display: block; aspect-ratio: 1; border-radius: 2px; }
+.sstv-seg-grid i.ok { background: var(--ok); }
+.sstv-seg-grid i.miss { background: var(--danger); }
+.sstv-digital-adv { flex-basis: 100%; font-size: 0.86rem; }
+.sstv-digital-adv summary { cursor: pointer; color: var(--text-muted); font-weight: 600; }
+.sstv-digital-adv-fields { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: end; margin-top: 0.35rem; }
+

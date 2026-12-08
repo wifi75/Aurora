@@ -4,7 +4,7 @@ import type { SstvSnapshot } from '../../api/client';
 
 vi.mock('../../api/client', () => ({ putSstv: vi.fn(() => Promise.resolve()), sstvTransmitBsr: vi.fn(() => Promise.resolve({})) }));
 import { putSstv, sstvTransmitBsr } from '../../api/client';
-import { DigitalRxPanel, FamilySwitch, digitalOf, familyOf } from './Digital';
+import { DigitalModeFields, DigitalRxPanel, FamilySwitch, digitalOf, familyOf } from './Digital';
 
 const SNAP: SstvSnapshot = {
   rx: { listening: true, receiving: false, mode: null, width: 320, height: 256, rows: 0, sync: 0, offset_hz: 0, level_db: -40, last_image: null },
@@ -27,7 +27,7 @@ describe('SSTV digitale', () => {
     const changed = vi.fn();
     render(<FamilySwitch snap={SNAP} onChanged={changed} />);
     expect(screen.getByRole('radio', { name: 'Analogico' })).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Digitale' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Digitale (HamDRM)' }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(putSstv).toHaveBeenCalledWith(expect.objectContaining({ family: 'digital', default_mode: 'M1', digital: { robustness: 'B', bandwidth: 'wide' } }));
     // la famiglia gia' scelta non si risalva
@@ -69,5 +69,39 @@ describe('SSTV digitale', () => {
   it('waits for a signal when nothing is locked', () => {
     render(<DigitalRxPanel snap={{ ...SNAP, digital_rx_available: true, rx: { ...SNAP.rx, digital: null } }} />);
     expect(screen.getByText('In attesa di un segnale HamDRM…')).toBeInTheDocument();
+  });
+
+  it('shows sync lamps, signal parameters, level and the segment grid', () => {
+    const snap: SstvSnapshot = {
+      ...SNAP,
+      digital_rx_available: true,
+      rx: { ...SNAP.rx, level_db: -23.4, digital: { locked: true, robustness: 'B', bandwidth: 'wide', qam: 'qam64', protection: 'normal', interleave: 'long', fac_ok: true, msc_ok: false, received: 4, total: 0, known: 6, missing: 2, missing_list: [1, 3], quality: 0.5, call: null } },
+    };
+    const { container } = render(<DigitalRxPanel snap={snap} />);
+    expect(screen.getByText(/64-QAM · Protezione: Normale · Interleave: Lungo/)).toBeInTheDocument();
+    expect(screen.getByText('TIME/FRAME')).toHaveClass('on');
+    expect(screen.getByText('FAC')).toHaveClass('on');
+    expect(screen.getByText('MSC')).not.toHaveClass('on');
+    expect(screen.getByText('-23 dB')).toBeInTheDocument();
+    expect(container.querySelectorAll('.sstv-seg-grid i.ok')).toHaveLength(4);
+    expect(container.querySelectorAll('.sstv-seg-grid i.miss')).toHaveLength(2);
+  });
+
+  it('draws no grid when not all missing indices are known', () => {
+    const snap: SstvSnapshot = { ...SNAP, digital_rx_available: true, rx: { ...SNAP.rx, digital: { locked: true, robustness: 'B', bandwidth: 'wide', received: 4, total: 10, missing: 3, missing_list: [1], quality: 0.5, call: null } } };
+    const { container } = render(<DigitalRxPanel snap={snap} />);
+    expect(container.querySelector('.sstv-seg-grid')).toBeNull();
+  });
+
+  it('saves the advanced options and shows the byte budget', async () => {
+    const changed = vi.fn();
+    const snap: SstvSnapshot = { ...SNAP, settings: { ...SNAP.settings, family: 'digital' }, digital_capacity_bytes: 12345, digital_max_seconds: 120 };
+    render(<DigitalModeFields snap={snap} onChanged={changed} />);
+    expect(screen.getByLabelText('QAM')).toHaveValue('qam16');
+    expect(screen.getByLabelText('Reed-Solomon')).toHaveValue('rs2');
+    expect(screen.getByText(/in 120 s/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Interleave'), { target: { value: 'long' } });
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    expect(putSstv).toHaveBeenCalledWith(expect.objectContaining({ digital: { robustness: 'B', bandwidth: 'wide', interleave: 'long' } }));
   });
 });
