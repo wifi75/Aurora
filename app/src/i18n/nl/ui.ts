@@ -4750,6 +4750,8 @@ export const NL_UI: Record<string, string> = {
   "scq.lead": "Herkent CQ’s zoals “CQ POTA IU3ABC IO91” in FT8 en FT4. Alles staat standaard uit: zet de schakelaar aan en daarna in de tabel alleen wat je nodig hebt.",
   "scq.openAlerts": "Meldingen en geluiden openen",
   "scq.openAuto": "Automatisering openen",
+  "scq.parkDupes": "Dubbel toestaan als het station van park gewisseld is",
+  "scq.parkDupesLead": "Voor parkjagers met Wait and Pounce: een station dat in deze sessie al gewerkt is, wordt opnieuw aangeroepen als het in de POTA-spots een ander park heeft dan bij elke eerdere QSO ermee. «Park opzoeken in de POTA-spots» moet aan staan. Is het huidige park of dat van een eerdere QSO onbekend (bijvoorbeeld QSO’s uit vorige sessies), dan blijft het een dubbel. Het park uit de spot wordt in de QSO geschreven (SIG_INFO). Standaard uit.",
   "scq.pota": "Park opzoeken in de POTA-spots",
   "scq.potaLead": "Naast “CQ POTA” toont het het park, elke 90 seconden gelezen uit de openbare spots van api.pota.app. Privacy: het leest alleen en verstuurt niets persoonlijks (de site ziet alleen het IP-adres).",
   "scq.showLead": "Een speciale CQ is “CQ <soort> <roepnaam> [locator]”. Met de kolom Label aan verschijnt de soort naast de CQ in Bandactiviteit; de tooltip van de regel toont de soort en, bij POTA, het park als dat bekend is.",

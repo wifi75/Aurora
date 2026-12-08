@@ -120,4 +120,20 @@ export const potaActStrings = {
     'Para los cazadores de parques: POTA acepta de nuevo la misma estación tras las 00:00 UTC, o en otra banda o en otro modo. Con esta opción un «CQ POTA» de una estación ya trabajada deja de ser «ya trabajada» (etiqueta, respuesta automática) si hoy (día UTC) no está en el log en esta banda y este modo. El cambio de parque no se reconoce: ni el CQ ni el log indican el parque. Apagada de fábrica.',
     'Para os caçadores de parques: o POTA aceita de novo a mesma estação depois das 00:00 UTC, ou noutra banda ou noutro modo. Com esta opção um «CQ POTA» de uma estação já trabalhada deixa de ser «já trabalhada» (etiqueta, resposta automática) se hoje (dia UTC) não estiver no log nesta banda e neste modo. A mudança de parque não se reconhece: nem o CQ nem o log indicam o parque. Desligada de origem.',
   ],
+  'scq.parkDupes': [
+    'Consenti il doppione se la stazione ha cambiato parco',
+    'Allow the duplicate if the station has changed park',
+    'Doppel erlauben, wenn die Station den Park gewechselt hat',
+    'Autoriser le doublon si la station a changé de parc',
+    'Permitir el duplicado si la estación ha cambiado de parque',
+    'Permitir o duplicado se a estação mudou de parque',
+  ],
+  'scq.parkDupesLead': [
+    'Per chi caccia i parchi con Wait and Pounce: una stazione già collegata in questa sessione si richiama se negli spot POTA ha un parco diverso da quello di ogni QSO precedente con lei. Serve «Cerca il parco negli spot POTA» acceso. Se il parco attuale o quello di un QSO precedente non si conosce (per esempio i QSO delle sessioni passate), resta il doppione. Il parco dello spot si scrive nel QSO (SIG_INFO). Di fabbrica è spenta.',
+    'For park hunters with Wait and Pounce: a station already worked in this session is called again if in the POTA spots it has a park different from that of every previous QSO with it. Needs “Look up the park in POTA spots” on. If the current park or that of a previous QSO is unknown (for example QSOs from past sessions), the duplicate stays. The park from the spot is written in the QSO (SIG_INFO). Off by default.',
+    'Für Park-Jäger mit Wait and Pounce: Eine in dieser Sitzung schon gearbeitete Station wird erneut gerufen, wenn sie in den POTA-Spots einen anderen Park hat als bei jedem früheren QSO mit ihr. „Park in den POTA-Spots suchen“ muss eingeschaltet sein. Ist der aktuelle Park oder der eines früheren QSOs unbekannt (zum Beispiel QSOs früherer Sitzungen), bleibt es ein Doppel. Der Park aus dem Spot wird ins QSO geschrieben (SIG_INFO). Standardmäßig aus.',
+    'Pour les chasseurs de parcs avec Wait and Pounce : une station déjà contactée dans cette session est rappelée si, dans les spots POTA, elle a un parc différent de celui de chaque QSO précédent avec elle. Il faut « Chercher le parc dans les spots POTA » activé. Si le parc actuel ou celui d’un QSO précédent est inconnu (par exemple les QSO des sessions passées), le doublon reste. Le parc du spot est écrit dans le QSO (SIG_INFO). Désactivée par défaut.',
+    'Para los cazadores de parques con Wait and Pounce: una estación ya trabajada en esta sesión se vuelve a llamar si en los spots POTA tiene un parque distinto del de cada QSO anterior con ella. Hace falta «Buscar el parque en los spots POTA» encendido. Si el parque actual o el de un QSO anterior no se conoce (por ejemplo los QSO de sesiones pasadas), queda el duplicado. El parque del spot se escribe en el QSO (SIG_INFO). Apagada de fábrica.',
+    'Para os caçadores de parques com Wait and Pounce: uma estação já trabalhada nesta sessão volta a ser chamada se nos spots POTA tiver um parque diferente do de cada QSO anterior com ela. É preciso «Procurar o parque nos spots POTA» ligado. Se o parque atual ou o de um QSO anterior não for conhecido (por exemplo os QSO de sessões passadas), fica o duplicado. O parque do spot é escrito no QSO (SIG_INFO). Desligada de origem.',
+  ],
 } as const;

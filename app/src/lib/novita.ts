@@ -44,6 +44,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Em Definições › Modos › FT8 · FT4 › Ativador POTA podes permitir o envio do spot da tua ativação para o POTA (desligado de origem). Com «Spotar agora» a Aurora envia só indicativo, parque, frequência e modo; não é preciso registo. O mesmo parque na mesma frequência não é reenviado antes de 60 segundos, os modos que o POTA não conhece não são spotados e, se pedires, o spot é reenviado quando mudas de frequência ou de modo. A hora e o resultado do último spot ficam sempre visíveis.',
     ],
   },
+  {
+    kind: 'new',
+    title: [
+      'Caccia POTA: richiamare chi ha cambiato parco',
+      'POTA hunting: call again a station that changed park',
+      'POTA-Jagd: erneut rufen, wer den Park gewechselt hat',
+      'Chasse POTA : rappeler qui a changé de parc',
+      'Caza POTA: volver a llamar a quien cambió de parque',
+      'Caça POTA: voltar a chamar quem mudou de parque',
+    ],
+    text: [
+      'In Impostazioni › Modi › FT8 · FT4 › CQ speciali, con «Cerca il parco negli spot POTA» acceso, la nuova opzione «Consenti il doppione se la stazione ha cambiato parco» (spenta di fabbrica) lascia che Wait and Pounce richiami una stazione già collegata in questa sessione quando negli spot POTA ha un parco diverso da ogni QSO precedente con lei. Se un parco non si conosce resta il doppione. Il parco dello spot si scrive nel QSO (SIG_INFO).',
+      'In Settings › Modes › FT8 · FT4 › Special CQs, with “Look up the park in POTA spots” on, the new option “Allow the duplicate if the station has changed park” (off by default) lets Wait and Pounce call again a station already worked in this session when in the POTA spots it has a park different from every previous QSO with it. If a park is unknown the duplicate stays. The park from the spot is written in the QSO (SIG_INFO).',
+      'Unter Einstellungen › Betriebsarten › FT8 · FT4 › Spezielle CQs lässt die neue Option „Doppel erlauben, wenn die Station den Park gewechselt hat“ (standardmäßig aus) bei eingeschaltetem „Park in den POTA-Spots suchen“ Wait and Pounce eine in dieser Sitzung schon gearbeitete Station erneut rufen, wenn sie in den POTA-Spots einen anderen Park hat als bei jedem früheren QSO mit ihr. Ist ein Park unbekannt, bleibt es ein Doppel. Der Park aus dem Spot wird ins QSO geschrieben (SIG_INFO).',
+      'Dans Réglages › Modes › FT8 · FT4 › CQ spéciaux, avec « Chercher le parc dans les spots POTA » activé, la nouvelle option « Autoriser le doublon si la station a changé de parc » (désactivée par défaut) permet à Wait and Pounce de rappeler une station déjà contactée dans cette session quand, dans les spots POTA, elle a un parc différent de chaque QSO précédent avec elle. Si un parc est inconnu, le doublon reste. Le parc du spot est écrit dans le QSO (SIG_INFO).',
+      'En Ajustes › Modos › FT8 · FT4 › CQ especiales, con «Buscar el parque en los spots POTA» encendido, la nueva opción «Permitir el duplicado si la estación ha cambiado de parque» (apagada de fábrica) deja que Wait and Pounce vuelva a llamar a una estación ya trabajada en esta sesión cuando en los spots POTA tiene un parque distinto de cada QSO anterior con ella. Si un parque no se conoce queda el duplicado. El parque del spot se escribe en el QSO (SIG_INFO).',
+      'Em Definições › Modos › FT8 · FT4 › CQ especiais, com «Procurar o parque nos spots POTA» ligado, a nova opção «Permitir o duplicado se a estação mudou de parque» (desligada de origem) deixa o Wait and Pounce voltar a chamar uma estação já trabalhada nesta sessão quando nos spots POTA tiver um parque diferente de cada QSO anterior com ela. Se um parque não for conhecido fica o duplicado. O parque do spot é escrito no QSO (SIG_INFO).',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

@@ -427,6 +427,8 @@ export interface OnlineSettings {
   pota?: boolean;
   /** Doppioni POTA per chi caccia i parchi (spento di fabbrica). */
   pota_dupes?: boolean;
+  /** Wait and Pounce richiama chi ha cambiato parco negli spot POTA (spento di fabbrica, solo con `pota` acceso, #176). */
+  pota_park_dupes?: boolean;
   /** Autospot POTA dell'attivatore (spento di fabbrica): permette «Spotta ora». */
   pota_spot?: boolean;
   /** Rimanda lo spot quando cambiano frequenza o modo (spento di fabbrica). */

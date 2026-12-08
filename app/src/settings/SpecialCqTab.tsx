@@ -11,8 +11,8 @@ import { Check } from './common';
 import { Actions, Cells, Group, Message, Page } from './layout';
 import { useSharedDraft } from './session';
 
-/** I servizi online con i doppioni POTA (`online_info::Settings::pota_dupes`, assente con un core vecchio). */
-type OnlineWithDupes = OnlineSettings & { pota_dupes?: boolean };
+/** I servizi online con i doppioni POTA (`online_info::Settings::pota_dupes` e `pota_park_dupes`, assenti con un core vecchio). */
+type OnlineWithDupes = OnlineSettings & { pota_dupes?: boolean; pota_park_dupes?: boolean };
 
 /**
  * Pagina «CQ speciali» (Modi › FT8 · FT4): riconosce «CQ POTA», «CQ SOTA», «CQ IOTA», «CQ WWFF» e «CQ QRP» (richiesta #115).
@@ -36,12 +36,17 @@ export function SpecialCqTab() {
       void client.invalidateQueries({ queryKey: ['online-pota'] });
     },
   });
-  const setPota = (pota: boolean) => {
-    if (online.data) putPota.mutate({ ...online.data, pota });
-  };
   const onlineData = online.data as OnlineWithDupes | undefined;
+  // spegnendo la lettura degli spot si spegne anche il doppione al cambio di parco, che senza spot non avrebbe dati (#176)
+  const setPota = (pota: boolean) => {
+    if (online.data) putPota.mutate({ ...online.data, pota, ...(pota ? {} : { pota_park_dupes: false }) } as OnlineSettings);
+  };
   const setDupes = (pota_dupes: boolean) => {
     if (onlineData) putPota.mutate({ ...onlineData, pota_dupes } as OnlineSettings);
+  };
+  const potaOn = prefs.enabled && online.data?.pota === true;
+  const setParkDupes = (pota_park_dupes: boolean) => {
+    if (onlineData) putPota.mutate({ ...onlineData, pota_park_dupes } as OnlineSettings);
   };
 
   // le regole dell'Automazione: la bozza comune della finestra (Applica/Salva), o quelle in vigore
@@ -63,7 +68,8 @@ export function SpecialCqTab() {
     save(next);
     if (!next.enabled) {
       // spegnendo l'interruttore generale si ferma anche la lettura degli spot POTA (e i doppioni POTA) e si tolgono le risposte automatiche
-      if (online.data && (online.data.pota === true || onlineData?.pota_dupes === true)) putPota.mutate({ ...online.data, pota: false, pota_dupes: false } as OnlineSettings);
+      if (online.data && (online.data.pota === true || onlineData?.pota_dupes === true || onlineData?.pota_park_dupes === true))
+        putPota.mutate({ ...online.data, pota: false, pota_dupes: false, pota_park_dupes: false } as OnlineSettings);
       if (replyTo.length > 0) setReply([]);
       // le regole in vigore si tolgono subito, senza aspettare Applica: spento l'interruttore, l'Automazione non deve piu' rispondere
       if (savedRules && savedRules.reply_to_special.length > 0) stopReplies.mutate({ ...savedRules, reply_to_special: [] });
@@ -159,6 +165,9 @@ export function SpecialCqTab() {
         <Message kind="muted">{t('scq.dupesLead')}</Message>
         <Cells min={16}>
           <Check label={t('scq.dupes')} hint={t('scq.dupesLead')} checked={prefs.enabled && onlineData?.pota_dupes === true} onChange={(v) => setDupes(v && prefs.enabled)} />
+          {potaOn ? (
+            <Check label={t('scq.parkDupes')} hint={t('scq.parkDupesLead')} checked={onlineData?.pota_park_dupes === true} onChange={(v) => setParkDupes(v && potaOn)} />
+          ) : null}
         </Cells>
       </Group>
 
