@@ -1,3 +1,4 @@
+pub mod region;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

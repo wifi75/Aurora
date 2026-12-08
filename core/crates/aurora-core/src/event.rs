@@ -179,6 +179,16 @@ pub enum DecodeTag {
     Auto,
 }
 
+/// Novita' dello stato USA o della provincia canadese di chi trasmette (premi WAS e province canadesi).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StateNovelty {
+    /// Stato o provincia mai collegati.
+    NewState,
+    /// Gia' collegati, ma non su questa banda.
+    NewStateBand,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DecodedMessage {
     pub id: u64,
@@ -211,6 +221,13 @@ pub struct DecodedMessage {
     /// yesterday» di WSJT-X, che pero' guarda ogni banda).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_qso: Option<String>,
+    /// Stato USA o provincia canadese di chi trasmette (codice ADIF `STATE`): da Alaska/Hawaii, dalla cifra del prefisso canadese o dal
+    /// `STATE` di un QSO gia' a log con la stazione. Assente se non si sa (negli USA il nominativo non dice lo stato).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// Novita' di `state` rispetto agli stati gia' collegati nel log (anche per banda). Assente se lo stato non e' noto o non e' nuovo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_novelty: Option<StateNovelty>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

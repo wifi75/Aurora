@@ -4,7 +4,7 @@ use aurora_core::{DecodeTag, DecodedMessage};
 use qso_engine::{Brain, DecisionKind, Limits, Mode, Rules};
 
 fn decode(id: u64, text: &str, tag: Option<DecodeTag>) -> DecodedMessage {
-    DecodedMessage { id, time_ms: 0, snr: -10, delta_time: 0.0, freq_hz: 1500, text: text.into(), tag, country: None, continent: None, lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None }
+    DecodedMessage { id, time_ms: 0, snr: -10, delta_time: 0.0, freq_hz: 1500, text: text.into(), tag, country: None, continent: None, lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None, ..DecodedMessage::default() }
 }
 
 const T0: u64 = 1_000_000;

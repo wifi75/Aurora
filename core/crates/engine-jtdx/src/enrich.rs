@@ -19,6 +19,9 @@ pub struct Annotation {
     /// Giorno (`AAAAMMGG`, UTC) dell'ultimo QSO in log con chi trasmette, sulla banda in uso; con «per modo» acceso nell'evidenziazione del
     /// nominativo (`newCallBandMode`) solo nel modo in uso. Vedi `WorkedLog::last_qso`.
     pub last_qso: Option<u32>,
+    /// Stato USA o provincia canadese di chi trasmette e la sua novita' (vedi `DecodedMessage::state`).
+    pub state: Option<String>,
+    pub state_novelty: Option<aurora_core::StateNovelty>,
 }
 
 /// I QSO gia' fatti, condivisi: chi registra un QSO o importa un log li aggiorna e le etichette delle decodifiche, la scheda DXCC e le
@@ -82,13 +85,16 @@ impl Enrichment {
         let continent = parsed.sender.as_deref().and_then(|call| self.continent_of(call));
         let base = parsed.is_cq.then_some(DecodeTag::Cq);
         let (Some(sender), Some(band)) = (parsed.sender.as_deref(), band) else {
-            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None, state: None, state_novelty: None };
         };
         let Ok(worked) = self.worked.read() else {
-            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None, state: None, state_novelty: None };
         };
+        // lo stato si dice anche con il log vuoto (Alaska, Hawaii, prefisso canadese); la novita' solo con il log pieno
+        let state = worked.state_of(sender, &self.db);
+        let state_novelty = state.as_deref().and_then(|s| worked.state_novelty(sender, s, band, &self.db));
         if worked.is_empty() {
-            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None };
+            return Annotation { country, continent, tag: base, unconfirmed: false, last_qso: None, state, state_novelty: None };
         }
         let flags = self.flags.read().map(|f| *f).unwrap_or_default();
         let class = if flags.call.band_mode { mode.and_then(|m| ModeClass::from_adif(m, "")) } else { None };
@@ -96,7 +102,7 @@ impl Enrichment {
         let detail = worked.novelty_detail(sender, parsed.grid.as_deref(), band, mode, &flags, &self.db);
         let tag = detail.and_then(|(n, _)| tag_for(n, parsed.is_cq || flags.potential));
         let unconfirmed = tag.is_some() && detail.is_some_and(|(_, u)| u);
-        Annotation { country, continent, tag: tag.or(base), unconfirmed, last_qso }
+        Annotation { country, continent, tag: tag.or(base), unconfirmed, last_qso, state, state_novelty }
     }
 
     /// Un QSO appena chiuso: da subito la stazione non e' piu' una novita' e il suo ultimo QSO e' oggi (UTC).

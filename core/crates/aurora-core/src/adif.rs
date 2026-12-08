@@ -31,6 +31,8 @@ pub struct AdifQso {
     pub station_call: String,
     /// `MY_GRIDSQUARE`: il locatore da cui si e' operato (vuoto se il log non lo dice).
     pub my_grid: String,
+    /// `STATE`: stato USA o provincia canadese della stazione collegata (codice ADIF, in maiuscolo; vuoto se il log non lo dice).
+    pub state: String,
 }
 
 /// Un byte dopo un valore e' un confine ragionevole se e' la fine del testo, uno spazio o l'inizio del campo seguente.
@@ -185,6 +187,7 @@ impl AdifQso {
             confirmed,
             station_call: get("STATION_CALLSIGN").trim().to_uppercase(),
             my_grid: get("MY_GRIDSQUARE").trim().to_string(),
+            state: get("STATE").trim().to_uppercase(),
         })
     }
 }

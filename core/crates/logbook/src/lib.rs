@@ -498,7 +498,7 @@ impl Logbook {
     pub fn all_qsos(&self) -> Result<Vec<AdifQso>, LogError> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
-            "SELECT call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, date, time_on, date_off, time_off, confirmed FROM qso ORDER BY id",
+            "SELECT call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, date, time_on, date_off, time_off, confirmed, state FROM qso ORDER BY id",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok(AdifQso {
@@ -517,6 +517,7 @@ impl Logbook {
                 // il log interno e' sempre del proprio nominativo: non conserva con quale
                 station_call: String::new(),
                 my_grid: String::new(),
+                state: r.get::<_, String>(12)?.trim().to_uppercase(),
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)

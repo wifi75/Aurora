@@ -121,6 +121,8 @@ impl State {
                 decoding: true,
                 de_call: "AA1AA".into(),
                 de_grid: "FN42".into(),
+                // come il motore vero, che lo ricava da cty.dat: serve ai pannelli «locali» e «DX» di Lorenzo
+                own_continent: Some("NA".into()),
                 ..StationStatus::default()
             },
             tracks: Vec::new(),
@@ -205,6 +207,13 @@ impl State {
             country: country_of(&call).map(|(c, _)| c.to_string()),
             continent: country_of(&call).map(|(_, k)| k.to_string()),
             lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None,
+            // stato/provincia finti per provare gli avvisi di Lorenzo (il motore vero li ricava dal log e dal prefisso canadese)
+            state: match call.as_str() { "VE3XX" => Some("ON".to_string()), "K1ABC" => Some("MA".to_string()), _ => None },
+            state_novelty: match call.as_str() {
+                "VE3XX" => Some(aurora_core::StateNovelty::NewState),
+                "K1ABC" => Some(aurora_core::StateNovelty::NewStateBand),
+                _ => None,
+            },
         }
     }
 

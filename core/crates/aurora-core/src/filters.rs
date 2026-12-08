@@ -223,7 +223,7 @@ mod tests {
             tag,
             country: country.map(Into::into),
             continent: continent.map(Into::into),
-            lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None,
+            lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None, ..DecodedMessage::default()
         }
     }
 

@@ -63,7 +63,19 @@ struct Stats {
 
 /// Paese, continente, etichetta di novita' di un messaggio sulla banda data, se la novita' e' solo di un paese o una griglia non confermati e il
 /// giorno (`AAAAMMGG`, UTC) dell'ultimo QSO in log con chi trasmette su quella banda (vedi `DecodedMessage::last_qso`).
-pub type Annotator = Arc<dyn Fn(&str, Option<&str>) -> (Option<String>, Option<String>, Option<DecodeTag>, bool, Option<u32>) + Send + Sync>;
+/// Cio' che il registro dice di un messaggio: paese, continente, novita', ultimo QSO, stato USA/provincia canadese.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Annotated {
+    pub country: Option<String>,
+    pub continent: Option<String>,
+    pub tag: Option<DecodeTag>,
+    pub unconfirmed: bool,
+    pub last_qso: Option<u32>,
+    pub state: Option<String>,
+    pub state_novelty: Option<aurora_core::StateNovelty>,
+}
+
+pub type Annotator = Arc<dyn Fn(&str, Option<&str>) -> Annotated + Send + Sync>;
 
 /// Il motore proprio come **unico** motore (senza JTDX): pubblica i messaggi decodificati e lo stato della stazione sul bus.
 #[derive(Clone)]
@@ -1022,7 +1034,7 @@ fn caller_info_provider(live: &LiveConfig) -> CallerInfoFn {
     let dial = Arc::clone(&live.dial_hz);
     Box::new(move |call| {
         let band = band_of(dial.load(Ordering::Relaxed));
-        let (_country, continent, tag, _, last_qso) = annotate(&format!("CQ {call}"), band.as_deref());
+        let Annotated { continent, tag, last_qso, .. } = annotate(&format!("CQ {call}"), band.as_deref());
         CallerInfo {
             continent: continent.unwrap_or_default(),
             prefix: String::new(),
@@ -1414,7 +1426,7 @@ fn publish(live: &LiveConfig, mut driver: Option<&mut TxDriver<dyn TxPort>>, eve
                 continue;
             }
         }
-        let (country, continent, tag, unconfirmed, last_day) = (live.annotate)(&d.text, band.as_deref());
+        let Annotated { country, continent, tag, unconfirmed, last_qso: last_day, state, state_novelty } = (live.annotate)(&d.text, band.as_deref());
         let lotw_last_upload = live.lotw_of.as_ref().and_then(|f| f(&d.text));
         let id = next_id.fetch_add(1, Ordering::Relaxed);
         if let Some(driver) = driver.as_deref_mut() {
@@ -1434,6 +1446,8 @@ fn publish(live: &LiveConfig, mut driver: Option<&mut TxDriver<dyn TxPort>>, eve
             hint: d.hint,
             unconfirmed,
             last_qso: last_day.map(aurora_core::adif::day_text),
+            state,
+            state_novelty,
         }));
     }
 }
@@ -1551,7 +1565,7 @@ mod tests {
             band_of: Arc::new(|hz| (hz == 14_074_000).then(|| "20m".to_string())),
             annotate: Arc::new(|text, band| {
                 assert_eq!(band, Some("20m"));
-                (Some("United States".into()), Some("NA".into()), text.starts_with("CQ").then_some(DecodeTag::Cq), false, None)
+                Annotated { country: Some("United States".into()), continent: Some("NA".into()), tag: text.starts_with("CQ").then_some(DecodeTag::Cq), ..Annotated::default() }
             }),
         };
         let engine = runtime.block_on(async { start(events.clone(), rx, dir.clone(), false, Some(live)) });
@@ -1630,7 +1644,7 @@ mod tests {
             grid_check: None,
             lotw_of: None,
                 band_of: Arc::new(|hz| (hz == 14_076_000).then(|| "20m".to_string())),
-                annotate: Arc::new(|_, _| (None, None, None, false, None)),
+                annotate: Arc::new(|_, _| Annotated::default()),
             };
             let engine = runtime.block_on(async { start(events.clone(), rx, dir.clone(), false, Some(live)) });
             let t0 = 1_000_020_000u64 - 60_000;
@@ -1707,7 +1721,7 @@ mod tests {
             grid_check: None,
             lotw_of: None,
                 band_of: Arc::new(|hz| (hz == 14_076_000).then(|| "20m".to_string())),
-                annotate: Arc::new(|_, _| (None, None, None, false, None)),
+                annotate: Arc::new(|_, _| Annotated::default()),
             };
             let engine = runtime.block_on(async { start(events.clone(), rx, dir.clone(), false, Some(live)) });
             let t0 = 1_000_020_000u64 - 60_000;
@@ -1902,7 +1916,7 @@ mod tests {
             grid_check: None,
             lotw_of: None,
             band_of: Arc::new(|_| Some("20m".to_string())),
-            annotate: Arc::new(|_, _| (None, None, None, false, None)),
+            annotate: Arc::new(|_, _| Annotated::default()),
         }
     }
 

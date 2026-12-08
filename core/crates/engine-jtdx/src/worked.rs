@@ -83,6 +83,22 @@ pub struct WorkedLog {
     last_band: HashMap<(String, String), u32>,
     /// Lo stesso per (banda, classe di modo, nominativo base); `None` = QSO senza modo, che vale per ogni modo (come `seen_at`).
     last_band_mode: HashMap<(String, Option<ModeClass>, String), u32>,
+    /// Stato USA o provincia canadese per nominativo base, dal campo `STATE` dei QSO del log (solo codici validi per il paese).
+    call_states: HashMap<String, String>,
+    /// Stati e province collegati (chiavi `US:CA`, `VE:ON`), per banda e confermati.
+    states: HashSet<String>,
+    state_bands: HashSet<(String, String)>,
+    confirmed_states: HashSet<String>,
+}
+
+pub use aurora_core::StateNovelty;
+
+/// Lo stato che il nominativo da solo dice: Alaska e Hawaii dal paese, la provincia canadese dal prefisso.
+fn state_from_call(region: dxcc::region::Region, call: &str, country: &str) -> Option<String> {
+    match region {
+        dxcc::region::Region::Us => dxcc::region::state_of_country(country).map(str::to_string),
+        dxcc::region::Region::Canada => dxcc::region::canada_province(call).map(str::to_string),
+    }
 }
 
 /// Il nominativo senza prefissi o suffissi di portatile (`IU3ABC/P`, `F/IU3ABC` -> `IU3ABC`): la parte piu' lunga che contiene una cifra.
@@ -253,6 +269,9 @@ pub struct BandStats {
     pub band: String,
     pub dxcc: usize,
     pub qsos: usize,
+    /// Stati USA (WAS) collegati su questa banda.
+    #[serde(default)]
+    pub was: usize,
 }
 
 /// Avanzamento nei premi, calcolato dai QSO gia' fatti.
@@ -269,6 +288,14 @@ pub struct Stats {
     pub prefixes: usize,
     pub calls: usize,
     pub bands: Vec<BandStats>,
+    /// WAS: stati USA collegati e confermati (su 50) e province/territori canadesi (su 13), dal campo `STATE` del log e da cio' che dice il
+    /// nominativo (Alaska, Hawaii, cifra del prefisso canadese).
+    pub was_worked: usize,
+    pub was_confirmed: usize,
+    pub was_total: usize,
+    pub ve_worked: usize,
+    pub ve_confirmed: usize,
+    pub ve_total: usize,
 }
 
 fn grid4(grid: &str) -> Option<String> {
@@ -355,6 +382,7 @@ impl WorkedLog {
                 self.entity_modes.insert((found.entity, class));
                 self.cells.entry((found.entity, band.clone(), class)).or_default().add(q.confirmed);
             }
+            self.add_state(&call, &q.state, &band, q.confirmed == Some(true), db.entity(found.entity).name.as_str());
         }
         if let Some(g) = grid4(&q.grid) {
             self.index(Crit::Grid, &g, &band, class);
@@ -586,6 +614,66 @@ impl WorkedLog {
         Novelty::Worked
     }
 
+    /// Stato o provincia di un QSO: quello scritto nel log se valido per il paese, altrimenti quello che dice il nominativo o un QSO precedente.
+    fn add_state(&mut self, call: &str, logged: &str, band: &str, confirmed: bool, country: &str) {
+        let Some(region) = dxcc::region::Region::of_country(country) else { return };
+        let base = base_of(call);
+        let code = if region.is_valid(logged) {
+            self.call_states.insert(base, logged.to_string());
+            Some(logged.to_string())
+        } else {
+            state_from_call(region, call, country).or_else(|| self.call_states.get(&base).cloned())
+        };
+        let Some(code) = code else { return };
+        let key = region.key(&code);
+        self.state_bands.insert((key.clone(), band.to_string()));
+        if confirmed {
+            self.confirmed_states.insert(key.clone());
+        }
+        self.states.insert(key);
+    }
+
+    /// Stato USA o provincia canadese di chi trasmette: dal nominativo (Alaska, Hawaii, prefisso canadese) o dal `STATE` di un QSO gia' a log
+    /// con la stessa stazione. `None` fuori da USA e Canada o se non si sa (negli USA il nominativo non dice lo stato).
+    pub fn state_of(&self, call: &str, db: &DxccDb) -> Option<String> {
+        let found = db.lookup(call)?;
+        let country = db.entity(found.entity).name.as_str();
+        let region = dxcc::region::Region::of_country(country)?;
+        state_from_call(region, call, country).or_else(|| self.call_states.get(&base_of(call)).cloned())
+    }
+
+    /// La novita' di uno stato o provincia sulla banda; `None` se gia' collegato sulla banda, se il paese non e' USA/Canada o se il log e' vuoto.
+    pub fn state_novelty(&self, call: &str, state: &str, band: &str, db: &DxccDb) -> Option<StateNovelty> {
+        if self.qsos == 0 {
+            return None;
+        }
+        let found = db.lookup(call)?;
+        let region = dxcc::region::Region::of_country(db.entity(found.entity).name.as_str())?;
+        let key = region.key(state);
+        if !self.states.contains(&key) {
+            Some(StateNovelty::NewState)
+        } else if !self.state_bands.contains(&(key, band.trim().to_lowercase())) {
+            Some(StateNovelty::NewStateBand)
+        } else {
+            None
+        }
+    }
+
+    /// Gli stati e le province collegati (`US:CA`, `VE:ON`), con le bande e la conferma: per la plancia dei premi e la scheda della stazione.
+    pub fn worked_states(&self) -> Vec<(String, Vec<String>, bool)> {
+        let mut out: Vec<(String, Vec<String>, bool)> = self
+            .states
+            .iter()
+            .map(|k| {
+                let mut bands: Vec<String> = self.state_bands.iter().filter(|(s, _)| s == k).map(|(_, b)| b.clone()).collect();
+                bands.sort_by_key(|b| band_order(b));
+                (k.clone(), bands, self.confirmed_states.contains(k))
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
     /// Avanzamento nei premi DXCC, WAZ, ITU, griglie e prefissi, con il dettaglio per banda.
     pub fn stats(&self, db: &DxccDb) -> Stats {
         let mut bands: Vec<BandStats> = self
@@ -595,6 +683,7 @@ impl WorkedLog {
                 band: band.clone(),
                 dxcc: self.entity_bands.iter().filter(|(_, b)| b == band).count(),
                 qsos: *qsos,
+                was: self.state_bands.iter().filter(|(s, b)| b == band && s.starts_with("US:")).count(),
             })
             .collect();
         bands.sort_by_key(|b| band_order(&b.band));
@@ -610,6 +699,12 @@ impl WorkedLog {
             prefixes: self.prefixes.len(),
             calls: self.any_call.len(),
             bands,
+            was_worked: self.states.iter().filter(|s| s.starts_with("US:")).count(),
+            was_confirmed: self.confirmed_states.iter().filter(|s| s.starts_with("US:")).count(),
+            was_total: dxcc::region::US_STATES.len(),
+            ve_worked: self.states.iter().filter(|s| s.starts_with("VE:")).count(),
+            ve_confirmed: self.confirmed_states.iter().filter(|s| s.starts_with("VE:")).count(),
+            ve_total: dxcc::region::CA_PROVINCES.len(),
         }
     }
 
@@ -1074,5 +1169,60 @@ impl WorkedLog {
             .collect();
         out.sort_by(|a, b| (&a.grid, &a.band, &a.mode).cmp(&(&b.grid, &b.band, &b.mode)));
         out
+    }
+
+}
+
+#[cfg(test)]
+mod state_tests {
+    use super::*;
+
+    fn qso(call: &str, band: &str, mode: &str) -> AdifQso {
+        AdifQso { call: call.into(), band: band.into(), mode: mode.into(), ..AdifQso::default() }
+    }
+
+    const CTY_NA: &str = "United States:            05:  08:  NA:   37.60:    91.87:     5.0:  K:
+    K,W;
+Alaska:                   01:  01:  NA:   61.40:   148.87:     8.0:  KL:
+    KL;
+Canada:                   05:  09:  NA:   44.35:    78.75:     5.0:  VE:
+    VE,VA,VO,VY;
+Japan:                    25:  45:  AS:   36.40:  -138.38:    -9.0:  JA:
+    JA;
+";
+
+    #[test]
+    fn states_come_from_the_log_and_from_what_the_call_says() {
+        let db = DxccDb::parse(CTY_NA).unwrap();
+        let mut log = WorkedLog::new();
+        log.add_adif_qso(&AdifQso { state: "MA".into(), confirmed: Some(true), ..qso("K1ABC", "20m", "FT8") }, &db);
+        log.add_adif_qso(&AdifQso { state: "XX".into(), ..qso("W9XYZ", "20m", "FT8") }, &db);
+        log.add_adif_qso(&qso("VE3ABC", "40m", "FT8"), &db);
+        log.add_adif_qso(&qso("KL7AA", "20m", "CW"), &db);
+        log.add_adif_qso(&AdifQso { state: "ON".into(), ..qso("JA1XYZ", "20m", "FT8") }, &db);
+        assert_eq!(log.state_of("K1ABC", &db).as_deref(), Some("MA"), "dal STATE del log");
+        assert_eq!(log.state_of("K1ABC/P", &db).as_deref(), Some("MA"));
+        assert_eq!(log.state_of("W9XYZ", &db), None, "stato non valido: non inventato");
+        assert_eq!(log.state_of("W1NEW", &db), None, "negli USA il nominativo non dice lo stato");
+        assert_eq!(log.state_of("VA7ZZ", &db).as_deref(), Some("BC"), "prefisso canadese");
+        assert_eq!(log.state_of("KL7BB", &db).as_deref(), Some("AK"));
+        assert_eq!(log.state_of("JA1XYZ", &db), None, "fuori da USA e Canada");
+        let s = log.stats(&db);
+        assert_eq!((s.was_worked, s.was_confirmed, s.was_total), (2, 1, 50));
+        assert_eq!((s.ve_worked, s.ve_confirmed, s.ve_total), (1, 0, 13));
+        assert_eq!(s.bands.iter().find(|b| b.band == "20m").map(|b| b.was), Some(2));
+        assert_eq!(log.worked_states().first().map(|w| w.0.as_str()), Some("US:AK"));
+    }
+
+    #[test]
+    fn a_state_is_new_or_new_on_the_band() {
+        let db = DxccDb::parse(CTY_NA).unwrap();
+        let mut log = WorkedLog::new();
+        assert_eq!(log.state_novelty("VE3ABC", "ON", "20m", &db), None, "log vuoto: niente novita'");
+        log.add_adif_qso(&qso("VE3ABC", "40m", "FT8"), &db);
+        assert_eq!(log.state_novelty("VE3XYZ", "ON", "20m", &db), Some(StateNovelty::NewStateBand));
+        assert_eq!(log.state_novelty("VE3XYZ", "ON", "40M", &db), None);
+        assert_eq!(log.state_novelty("VE7XYZ", "BC", "40m", &db), Some(StateNovelty::NewState));
+        assert_eq!(log.state_novelty("JA1XYZ", "ON", "40m", &db), None);
     }
 }
