@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.5.8: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.5.9: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.5.9**: Die Sendekarte des SSTV zeigt Spektrum und Wasserfall des gesendeten Signals; Ansicht „Gereinigt“ live beim Empfang und reaktionsschnelleres analoges Abstimmdiagramm; der Empfang endet sofort mit dem Signal; „Speichern“ des gereinigten Bildes korrigiert; SSTV-Felder am Raster und breiteres Seitenmenü; FM und FM-Daten ins Funkgerät schreiben (#180); Hinweis „kein Funkgerät verbunden“ nur einmal (#179); Filtermenüs des Clusters wieder sichtbar; HamDRM-Ausgang 1,5 dB stärker. Mit automatischen Tests geprüft, noch nicht auf Sendung.
 - **1.5.8**: optionaler POTA-Selbstspot für Aktivierer; bei der POTA-Jagd kann eine Station, die den Park gewechselt hat, erneut gerufen werden; Rufzeichenfarben von JTAlert und tolerantere UDP-Anfragen. Mit automatischen Tests geprüft, noch nicht im Feld.
 - **1.5.7**: Abstimmanzeige für digitales SSTV (HamDRM) mit Spektrum, Wasserfall und Pilotmarkierungen; SSTV-Menü und Inhalt bei breitem Fenster zentriert; Ansicht «Sauber» korrigiert; Miniaturleisten mit kleinen Pfeilen; eingeschaltete Schalter besser sichtbar; AUTO des Eingangspegels steigt auch bei sehr geringer Lautstärke.
 - **1.5.6**: SSTV-Seite mit einem einzigen Seitenmenü (Senden | Empfangen, Frequenz in kHz, Modus, Ansicht, Senden), eine Statuszeile, Bild in 4:3, verschieb- und größenveränderbare Bereiche mit «Anordnung zurücksetzen», Empfang immer an; CI-V-Adresse auch hexadezimal (B2, B2h, 0xB2).

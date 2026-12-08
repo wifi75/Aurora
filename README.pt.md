@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.5.8: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.5.9: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.5.9**: o separador Transmitir do SSTV mostra o espetro e a cascata do sinal que sai; vista «Limpa» em direto na receção e gráfico de sintonia analógico mais reativo; a receção fecha logo no fim do sinal; «Guardar» da foto limpa corrigido; quadros SSTV em grelha e menu lateral mais largo; modos FM e FM dados escritos no rádio (#180); aviso «nenhum rádio ligado» uma só vez (#179); menus dos filtros do cluster outra vez visíveis; saída HamDRM 1,5 dB mais forte. Testado com testes automáticos, ainda não no ar.
 - **1.5.8**: autospot POTA opcional para os ativadores; na caça POTA pode-se voltar a chamar quem mudou de parque; cores dos indicativos do JTAlert e pedidos UDP mais tolerantes. Testado com testes automáticos, ainda não no terreno.
 - **1.5.7**: quadro de sintonia para SSTV digital (HamDRM) com espectro, cascata e marcas dos pilotos; menu e conteúdo SSTV centrados com a janela larga; vista «Limpa» corrigida; faixas de miniaturas com pequenas setas; interruptores ligados mais visíveis; AUTO do nível de entrada sobe também com volume muito baixo.
 - **1.5.6**: página SSTV com um único menu lateral (Transmitir | Receber, frequência em kHz, modo, vista, envio), uma só linha de estado, imagem 4:3, painéis móveis e redimensionáveis com «Repor disposição», escuta sempre ativa; endereço CI-V também em hexadecimal (B2, B2h, 0xB2).

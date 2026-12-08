@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.5.8: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.5.9: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.5.9**: la scheda Trasmetti dell'SSTV mostra spettro e cascata del segnale in uscita; vista «Pulita» in diretta in ricezione e grafico di sintonia analogico piu' reattivo; la ricezione si chiude subito a fine segnale; «Salva» della foto pulita corretto; riquadri SSTV a griglia e menu laterale piu' largo; modi FM e FM dati scritti nella radio (#180); avviso «nessuna radio collegata» una volta sola (#179); menu dei filtri del cluster di nuovo visibili; uscita HamDRM piu' forte di 1,5 dB. Provato con prove automatiche, non ancora in onda.
 - **1.5.8**: autospot POTA opzionale per gli attivatori; nella caccia POTA si puo' richiamare chi ha cambiato parco; colori dei nominativi da JTAlert e richieste UDP piu' tolleranti. Provato con prove automatiche, non ancora sul campo.
 - **1.5.7**: riquadro di sintonia per l'SSTV digitale (HamDRM) con spettro, cascata e marcatori dei piloti; menu e contenuto SSTV al centro con la finestra larga; vista «Pulita» corretta; strisce delle miniature con freccette; interruttori accesi piu' visibili; AUTO del livello d'ingresso sale anche con volume molto basso.
 - **1.5.6**: pagina SSTV con menu laterale unico (Trasmetti | Ricevi, frequenza in kHz, modo, vista, invio), una sola riga di stato, immagine 4:3, riquadri spostabili e ridimensionabili con «Ripristina disposizione», ascolto sempre acceso; indirizzo CI-V anche in esadecimale (B2, B2h, 0xB2).

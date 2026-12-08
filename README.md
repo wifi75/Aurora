@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.5.8: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.5.9: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.5.9**: SSTV transmit tab shows the spectrum and waterfall of the outgoing signal; “Cleaned” view live while receiving and a more responsive analog tuning graph; reception closes at once when the signal ends; “Save” of the cleaned picture fixed; grid-aligned SSTV boxes and a wider side menu; FM and data FM modes written to the radio (#180); “no radio connected” warning shown once (#179); cluster filter menus visible again; HamDRM output 1.5 dB stronger. Tested with automatic tests, not yet on the air.
 - **1.5.8**: optional POTA self-spot for activators; POTA hunting may call again a station that changed park; JTAlert callsign colours and more tolerant UDP requests. Tested with automatic tests, not yet in the field.
 - **1.5.7**: digital SSTV (HamDRM) tuning box with spectrum, waterfall and pilot markers; SSTV menu and content centred in wide windows; «Clean» view fixed; thumbnail strips with small arrows; switched-on toggle buttons easier to see; input level AUTO also rises at very low volume.
 - **1.5.6**: SSTV page with a single side menu (Transmit | Receive, frequency in kHz, mode, view, send), one status line, 4:3 picture, movable and resizable panels with «Reset layout», listening always on; CI-V address also in hexadecimal (B2, B2h, 0xB2).
