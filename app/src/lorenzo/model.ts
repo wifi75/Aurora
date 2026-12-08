@@ -328,6 +328,9 @@ export interface KindRule {
 export type View = 'earth' | 'radar' | 'board';
 export const VIEWS: readonly View[] = ['earth', 'radar', 'board'];
 
+export type CardSize = 'compact' | 'normal' | 'wide';
+export const CARD_SIZES: readonly CardSize[] = ['compact', 'normal', 'wide'];
+
 export interface LorenzoPrefs {
   rules: Record<AlertKind, KindRule>;
   /** Il suono di Aurora usato (banca dei suoni). */
@@ -363,6 +366,8 @@ export interface LorenzoPrefs {
   macros: string[];
   /** Le finestrelle degli avvisi («Popup») invece delle notifiche di sistema. */
   popupWindow: boolean;
+  /** dimensione delle schede delle stazioni: compatta (tessera di una riga, di fabbrica), normale, ampia */
+  cardSize: CardSize;
   /** Notifiche sul telefono mandate dal programma anche a finestra chiusa (la finestra allora non le manda). */
   phoneEngine: boolean;
 }
@@ -376,7 +381,7 @@ export function defaultRule(kind: AlertKind): KindRule {
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true, cardSize: 'compact' };
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -411,6 +416,7 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     if (typeof o.away === 'boolean') p.away = o.away;
     if (typeof o.phoneEngine === 'boolean') p.phoneEngine = o.phoneEngine;
     if (typeof o.popupWindow === 'boolean') p.popupWindow = o.popupWindow;
+    if (o.cardSize === 'compact' || o.cardSize === 'normal' || o.cardSize === 'wide') p.cardSize = o.cardSize;
     if (typeof o.dtMax === 'number' && Number.isFinite(o.dtMax)) p.dtMax = Math.min(5, Math.max(0.1, Math.round(o.dtMax * 10) / 10));
     if (o.keys && typeof o.keys === 'object') {
       for (const a of HOT_ACTIONS) {

@@ -6,7 +6,7 @@ import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
+import { ALERT_KINDS, CARD_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
@@ -85,6 +85,15 @@ export function LorenzoTab() {
                 {VIEWS.map((v) => (
                   <option key={v} value={v}>
                     {t(`lor.view.${v}` as Key)}
+                  </option>
+                ))}
+              </select>
+            </Cell>
+            <Cell label={t('lor.set.cardSize')} hint={t('tip.lor.set.cardSize')}>
+              <select value={p.cardSize} onChange={(e) => set({ cardSize: e.target.value as CardSize })}>
+                {CARD_SIZES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`lor.size.${v}` as Key)}
                   </option>
                 ))}
               </select>

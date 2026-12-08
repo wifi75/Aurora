@@ -355,9 +355,34 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   });
   const removeFromLists = (call: string) => setPrefs({ wanted2: prefs.wanted2.filter((c) => c !== call), wanted3: prefs.wanted3.filter((c) => c !== call) });
 
-  const card = (a: AlertItem, compact: boolean) => {
+  const card = (a: AlertItem, inPanel: boolean) => {
     const code = flagCode(a.country ?? undefined);
     const atno = a.kinds.includes('dxcc');
+    const snrText = `${a.snr > 0 ? `+${a.snr}` : a.snr} dB`;
+    if (prefs.cardSize === 'compact') {
+      // tessera di una riga: i dettagli nel suggerimento e nella scheda aperta
+      const where = [a.country ?? '—', a.state, a.grid].filter(Boolean).join(' · ');
+      const tip = [a.call, where, a.kinds.map((k) => t(kindLabel(k))).join(', '), `${snrText} · DT ${a.dt.toFixed(1)} · ${utcTime(a.timeMs)}`, `${a.band ?? '—'} ${a.mode} · ${(a.freqHz / 1000).toFixed(1)} kHz`].filter(Boolean).join('\n');
+      return (
+        <li
+          key={a.call}
+          title={tip}
+          className={`lor-card lor-card--mini${fresh.has(a.call) ? ' lor-card--new' : ''}${RARE.has(a.top) ? ' lor-card--rare' : ''}${atno ? ' lor-card--atno' : ''}${a.call === selected ? ' lor-card--sel' : ''}${a.kinds.length === 0 ? ' lor-card--plain' : ''}${dtOut(a.dt, prefs.dtMax) ? ' lor-card--dtout' : ''}`}
+          style={{ '--k': a.kinds.length > 0 ? colors[a.top] : 'var(--border)' } as React.CSSProperties}
+          onClick={() => setSelected(a.call)}
+          onDoubleClick={() => requestReply(a.decodeId)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenu({ call: a.call, x: e.clientX, y: e.clientY });
+          }}
+        >
+          <span className="lor-dot" aria-hidden="true" />
+          <span className="lor-call">{a.call}</span>
+          <span className="lor-snr">{a.snr > 0 ? `+${a.snr}` : a.snr}</span>
+        </li>
+      );
+    }
+    const compact = inPanel && prefs.cardSize === 'normal';
     return (
       <li
         key={a.call}
@@ -546,7 +571,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
               return (
                 <section key={`${p}-${i}`} className="lor-panel">
                   {compact ? <h2 className="lor-panel-title">{t(panelLabel(p))} <span>{rows.length}</span></h2> : null}
-                  <ul className="lor-list">
+                  <ul className={`lor-list${prefs.cardSize === 'compact' ? ' lor-list--tiles' : ''}`}>
                     {rows.length === 0 ? <li className="lor-empty">{t('lor.empty')}</li> : null}
                     {rows.map((a) => card(a, compact))}
                   </ul>
