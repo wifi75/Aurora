@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato (1.5.9)
+
+- **SSTV, scheda «Trasmetti»: spettro e cascata del segnale trasmesso** (analogico e digitale HamDRM): durante la trasmissione, sotto la foto e prima della barra di stato, compare lo stesso grafico della sintonia digitale in ricezione (spettro da 200 a 2900 Hz con la cascata degli ultimi 8 secondi), cosi' si vede com'e' il segnale che parte. Sparisce a fine trasmissione (anche fermata o in errore) e lo spazio resta riservato, quindi il resto della pagina non salta; il riquadro e' lo stesso della ricezione (`Movable` «tune», stessa posizione scelta a mano). Motore: nuovo evento `tx_spec` (campi `spectrum`, `spectrum_step_hz`, ogni 0,1 s) calcolato in un thread a parte (`tx_spectrum` in `mode-sstv/src/service.rs`) con lo stesso `SpectrumMeter` della ricezione sui campioni dell'onda al ritmo dell'orologio: la catena di trasmissione e il PTT non sono toccati (l'onda e' copiata, non condivisa). Documentato in `docs/api.md`. Testo nuovo `sstv.dtune.tx` in otto lingue. Prova `la_trasmissione_manda_lo_spettro_dell_audio_che_parte_e_poi_smette`. Non provato in onda: il grafico segue l'orologio dall'avvio e non tiene conto del ritardo del PTT.
+
 ## 1.5.7 - 2026-12-08
 
 - **SSTV, il blocco menu + contenuto sta al centro della finestra larga** (#178, Luc): con la finestra larga il menu da 176 px, l'immagine 4:3, la sintonia e la colonna destra restano al centro invece che a sinistra; con la finestra stretta (blocco a tutta larghezza) nulla cambia. Misure, ordine, riquadri spostabili e strisce delle miniature in basso invariati.
