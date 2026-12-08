@@ -96,6 +96,17 @@ describe('the sound bank', () => {
     expect(toneGain(chord, chord.tones[0]!, 1)).toBeLessThan(toneGain(getSound('beeplong')!, getSound('beeplong')!.tones[0]!, 1));
   });
 
+  it('has the messaging category with at least 12 short original sounds, named in every language', () => {
+    expect(SOUND_CATEGORIES.map((c) => c.id)).toContain('messaging');
+    const msg = SOUNDS.filter((s) => s.category === 'messaging');
+    expect(msg.length).toBeGreaterThanOrEqual(12);
+    for (const s of msg) {
+      expect(soundDuration(s), s.id).toBeLessThan(1.2);
+      expect(s.name, s.id).toHaveLength(TABLE_LANGS.length);
+      for (const n of s.name) expect(n.trim(), s.id).not.toBe('');
+    }
+  });
+
   it('has the Morse of «DX» and «73» with dots and dashes', () => {
     const dx = getSound('cwdx')!.tones;
     expect(dx).toHaveLength(7);

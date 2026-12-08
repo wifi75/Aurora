@@ -9,7 +9,7 @@ import { pick, type Entry, type Lang } from '../i18n/core';
 export type Wave = 'sine' | 'square' | 'triangle' | 'sawtooth';
 /** flat = attacco, tenuta, rilascio; fade = attacco e calo lineare; pluck = attacco rapido e calo esponenziale (corde, campane); swell = attacco lento (fiati). */
 export type Env = 'flat' | 'fade' | 'pluck' | 'swell';
-export type SoundCategory = 'bells' | 'beeps' | 'melodies' | 'signals' | 'radio' | 'nature';
+export type SoundCategory = 'bells' | 'beeps' | 'melodies' | 'signals' | 'radio' | 'nature' | 'messaging';
 
 export interface Tone {
   /** Frequenza in Hz (all'inizio, se c'e' il glissando). */
@@ -47,6 +47,7 @@ export const SOUND_CATEGORIES: readonly { id: SoundCategory; name: Entry }[] = [
   { id: 'signals', name: ['Sirene e segnali', 'Sirens and signals', 'Sirenen und Signale', 'Sirènes et signaux', 'Sirenas y señales', 'Sirenes e sinais'] },
   { id: 'radio', name: ['Radio e telegrafo', 'Radio and telegraph', 'Funk und Telegrafie', 'Radio et télégraphe', 'Radio y telégrafo', 'Rádio e telégrafo'] },
   { id: 'nature', name: ['Gocce ed effetti', 'Drops and effects', 'Tropfen und Effekte', 'Gouttes et effets', 'Gotas y efectos', 'Gotas e efeitos'] },
+  { id: 'messaging', name: ['Messaggistica', 'Messaging', 'Messaging', 'Messagerie', 'Mensajería', 'Mensagens'] },
 ];
 
 const m = (midi: number): number => Math.round(440 * 2 ** ((midi - 69) / 12) * 100) / 100;
@@ -158,6 +159,21 @@ export const SOUNDS: readonly SoundDef[] = [
   { id: 'spaceship', category: 'nature', name: ['Astronave', 'Spaceship', 'Raumschiff', 'Vaisseau spatial', 'Nave espacial', 'Nave espacial'], wave: 'sine', tones: [{ hz: 400, to: 1600, at: 0, dur: 0.8, env: 'swell', vibrato: { rate: 8, depth: 40 } }] },
   { id: 'chirp', category: 'nature', name: ['Cinguettio', 'Chirp', 'Zwitschern', 'Gazouillis d’oiseau', 'Trino de pájaro', 'Chilrear'], wave: 'sine', tones: [{ hz: 1800, to: 2600, at: 0, dur: 0.08 }, { hz: 2000, to: 2800, at: 0.12, dur: 0.08 }, { hz: 1600, to: 3000, at: 0.24, dur: 0.1 }] },
   { id: 'tinkle', category: 'nature', name: ['Tintinnio', 'Tinkle', 'Klimpern', 'Tintement', 'Tintineo', 'Tilintar'], wave: 'sine', tones: seq([3136, 2637, 3520, 2794, 3951], 0.07, 0.25, { env: 'pluck' }) },
+
+  // ---------------------------------------------------------------- Messaggistica (avvisi brevi di messaggi, tutti originali)
+  { id: 'msg-uhoh', category: 'messaging', name: ['Due note scure', 'Two dark notes', 'Zwei dunkle Töne', 'Deux notes sombres', 'Dos notas oscuras', 'Duas notas escuras'], wave: 'triangle', filter: { type: 'lowpass', hz: 1400, q: 0.7 }, tones: seq([m(67), m(62)], 0.2, 0.26, { env: 'fade' }) },
+  { id: 'msg-pop', category: 'messaging', name: ['Bolla che scoppia', 'Bubble pop', 'Platzende Blase', 'Bulle qui éclate', 'Burbuja que revienta', 'Bolha que estoura'], wave: 'sine', tones: [{ hz: 350, to: 1100, at: 0, dur: 0.07 }, { hz: 1100, to: 700, at: 0.07, dur: 0.16, env: 'pluck', gain: 0.6 }] },
+  { id: 'msg-third', category: 'messaging', name: ['Terza maggiore leggera', 'Light major third', 'Leichte große Terz', 'Tierce majeure légère', 'Tercera mayor ligera', 'Terça maior leve'], wave: 'sine', tones: seq([m(79), m(83)], 0.13, 0.28, { env: 'pluck' }) },
+  { id: 'msg-door3', category: 'messaging', name: ['Campanello a tre note', 'Three-note doorbell', 'Dreiton-Türklingel', 'Sonnette à trois notes', 'Timbre de tres notas', 'Campainha de três notas'], wave: 'sine', tones: [m(88), m(84), m(79)].flatMap((hz, i) => bell(hz, i * 0.22, 0.4, HARMONIC, 0.8)) },
+  { id: 'msg-swoosh', category: 'messaging', name: ['Fruscio d’invio', 'Send swoosh', 'Sendezischen', 'Souffle d’envoi', 'Silbido de envío', 'Sopro de envio'], wave: 'sine', tones: [{ hz: 300, to: 2600, at: 0, dur: 0.2, env: 'swell' }, { hz: 450, to: 3400, at: 0.03, dur: 0.18, env: 'swell', gain: 0.3 }] },
+  { id: 'msg-plop', category: 'messaging', name: ['Goccia nell’acqua', 'Water-drop plop', 'Wassertropfen', 'Goutte dans l’eau', 'Gota en el agua', 'Gota na água'], wave: 'sine', tones: [{ hz: 1000, to: 260, at: 0, dur: 0.11, env: 'pluck' }, { hz: 700, to: 220, at: 0.14, dur: 0.1, env: 'pluck', gain: 0.35 }] },
+  { id: 'msg-tick', category: 'messaging', name: ['Doppio tic con eco', 'Double tick with echo', 'Doppeltick mit Echo', 'Double tic avec écho', 'Doble tic con eco', 'Duplo tique com eco'], wave: 'triangle', filter: { type: 'bandpass', hz: 2400, q: 1 }, tones: [{ hz: 2400, at: 0, dur: 0.04 }, { hz: 2400, at: 0.11, dur: 0.04 }, { hz: 2400, at: 0.26, dur: 0.04, gain: 0.4 }, { hz: 2400, at: 0.37, dur: 0.04, gain: 0.4 }, { hz: 2400, at: 0.52, dur: 0.04, gain: 0.16 }] },
+  { id: 'msg-fifth', category: 'messaging', name: ['Quinta che sfuma', 'Fading fifth', 'Verklingende Quinte', 'Quinte qui s’éteint', 'Quinta que se desvanece', 'Quinta que se desvanece'], wave: 'sine', tones: [...bell(m(76), 0, 0.7, HARMONIC, 0.8), ...bell(m(83), 0.16, 0.7, HARMONIC, 0.8)] },
+  { id: 'msg-xylo2', category: 'messaging', name: ['Due colpi di xilofono', 'Two xylophone hits', 'Zwei Xylophonschläge', 'Deux coups de xylophone', 'Dos golpes de xilófono', 'Duas pancadas de xilofone'], wave: 'triangle', tones: [m(84), m(91)].flatMap((hz, i) => [{ hz, at: i * 0.14, dur: 0.3, env: 'pluck' as const }, { hz: Math.round(hz * 3.9 * 100) / 100, at: i * 0.14, dur: 0.12, env: 'pluck' as const, gain: 0.25 }]) },
+  { id: 'msg-chat3', category: 'messaging', name: ['Bip di chat a tre note', 'Three-note chat beep', 'Dreiton-Chatpiep', 'Bip de messagerie à trois notes', 'Pitido de chat de tres notas', 'Bipe de chat de três notas'], wave: 'triangle', tones: seq([880, 1175, 1480], 0.1, 0.09, { env: 'fade' }) },
+  { id: 'msg-boing', category: 'messaging', name: ['Rimbalzo elastico', 'Short boing', 'Kurzes Boing', 'Petit boing', 'Boing corto', 'Boing curto'], wave: 'sine', tones: [{ hz: 190, to: 520, at: 0, dur: 0.32, env: 'pluck', vibrato: { rate: 16, depth: 45 } }] },
+  { id: 'msg-alarm', category: 'messaging', name: ['Allarme gentile', 'Gentle alarm', 'Sanfter Alarm', 'Alarme douce', 'Alarma suave', 'Alarme suave'], wave: 'sine', tones: alternate(880, 1175, 6, 0.12, 0, { env: 'fade' }) },
+  { id: 'msg-nudge', category: 'messaging', name: ['Doppio tocco sordo', 'Soft double knock', 'Zweimal leises Klopfen', 'Double coup sourd', 'Doble golpe sordo', 'Duplo toque surdo'], wave: 'sine', tones: [{ hz: 180, to: 110, at: 0, dur: 0.12, env: 'pluck' }, { hz: 200, to: 120, at: 0.16, dur: 0.14, env: 'pluck' }] },
 ];
 
 const BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
