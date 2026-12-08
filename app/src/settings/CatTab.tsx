@@ -75,6 +75,8 @@ const MODE_LABEL: Record<CatMode, Key> = {
   cw_r: 'cat.catmode.cw_r',
   rtty: 'cat.catmode.rtty',
   rtty_r: 'cat.catmode.rtty_r',
+  fm: 'cat.catmode.fm',
+  data_fm: 'cat.catmode.data_fm',
 };
 
 function errorText(error: unknown, t: T): string {

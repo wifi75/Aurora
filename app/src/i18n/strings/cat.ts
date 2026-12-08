@@ -512,6 +512,8 @@ export const catStrings = {
   'cat.catmode.cw_r': ['CW inverso (CW-L / CWR)', 'Reverse CW (CW-L / CWR)', 'CW invers (CW-L / CWR)', 'CW inversé (CW-L / CWR)', 'CW inverso (CW-L / CWR)', 'CW inverso (CW-L / CWR)'],
   'cat.catmode.rtty': ['RTTY (RTTY-L)', 'RTTY (RTTY-L)', 'RTTY (RTTY-L)', 'RTTY (RTTY-L)', 'RTTY (RTTY-L)', 'RTTY (RTTY-L)'],
   'cat.catmode.rtty_r': ['RTTY inverso (RTTY-U / RTTYR)', 'Reverse RTTY (RTTY-U / RTTYR)', 'RTTY invers (RTTY-U / RTTYR)', 'RTTY inversé (RTTY-U / RTTYR)', 'RTTY inverso (RTTY-U / RTTYR)', 'RTTY inverso (RTTY-U / RTTYR)'],
+  'cat.catmode.fm': ['FM', 'FM', 'FM', 'FM', 'FM', 'FM'],
+  'cat.catmode.data_fm': ['FM dati (DATA-FM / FM-D / PKTFM)', 'Data FM (DATA-FM / FM-D / PKTFM)', 'FM-Daten (DATA-FM / FM-D / PKTFM)', 'FM données (DATA-FM / FM-D / PKTFM)', 'FM datos (DATA-FM / FM-D / PKTFM)', 'FM dados (DATA-FM / FM-D / PKTFM)'],
   'cat.cwmode': ['Modo per il CW', 'Mode for CW', 'Betriebsart für CW', 'Mode pour le CW', 'Modo para CW', 'Modo para CW'],
   'tip.cat.cwmode': [
     'Il modo che Aurora scrive nella radio mentre una pagina dei modi testuali è in CW (anche con il WinKeyer); uscendo dal CW torna quello dei modi digitali. «Non cambiare» (di fabbrica) vale il modo dei modi digitali, come prima. Si scrive con Hamlib, Cat4OM, FT-991(A) Link e Ham Radio Deluxe; con TCI niente CW inverso né RTTY; con OmniRig si scrive se OmniRig lo dà come scrivibile per la radio (DIG-U/DIG-L, CW-U/CW-L, USB/LSB; la RTTY, che OmniRig non ha, diventa il modo digitale: RTTY = DIG-L, RTTY inverso = DIG-U).',
