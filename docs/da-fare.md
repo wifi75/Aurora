@@ -3,7 +3,7 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
-- [ ] Lorenzo (finestra degli avvisi, locale, non pubblicata): provarla nel programma Windows (seconda finestra del guscio) e con la radio; dopo: ntfy dal motore anche a finestra chiusa, regole per banda/modo, avvisi dagli spot del cluster, stato USA/WAS se il motore lo calcola (dettagli in `docs/analisi-avvisi.md`)
+- [ ] Lorenzo (finestra degli avvisi, locale, non pubblicata): provarla nel programma Windows (seconda finestra del guscio) e con la radio; dopo: ntfy dal motore anche a finestra chiusa, regole per banda/modo, avvisi dagli spot del cluster, stato USA/provincia VE e WAS se il core da' lo stato per decode e gli stati collegati per banda, nuovo continente per banda, CQ verso un paese (dettagli in `docs/analisi-avvisi.md`)
 - [ ] 1.5.3 pubblicata: collaudo del proprietario della pagina «Messaggi agli utenti» (chiave .pem, prova su questo PC, 20 grafiche), della cartolina nel tray (icona, centro, «Non mostrare piu'») e del log SSTV senza CAT; la cartolina delle donazioni la inserisce il proprietario
 - [ ] 1.4.0 pubblicata: provare in onda #170 (niente secondo RR73 dopo il 73), la cascata #166 dopo un lampo della finestra, il Doppler in secondo piano con Vladimir (#165), LoTW ogni 30 minuti e il motivo della foto QRZ con account veri; installatore su una cartella non adatta
 - [ ] 1.1.0 pubblicata: provare con Les (#162) il log ADIF di un altro programma, nome/QTH dal callbook nel log e la foto QRZ; guardare a schermo il pulsante SPLIT sotto TUNE (giallo acceso, neutro spento) e provare il clic che lo accende con Split: Radio

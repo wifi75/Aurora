@@ -37,8 +37,16 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
 ## Dati che mancano (non inventati: si mostrano solo se ci sono)
 
 - eQSL e Club Log per nominativo: solo cio' che dichiara QRZ.com/HamQTH nella scheda; nessun elenco eQSL/Club Log in Aurora.
-- Stato USA / provincia (quindi niente WAS e niente avviso «nuovo stato»): il motore non lo calcola dai decode.
-- «Nuovo continente»: il motore non lo etichetta; il continente si mostra nella scheda.
+- Stato USA / provincia VE (quindi niente WAS e niente avviso «nuovo stato/provincia»): il decode non porta lo stato. Lorenzo lo conosce
+  solo dalla ricerca online della stazione scelta (`person.state` di QRZ.com/HamQTH) e lo usa nella tabella per banda della scheda, con
+  gli stati dei QSO del log (`LogQso.state`). Per un avviso servirebbe nel core: lo stato per decode (da un archivio nominativo->stato,
+  per esempio il lookup in cache o un file tipo FCC/ISED) e l'insieme degli stati gia' collegati/confermati per banda, come per le zone.
+  Non fatto apposta: senza quel dato l'avviso sarebbe inventato o ristretto alle sole stazioni cercate a mano.
+- «Nuovo continente»: calcolato in Lorenzo, non nel motore. I continenti collegati vengono dalla scheda DXCC del log
+  (`getDxccMatrix`, un paese con almeno un QSO conta per il suo continente); il continente del decode viene dal motore. Se la scheda
+  DXCC non risponde l'avviso non scatta (nessun dato inventato). Non per banda: servirebbe la stessa matrice per banda.
+- «CQ diretto»: dal testo del CQ (CQ DX da un altro continente, CQ EU/NA/... uguale al proprio continente `status.own_continent`).
+  I CQ verso un paese o un prefisso (CQ JA, CQ DL) non contano: servirebbe sapere a quale paese appartiene il destinatario.
 - «Nuovo su modo» separato da «su banda»: dipende dall'opzione «per modo» del motore, Lorenzo usa l'etichetta che arriva.
 - Banda e modo della singola decodifica: si prende quella della radio al momento della ricezione.
 - Foto da QRZ: non mostrata (serve l'abbonamento; la scheda mostra nome e citta').
@@ -51,6 +59,21 @@ Stato: fatto in locale il 2026-12-08, non pubblicato.
   trasmissione senza operatore, Abilita Tx sempre spento all'avvio, limiti di Auto invariati.
 - Regole per tipo anche per banda e modo (oggi c'e' il filtro di banda nella finestra).
 - Avvisi dagli spot del cluster (oggi solo dai decode).
+
+## Fase 2 (2026-12-08)
+
+- Elenchi: desiderati #1 = lista dei desiderati di Aurora (motore), #2 e #3 e ignorati in `aurora-lorenzo` (localStorage del PC,
+  condiviso tra finestra e impostazioni con l'evento `storage`); dal tasto destro della finestra e dalle impostazioni.
+- «Tipi di avviso» nella finestra: interruttore = `rules[k].show`, colore = `colors[k]` (senza, quello dei decode).
+- Tabella lavorato/confermato per banda (160 m - 2 m) per nominativo, paese e stato: dal log (`getLogQsos`, tutto il log in memoria
+  della finestra, letto una volta ogni 5 minuti). «Confermato» = `confirmed` del QSO; i modi nel suggerimento della casella.
+- Storia: QSO del log con il nominativo; decode dall'archivio storico del motore (`getHistory`, ultimi 7 giorni, 30 righe).
+- Ore UTC per voce e suoni (24 caselle) e «Fuori dalla stazione»: `soundAllowed`, prova automatica in `model2.test.ts`.
+  Popup e telefono non sono toccati dalla fascia oraria (scelta: chi e' via vuole proprio quelli).
+- Pannelli 1-4: avvisi, tutti, locali (stesso continente), DX, da collegare (DXCC, desiderati, continente). Con «tutti/locali/DX»
+  Lorenzo tiene anche le stazioni senza avviso (`keepAll`), che non suonano mai.
+- ATNO: la scheda di un nuovo DXCC respira piano (`lor-atno`), ferma con «riduci movimento» e con le animazioni spente.
+- Parole chiave: ricerca senza maiuscole nel testo del decode.
 
 ## Fare meglio di JTAlert
 
