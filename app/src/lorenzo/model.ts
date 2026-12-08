@@ -323,6 +323,8 @@ export interface KindRule {
   only73: boolean;
   /** SNR minimo (dB); sotto si mostra ma non suona ne' avvisa. */
   minSnr: number;
+  /** Suono di questo tipo; vuoto = il suono generale di Lorenzo. */
+  soundId: string;
 }
 
 export type View = 'earth' | 'radar' | 'board';
@@ -380,6 +382,8 @@ export interface LorenzoPrefs {
   overlays: boolean;
   /** griglia ogni 30° sulla Terra */
   grid: boolean;
+  /** con Lorenzo aperto, i suoni di Aurora per le stesse novita' tacciono (vedi mute.ts) */
+  muteAurora: boolean;
   /** Notifiche sul telefono mandate dal programma anche a finestra chiusa (la finestra allora non le manda). */
   phoneEngine: boolean;
 }
@@ -388,12 +392,20 @@ const KEY = 'aurora-lorenzo';
 
 export function defaultRule(kind: AlertKind): KindRule {
   // «mai collegato» e' quasi ogni stazione con un log giovane: nascosto di fabbrica
-  return { show: kind !== 'call' && kind !== 'callBand' && kind !== 'keyword', sound: false, voice: false, popup: false, phone: false, onlyCq: false, only73: false, minSnr: -30 };
+  return { show: kind !== 'call' && kind !== 'callBand' && kind !== 'keyword', sound: false, voice: false, popup: false, phone: false, onlyCq: false, only73: false, minSnr: -30, soundId: '' };
 }
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true, cardSize: 'compact', side: 'right', uiSize: 'small', overlays: true, grid: true };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'], phoneEngine: false, dtMax: 1, keys: { ...DEFAULT_KEYS }, macros: ['TNX QSL 73', '{call} 73'], popupWindow: true, cardSize: 'compact', side: 'right', uiSize: 'small', overlays: true, grid: true, muteAurora: true };
+}
+
+/** Id dei suoni del banco (lettere minuscole, cifre e trattino); vuoto = predefinito. */
+const SOUND_ID_RE = /^[a-z0-9-]{0,24}$/;
+
+/** Il suono da suonare per un tipo: quello scelto per il tipo o, se vuoto, quello generale. */
+export function kindSound(prefs: Pick<LorenzoPrefs, 'rules' | 'soundId'>, kind: AlertKind): string {
+  return prefs.rules[kind].soundId || prefs.soundId;
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -410,8 +422,9 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
       if (!r || typeof r !== 'object') continue;
       for (const b of BOOL_RULE_KEYS) if (typeof r[b] === 'boolean') p.rules[k][b] = r[b];
       if (typeof r.minSnr === 'number' && Number.isFinite(r.minSnr)) p.rules[k].minSnr = Math.min(30, Math.max(-30, Math.round(r.minSnr)));
+      if (typeof r.soundId === 'string' && SOUND_ID_RE.test(r.soundId)) p.rules[k].soundId = r.soundId;
     }
-    if (typeof o.soundId === 'string' && /^[a-z0-9]{1,24}$/.test(o.soundId)) p.soundId = o.soundId;
+    if (typeof o.soundId === 'string' && o.soundId !== '' && SOUND_ID_RE.test(o.soundId)) p.soundId = o.soundId;
     for (const b of ['sayCountry', 'anim', 'lookup'] as const) if (typeof o[b] === 'boolean') p[b] = o[b];
     if (typeof o.view === 'string' && (VIEWS as readonly string[]).includes(o.view)) p.view = o.view as View;
     if (typeof o.keepMin === 'number' && Number.isFinite(o.keepMin)) p.keepMin = Math.min(120, Math.max(1, Math.round(o.keepMin)));
@@ -432,6 +445,7 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     if (o.side === 'left' || o.side === 'right') p.side = o.side;
     if (typeof o.overlays === 'boolean') p.overlays = o.overlays;
     if (typeof o.grid === 'boolean') p.grid = o.grid;
+    if (typeof o.muteAurora === 'boolean') p.muteAurora = o.muteAurora;
     if (o.cardSize === 'compact' || o.cardSize === 'normal' || o.cardSize === 'wide') p.cardSize = o.cardSize;
     if (typeof o.dtMax === 'number' && Number.isFinite(o.dtMax)) p.dtMax = Math.min(5, Math.max(0.1, Math.round(o.dtMax * 10) / 10));
     if (o.keys && typeof o.keys === 'object') {

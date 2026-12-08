@@ -60,6 +60,7 @@ import { markSpecial, pickSpecialCq, specialYieldsTo } from '../lib/specialCqSou
 import { useSpecialCq } from '../lib/specialCqPrefs';
 import { armAudio } from '../lib/soundBank';
 import { playAlert } from '../lib/voice';
+import { silencedByLorenzo } from '../lorenzo/mute';
 import { loadWorkedStates, prefetchUsStations, stateTag, useUsStates } from '../lib/usStates';
 import { useBandFilter, visibleBands } from '../lib/bandFilter';
 import { bandOf } from '../lib/format';
@@ -263,7 +264,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       if (specialSound) {
         playAlert(specialSound, st.volume, { event: 'special_cq', call: special.call });
         markSpecial(specialSeen, special.keys, now);
-      } else if (picked.sound) playAlert(picked.sound, st.volume, { event: picked.event ?? undefined, call: picked.call });
+      } else if (picked.sound && !silencedByLorenzo(picked.event)) playAlert(picked.sound, st.volume, { event: picked.event ?? undefined, call: picked.call });
       // «Mio messaggio in trasmissione»: una riga Tx nuova
       const txTop = state.txLog[0]?.id ?? null;
       if (lastTx !== undefined && txTop !== null && txTop !== lastTx) {

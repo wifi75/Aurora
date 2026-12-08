@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import { flagCode } from '../lib/flags';
 import { useNotifyView } from '../lib/notifyView';
 import { playAlert } from '../lib/voice';
+import { silencedByLorenzo } from '../lorenzo/mute';
 import { useNewDxPos } from '../lib/newDxPos';
 import { ringState, soundFor } from '../lib/soundAssign';
 import { senderOf } from '../lib/wishlist';
@@ -93,7 +94,8 @@ export function NewDxAlert({ onReply }: { onReply(decodeId: number): void }) {
     if (!fresh) return;
     const st = ringState(transmitting);
     const id = soundFor('new_dx_popup', st);
-    if (id) playAlert(id, st.volume, { event: fresh.band ? 'new_dxcc_band' : 'new_dx_popup', call: fresh.call });
+    const event = fresh.band ? 'new_dxcc_band' : 'new_dx_popup';
+    if (id && !silencedByLorenzo(event)) playAlert(id, st.volume, { event, call: fresh.call });
   }, [hits, transmitting]);
 
   // resta finche' la stazione si riceve: esce 10 minuti dopo la sua ultima ricezione (rispetto alla decodifica piu' recente)

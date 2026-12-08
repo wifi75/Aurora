@@ -14,6 +14,7 @@ import { BoardView } from './BoardView';
 import { EarthView } from './EarthView';
 import { RadarView } from './RadarView';
 import { ActivityBar } from './ActivityBar';
+import { startLorenzoBeat } from './mute';
 import {
   ALERT_KINDS,
   LORENZO_POPUP_KEY,
@@ -48,6 +49,7 @@ import {
   type PanelKind,
   type View,
   LORENZO_FULL_NAME,
+  kindSound,
   UI_SIZE_PX,
 } from './model';
 
@@ -183,6 +185,8 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
   useEffect(() => {
     document.title = LORENZO_FULL_NAME;
   }, []);
+  // il battito che dice ad Aurora «Lorenzo e' aperto» (zittisce i suoni doppi); non nella prova
+  useEffect(() => (demo ? undefined : startLorenzoBeat()), [demo]);
   // la scala dell'interfaccia: un solo valore, il carattere di base della pagina (la finestra di Lorenzo e' una pagina a se')
   useEffect(() => {
     const html = document.documentElement;
@@ -277,7 +281,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         if (prefs.sayCountry && a.country) sayWithSystemVoice(a.country, st.volume);
         rang = true;
       } else if (!quiet && !rang && fire.sound) {
-        playAlert(prefs.soundId, st.volume, { call: a.call });
+        playAlert(kindSound(prefs, fire.kind), st.volume, { call: a.call });
         rang = true;
       }
       if (fire.popup && prefs.popupWindow) {

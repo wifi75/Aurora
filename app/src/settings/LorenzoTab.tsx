@@ -6,7 +6,7 @@ import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, CARD_SIZES, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
+import { ALERT_KINDS, CARD_SIZES, kindSound, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
@@ -205,6 +205,7 @@ export function LorenzoTab() {
               </button>
             </span>
           </Cell>
+          <Check label={t('lor.set.muteAurora')} hint={t('tip.lor.set.muteAurora')} checked={p.muteAurora} onChange={(v) => set({ muteAurora: v })} />
           <Check label={t('lor.set.sayCountry')} hint={t('tip.lor.set.sayCountry')} checked={p.sayCountry} onChange={(v) => set({ sayCountry: v })} />
           <Check label={t('lor.set.phoneEngine')} hint={t('tip.lor.set.phoneEngine')} checked={p.phoneEngine} onChange={(v) => set({ phoneEngine: v })} />
           <Check label={t('lor.away')} hint={t('tip.lor.away')} checked={p.away} onChange={(v) => set({ away: v })} />
@@ -237,6 +238,7 @@ export function LorenzoTab() {
                     <th key={c}>{t(colLabel(c))}</th>
                   ))}
                   <th>{t(colLabel('minSnr'))}</th>
+                  <th>{t('lor.set.kindSound')}</th>
                   <th>{t('lor.color')}</th>
                 </tr>
               </thead>
@@ -259,6 +261,25 @@ export function LorenzoTab() {
                         value={p.rules[k].minSnr}
                         onChange={(e) => change(k, 'minSnr', Math.min(30, Math.max(-30, Math.round(Number(e.target.value) || -30))))}
                       />
+                    </td>
+                    <td>
+                      <span className="snd-pick">
+                        <select className="snd-select lor-set-snd" aria-label={`${t(kindLabel(k))} - ${t('lor.set.kindSound')}`} value={p.rules[k].soundId} onChange={(e) => setRule(k, { soundId: e.target.value })}>
+                          <option value="">{t('lor.set.soundDefault')}</option>
+                          {SOUND_CATEGORIES.map((c) => (
+                            <optgroup key={c.id} label={categoryName(c.id, lang)}>
+                              {SOUNDS.filter((s) => s.category === c.id).map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {soundName(s.id, lang)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                        <button type="button" className="glass snd-try" aria-label={`${t(kindLabel(k))} - ${t('lor.set.kindSound')}`} onClick={() => playAlert(kindSound(p, k), volume, {}, true)}>
+                          <span aria-hidden="true">▶</span>
+                        </button>
+                      </span>
                     </td>
                     <td>
                       <input
