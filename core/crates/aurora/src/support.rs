@@ -413,7 +413,9 @@ pub(crate) fn ram_bytes() -> Option<u64> {
 pub(crate) fn desktop_dir() -> Option<PathBuf> {
     let from_shell = reg_value(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "Desktop").map(PathBuf::from);
     let fallback = std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Desktop"));
-    from_shell.into_iter().chain(fallback).find(|p| p.is_dir())
+    // Linux e macOS: XDG_DESKTOP_DIR (se impostata) o $HOME/Desktop; senza Desktop il chiamante ripiega sulla cartella dati
+    let unix = std::env::var_os("XDG_DESKTOP_DIR").map(PathBuf::from).into_iter().chain(std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Desktop")));
+    from_shell.into_iter().chain(fallback).chain(unix).find(|p| p.is_dir())
 }
 
 #[cfg(test)]

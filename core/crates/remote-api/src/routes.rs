@@ -2917,8 +2917,10 @@ fn reveal_in_explorer(path: &std::path::Path) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
-        let _ = path;
-        Err("solo su Windows".to_string())
+        // Linux e macOS: si apre la cartella che contiene il file (xdg-open / open), senza selezionarlo
+        let dir = path.parent().unwrap_or(path);
+        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        std::process::Command::new(opener).arg(dir).spawn().map(|_| ()).map_err(|e| format!("{opener}: {e}"))
     }
 }
 

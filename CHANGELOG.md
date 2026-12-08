@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato
+
+- **Linux, pacchetto per l'assistenza**: il Desktop si cerca anche con `XDG_DESKTOP_DIR` e `~/Desktop` (prima solo con le regole di Windows, e il pacchetto finiva nella cartella dati), e il pulsante «Mostra» apre la cartella con `xdg-open` (macOS: `open`) invece di fallire con «open failed» (#180).
+
 ## 1.5.9 - 2026-12-08
 
 - **Messaggi dell'autore, anteprima delle grafiche in grande**: un clic su una grafica della pagina «Messaggi dell'autore» la sceglie e la apre ingrandita sopra la pagina (clic o Esc per chiudere), per vedere com'e' la cartolina prima di pubblicare.
