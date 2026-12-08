@@ -286,3 +286,6 @@ d3-array 3.2.4, d3-geo 3.1.2, internmap 2.0.3, topojson-client 3.1.0, world-atla
 leaflet 1.9.4
 
 </details>
+## Immagini incluse
+
+- `app/public/maps/terra-*.jpg`: NASA Earth Observatory, Blue Marble Next Generation (giorno) e Black Marble (luci notturne), <https://visibleearth.nasa.gov>. Immagini della NASA di pubblico dominio, a uso libero con citazione della fonte («NASA Earth Observatory»). Usate nella mappa «Terra» dei Satelliti e nella vista «Terra» di Lorenzo, dove il credito e' scritto sulla mappa.

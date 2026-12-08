@@ -71,6 +71,7 @@ for title, items in (('Rust', {f'{n} {v}': lic for (n, v), lic in rust.items() i
         by_license[lic].append(name)
     for lic in sorted(by_license, key=lambda l: (-len(by_license[l]), l)):
         lines += [f'<details><summary>{lic} ({len(by_license[lic])})</summary>', '', ', '.join(sorted(by_license[lic])), '', '</details>', '']
+lines += ['## Immagini incluse', '', "- `app/public/maps/terra-*.jpg`: NASA Earth Observatory, Blue Marble Next Generation (giorno) e Black Marble (luci notturne), <https://visibleearth.nasa.gov>. Immagini della NASA di pubblico dominio, a uso libero con citazione della fonte («NASA Earth Observatory»). Usate nella mappa «Terra» dei Satelliti e nella vista «Terra» di Lorenzo, dove il credito e' scritto sulla mappa.", '']
 open(os.path.join(ROOT, 'docs', 'licenze-terze-parti.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
 print(f'{len(rust)} crate Rust, {len(npm)} pacchetti dell\'interfaccia')
 if problems:
