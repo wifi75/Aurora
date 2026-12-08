@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- SSTV, strisce «Ricevute» e «Trasmesse»: tolta la barra di scorrimento grigia e i riquadri vuoti ai lati delle miniature. Ora ai due lati della striscia ci sono due freccette piccole e sottili (cerchietto con chevron, colori del tema chiaro e scuro, evidenziate al passaggio e con il focus, attenuate quando non c'e' altro da scorrere in quella direzione); il clic scorre di circa una pagina di miniature, restano rotella, frecce della tastiera, scorrimento a dito e trascinamento delle foto verso il compositore.
 - SSTV: corretta la regressione della 1.5.5 per cui la vista «Pulita» non cambiava quasi nulla sulle immagini disturbate. Prima del filtro si tolgono i puntini colorati isolati (rumore impulsivo) e si ricostruiscono le righe rovinate o sfasate dalle righe vicine; le scritte e i colori di un'immagine buona restano come prima.
 
 ## 1.5.6 - 2026-12-08

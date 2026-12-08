@@ -19,8 +19,9 @@ function ScrollStrip({ children, label }: { children: ReactNode; label: string }
   const update = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const prev = el.scrollLeft > 1;
-    const next = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    // margine di qualche pixel: con lo zoom dell'interfaccia le misure sono frazionarie
+    const prev = el.scrollLeft > 3;
+    const next = el.scrollLeft + el.clientWidth < el.scrollWidth - 3;
     setEdge((e) => (e.prev === prev && e.next === next ? e : { prev, next }));
   }, []);
   useEffect(() => {
@@ -51,7 +52,7 @@ function ScrollStrip({ children, label }: { children: ReactNode; label: string }
   };
   return (
     <div className="sstv-strip-wrap">
-      <button type="button" className="glass sstv-strip-arrow" disabled={!edge.prev} onClick={() => page(-1)} title={t('sstv.hist.scrollPrev')} aria-label={t('sstv.hist.scrollPrev')}>
+      <button type="button" className="sstv-strip-arrow" disabled={!edge.prev} onClick={() => page(-1)} title={t('sstv.hist.scrollPrev')} aria-label={t('sstv.hist.scrollPrev')}>
         <svg className="sstv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
       <ul
@@ -68,7 +69,7 @@ function ScrollStrip({ children, label }: { children: ReactNode; label: string }
       >
         {children}
       </ul>
-      <button type="button" className="glass sstv-strip-arrow" disabled={!edge.next} onClick={() => page(1)} title={t('sstv.hist.scrollNext')} aria-label={t('sstv.hist.scrollNext')}>
+      <button type="button" className="sstv-strip-arrow" disabled={!edge.next} onClick={() => page(1)} title={t('sstv.hist.scrollNext')} aria-label={t('sstv.hist.scrollNext')}>
         <svg className="sstv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
     </div>
