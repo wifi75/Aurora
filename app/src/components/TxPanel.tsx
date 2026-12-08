@@ -1,5 +1,6 @@
 import { DxManualEntry } from './DxManualEntry';
 import { DxPill } from './DxPill';
+import { CqModifierField } from './CqModifierField';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getControls, postControl, postHalt, postReply, postTxMessage, postTxText } from '../api/client';
@@ -287,6 +288,16 @@ export function TxPanel({ txAllowed, status: statusProp, decodes = [], part = 'a
                   label={t(`tx.step.${i + 1}` as Key)}
                   onCommit={(text) => commitText(i, text)}
                 />
+                {/* Tx6: il modificatore del CQ scritto a mano (POTA, DX...) con le tre scelte rapide */}
+                {i === 5 ? (
+                  <CqModifierField
+                    myCall={status.de_call ?? ''}
+                    myGrid={status.de_grid ?? ''}
+                    disabled={hound}
+                    onApply={(text) => void commitText(5, text)}
+                    onError={setNote}
+                  />
+                ) : null}
                 <span className="tx-step">{t(`tx.step.${i + 1}` as Key)}</span>
               </li>
             ))}
