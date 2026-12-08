@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.5.7: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.5.8: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.5.8**: autospot POTA opzionale per gli attivatori; nella caccia POTA si puo' richiamare chi ha cambiato parco; colori dei nominativi da JTAlert e richieste UDP piu' tolleranti. Provato con prove automatiche, non ancora sul campo.
 - **1.5.7**: riquadro di sintonia per l'SSTV digitale (HamDRM) con spettro, cascata e marcatori dei piloti; menu e contenuto SSTV al centro con la finestra larga; vista «Pulita» corretta; strisce delle miniature con freccette; interruttori accesi piu' visibili; AUTO del livello d'ingresso sale anche con volume molto basso.
 - **1.5.6**: pagina SSTV con menu laterale unico (Trasmetti | Ricevi, frequenza in kHz, modo, vista, invio), una sola riga di stato, immagine 4:3, riquadri spostabili e ridimensionabili con «Ripristina disposizione», ascolto sempre acceso; indirizzo CI-V anche in esadecimale (B2, B2h, 0xB2).
 - **1.5.5**: compositore SSTV con macro, livelli riordinati col trascinamento, livelli nascosti e foto ricevuta trascinata; istogramma di sintonia SSTV piu' chiaro; barra di trasmissione SSTV su una riga; SSTV digitale (HamDRM) compatibile con QSSTV e EasyPal, con spie di ricezione e opzioni avanzate; modificatore del CQ in FT8/FT4 con tre scelte rapide; «Inserisci QSO» dei Digimodi con campi extra, Salva e Pulisci; «Pulita» in SSTV non rovina piu' le immagini buone.

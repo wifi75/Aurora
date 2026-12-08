@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.5.7: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.5.8: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.5.8**: autospot POTA opcional para los activadores; en la caza POTA se puede volver a llamar a quien cambió de parque; colores de los indicativos de JTAlert y peticiones UDP más tolerantes. Probado con pruebas automáticas, todavía no en el campo.
 - **1.5.7**: recuadro de sintonía para SSTV digital (HamDRM) con espectro, cascada y marcas de los pilotos; menú y contenido SSTV centrados con la ventana ancha; vista «Limpia» corregida; tiras de miniaturas con flechas pequeñas; interruptores activados más visibles; AUTO del nivel de entrada sube también con volumen muy bajo.
 - **1.5.6**: página SSTV con un único menú lateral (Transmitir | Recibir, frecuencia en kHz, modo, vista, envío), una sola línea de estado, imagen 4:3, paneles movibles y redimensionables con «Restablecer disposición», escucha siempre activa; dirección CI-V también en hexadecimal (B2, B2h, 0xB2).
 - **1.5.5**: compositor SSTV con macros, capas reordenadas arrastrando, capas ocultas e imagen recibida arrastrada; histograma de sintonía SSTV más claro; barra de transmisión SSTV en una línea; SSTV digital (HamDRM) compatible con QSSTV y EasyPal, con indicadores de recepción y opciones avanzadas; modificador del CQ en FT8/FT4 con tres opciones rápidas; «Introducir QSO» de los modos digitales con campos extra, Guardar y Limpiar; «Limpia» en SSTV ya no estropea las imágenes buenas.

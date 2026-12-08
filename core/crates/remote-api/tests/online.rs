@@ -43,7 +43,7 @@ async fn starts_on_from_the_factory_and_asks_nothing_once_switched_off() {
     let (s, path) = with_service("off");
     let cookie = cookie_for(&s);
     let app = router(&s);
-    assert_eq!(body_json(call(&app, req(Method::GET, "/api/v1/online").cookie(&cookie)).await).await, json!({ "psk": true, "solar": true, "dxped": true, "pota": false, "pota_dupes": false, "psk_tls": true }), "accesi di fabbrica (POTA spenti)");
+    assert_eq!(body_json(call(&app, req(Method::GET, "/api/v1/online").cookie(&cookie)).await).await, json!({ "psk": true, "solar": true, "dxped": true, "pota": false, "pota_dupes": false, "pota_park_dupes": false, "pota_spot": false, "pota_spot_auto": false, "psk_tls": true }), "accesi di fabbrica (POTA spenti)");
     let off = json!({ "psk": false, "solar": false, "dxped": false });
     call(&app, req(Method::PUT, "/api/v1/online").via_loopback().cookie(&cookie).json(&off.to_string())).await;
     let psk = body_json(call(&app, req(Method::GET, "/api/v1/online/psk").cookie(&cookie)).await).await;
@@ -59,7 +59,7 @@ async fn turning_propagation_on_and_refreshing_brings_the_data() {
     let cookie = cookie_for(&s);
     let app = router(&s);
     let put = call(&app, req(Method::PUT, "/api/v1/online").via_loopback().cookie(&cookie).json(&json!({ "psk": false, "solar": true, "dxped": false }).to_string())).await;
-    assert_eq!(body_json(put).await, json!({ "psk": false, "solar": true, "dxped": false, "pota": false, "pota_dupes": false, "psk_tls": true }));
+    assert_eq!(body_json(put).await, json!({ "psk": false, "solar": true, "dxped": false, "pota": false, "pota_dupes": false, "pota_park_dupes": false, "pota_spot": false, "pota_spot_auto": false, "psk_tls": true }));
     let refreshed = body_json(call(&app, req(Method::POST, "/api/v1/online/refresh").cookie(&cookie)).await).await;
     assert_eq!(refreshed["asked"], true);
     let solar = body_json(call(&app, req(Method::GET, "/api/v1/online/solar").cookie(&cookie)).await).await;
