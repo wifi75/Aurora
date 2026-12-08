@@ -792,17 +792,17 @@ impl SstvService {
     }
 }
 
-/// Lo spettro dell'audio che sta partendo (`tx_spec`, ogni 0,1 s finche' si trasmette): stesso calcolo della sintonia digitale in
+/// Lo spettro dell'audio che sta partendo (`tx_spec`, ogni 0,05 s finche' si trasmette): stesso calcolo della sintonia digitale in
 /// ricezione, fatto sui campioni dell'onda al ritmo dell'orologio. Non tocca la catena di trasmissione ne' il PTT.
 fn tx_spectrum(inner: &Arc<Inner>, wave: &[f32]) {
-    const STEP: usize = RATE as usize / 10;
-    let mut meter = SpectrumMeter::new(RATE);
+    const STEP: usize = RATE as usize / 20;
+    let mut meter = SpectrumMeter::with_avg(RATE, 0.6);
     let started = Instant::now();
     let mut done = 0usize;
     while inner.tx_active.load(Ordering::SeqCst) && done < wave.len() {
-        std::thread::sleep(Duration::from_millis(100));
+        std::thread::sleep(Duration::from_millis(50));
         let due = ((started.elapsed().as_secs_f64() * f64::from(RATE)) as usize).min(wave.len());
-        // un blocco da 0,1 s alla volta: se il sistema ritarda si recupera senza saltare
+        // un blocco da 0,05 s alla volta: se il sistema ritarda si recupera senza saltare
         let end = (done + STEP).min(due).max(done);
         if end == done {
             continue;
