@@ -542,7 +542,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
           </div>
           <div className="lor-panels" style={{ '--n': panels.length } as React.CSSProperties}>
             {panels.map((p, i) => {
-              const rows = p === 'alerts' ? shown : everyone.filter((a) => panelFilter(p, a, myContinent));
+              const rows = p === 'alerts' ? shown : everyone.filter((a) => panelFilter(p, a, myContinent) && (!focusKind || a.kinds.includes(focusKind)));
               return (
                 <section key={`${p}-${i}`} className="lor-panel">
                   {compact ? <h2 className="lor-panel-title">{t(panelLabel(p))} <span>{rows.length}</span></h2> : null}
