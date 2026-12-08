@@ -2144,7 +2144,11 @@ impl tx_native::Ptt for AutoPtt {
             cat_ptt(&self.cat, on)?;
         } else if on {
             tracing::warn!("trasmissione con il VOX: nessuna radio Hamlib con PTT scelta in Impostazioni › Stazione › Radio");
-            aurora_core::notice::notice("no_radio", "");
+            // L'avviso compare una volta sola a ogni avvio: chi usa il VOX di proposito (SignaLink) non lo vuole ogni due minuti (#179).
+            static NO_RADIO_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !NO_RADIO_SHOWN.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                aurora_core::notice::notice("no_radio", "");
+            }
         }
         if let Ok(mut k) = self.keyed_on.lock() {
             *k = if on { Some(live) } else { None };
