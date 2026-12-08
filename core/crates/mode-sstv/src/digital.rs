@@ -126,6 +126,9 @@ pub enum DigitalEvent {
     Incomplete { missing: Vec<u32>, total: u32, bsr: String },
     /// Segnale perso prima della fine.
     Lost,
+    /// Indicatore di sintonia (ogni 0,1 s circa, solo con audio non muto): spettro dell'audio da 0 Hz a passi di `step_hz`
+    /// (256 livelli 0-255, 0 = fondo), frequenze nominali dei piloti di frequenza e errore di sintonia stimato (solo agganciati).
+    Spectrum { levels: Vec<u8>, step_hz: f32, pilots_hz: Vec<f32>, offset_hz: Option<f32> },
 }
 
 /// Il trasmettitore digitale: puo' lavorare a lungo (secondi), percio' si usa fuori da ogni lock del servizio. Audio a 12 kHz.

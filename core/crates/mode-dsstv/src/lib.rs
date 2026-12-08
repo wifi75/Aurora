@@ -17,6 +17,7 @@
 //! - [`rs`], [`bsr`]: Reed-Solomon dei file e richiesta di ripetizione dei segmenti persi;
 //! - [`image`]: JPEG2000 (openjp2, Rust puro);
 //! - [`stream`]: ricevitore a flusso con inseguimento, file e immagine;
+//! - [`tuning`]: spettro e piloti di frequenza per l'indicatore di sintonia;
 //! - [`tx`]: trasmissione vera (parametri, durata, immagine nel tempo massimo, audio a blocchi
 //!   con limitazione della cresta e passa-banda, passate, ripetizione dal BSR).
 //!
@@ -43,6 +44,7 @@ pub mod rs;
 pub mod rx;
 pub mod stream;
 pub mod sync;
+pub mod tuning;
 pub mod tx;
 
 use rustfft::num_complex::Complex32;

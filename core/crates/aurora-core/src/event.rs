@@ -411,6 +411,7 @@ pub struct WsprSpot {
 /// Un avvenimento dell'SSTV. `kind`: `rx_start` (modo, larghezza, altezza), `rx_rows` (righe nuove da `first_row`, `rows` righe, `rgb`
 /// in base64, 3 byte per pixel), `rx_done` (immagine salvata `image_id`), `rx_lost`, `rx_fskid` (nominativo `call` dall'FSK ID, messo
 /// all'immagine `image_id`), `rx_status` (livello, sincronismo, ascolto), `rx_hist` (solo l'istogramma, ogni 0,1 s se cambia),
+/// `rx_dspec` (in digitale: spettro, piloti ed errore di sintonia, ogni 0,1 s),
 /// `tx` (stato e avanzamento della trasmissione), `band` (i segnali di tutta la banda in `signals`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SstvEvent {
@@ -452,6 +453,15 @@ pub struct SstvEvent {
     /// L'istogramma dei livelli degli ultimi secondi (`rx_hist`): 256 cassetti da 6,25 Hz, 1900 Hz = 128, valori 0-40.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hist: Option<Vec<u8>>,
+    /// Lo spettro dell'audio per la sintonia digitale (`rx_dspec`): 256 cassetti da 0 Hz a passi di `spectrum_step_hz`, valori 0-255
+    /// (0 = fondo, 255 = 30 dB sopra). Con `pilots_hz` (frequenze nominali dei piloti di frequenza) e `offset_hz` (errore stimato,
+    /// solo agganciati).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectrum: Option<Vec<u8>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectrum_step_hz: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pilots_hz: Option<Vec<f32>>,
 }
 
 /// Un avvenimento del WEFAX. `kind`: `rx_start` (cartina che comincia: `ioc`, `lpm`, `width`, `message` = come e' partita), `rx_rows`

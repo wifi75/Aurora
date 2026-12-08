@@ -1093,6 +1093,18 @@ fn handle_digital(inner: &Arc<Inner>, ev: DigitalEvent) {
             inner.emit(SstvEvent { kind: "rx_done".into(), mode: Some(DIGITAL_MODE_ID.into()), image_id: saved, sync: Some(q), width: Some(image.width), height: Some(image.height), call, ..SstvEvent::default() });
         }
         DigitalEvent::Lost => digital_lost(inner),
+        DigitalEvent::Spectrum { levels, step_hz, pilots_hz, offset_hz } => {
+            if inner.listening.load(Ordering::Relaxed) {
+                inner.emit(SstvEvent {
+                    kind: "rx_dspec".into(),
+                    spectrum: Some(levels),
+                    spectrum_step_hz: Some(step_hz),
+                    pilots_hz: Some(pilots_hz),
+                    offset_hz: offset_hz.filter(|v| v.is_finite()),
+                    ..SstvEvent::default()
+                });
+            }
+        }
     }
 }
 
@@ -1591,6 +1603,46 @@ mod digitale_tests {
         let d = svc.snapshot().rx.digital.expect("stato digitale");
         assert!(d.bsr_ready);
         assert_eq!((d.missing, d.missing_list.clone()), (2, vec![4, 5]));
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// Ricevitore che manda solo lo spettro della sintonia.
+    struct SpectrumOnly;
+    impl DigitalBackend for SpectrumOnly {
+        fn rx_available(&self) -> bool {
+            true
+        }
+        fn encoder(&self) -> Option<Arc<dyn DigitalEncoder>> {
+            None
+        }
+        fn reset(&mut self) {}
+        fn push(&mut self, _samples: &[f32]) -> Vec<DigitalEvent> {
+            vec![DigitalEvent::Spectrum { levels: vec![7; 256], step_hz: 11.71875, pilots_hz: vec![725.0, 1475.0, 1850.0], offset_hz: Some(f32::NAN) }]
+        }
+    }
+
+    #[test]
+    fn lo_spettro_digitale_arriva_all_interfaccia_solo_in_ascolto() {
+        let data = temp("spettro");
+        let svc = open(&data);
+        let seen: Arc<Mutex<Vec<SstvEvent>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        svc.set_emitter(Arc::new(move |ev: SstvEvent| lock(&sink).push(ev)));
+        svc.set_digital_backend(Box::new(SpectrumOnly));
+        let s = SstvSettings { family: SstvFamily::Digital, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        svc.start_rx();
+        svc.feed(RATE, &[0.01; 1200]);
+        let started = Instant::now();
+        let find = || lock(&seen).iter().find(|e| e.kind == "rx_dspec").cloned();
+        while find().is_none() && started.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let ev = find().expect("rx_dspec");
+        assert_eq!(ev.spectrum.as_ref().map(Vec::len), Some(256));
+        assert_eq!(ev.pilots_hz, Some(vec![725.0, 1475.0, 1850.0]));
+        assert_eq!(ev.spectrum_step_hz, Some(11.71875));
+        assert_eq!(ev.offset_hz, None, "un errore non finito non parte");
         let _ = std::fs::remove_dir_all(&data);
     }
 

@@ -32,6 +32,7 @@ use mode_dsstv::image::{self as dimage, RgbImage as DImage};
 use mode_dsstv::params::{Interleaving, MscCoding, RobustnessMode, SpectrumOccupancy};
 use mode_dsstv::rs::RsType;
 use mode_dsstv::stream::{ObjectStatus, RxStatus, StreamReceiver};
+use mode_dsstv::tuning::{SPECTRUM_STEP_HZ, SpectrumMeter, frequency_pilots_hz};
 use mode_dsstv::tx::{ImageLimits, TxConfig, TxError, TxPlan, max_bytes};
 use mode_sstv::RgbImage;
 use mode_sstv::digital::{Bandwidth, DigitalBackend, DigitalEncoder, DigitalEvent, DigitalSettings, DigitalSignal, Interleave, Protection, Qam, ReedSolomon, Robustness};
@@ -42,6 +43,8 @@ pub const DEFAULT_MAX_SECONDS: f64 = 120.0;
 const MISSING_SENT: usize = 512;
 /// Rapporto fra la frequenza di `mode-dsstv` (48 kHz) e quella del servizio (12 kHz).
 const FACTOR: usize = 4;
+/// Ogni quanti campioni a 12 kHz parte lo spettro dell'indicatore di sintonia (0,1 s).
+const SPECTRUM_EVERY: usize = 1200;
 
 fn mode_of(r: Robustness) -> RobustnessMode {
     match r {
@@ -266,6 +269,11 @@ pub struct HamDrmBackend {
     quality: f32,
     /// Oggetti gia' consegnati come immagine completa.
     delivered: Vec<u16>,
+    /// Spettro dell'audio per l'indicatore di sintonia e campioni dall'ultimo invio.
+    meter: SpectrumMeter,
+    since_spectrum: usize,
+    /// Piloti di frequenza di ogni modo (calcolati una volta: la mappa delle celle costa).
+    pilots: Vec<(RobustnessMode, Vec<f32>)>,
 }
 
 impl Default for HamDrmBackend {
@@ -296,6 +304,9 @@ impl HamDrmBackend {
             last_packets: (0, 0),
             quality: 0.0,
             delivered: Vec::new(),
+            meter: SpectrumMeter::new(12_000),
+            since_spectrum: 0,
+            pilots: RobustnessMode::ALL.iter().map(|&m| (m, frequency_pilots_hz(m).into_iter().map(|f| f as f32).collect())).collect(),
         }
     }
 
@@ -329,6 +340,29 @@ impl HamDrmBackend {
             events.push(DigitalEvent::Lost);
         }
         self.last_progress = None;
+    }
+}
+
+impl HamDrmBackend {
+    /// Spettro per l'indicatore di sintonia: piloti del modo agganciato (prima dell'aggancio quelli del modo B, uguali negli altri
+    /// due), errore di sintonia solo agganciati. Niente col silenzio.
+    fn push_spectrum(&mut self, samples: &[f32], st: &RxStatus, events: &mut Vec<DigitalEvent>) {
+        self.meter.push(samples);
+        self.since_spectrum += samples.len();
+        if self.since_spectrum < SPECTRUM_EVERY {
+            return;
+        }
+        self.since_spectrum = 0;
+        if self.meter.is_silent() {
+            return;
+        }
+        let mode = st.mode.filter(|_| st.locked).unwrap_or(RobustnessMode::B);
+        events.push(DigitalEvent::Spectrum {
+            levels: self.meter.levels(),
+            step_hz: SPECTRUM_STEP_HZ as f32,
+            pilots_hz: self.pilots.iter().find(|p| p.0 == mode).map(|p| p.1.clone()).unwrap_or_default(),
+            offset_hz: (st.locked && st.freq_offset_hz.is_finite()).then_some(st.freq_offset_hz as f32),
+        });
     }
 }
 
@@ -421,6 +455,7 @@ impl DigitalBackend for HamDrmBackend {
             self.on_lost(&mut events);
         }
         self.locked = st.locked;
+        self.push_spectrum(samples, &st, &mut events);
         events
     }
 }
@@ -461,6 +496,23 @@ mod tests {
         }
         b.reset();
         assert!(b.push(&[f32::NAN; 600]).is_empty());
+    }
+
+    #[test]
+    fn lo_spettro_parte_ogni_decimo_di_secondo_con_i_piloti() {
+        let mut b = HamDrmBackend::new();
+        let tone: Vec<f32> = (0..600).map(|i| (i as f32 * 0.77).sin() * 0.2).collect();
+        assert!(b.push(&tone).is_empty(), "mezzo decimo: ancora niente");
+        let evs = b.push(&tone);
+        let spec = evs.iter().find_map(|e| match e {
+            DigitalEvent::Spectrum { levels, step_hz, pilots_hz, offset_hz } => Some((levels.len(), *step_hz, pilots_hz.clone(), *offset_hz)),
+            _ => None,
+        });
+        let (n, step, pilots, off) = spec.expect("spettro");
+        assert_eq!(n, 256);
+        assert!((step - 11.71875).abs() < 1e-4);
+        assert_eq!(pilots, vec![725.0, 1475.0, 1850.0]);
+        assert_eq!(off, None, "senza aggancio niente errore di sintonia");
     }
 
     #[test]
