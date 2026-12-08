@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **Pulsanti a interruttore: lo stato acceso si vede subito**: AUTO del livello d'ingresso, AutoSeq, 1 QSO, Risp. a tutti, Bypassa, Salta Tx1, Tx/Rx Split, Wait and Call e gli altri interruttori accesi hanno ora il fondo pieno nel colore d'accento del tema (scurito, per il contrasto), il bordo d'accento ben marcato e il testo bianco, in tema chiaro e scuro; lo spento resta sobrio. Abilita Tx e AutoTX restano rossi.
 - SSTV digitale (HamDRM): riquadro di sintonia sotto l'immagine ricevuta, come in EasyPal e QSSTV (#177). In alto lo spettro dell'audio da 200 a 2900 Hz, sotto la cascata degli ultimi secondi: i tre piloti di frequenza del segnale (725, 1475 e 1850 Hz, ricavati dalla mappa delle celle, uguali in A, B ed E) appaiono come tre righe ferme che con la sintonia giusta cadono sui marcatori. Agganciato si legge l'errore di sintonia stimato dal ricevitore (verde sul marcatore, ambra da correggere), accanto la barra della qualita' verde/rossa. Colori dal tema chiaro e scuro. Provato con segnali prodotti da Aurora, non ancora con un segnale vero in onda.
 - **Livello d'ingresso, AUTO non si blocca piu' con il volume basso**: con il cursore Rx attorno all'8 % e il segnale debole (-47 dB) AUTO non alzava piu' il volume, perche' il passo del 12 % valeva meno dell'1 % minimo e veniva scartato. Ora c'e' un passo minimo dell'1 % e, con il segnale molto debole (picco sotto 0,05), la salita puo' arrivare al 40 % per volta. Prova automatica con cursore all'8 %.
 

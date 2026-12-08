@@ -158,32 +158,46 @@ html[data-bozza][data-theme='light'] .dock-panel {
     linear-gradient(135deg, rgba(11, 154, 106, .75), rgba(31, 143, 208, .6) 50%, rgba(91, 69, 214, .75)) border-box;
 }
 
-/* ---- pulsante ACCESO: come nello stile di riferimento, fondo verde scuro, contorno verde, pallino verde e testo chiaro ---- */
+/* ---- pulsante ACCESO (interruttori): fondo pieno con il colore di accento del tema, bordo d'accento e testo bianco, cosi' si capisce subito;
+   lo spento resta sobrio. Una sola regola per tutti: il fondo e' l'accento scurito (testo bianco sempre leggibile, in chiaro e in scuro) ---- */
+html[data-bozza] {
+  --toggle-on-bg: color-mix(in srgb, var(--accent) 50%, #000);
+  --toggle-on-edge: var(--accent);
+}
+html[data-bozza][data-theme='light'] {
+  --toggle-on-bg: color-mix(in srgb, var(--accent) 88%, #000);
+  --toggle-on-edge: color-mix(in srgb, var(--accent) 55%, #000);
+}
 html[data-bozza] .band-bar .glass--on,
 html[data-bozza] .cmd-chips .chip.glass--on,
 html[data-bozza] .mode-switch-btn.glass--on,
 html[data-bozza] .glass--on:not(.app-nav a):not(.digi-menu > button),
-html[data-bozza] .alert-switch button[aria-pressed='true'] {
-  background: #0e2f24 !important;
-  border-color: #2cf5a4 !important;
-  color: #d9ffee !important;
+html[data-bozza] .alert-switch button[aria-pressed='true'],
+html[data-bozza] .in-level-auto[aria-pressed='true'] {
+  background: var(--toggle-on-bg) !important;
+  border-color: var(--toggle-on-edge) !important;
+  color: #fff !important;
   font-weight: 700;
 }
-html[data-bozza] .cmd-chips .chip.glass--on::before { background: #2cf5a4; box-shadow: 0 0 6px rgba(44, 245, 164, .8); }
 html[data-bozza][data-theme='light'] .band-bar .glass--on,
 html[data-bozza][data-theme='light'] .cmd-chips .chip.glass--on,
 html[data-bozza][data-theme='light'] .mode-switch-btn.glass--on,
 html[data-bozza][data-theme='light'] .glass--on:not(.app-nav a):not(.digi-menu > button),
-html[data-bozza][data-theme='light'] .alert-switch button[aria-pressed='true'] {
-  background: #d3f1e3 !important;
-  border-color: #0b7f4a !important;
-  color: #053d25 !important;
+html[data-bozza][data-theme='light'] .alert-switch button[aria-pressed='true'],
+html[data-bozza][data-theme='light'] .in-level-auto[aria-pressed='true'] {
+  background: var(--toggle-on-bg) !important;
+  border-color: var(--toggle-on-edge) !important;
+  color: #fff !important;
 }
-html[data-bozza][data-theme='light'] .cmd-chips .chip.glass--on::before { background: #0b9a5a; box-shadow: none; }
-/* il pulsante acceso resta com'e' al passaggio del mouse, solo un po' piu' vivo */
+html[data-bozza] .cmd-chips .chip.glass--on::before { background: #fff; box-shadow: none; }
+html[data-bozza][data-theme='light'] .cmd-chips .chip.glass--on::before { background: #fff; box-shadow: none; }
+/* il pulsante acceso resta com'e' al passaggio del mouse, solo un po' piu' vivo (in chiaro un po' piu' scuro, per non perdere il contrasto del testo) */
 html[data-bozza] .band-bar .glass--on:hover,
 html[data-bozza] .cmd-chips .chip.glass--on:hover,
 html[data-bozza] .glass--on:not(.app-nav a):not(.digi-menu > button):hover { filter: brightness(1.15); }
+html[data-bozza][data-theme='light'] .glass--on:not(.app-nav a):not(.digi-menu > button):hover { filter: brightness(0.9); }
+html[data-bozza] .glass--on:not(.app-nav a):not(.digi-menu > button):focus-visible,
+html[data-bozza] .in-level-auto[aria-pressed='true']:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* menu in alto: al passaggio del mouse lo sfondo della pillola si vede bene (le voci non attive) */
 html[data-bozza] .app-nav a:not(.glass--on):not([aria-current='page']):hover {
