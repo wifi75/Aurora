@@ -863,6 +863,8 @@ export interface CatConfig {
   cat_mode: CatMode;
   /** «Modo per il CW» (manca nelle risposte delle versioni vecchie: vale 'none', cioe' come i modi digitali). */
   cw_mode?: CatMode;
+  /** «FM dati sulle frequenze FM» (#180): spento di fabbrica. */
+  fm_auto?: boolean;
   civ_address: number;
   poll_secs: number;
   auto_connect: boolean;
