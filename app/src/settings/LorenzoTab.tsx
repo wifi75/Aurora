@@ -6,7 +6,7 @@ import { usePrefs } from '../lib/prefs';
 import { SOUNDS, SOUND_CATEGORIES, categoryName, soundName } from '../lib/soundBank';
 import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
-import { ALERT_KINDS, CARD_SIZES, kindSound, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
+import { ALERT_KINDS, CARD_SIZES, kindSound, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, LORENZO_FULL_NAME, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
 import { Actions, Cell, Group, Page } from './layout';
 
@@ -76,6 +76,21 @@ export function LorenzoTab() {
 
   return (
     <Page>
+      <div className="lor-set-intro">
+        <p>
+          <b>{LORENZO_FULL_NAME}</b> — {t('lor.set.intro')}
+        </p>
+        <span className="lor-set-intro-btns">
+          {on ? (
+            <button type="button" className="glass" onClick={openLorenzoWindow}>
+              {t('lor.open')}
+            </button>
+          ) : null}
+          <a className="glass" href={`${location.origin}/#/guida/s-lorenzo`} target="_blank" rel="noreferrer">
+            {t('lor.set.guide')}
+          </a>
+        </span>
+      </div>
       <Group title={t('lor.set.group')}>
         <Check label={t('lor.set.enable')} hint={t('tip.lor.set.enable')} checked={on} onChange={(v) => usePrefs.getState().set({ lorenzo: v })} />
         {on ? (

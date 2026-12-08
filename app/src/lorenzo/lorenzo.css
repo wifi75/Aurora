@@ -1250,3 +1250,32 @@
   font-size: 0.75rem;
   padding: 0.4rem;
 }
+/* Impostazioni > Lorenzo: che cos'e', in cima */
+.lor-set-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.lor-set-intro p {
+  margin: 0;
+  flex: 1;
+}
+.lor-set-intro-btns {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lor-set-intro-btns a {
+  text-align: center;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0.2rem 0.6rem;
+}
