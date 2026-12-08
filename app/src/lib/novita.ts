@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.8',
-    released: '2026-12-08T15:00:00Z',
+    released: '2026-12-08T14:04:42Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.8',
-    released: '2026-12-08T15:00:00Z',
+    released: '2026-12-08T14:04:42Z',
     kind: 'new',
     title: [
       'Caccia POTA: richiamare chi ha cambiato parco',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.8',
-    released: '2026-12-08T15:00:00Z',
+    released: '2026-12-08T14:04:42Z',
     kind: 'changed',
     title: [
       'JTAlert: colori dei nominativi e richieste UDP più tolleranti',
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.8',
-    released: '2026-12-08T15:00:00Z',
+    released: '2026-12-08T14:04:42Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
