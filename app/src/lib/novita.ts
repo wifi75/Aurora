@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'new',
     title: [
       'FT8/FT4: modificatore del CQ con tre scelte rapide',
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'changed',
     title: [
       'SSTV digitale (HamDRM): spie di ricezione e opzioni avanzate',
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'changed',
     title: [
       'Digimodi: «Inserisci QSO» più leggibile e con campi extra',
@@ -115,7 +115,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'changed',
     title: [
       'SSTV: riquadro di sintonia più chiaro',
@@ -136,7 +136,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'changed',
     title: [
       'SSTV: barra di trasmissione su una riga',
@@ -157,7 +157,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'fixed',
     title: [
       'SSTV: «Pulita» non rovina più le immagini buone',
@@ -178,7 +178,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.5',
-    released: '2026-12-08T12:00:00Z',
+    released: '2026-12-08T09:36:00Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
