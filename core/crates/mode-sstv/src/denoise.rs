@@ -85,8 +85,120 @@ fn row_sigma(img: &RgbImage) -> Vec<f32> {
         .collect()
 }
 
+/// Toglie i puntini isolati (rumore impulsivo, un canale alla volta): un valore che si stacca di molto da almeno 7 degli 8 vicini, tutti dalla
+/// stessa parte, diventa la mediana dei vicini. Un tratto largo anche un solo punto ha almeno due vicini simili e resta com'e'. Due passate,
+/// per prendere anche i puntini appaiati.
+fn remove_impulses(img: &RgbImage, threshold: f32) -> RgbImage {
+    let (w, h) = (img.width as usize, img.height as usize);
+    let mut cur = img.clone();
+    if w < 3 || h < 3 {
+        return cur;
+    }
+    for _ in 0..2 {
+        let src = cur.data.clone();
+        for y in 0..h {
+            for x in 0..w {
+                for c in 0..3 {
+                    let v = f32::from(src[(y * w + x) * 3 + c]);
+                    let mut nb = [0.0f32; 8];
+                    let mut k = 0;
+                    for dy in -1i32..=1 {
+                        for dx in -1i32..=1 {
+                            if dx == 0 && dy == 0 {
+                                continue;
+                            }
+                            // ai bordi si specchia il punto opposto
+                            let xx = (x as i32 + dx).clamp(0, w as i32 - 1) as usize;
+                            let yy = (y as i32 + dy).clamp(0, h as i32 - 1) as usize;
+                            let (xx, yy) = if xx == x && dx != 0 || yy == y && dy != 0 {
+                                ((x as i32 - dx).clamp(0, w as i32 - 1) as usize, (y as i32 - dy).clamp(0, h as i32 - 1) as usize)
+                            } else {
+                                (xx, yy)
+                            };
+                            nb[k] = f32::from(src[(yy * w + xx) * 3 + c]);
+                            k += 1;
+                        }
+                    }
+                    let above = nb.iter().filter(|&&n| v - n > threshold).count();
+                    let below = nb.iter().filter(|&&n| n - v > threshold).count();
+                    if above >= 7 || below >= 7 {
+                        nb.sort_by(f32::total_cmp);
+                        cur.data[(y * w + x) * 3 + c] = (0.5 * (nb[3] + nb[4])).round() as u8;
+                    }
+                }
+            }
+        }
+    }
+    cur
+}
+
+/// Ripara le righe rovinate (un colpo di disturbo che cancella o sfasa una riga intera): una riga che si scosta dalla media delle righe sopra
+/// e sotto molto piu' di quanto quelle due differiscano fra loro, e molto piu' delle righe normali, si sostituisce per l'85% con
+/// l'interpolazione fra le righe buone piu' vicine. Si guarda la riga intera: un bordo orizzontale o il tratto di una scritta non basta.
+fn repair_rows(img: &RgbImage) -> RgbImage {
+    let (w, h) = (img.width as usize, img.height as usize);
+    let mut out = img.clone();
+    if w < 8 || h < 5 {
+        return out;
+    }
+    let row = |y: usize| &img.data[y * w * 3..(y + 1) * w * 3];
+    let diff = |a: &[u8], b: &[u8], c: &[u8]| -> f32 {
+        a.iter().zip(b).zip(c).map(|((&p, &u), &d)| (f32::from(p) - 0.5 * (f32::from(u) + f32::from(d))).abs()).sum::<f32>() / a.len() as f32
+    };
+    let mut err = vec![0.0f32; h];
+    let mut gap = vec![0.0f32; h];
+    for y in 1..h - 1 {
+        err[y] = diff(row(y), row(y - 1), row(y + 1));
+        gap[y] = row(y - 1).iter().zip(row(y + 1)).map(|(&u, &d)| (f32::from(u) - f32::from(d)).abs()).sum::<f32>() / (w * 3) as f32;
+    }
+    let mut sorted: Vec<f32> = err[1..h - 1].to_vec();
+    sorted.sort_by(f32::total_cmp);
+    let typical = sorted[sorted.len() / 2].max(2.0);
+    // una riga rovinata alza l'errore anche delle due vicine (che la usano come riferimento): conta solo il massimo locale, piu' le righe
+    // attaccate ugualmente fuori misura (fino a tre di fila)
+    let bad: Vec<bool> = (0..h)
+        .map(|y| y > 0 && y < h - 1 && err[y] > 4.0 * typical && err[y] > 1.5 * gap[y] + typical)
+        .collect();
+    let good = |y: usize| !bad[y];
+    let mut y = 0;
+    while y < h {
+        if !bad[y] {
+            y += 1;
+            continue;
+        }
+        let start = y;
+        while y < h && bad[y] {
+            y += 1;
+        }
+        let end = y; // righe [start, end) rovinate
+        if end - start > 3 || start == 0 || end >= h || !good(start - 1) || !good(end) {
+            continue;
+        }
+        let (up, dn) = (start - 1, end);
+        for yy in start..end {
+            let t = (yy - up) as f32 / (dn - up) as f32;
+            for i in 0..w * 3 {
+                let interp = (1.0 - t) * f32::from(img.data[up * w * 3 + i]) + t * f32::from(img.data[dn * w * 3 + i]);
+                let v = f32::from(img.data[yy * w * 3 + i]);
+                out.data[yy * w * 3 + i] = (0.15 * v + 0.85 * interp).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    out
+}
+
 /// Pulisce l'immagine. `order`: 1..=6 (ordine del filtro); `smooth`: 0,05..=2,0 (piu' alto = piu' liscio, meno dettaglio).
+///
+/// Prima si tolgono i guasti che il non-local means non puo' correggere, perche' ogni punto si sposta al massimo di pochi sigma: le righe
+/// rovinate e i puntini colorati isolati. Poi il non-local means sul risultato.
 pub fn denoise(img: &RgbImage, order: u32, smooth: f32) -> RgbImage {
+    let rows = repair_rows(img);
+    let threshold = global_sigma(&rows).map_or(40.0, |g| (5.0 * g).max(40.0));
+    let pre = remove_impulses(&rows, threshold);
+    nlm(&pre, order, smooth)
+}
+
+fn nlm(img: &RgbImage, order: u32, smooth: f32) -> RgbImage {
     let (w, h) = (img.width as i32, img.height as i32);
     let n = order.clamp(1, 6) as i32;
     let smooth = smooth.clamp(0.05, 2.0);
@@ -305,5 +417,74 @@ mod tests {
         let low = mse(&clean, &denoise(&bad, 2, 0.1));
         let high = mse(&clean, &denoise(&bad, 2, 0.6));
         assert!(high < low, "{high} contro {low}");
+    }
+
+    /// Puntini colorati: la frazione `frac` dei punti ha un canale a caso portato a 0 o 255.
+    fn impulsi(clean: &RgbImage, frac: f32, seed: u64) -> RgbImage {
+        let mut rng = Lcg(seed);
+        let mut out = clean.clone();
+        for p in out.data.chunks_mut(3) {
+            if rng.next() < frac {
+                let c = ((rng.next() * 3.0) as usize).min(2);
+                p[c] = if rng.next() < 0.5 { 0 } else { 255 };
+            }
+        }
+        out
+    }
+
+    /// Righe intere sostituite da rumore o sfasate di qualche punto.
+    fn righe_rotte(clean: &RgbImage, seed: u64) -> RgbImage {
+        let mut rng = Lcg(seed);
+        let w = clean.width as usize;
+        let mut out = clean.clone();
+        for (k, y) in [9usize, 23, 40, 41, 66, 80].into_iter().enumerate() {
+            let r = &mut out.data[y * w * 3..(y + 1) * w * 3];
+            if k % 2 == 0 {
+                r.iter_mut().for_each(|v| *v = (rng.next() * 255.0) as u8);
+            } else {
+                let src = clean.data[y * w * 3..(y + 1) * w * 3].to_vec();
+                for x in 0..w {
+                    r[x * 3..x * 3 + 3].copy_from_slice(&src[((x + 9) % w) * 3..((x + 9) % w) * 3 + 3]);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn toglie_i_puntini_colorati() {
+        for clean in [scene_testo(160, 96), scene(160, 96)] {
+            for frac in [0.03, 0.1] {
+                let bad = impulsi(&clean, frac, 11);
+                let (before, old, after) = (mse(&clean, &bad), mse(&clean, &nlm(&bad, DEFAULT_ORDER, DEFAULT_SMOOTH)), mse(&clean, &denoise(&bad, DEFAULT_ORDER, DEFAULT_SMOOTH)));
+                eprintln!("puntini {frac}: originale {before:.1}, solo non-local means {old:.1}, pulita {after:.1}");
+                assert!(after < before * 0.25, "errore da {before} a {after}");
+            }
+        }
+        // puntini sopra il rumore normale
+        let clean = scene_testo(160, 96);
+        let bad = impulsi(&noisy(&clean, 6.0), 0.05, 5);
+        let (before, after) = (mse(&clean, &bad), mse(&clean, &denoise(&bad, DEFAULT_ORDER, DEFAULT_SMOOTH)));
+        eprintln!("puntini con rumore: {before:.1} -> {after:.1}");
+        assert!(after < before * 0.3);
+    }
+
+    #[test]
+    fn attenua_le_righe_rotte() {
+        for clean in [scene_testo(160, 96), scene(160, 96)] {
+            let bad = righe_rotte(&clean, 3);
+            let (before, old, after) = (mse(&clean, &bad), mse(&clean, &nlm(&bad, DEFAULT_ORDER, DEFAULT_SMOOTH)), mse(&clean, &denoise(&bad, DEFAULT_ORDER, DEFAULT_SMOOTH)));
+            eprintln!("righe rotte: originale {before:.1}, solo non-local means {old:.1}, pulita {after:.1}");
+            assert!(after < before * 0.35, "errore da {before} a {after}");
+        }
+    }
+
+    #[test]
+    fn senza_guasti_i_prepassaggi_non_toccano_nulla() {
+        for clean in [scene_testo(160, 96), scene(160, 96)] {
+            assert_eq!(repair_rows(&clean), clean);
+            let t = global_sigma(&clean).map_or(40.0, |g| (5.0 * g).max(40.0));
+            assert_eq!(remove_impulses(&clean, t), clean);
+        }
     }
 }
