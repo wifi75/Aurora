@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { DecodedMessage, DecodeTag } from '../api/schemas';
 import type { SoundEvent } from '../lib/soundAssign';
 import { browserStorage } from '../lib/theme';
-import { senderOf, wishReason, type Wishlist } from '../lib/wishlist';
+import { baseCall, senderOf, wishReason, type Wishlist } from '../lib/wishlist';
 
 /**
  * Lorenzo: le stazioni che meritano attenzione, ricavate dalle decodifiche che il motore gia' etichetta (novita' di paese, zona,
@@ -10,7 +10,7 @@ import { senderOf, wishReason, type Wishlist } from '../lib/wishlist';
  */
 
 /** I tipi di avviso, dal piu' importante. */
-export const ALERT_KINDS = ['wanted', 'dxcc', 'dxccBand', 'zone', 'itu', 'grid', 'px', 'pota', 'sota', 'call', 'callBand'] as const;
+export const ALERT_KINDS = ['wanted', 'wanted2', 'wanted3', 'dxcc', 'dxccBand', 'continent', 'zone', 'itu', 'grid', 'px', 'cqDirected', 'pota', 'sota', 'keyword', 'call', 'callBand'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** La novita' del motore che corrisponde a ogni tipo (il motore da' un'etichetta sola per decodifica, la piu' importante). */
@@ -41,18 +41,128 @@ export const KIND_TAG: Partial<Record<AlertKind, DecodeTag>> = {
   callBand: 'new_call_band',
 };
 
-/** I tipi di avviso di una decodifica: quello dell'etichetta del motore e, se la stazione e' nella lista, «desiderato». */
-export function classify(d: Pick<DecodedMessage, 'text' | 'tag' | 'country'>, wishlist: Wishlist, band: string | null, grid: string | null): AlertKind[] {
+/** Le liste e i dati di Lorenzo che servono a classificare (oltre alle etichette del motore). */
+export interface Extra {
+  /** Lista dei cercati n. 2 e n. 3 (la n. 1 e' la lista dei desiderati di Aurora). */
+  wanted2: readonly string[];
+  wanted3: readonly string[];
+  /** Parole chiave cercate nel testo dei decode. */
+  keywords: readonly string[];
+  /** Il proprio continente (dal motore), per i CQ diretti. */
+  myContinent: string | null;
+  /** I continenti gia' collegati (dal log), o null se non si sa: senza, niente «nuovo continente». */
+  workedContinents: ReadonlySet<string> | null;
+}
+
+export const NO_EXTRA: Extra = { wanted2: [], wanted3: [], keywords: [], myContinent: null, workedContinents: null };
+
+const CONTINENTS = new Set(['EU', 'NA', 'SA', 'AS', 'AF', 'OC', 'AN']);
+
+/** Un nominativo e' in una lista (anche con prefisso o suffisso: F/K1ABC, K1ABC/P). */
+export function inList(list: readonly string[], call: string): boolean {
+  const c = call.toUpperCase();
+  const base = baseCall(c);
+  return list.some((x) => {
+    const y = x.trim().toUpperCase();
+    return y !== '' && (y === c || y === base);
+  });
+}
+
+/**
+ * Un CQ diretto a me: «CQ DX» da un altro continente, «CQ EU» (o un altro continente) quando e' il mio. Gli altri CQ con una parola
+ * («CQ POTA», «CQ JA», «CQ TEST») non contano qui.
+ */
+export function cqDirectedToMe(text: string, myContinent: string | null, theirContinent: string | null): boolean {
+  const t = text.trim().toUpperCase().split(/\s+/);
+  if (t[0] !== 'CQ' || t.length < 3 || !myContinent) return false;
+  const w = t[1]!;
+  if (w === 'DX') return !!theirContinent && theirContinent !== myContinent;
+  return CONTINENTS.has(w) && w === myContinent.toUpperCase();
+}
+
+/** Una delle parole chiave nel testo (senza distinguere maiuscole). */
+export function keywordIn(text: string, keywords: readonly string[]): boolean {
+  const t = text.toUpperCase();
+  return keywords.some((k) => k.trim() !== '' && t.includes(k.trim().toUpperCase()));
+}
+
+/** I tipi di avviso di una decodifica: l'etichetta del motore, le liste dei cercati, POTA/SOTA, CQ diretti, parole chiave, continente nuovo. */
+export function classify(
+  d: Pick<DecodedMessage, 'text' | 'tag' | 'country'> & { continent?: string | null },
+  wishlist: Wishlist,
+  band: string | null,
+  grid: string | null,
+  extra: Extra = NO_EXTRA,
+): AlertKind[] {
   const out: AlertKind[] = [];
   const sender = senderOf(d.text);
   if (!sender) return out;
   if (wishReason(wishlist, sender.call, grid ?? sender.grid, d.country ?? null, band)) out.push('wanted');
+  if (inList(extra.wanted2, sender.call)) out.push('wanted2');
+  if (inList(extra.wanted3, sender.call)) out.push('wanted3');
   const k = d.tag ? TAG_KIND[d.tag] : undefined;
   if (k) out.push(k);
+  const cont = d.continent ?? null;
+  if (cont && extra.workedContinents && !extra.workedContinents.has(cont)) out.push('continent');
   // attivazioni dai parchi e dalle cime: lo dice il CQ stesso («CQ POTA ...», «CQ SOTA ...»)
   if (/^CQ\s+POTA\s/i.test(d.text.trim())) out.push('pota');
   if (/^CQ\s+SOTA\s/i.test(d.text.trim())) out.push('sota');
+  if (cqDirectedToMe(d.text, extra.myContinent, cont)) out.push('cqDirected');
+  if (keywordIn(d.text, extra.keywords)) out.push('keyword');
   return out.sort((a, b) => ALERT_KINDS.indexOf(a) - ALERT_KINDS.indexOf(b));
+}
+
+/** I continenti gia' collegati, dai paesi della scheda DXCC del log (un paese con almeno un QSO). */
+export function workedContinentsOf(countries: ReadonlyArray<{ continent: string; cells: Record<string, Record<string, unknown>> }>): Set<string> {
+  const out = new Set<string>();
+  for (const c of countries) if (c.continent && Object.values(c.cells).some((row) => Object.keys(row).length > 0)) out.add(c.continent.toUpperCase());
+  return out;
+}
+
+/** Le bande della tabella lavorato/confermato, come in JTAlert (160 m - 2 m). */
+export const TABLE_BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '4m', '2m'] as const;
+
+export interface BandCell {
+  worked: boolean;
+  confirmed: boolean;
+  modes: string[];
+}
+
+/** Lavorato/confermato per banda dei QSO del log scelti (per nominativo, paese o stato). */
+export function bandTable(qsos: ReadonlyArray<{ band: string; mode: string; confirmed?: boolean }>): Record<string, BandCell> {
+  const out: Record<string, BandCell> = {};
+  for (const q of qsos) {
+    const b = q.band.toLowerCase();
+    const cell = (out[b] ??= { worked: false, confirmed: false, modes: [] });
+    cell.worked = true;
+    cell.confirmed ||= q.confirmed === true;
+    if (q.mode && !cell.modes.includes(q.mode)) cell.modes.push(q.mode);
+  }
+  return out;
+}
+
+/** Voce e suoni sono ammessi in quest'ora UTC (24 caselle) e non si e' «fuori dalla stazione». */
+export function soundAllowed(hours: readonly boolean[], away: boolean, date: Date): boolean {
+  return !away && hours[date.getUTCHours()] !== false;
+}
+
+/** Le decodifiche di un pannello dell'elenco: tutte, locali (stesso continente), DX (altri continenti), da lavorare (DXCC e cercati). */
+export type PanelKind = 'alerts' | 'all' | 'local' | 'dx' | 'todo';
+export const PANEL_KINDS: readonly PanelKind[] = ['alerts', 'all', 'local', 'dx', 'todo'];
+
+export function panelFilter(kind: PanelKind, a: Pick<AlertItem, 'kinds' | 'continent'>, myContinent: string | null): boolean {
+  switch (kind) {
+    case 'alerts':
+      return a.kinds.length > 0;
+    case 'all':
+      return true;
+    case 'local':
+      return !!myContinent && a.continent === myContinent;
+    case 'dx':
+      return !!myContinent && !!a.continent && a.continent !== myContinent;
+    case 'todo':
+      return a.kinds.some((k) => k === 'dxcc' || k === 'dxccBand' || k === 'wanted' || k === 'wanted2' || k === 'wanted3' || k === 'continent');
+  }
 }
 
 /** Una stazione in avviso. */
@@ -92,6 +202,12 @@ export interface Context {
   /** Il proprio nominativo: le proprie trasmissioni non sono avvisi. */
   myCall: string;
   now: number;
+  /** Liste e dati di Lorenzo. */
+  extra?: Extra;
+  /** Nominativi ignorati: non danno mai avviso. */
+  ignored?: readonly string[];
+  /** Tiene anche le stazioni senza avviso (per i pannelli «tutte», «locali», «DX»). */
+  keepAll?: boolean;
 }
 
 const rank = (k: AlertKind) => ALERT_KINDS.indexOf(k);
@@ -111,18 +227,19 @@ export function collect(prev: ReadonlyMap<string, AlertItem>, decodes: readonly 
     if (!sender) continue;
     const call = sender.call.toUpperCase();
     if (call === me) continue;
+    if (ctx.ignored && inList(ctx.ignored, call)) continue;
     if (sender.grid) grids.set(call, sender.grid);
     const grid = grids.get(call) ?? null;
-    const kinds = classify(d, ctx.wishlist, ctx.band, grid);
+    const kinds = classify(d, ctx.wishlist, ctx.band, grid, ctx.extra);
     const old = next.get(call);
-    if (kinds.length === 0 && !old) continue;
+    if (kinds.length === 0 && !old && !ctx.keepAll) continue;
     // gia' contata (le decodifiche si rileggono a ogni aggiornamento) o piu' vecchia di quella in elenco
     if (old && (old.decodeId === d.id || old.timeMs > d.time_ms)) continue;
     const all = [...new Set([...(old?.kinds ?? []), ...kinds])].sort((a, b) => rank(a) - rank(b));
     next.set(call, {
       call,
       kinds: all,
-      top: all[0]!,
+      top: all[0] ?? 'call',
       country: d.country ?? old?.country ?? null,
       grid,
       band: ctx.band,
@@ -162,7 +279,7 @@ export function filterAlerts(items: Iterable<AlertItem>, f: AlertFilter, hidden:
   const q = f.search.trim().toUpperCase();
   return [...items]
     .filter((a) => !hidden.has(a.call))
-    .filter((a) => a.kinds.some((k) => f.kinds.has(k)))
+    .filter((a) => a.kinds.length > 0 && a.kinds.some((k) => f.kinds.has(k)))
     .filter((a) => f.band === '' || a.band === f.band)
     .filter((a) => !f.onlyCq || a.cq)
     .filter((a) => q === '' || a.call.includes(q) || (a.country ?? '').toUpperCase().includes(q) || (a.grid ?? '').includes(q))
@@ -173,7 +290,7 @@ export function filterAlerts(items: Iterable<AlertItem>, f: AlertFilter, hidden:
 export function freshArrivals(items: Iterable<AlertItem>, seen: Set<string>): AlertItem[] {
   const out: AlertItem[] = [];
   for (const a of items) {
-    if (seen.has(a.call)) continue;
+    if (a.kinds.length === 0 || seen.has(a.call)) continue;
     seen.add(a.call);
     out.push(a);
   }
@@ -216,18 +333,31 @@ export interface LorenzoPrefs {
   keepMin: number;
   /** Cerca nome e citta' della stazione scelta con le ricerche online di Aurora (QRZ.com, HamQTH). */
   lookup: boolean;
+  /** Nominativi ignorati (mai un avviso), liste dei cercati n. 2 e n. 3, parole chiave. */
+  ignored: string[];
+  wanted2: string[];
+  wanted3: string[];
+  keywords: string[];
+  /** Colore scelto per un tipo (`#rrggbb`); senza, quello dei decode (Impostazioni > Colori). */
+  colors: Partial<Record<AlertKind, string>>;
+  /** Le 24 ore UTC in cui voce e suoni sono ammessi. */
+  hours: boolean[];
+  /** «Fuori dalla stazione»: voce e suoni tacciono (popup e telefono restano). */
+  away: boolean;
+  /** I pannelli dell'elenco, da sinistra (1-4). */
+  panels: PanelKind[];
 }
 
 const KEY = 'aurora-lorenzo';
 
 export function defaultRule(kind: AlertKind): KindRule {
   // «mai collegato» e' quasi ogni stazione con un log giovane: nascosto di fabbrica
-  return { show: kind !== 'call' && kind !== 'callBand', sound: false, voice: false, popup: false, phone: false, onlyCq: false, only73: false, minSnr: -30 };
+  return { show: kind !== 'call' && kind !== 'callBand' && kind !== 'keyword', sound: false, voice: false, popup: false, phone: false, onlyCq: false, only73: false, minSnr: -30 };
 }
 
 export function defaultLorenzoPrefs(): LorenzoPrefs {
   const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
-  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true };
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true, ignored: [], wanted2: [], wanted3: [], keywords: [], colors: {}, hours: Array.from({ length: 24 }, () => true), away: false, panels: ['alerts'] };
 }
 
 const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
@@ -249,10 +379,35 @@ export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): Lore
     for (const b of ['sayCountry', 'anim', 'lookup'] as const) if (typeof o[b] === 'boolean') p[b] = o[b];
     if (typeof o.view === 'string' && (VIEWS as readonly string[]).includes(o.view)) p.view = o.view as View;
     if (typeof o.keepMin === 'number' && Number.isFinite(o.keepMin)) p.keepMin = Math.min(120, Math.max(1, Math.round(o.keepMin)));
+    for (const b of ['ignored', 'wanted2', 'wanted3', 'keywords'] as const) {
+      const v = o[b];
+      if (Array.isArray(v)) p[b] = v.filter((x): x is string => typeof x === 'string' && x.trim() !== '' && x.length <= 40).map((x) => x.trim().toUpperCase()).slice(0, 500);
+    }
+    if (o.colors && typeof o.colors === 'object') {
+      for (const [k, v] of Object.entries(o.colors as Record<string, unknown>)) {
+        if ((ALERT_KINDS as readonly string[]).includes(k) && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) p.colors[k as AlertKind] = v;
+      }
+    }
+    if (Array.isArray(o.hours) && o.hours.length === 24 && o.hours.every((h) => typeof h === 'boolean')) p.hours = o.hours as boolean[];
+    if (typeof o.away === 'boolean') p.away = o.away;
+    if (Array.isArray(o.panels)) {
+      const panels = o.panels.filter((x): x is PanelKind => (PANEL_KINDS as readonly string[]).includes(x as string)).slice(0, 4);
+      if (panels.length > 0) p.panels = panels;
+    }
   } catch {
     return defaultLorenzoPrefs();
   }
   return p;
+}
+
+/** Un elenco scritto a mano (spazi, virgole, a capo) in voci pulite, maiuscole, senza doppioni, al massimo 500. */
+export function parseList(text: string): string[] {
+  const out: string[] = [];
+  for (const w of text.split(/[\s,;]+/)) {
+    const v = w.trim().toUpperCase();
+    if (v && v.length <= 40 && !out.includes(v)) out.push(v);
+  }
+  return out.slice(0, 500);
 }
 
 /** Le azioni che un arrivo fa scattare, secondo le regole dei suoi tipi (un tipo basta). */
@@ -310,12 +465,17 @@ if (typeof window !== 'undefined') {
 /** La frase della voce registrata per un tipo (`public/voice/`). */
 export const KIND_VOICE: Record<AlertKind, SoundEvent> = {
   wanted: 'wanted',
+  wanted2: 'wanted',
+  wanted3: 'wanted',
   dxcc: 'new_dxcc',
   dxccBand: 'new_dxcc_band',
   zone: 'new_zone',
   itu: 'new_itu',
   grid: 'new_grid',
   px: 'new_px',
+  continent: 'new_dxcc',
+  cqDirected: 'cq',
+  keyword: 'first_message',
   pota: 'cq',
   sota: 'cq',
   call: 'new_call',
