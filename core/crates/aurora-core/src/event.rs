@@ -416,6 +416,7 @@ pub struct WsprSpot {
 /// in base64, 3 byte per pixel), `rx_done` (immagine salvata `image_id`), `rx_lost`, `rx_fskid` (nominativo `call` dall'FSK ID, messo
 /// all'immagine `image_id`), `rx_status` (livello, sincronismo, ascolto), `rx_hist` (solo l'istogramma, ogni 0,1 s se cambia),
 /// `rx_dspec` (in digitale: spettro, piloti ed errore di sintonia, ogni 0,1 s),
+/// `tx_spec` (mentre si trasmette: spettro dell'audio che parte, stessi campi di `rx_dspec`, ogni 0,1 s),
 /// `tx` (stato e avanzamento della trasmissione), `band` (i segnali di tutta la banda in `signals`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SstvEvent {

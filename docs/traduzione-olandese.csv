@@ -1,4 +1,4 @@
-﻿key,English,Dutch
+key,English,Dutch
 confirm.ok,OK,OK
 confirm.cancel,Cancel,Annuleren
 nav.modeSoon,Coming soon,Binnenkort beschikbaar
@@ -4418,6 +4418,7 @@ sstv.rx.bySync,from the line rhythm (no VIS),aan het lijnritme (zonder VIS)
 sstv.rx.byHand,chosen by hand,met de hand gekozen
 sstv.dtune.spectrum,Audio spectrum and waterfall with the pilot markers,Audiospectrum en waterval met de pilootmarkeringen
 sstv.dtune.hint,The three frequency pilots of the HamDRM signal are steady tones: in the waterfall they show as three still vertical lines. With the right tuning they sit on the markers ({hz} Hz).,De drie frequentiepiloten van het HamDRM-signaal zijn constante tonen: in de waterval verschijnen ze als drie stilstaande verticale lijnen. Bij de juiste afstemming liggen ze op de markeringen ({hz} Hz).
+sstv.dtune.tx,Transmitted signal: spectrum and waterfall,Verzonden signaal: spectrum en waterval
 sstv.dtune.wait,Not locked: bring the three lines onto the markers,Niet vergrendeld: breng de drie lijnen op de markeringen
 sstv.dtune.ok,Pilots on the markers ({hz} Hz),Piloten op de markeringen ({hz} Hz)
 sstv.dtune.move,Signal off by {hz} Hz: correct the tuning,Signaal {hz} Hz verschoven: corrigeer de afstemming

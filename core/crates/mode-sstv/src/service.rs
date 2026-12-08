@@ -14,6 +14,7 @@ use std::{
 
 use aurora_core::SstvEvent;
 use base64::Engine as _;
+use mode_dsstv::tuning::{SPECTRUM_STEP_HZ, SpectrumMeter};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -754,6 +755,8 @@ impl SstvService {
     /// Manda l'onda alla catena, segna lo stato «sending» e avvia il controllo della fine. Ritorna la durata in secondi.
     fn start_wave(&self, port: &Arc<dyn SstvTxPort>, wave: Vec<f32>, mode: Option<SstvMode>) -> Result<f32, SstvError> {
         let total = wave.len() as f32 / RATE as f32;
+        // copia per lo spettro dell'audio trasmesso (solo lettura: la catena riceve l'onda originale)
+        let for_spectrum = wave.clone();
         self.inner.tx_active.store(true, Ordering::SeqCst);
         self.inner.tx_abort.store(false, Ordering::SeqCst);
         // la propria trasmissione non si decodifica
@@ -770,6 +773,10 @@ impl SstvService {
         if let Err(e) = spawned {
             tracing::error!("SSTV: controllo della trasmissione non avviato: {e}");
         }
+        let inner = Arc::clone(&self.inner);
+        if let Err(e) = std::thread::Builder::new().name("aurora-sstv-txspec".into()).spawn(move || tx_spectrum(&inner, &for_spectrum)) {
+            tracing::warn!("SSTV: spettro della trasmissione non avviato: {e}");
+        }
         Ok(total)
     }
 
@@ -781,6 +788,29 @@ impl SstvService {
         self.inner.tx_abort.store(true, Ordering::SeqCst);
         if let Some(port) = lock(&self.inner.port).clone() {
             port.halt();
+        }
+    }
+}
+
+/// Lo spettro dell'audio che sta partendo (`tx_spec`, ogni 0,05 s finche' si trasmette): stesso calcolo della sintonia digitale in
+/// ricezione, fatto sui campioni dell'onda al ritmo dell'orologio. Non tocca la catena di trasmissione ne' il PTT.
+fn tx_spectrum(inner: &Arc<Inner>, wave: &[f32]) {
+    const STEP: usize = RATE as usize / 20;
+    let mut meter = SpectrumMeter::with_avg(RATE, 0.6);
+    let started = Instant::now();
+    let mut done = 0usize;
+    while inner.tx_active.load(Ordering::SeqCst) && done < wave.len() {
+        std::thread::sleep(Duration::from_millis(50));
+        let due = ((started.elapsed().as_secs_f64() * f64::from(RATE)) as usize).min(wave.len());
+        // un blocco da 0,05 s alla volta: se il sistema ritarda si recupera senza saltare
+        let end = (done + STEP).min(due).max(done);
+        if end == done {
+            continue;
+        }
+        meter.push(&wave[done..end]);
+        done = end;
+        if !meter.is_silent() && inner.tx_active.load(Ordering::SeqCst) {
+            inner.emit(SstvEvent { kind: "tx_spec".into(), spectrum: Some(meter.levels()), spectrum_step_hz: Some(SPECTRUM_STEP_HZ as f32), ..SstvEvent::default() });
         }
     }
 }
@@ -1386,6 +1416,42 @@ mod cartelle_tests {
         assert!(svc.transmit_tone().is_err());
         assert!(svc.transmit(SstvMode::Robot36, &png_of(SstvMode::Robot36), None, None, true).is_err());
         assert!(lock(&port.wave).is_empty(), "nulla deve partire");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn la_trasmissione_manda_lo_spettro_dell_audio_che_parte_e_poi_smette() {
+        let data = temp("tx-spec");
+        let svc = SstvService::open(&data);
+        let port = Arc::new(FakePort::default());
+        svc.set_tx_port(port.clone());
+        let seen: Arc<Mutex<Vec<SstvEvent>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        svc.set_emitter(Arc::new(move |ev: SstvEvent| lock(&sink).push(ev)));
+        let s = SstvSettings { repeater_tone: true, repeater_tone_hz: 1750.0, repeater_tone_s: 2.0, ..svc.settings() };
+        svc.apply_settings(s).expect("impostazioni");
+        svc.transmit_tone().expect("partito");
+        let find = || lock(&seen).iter().filter(|e| e.kind == "tx_spec").cloned().collect::<Vec<_>>();
+        let started = Instant::now();
+        while find().len() < 3 && started.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let evs = find();
+        assert!(evs.len() >= 3, "uno spettro ogni 0,1 s");
+        let ev = &evs[evs.len() - 1];
+        let levels = ev.spectrum.as_ref().expect("spettro");
+        assert_eq!(levels.len(), 256);
+        assert_eq!(ev.spectrum_step_hz, Some(11.71875));
+        // il tono a 1750 Hz e' il cassetto piu' alto (1750 / 11,72 = 149)
+        let max = levels.iter().copied().max().unwrap_or(0);
+        assert_eq!(max, 255, "il tono satura la scala");
+        assert_eq!(levels[149], 255);
+        assert!(levels[40] < 128 && levels[230] < 128, "lontano dal tono resta basso");
+        wait_end(&svc);
+        std::thread::sleep(Duration::from_millis(400));
+        let n = find().len();
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(find().len(), n, "a fine trasmissione lo spettro si ferma");
         let _ = std::fs::remove_dir_all(&data);
     }
 
