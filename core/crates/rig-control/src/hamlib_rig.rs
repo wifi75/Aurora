@@ -1343,8 +1343,21 @@ impl Inner {
         let tx_vfo = if self.vfo_reversed.load(Ordering::SeqCst) { "VFOA" } else { "VFOB" };
         self.split_command(&format!("I {}, S 1 {tx_vfo}", split_tx_dial_hz(dial, audio)), "split di FT8 «Split: Radio» prima del PTT");
         self.write_split_mode(link);
-        link.client().set_split_frequency(split_tx_dial_hz(dial, audio))?;
-        link.client().set_split(true, tx_vfo)?;
+        // se la scrittura del modo e' andata in timeout, rigctld si riconnette alla radio e per qualche decimo di secondo risponde
+        // «parametro non valido (-1)» a tutto (pacchetto FB6C9E35, FT-2000): si riprova la frequenza e lo split dopo una breve pausa
+        let mut attempt = 0;
+        loop {
+            let done = link.client().set_split_frequency(split_tx_dial_hz(dial, audio)).and_then(|()| link.client().set_split(true, tx_vfo));
+            match done {
+                Ok(()) => break,
+                Err(e) if attempt < 3 => {
+                    attempt += 1;
+                    tracing::info!("split non scritto ({}): nuovo tentativo {attempt} di 3", friendly_error(&e.0));
+                    std::thread::sleep(std::time::Duration::from_millis(400));
+                }
+                Err(e) => return Err(e),
+            }
+        }
         self.xit_split.store(true, Ordering::SeqCst);
         self.update(|s| s.split = Some(true));
         Ok(())
