@@ -1,3 +1,5 @@
+import { usePrefs } from '../lib/prefs';
+import { openLorenzoWindow } from '../lorenzo/model';
 import { Icon } from './Icon';
 import { HealthLight } from './HealthLight';
 import { SatAlertLabel } from './sat/SatAlertLabel';
@@ -109,6 +111,7 @@ const current = (on: boolean) => ({ className: `glass${on ? ' glass--on' : ''}`,
 /** Il menu nuovo: i modi come pillole, a destra le pagine del modo scelto, le pagine comuni e il menu delle impostazioni (Impostazioni, Guida, Novita). */
 export function ModeNav({ route, showQmap, remote }: Props) {
   const t = useT();
+  const lorenzo = usePrefs((s) => s.prefs.lorenzo);
   const mode = useStation((s) => s.status?.mode ?? '');
   const transmitting = useStation((s) => s.status?.transmitting ?? false);
   const group = useModeGroup(mode);
@@ -290,6 +293,12 @@ export function ModeNav({ route, showQmap, remote }: Props) {
                       {p.label}
                     </a>
                   ))}
+                  {/* Lorenzo: solo sul PC e solo con l'opzione accesa; si apre in una finestra a parte */}
+                  {lorenzo && !remote ? (
+                    <a role="menuitem" href="#/finestra/lorenzo" title={t('tip.lor.open')} onClick={(e) => { e.preventDefault(); setPagesOpen(false); openLorenzoWindow(); }}>
+                      {t('lor.open')}
+                    </a>
+                  ) : null}
                 </span>
               ) : null}
             </span>

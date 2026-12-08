@@ -1,0 +1,571 @@
+/* Lorenzo: la finestra degli avvisi. Colori solo dalle variabili del tema e dei decode (--k = colore del tipo). */
+.lor {
+  display: flex;
+  flex-direction: column;
+  /* tutta la finestra anche con lo zoom dell'interfaccia (100vh non basta) */
+  position: fixed;
+  inset: 0;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  box-sizing: border-box;
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--rare) 10%, transparent), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+.lor-off {
+  padding: 2rem;
+  color: var(--text-muted);
+}
+.lor-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+.lor-logo {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent), var(--rare), var(--tag-new-grid, var(--ok)), var(--accent));
+  box-shadow: 0 0 0.8rem color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.lor--anim .lor-logo {
+  animation: lor-spin 8s linear infinite;
+}
+.lor-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.lor-stat {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.lor-stat b {
+  font-family: var(--font-data);
+  color: var(--text);
+}
+.lor-stat--dx b {
+  color: color-mix(in srgb, var(--tag-new-dxcc, var(--rare)) 55%, var(--text));
+}
+.lor-band {
+  margin-left: auto;
+  font-family: var(--font-data);
+  color: var(--text-muted);
+}
+.lor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.lor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.lor-chip--on {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 16%, var(--panel));
+}
+.lor-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--k);
+}
+.lor-count {
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--k);
+  color: var(--bg);
+}
+.lor-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.lor-tools select,
+.lor-search {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+}
+.lor-search {
+  flex: 1;
+  min-width: 8rem;
+}
+.lor-check {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  color: var(--text-muted);
+}
+.lor-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(23rem, 1fr);
+  gap: 0.6rem;
+}
+@media (max-width: 900px) {
+  .lor-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(14rem, 1.2fr) minmax(0, 1fr);
+  }
+}
+.lor-stage {
+  position: relative;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 8%, var(--panel)), var(--bg) 80%);
+}
+.lor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+}
+.lor-views {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+}
+.lor-view {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.lor-view--on {
+  background: color-mix(in srgb, var(--accent) 28%, var(--panel-raised));
+  color: var(--text);
+  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.lor-card--sel {
+  outline: 2px solid var(--k);
+  outline-offset: 1px;
+}
+.lor-card {
+  cursor: pointer;
+}
+.lor-detail {
+  position: absolute;
+  left: 0.8rem;
+  bottom: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 15rem;
+  max-width: 22rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--k);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  color: var(--text);
+  box-shadow: 0 0.4rem 1.6rem color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.lor-detail-x {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.lor-detail-name {
+  font-weight: 500;
+}
+.lor-detail-row {
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.lor-detail-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.lor-detail .lor-btn {
+  align-self: flex-start;
+  margin-top: 0.3rem;
+}
+.lor-scope {
+  position: absolute;
+  inset: 0;
+}
+.lor-board {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.9rem;
+}
+.lor-board-rings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.4rem;
+}
+.lor-board-count {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.1rem 0.6rem;
+  align-items: baseline;
+  color: var(--text-muted);
+}
+.lor-board-count b {
+  font-family: var(--font-data);
+  font-size: 1.4rem;
+  color: var(--text);
+  text-align: right;
+}
+.lor-board-title {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.lor-board-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.8rem;
+  height: 9rem;
+}
+.lor-board-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  min-width: 2rem;
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.lor-board-n {
+  color: var(--text);
+}
+.lor-board-bar {
+  width: 1.4rem;
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
+  transition: height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lor-board-live {
+  position: absolute;
+  top: 0;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--rare);
+  color: var(--rare-ink);
+}
+.lor-board-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+.lor-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--k) 50%, var(--border));
+  background: radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--k) 22%, transparent), transparent 60%), var(--panel);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.lor-tile b {
+  font-family: var(--font-data);
+  font-size: 1.5rem;
+  color: var(--text);
+}
+.lor-set-wrap {
+  overflow-x: auto;
+}
+.lor-set-snr {
+  width: 4rem;
+}
+.lor-demo-bar {
+  position: fixed;
+  right: 0.8rem;
+  bottom: 0.6rem;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  z-index: 5;
+}
+.lor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.2rem 0 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.lor-empty {
+  padding: 1.5rem 1rem;
+  color: var(--text-muted);
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.lor-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem 0.5rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--k) 45%, var(--border));
+  border-radius: 10px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 14%, var(--panel)), var(--panel) 55%);
+  cursor: default;
+}
+.lor-card::before {
+  content: '';
+  position: absolute;
+  inset: 0.4rem auto 0.4rem 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--k);
+}
+.lor-flag .fi {
+  font-size: 1.6rem;
+  border-radius: 3px;
+}
+.lor-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lor-call {
+  font-family: var(--font-data);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.lor-country {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lor-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+.lor-tag {
+  white-space: nowrap;
+  font-size: 0.72rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--k);
+  color: var(--text);
+  background: color-mix(in srgb, var(--k) 22%, transparent);
+}
+.lor-tag--lotw {
+  --k: var(--ok);
+}
+.lor-data {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 0.6rem;
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+.lor-snr {
+  color: var(--text);
+}
+.lor-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.lor-btn {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.lor-btn--go {
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 30%, var(--panel-raised));
+}
+.lor-set-table {
+  border-collapse: collapse;
+}
+.lor-set-table th,
+.lor-set-table td {
+  padding: 0.2rem 0.8rem;
+  text-align: center;
+}
+.lor-set-table td:first-child,
+.lor-set-table th:first-child {
+  text-align: left;
+}
+
+/* animazioni: solo con «Animazioni» acceso, finestra visibile e senza «riduci movimento» del sistema */
+@media (prefers-reduced-motion: no-preference) {
+  .lor--anim .lor-card--new {
+    animation: lor-slide 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both, lor-flash 1.6s ease-out 0.2s 2;
+  }
+  .lor--anim .lor-card--rare::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 10px;
+    pointer-events: none;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--k) 55%, transparent);
+    animation: lor-halo 2.4s ease-out infinite;
+  }
+}
+@keyframes lor-slide {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lor-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  30% {
+    background-color: color-mix(in srgb, var(--k) 30%, transparent);
+  }
+}
+@keyframes lor-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--k) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0.7rem transparent;
+  }
+}
+@keyframes lor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lor-map,
+.lor-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.lor-canvas {
+  cursor: crosshair;
+}
+.lor-map-note,
+.lor-map-credit {
+  position: absolute;
+  padding: 0.1rem 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.lor-map-note {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+.lor-map-credit {
+  right: 0.5rem;
+  bottom: 0.4rem;
+}
+
+.lor-ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lor-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+  opacity: 0.5;
+}
+.lor-ring-fg {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.lor-ring-num {
+  position: absolute;
+  top: 34%;
+  font-family: var(--font-data);
+  font-size: 1.15rem;
+  color: var(--text);
+}
+.lor-ring-num small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.lor-ring-label {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}

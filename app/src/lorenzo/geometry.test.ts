@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fitWorld, nightMask, project } from './alertMap';
-import { sunPosition } from './terminator';
+import { fitWorld, nightMask, project } from './geometry';
+import { sunPosition } from '../lib/terminator';
 
 describe('alertMap', () => {
   it('project porta i punti noti al posto giusto', () => {

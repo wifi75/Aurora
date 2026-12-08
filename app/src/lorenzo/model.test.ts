@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DecodedMessage } from '../api/schemas';
-import { ALERT_KINDS, classify, collect, filterAlerts, freshArrivals, prune, readAlertPrefs, type AlertItem, type Context } from './auroraAlert';
-import { EMPTY_WISHLIST } from './wishlist';
+import { ALERT_KINDS, classify, collect, defaultLorenzoPrefs, filterAlerts, freshArrivals, phoneText, prune, readLorenzoPrefs, shownKinds, triggered, type AlertItem, type Context } from './model';
+import { EMPTY_WISHLIST } from '../lib/wishlist';
 
 const dec = (id: number, text: string, tag: DecodedMessage['tag'] = null, extra: Partial<DecodedMessage> = {}): DecodedMessage => ({
   id,
@@ -62,7 +62,7 @@ describe('collect', () => {
 
 describe('filterAlerts', () => {
   const item = (call: string, top: AlertItem['top'], band: string, cq: boolean, timeMs: number): AlertItem => ({
-    call, kinds: [top], top, country: 'Japan', grid: 'PM95', band, mode: 'FT8', freqHz: 0, snr: 0, timeMs, since: 0, decodeId: 1, text: '', cq, lotw: null,
+    call, kinds: [top], top, country: 'Japan', grid: 'PM95', band, mode: 'FT8', freqHz: 0, snr: 0, timeMs, since: 0, decodeId: 1, text: '', cq, lotw: null, continent: null, lastQso: null, closing: false,
   });
   const all = [item('A1A', 'grid', '20m', true, 3), item('B1B', 'dxcc', '40m', false, 1), item('C1C', 'grid', '20m', false, 5)];
   const f = { kinds: new Set(ALERT_KINDS), band: '', onlyCq: false, search: '' };
@@ -83,17 +83,45 @@ describe('filterAlerts', () => {
   });
 });
 
-describe('readAlertPrefs', () => {
-  it('di fabbrica niente suoni ne\' popup', () => {
-    const p = readAlertPrefs(null);
-    expect(p.sound).toEqual([]);
-    expect(p.popup).toEqual([]);
-    expect(p.kinds).toEqual(['wanted', 'dxcc', 'dxccBand', 'zone', 'itu', 'grid', 'px']);
+describe('classify POTA/SOTA e chiusura', () => {
+  it('riconosce i CQ POTA e SOTA dal testo', () => {
+    expect(classify(dec(1, 'CQ POTA JA1XYZ PM95'), EMPTY_WISHLIST, '20m', null)).toEqual(['pota']);
+    expect(classify(dec(1, 'CQ SOTA JA1XYZ PM95', 'new_grid'), EMPTY_WISHLIST, '20m', null)).toEqual(['grid', 'sota']);
+  });
+  it('segna chi chiude con 73 o RR73', () => {
+    const items = collect(new Map(), [dec(2, 'IU3ABC JA1XYZ RR73', 'new_dxcc')], new Map(), ctx());
+    expect(items.get('JA1XYZ')?.closing).toBe(true);
+  });
+});
+
+describe('preferenze e regole', () => {
+  it('di fabbrica niente suoni, voce, popup né telefono; «mai collegato» nascosto', () => {
+    const p = readLorenzoPrefs(null);
+    for (const k of ALERT_KINDS) {
+      expect(p.rules[k].sound || p.rules[k].voice || p.rules[k].popup || p.rules[k].phone).toBe(false);
+    }
+    expect(shownKinds(p.rules)).not.toContain('call');
+    expect(shownKinds(p.rules)).toContain('dxcc');
   });
   it('scarta valori non validi', () => {
-    const p = readAlertPrefs({ getItem: () => JSON.stringify({ sound: ['dxcc', 'boh'], soundId: '../x', keepMin: 9999 }) });
-    expect(p.sound).toEqual(['dxcc']);
+    const p = readLorenzoPrefs({ getItem: () => JSON.stringify({ rules: { dxcc: { sound: true, minSnr: 99 }, boh: { sound: true } }, soundId: '../x', keepMin: 9999, view: 'boh' }) });
+    expect(p.rules.dxcc.sound).toBe(true);
+    expect(p.rules.dxcc.minSnr).toBe(30);
     expect(p.soundId).toBe('chime');
     expect(p.keepMin).toBe(120);
+    expect(p.view).toBe('earth');
+  });
+  it('triggered rispetta solo CQ, solo 73 e SNR minimo', () => {
+    const rules = defaultLorenzoPrefs().rules;
+    rules.dxcc = { ...rules.dxcc, sound: true, onlyCq: true, minSnr: -15 };
+    rules.grid = { ...rules.grid, phone: true, only73: true };
+    expect(triggered({ kinds: ['dxcc'], cq: true, closing: false, snr: -10 }, rules)).toMatchObject({ sound: true, kind: 'dxcc' });
+    expect(triggered({ kinds: ['dxcc'], cq: false, closing: false, snr: -10 }, rules).sound).toBe(false);
+    expect(triggered({ kinds: ['dxcc'], cq: true, closing: false, snr: -20 }, rules).sound).toBe(false);
+    expect(triggered({ kinds: ['grid'], cq: false, closing: true, snr: 0 }, rules)).toMatchObject({ phone: true, kind: 'grid' });
+    expect(triggered({ kinds: ['grid'], cq: true, closing: false, snr: 0 }, rules).phone).toBe(false);
+  });
+  it('phoneText fa una riga sola', () => {
+    expect(phoneText({ call: 'JA1XYZ', country: 'Japan', band: '20m', mode: 'FT8', snr: -5, freqHz: 14_075_200 }, 'New DXCC')).toBe('New DXCC: JA1XYZ (Japan) 20m FT8 14075.2 kHz -5 dB');
   });
 });

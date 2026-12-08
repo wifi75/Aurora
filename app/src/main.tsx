@@ -8,6 +8,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/glass.css';
 import './styles/onair.css';
+import './lorenzo/lorenzo.css';
 import './styles/radiodisplay.css';
 import './styles/dxcc.css';
 import './styles/settings-layout.css';

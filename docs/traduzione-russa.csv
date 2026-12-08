@@ -6731,6 +6731,72 @@ don.done,I have already donated,Я уже пожертвовал
 don.close,Close,Закрыть
 don.ask,Show the donation request at start-up,Показывать просьбу о пожертвовании при запуске
 tip.don.ask,"On by default. When off, the donation poster never appears on this device; turned back on, it follows the same rules (at most 4 times, a 3-month pause after “Maybe later”, never after “I have already donated”).","Включено по умолчанию. Если выключено, окно пожертвований никогда не появляется на этом устройстве; если снова включить, действуют те же правила (не больше 4 раз, пауза 3 месяца после «Может быть, позже», никогда после «Я уже пожертвовал»)."
+lor.title,Lorenzo,Lorenzo
+lor.open,Open Lorenzo,Открыть Lorenzo
+tip.lor.open,"The stations worth your attention, in a separate window.","Станции, заслуживающие внимания, в отдельном окне."
+lor.k.wanted,Wanted,Разыскиваемые
+lor.k.dxcc,New DXCC,Новый DXCC
+lor.k.dxccBand,New DXCC on band,Новый DXCC на диапазоне
+lor.k.zone,New CQ zone,Новая зона CQ
+lor.k.itu,New ITU zone,Новая зона ITU
+lor.k.grid,New grid,Новый квадрат
+lor.k.px,New prefix,Новый префикс
+lor.k.pota,POTA (park),POTA (парк)
+lor.k.sota,SOTA (summit),SOTA (вершина)
+lor.k.call,Never worked,Связи не было
+lor.k.callBand,Never worked on band,Связи не было на диапазоне
+lor.empty,No stations to alert yet. Stations appear here as soon as the engine decodes them.,"Пока нет станций для оповещения. Станции появятся здесь, как только движок их декодирует."
+lor.allBands,All bands,Все диапазоны
+lor.onlyCq,CQ only,Только CQ
+lor.search,"Search callsign, country or grid","Поиск по позывному, стране или квадрату"
+lor.reply,Call,Вызвать
+tip.lor.reply,Calls the station like a double click on the decode list (the main window does it).,Вызывает станцию как двойной щелчок по списку декодирования (это делает главное окно).
+tip.lor.wanted,Add to wanted,Добавить в разыскиваемые
+lor.hide,Ignore,Игнорировать
+lor.close,Close,Закрыть
+lor.stations,stations,станций
+lor.newDxcc,new DXCC,новых DXCC
+lor.noGrid,no position: list only,нет позиции: только список
+lor.lotw,LoTW,LoTW
+tip.lor.lotw,Last LoTW upload: {date},Последняя загрузка в LoTW: {date}
+lor.lastQso,Last QSO on this band: {date},Последнее QSO на этом диапазоне: {date}
+lor.neverQso,Never worked on this band,На этом диапазоне связи не было
+lor.lookupOff,Online lookups off (Settings > Online).,Онлайн-поиск отключён (Настройки > Онлайн).
+lor.popupTitle,Lorenzo: {kind},Lorenzo: {kind}
+lor.views,Views,Виды
+lor.view.earth,Earth,Земля
+lor.view.radar,Beam radar,Радар луча
+lor.view.board,Dashboard,Панель
+lor.b.grids,grids,квадратов
+lor.b.qsos,QSOs,QSO
+lor.b.session,This session,Эта сессия
+lor.b.bandDxcc,DXCC per band (bars) and stations alerting now,"DXCC по диапазонам (столбцы) и станции, оповещающие сейчас"
+lor.b.noStats,Log statistics not available.,Статистика журнала недоступна.
+lor.set.group,Lorenzo,Lorenzo
+lor.set.enable,Lorenzo (alert window),Lorenzo (окно оповещений)
+tip.lor.set.enable,"Off by default. When on, “Open Lorenzo” appears in the “Pages” menu: a separate window with the stations worth your attention (Earth, beam radar, dashboard) and the filtered list.","По умолчанию выключено. Если включить, в меню «Страницы» появится пункт «Открыть Lorenzo»: отдельное окно со станциями, заслуживающими внимания (Земля, радар луча, панель), и отфильтрованным списком."
+lor.set.view,View on opening,Вид при открытии
+lor.set.anim,Animations,Анимации
+tip.lor.set.anim,"Pulses, arcs, beam and sliding cards. Off, the window stays still; with the system “reduce motion” they are reduced anyway.","Пульсации, дуги, луч и скользящие карточки. Если выключить, окно остаётся неподвижным; при включённом в системе «уменьшении движения» они в любом случае ослабляются."
+lor.set.lookup,Look up the chosen station,Искать выбранную станцию
+tip.lor.set.lookup,"Clicking a station shows name, city and QSL from Aurora’s online lookups (QRZ.com, HamQTH: Settings > Online).","Щелчок по станции показывает имя, город и QSL из онлайн-поиска Aurora (QRZ.com, HamQTH: Настройки > Онлайн)."
+lor.set.keep,Minutes listed after last reception,Минут в списке после последнего приёма
+lor.set.sounds,Sound and voice,Звук и голос
+lor.set.soundId,Alert sound,Звук оповещения
+tip.lor.set.soundId,Volume and silence while transmitting are those of “Alert sounds”. The voice says the alert type and spells the callsign.,Громкость и тишина во время передачи берутся из «Звуков оповещений». Голос называет тип оповещения и произносит позывной по буквам.
+lor.set.sayCountry,"After the voice, the country name",После голоса назвать страну
+tip.lor.set.sayCountry,"Spoken by the system voice (Windows or browser), if there is one.","Произносится системным голосом (Windows или браузера), если он есть."
+lor.set.rules,Rules per type,Правила по типам
+tip.lor.set.rules,"Everything is off by default except “Show”. “Phone” uses the ntfy address of the Wanted page and works while the Lorenzo window is open. “CQ only”, “73 only” and the minimum SNR limit sound, voice, popup and phone.","По умолчанию всё выключено, кроме «Показывать». «Телефон» использует адрес ntfy со страницы «Разыскиваемые» и работает, пока открыто окно Lorenzo. «Только CQ», «Только 73» и минимальный SNR ограничивают звук, голос, всплывающее окно и телефон."
+lor.set.kind,Type,Тип
+lor.r.show,Show,Показывать
+lor.r.sound,Sound,Звук
+lor.r.voice,Voice,Голос
+lor.r.popup,Popup,Всплывающее окно
+lor.r.phone,Phone,Телефон
+lor.r.onlyCq,CQ only,Только CQ
+lor.r.only73,73 only,Только 73
+lor.r.minSnr,Min SNR,Мин. SNR
 t.39j8oqw3rh,Getting started,Начало работы
 t.7noy6nyclb,Installing Aurora,Установка Aurora
 t.vc90to0r5k,Aurora runs on Windows; install it once and it then updates itself.,"Aurora работает в Windows; установите её один раз, дальше она обновляется сама."
@@ -9260,6 +9326,12 @@ t.vm1qzmw6qb,"At the top right, just before the gear (on the phone in the header
 t.b50c7d04mf,"Hovering shows [[hl.cpu]], [[hl.mem]], the last decoding (for example “0.9 s of 15.0 s”), the [[hl.threads]] and the state of [[hl.audio]], [[hl.cat]] and [[hl.clock]].","При наведении курсора показываются [[hl.cpu]], [[hl.mem]], последнее декодирование (например, «0,9 с из 15,0 с»), [[hl.threads]] и состояние [[hl.audio]], [[hl.cat]] и [[hl.clock]]."
 t.1rzewyz4ro5,"A click opens the “[[hl.title]]” window: one row each for CPU, decoding, audio, CAT and clock with its dot and what to do, and the chart of the last 10 minutes (CPU in percent and decoding in percent of the available time, with the 70 % limit dashed). Close it with ×, “[[hl.close]]” or Esc.","Щелчок открывает окно «[[hl.title]]»: по одной строке для процессора, декодирования, звука, CAT и часов с её точкой и тем, что делать, и график за последние 10 минут (процессор в процентах и декодирование в процентах от доступного времени, с пунктирной границей 70 %). Закрывается значком ×, кнопкой «[[hl.close]]» или клавишей Esc."
 t.1juazpii2qi,"If decoding often runs over, the window offers “[[hl.slow.yes]]” (the “[[dec.slowPc]]” setting becomes “[[dec.slowPc.always]]”) or “[[hl.slow.no]]”. The light never changes anything by itself.","Если декодирование часто не укладывается, окно предлагает «[[hl.slow.yes]]» (параметр «[[dec.slowPc]]» становится «[[dec.slowPc.always]]») или «[[hl.slow.no]]». Индикатор никогда ничего не меняет сам."
+t.1hf9co2d9kv,[[lor.title]],[[lor.title]]
+t.1ju5u0784lw,"“[[lor.title]]” is the alert window inside Aurora: it shows in real time the stations worth your attention (new DXCC, CQ or ITU zone, grid, prefix, POTA, SOTA, wanted, never worked) with no external program needed. It is off by default and opens only in a separate, resizable window.","«[[lor.title]]» — окно оповещений внутри Aurora: оно в реальном времени показывает станции, заслуживающие внимания (новый DXCC, зона CQ или ITU, квадрат, префикс, POTA, SOTA, разыскиваемые, связи не было), без внешних программ. По умолчанию оно выключено и открывается только в отдельном окне с изменяемым размером."
+t.28r8pcgrppn,Turn it on in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] with “[[lor.set.enable]]”; then choose “[[lor.open]]” in the “[[nav.pages]]” menu. All its settings are on that page.,"Включите его в [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] опцией «[[lor.set.enable]]», затем выберите «[[lor.open]]» в меню «[[nav.pages]]». Все его настройки находятся на этой странице."
+t.1tuu9h369vy,"At the top choose the view: “[[lor.view.earth]]” (NASA photo with the day/night line, pulses on rare stations and arcs from your station), “[[lor.view.radar]]” (bearing and distance from your station: where to point the antenna) or “[[lor.view.board]]” (DXCC, WAZ and ITU awards from the log, DXCC per band and session counters).","Вверху выберите вид: «[[lor.view.earth]]» (фото NASA с линией дня и ночи, пульсации на редких станциях и дуги от вашей станции), «[[lor.view.radar]]» (азимут и расстояние от вашей станции: куда направить антенну) или «[[lor.view.board]]» (дипломы DXCC, WAZ и ITU по журналу, DXCC по диапазонам и счётчики сессии)."
+t.1f7lf0uu4m5,"On the right is the list with filters by type, band, “[[lor.onlyCq]]” and search. Clicking a station opens its card (with “[[lor.set.lookup]]” also name, city and QSL from the online lookups); “[[lor.reply]]” or a double click calls it like a double click on the decode list, done by the main window with the same rules; ★ adds it to the wanted list; × ignores it.","Справа находится список с фильтрами по типу, диапазону, «[[lor.onlyCq]]» и поиском. Щелчок по станции открывает её карточку (с «[[lor.set.lookup]]» также имя, город и QSL из онлайн-поиска); «[[lor.reply]]» или двойной щелчок вызывает её как двойной щелчок по списку декодирования, это делает главное окно по тем же правилам; ★ добавляет её в список разыскиваемых; × игнорирует."
+t.20rz46gvymz,"On the same settings page, “[[lor.set.rules]]” decides for each type whether to show it and whether to give a sound, voice, popup or phone notification (ntfy, with the address of the Wanted page and the Lorenzo window open), only for CQs, only for stations closing with 73 and from which SNR. By default everything is silent. Lorenzo never transmits by itself.","На той же странице настроек «[[lor.set.rules]]» определяет для каждого типа, показывать ли его и давать ли оповещение звуком, голосом, всплывающим окном или на телефон (ntfy, с адресом со страницы «Разыскиваемые» и открытым окном Lorenzo), только для CQ, только для станций, завершающих 73, и начиная с какого SNR. По умолчанию всё тихо. Lorenzo никогда не передаёт сам."
 t.2f750qz2l2b,Settings: Access and support,Настройки: доступ и поддержка
 t.e0690gb2u8,[[sw.tab.phone]],[[sw.tab.phone]]
 t.1kt5z6okc1r,"[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. It lets you control Aurora, which runs on the PC, from a phone or tablet on the home network. The page has four boxes, one under the other. You can change it only from the PC where Aurora runs: if you open it from a phone the change is refused and “[[acc.pcOnly]]” appears.","[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. Позволяет управлять Aurora, работающей на ПК, с телефона или планшета в домашней сети. На странице четыре блока, один под другим. Менять её можно только с ПК, на котором работает Aurora: если открыть её с телефона, изменение отклоняется и появляется «[[acc.pcOnly]]»."
@@ -9354,6 +9426,8 @@ t.1108re41lyh,"The yellow card says how many seconds decoding took and, if the d
 t.24x12qzxet1,"The card’s buttons: “[[diag.slow_pc.to2]]” or “[[diag.slow_pc.to1]]” (changes the decoding depth at once; it applies from the next period), “[[diag.slow_pc.setting]]” (opens the Decoding page) and the “×” that closes the card. Once closed, it does not come back for the same depth until Aurora restarts. If the change fails, the card says so. After a change the count of slow periods starts again from zero.","Кнопки карточки: «[[diag.slow_pc.to2]]» или «[[diag.slow_pc.to1]]» (сразу меняет глубину декодирования; действует со следующего периода), «[[diag.slow_pc.setting]]» (открывает страницу «Декодирование») и «×», закрывающий карточку. После закрытия она не возвращается для той же глубины до перезапуска Aurora. Если изменение не удалось, карточка сообщает об этом. После изменения счёт медленных периодов начинается заново с нуля."
 t.2akh9th7n56,"By hand: [[nav.settings]] › [[sw.fam.modes]] › [[sw.sub.ft8]] › [[fil.decode]] › “[[dec.depth]]”, with the three entries “[[dec.depth1]]”, “[[dec.depth2]]” and “[[dec.depth3]]” (factory Deep; Q65 always uses deep). The deeper it is, the more weak messages it finds and the more CPU it uses. If FT8 works well only with “[[dec.depth1]]” or “[[dec.depth2]]”, it means the PC is below the recommended requirements (4 cores and 8 GB; Aurora decodes with all processors but one).","Вручную: [[nav.settings]] › [[sw.fam.modes]] › [[sw.sub.ft8]] › [[fil.decode]] › «[[dec.depth]]», три пункта «[[dec.depth1]]», «[[dec.depth2]]» и «[[dec.depth3]]» (по умолчанию Deep; Q65 всегда использует глубокий). Чем глубже, тем больше слабых сообщений находится и тем больше используется процессор. Если FT8 хорошо работает только с «[[dec.depth1]]» или «[[dec.depth2]]», это означает, что ПК ниже рекомендуемых требований (4 ядра и 8 ГБ; Aurora декодирует всеми процессорами, кроме одного)."
 t.1o45n1jb3w0,"Other things that lighten the load: turn off “[[jx.SWLMode]]” (it searches deeper and on a wider window: it is only useful when you do not transmit) and close heavy programs. Right after Aurora starts, while the radio and audio are still coming up, the card does not appear (about 20 seconds), and a card already shown disappears by itself after about 10 minutes.","Другое, что снижает нагрузку: выключите «[[jx.SWLMode]]» (он ищет глубже и в более широком окне: полезен только когда Вы не передаёте) и закройте тяжёлые программы. Сразу после запуска Aurora, пока трансивер и звук ещё поднимаются, карточка не появляется (около 20 секунд), а уже показанная карточка исчезает сама примерно через 10 минут."
+t.138ho532i7u,Lorenzo: the alert window inside Aurora,Lorenzo: окно оповещений внутри Aurora
+t.9lzfylkc0h,"New optional window (off by default; Settings › Look and alerts › Lorenzo, then “Pages” › “Open Lorenzo”): the stations not to miss (new DXCC, zone, grid, prefix, POTA, SOTA, wanted) in real time, on NASA’s Earth with the day/night line, on the beam radar or on the awards dashboard, with a filterable list, one-click calling and per-type rules for sound, voice, popup and phone. No external program to connect.","Новое необязательное окно (по умолчанию выключено; Настройки › Вид и оповещения › Lorenzo, затем «Страницы» › «Открыть Lorenzo»): станции, которые нельзя пропустить (новый DXCC, зона, квадрат, префикс, POTA, SOTA, разыскиваемые) в реальном времени, на Земле NASA с линией дня и ночи, на радаре луча или на панели дипломов, с фильтруемым списком, вызовом одним щелчком и правилами по типам для звука, голоса, всплывающего окна и телефона. Не нужно подключать внешнюю программу."
 t.1itbbqi53u,SSTV: spectrum and waterfall of the signal you transmit,SSTV: спектр и водопад передаваемого сигнала
 t.syc5qq68uc,"In the “Transmit” tab of the SSTV page, while you transmit (analog and digital HamDRM), the same tuning graph used for reception appears under the picture: a filled spectrum with the waterfall of the last 8 seconds, so you can see what the outgoing signal looks like. It disappears when the transmission ends and the rest of the page does not move. Not tested on the air: the graph follows the clock from the start and does not account for the PTT delay.","На вкладке «Передача» страницы SSTV во время передачи (аналоговой и цифровой HamDRM) под фото появляется тот же график настройки, что и при приёме: заполненный спектр с водопадом за последние 8 секунд, так видно, как выглядит уходящий сигнал. После передачи он исчезает, остальная страница не сдвигается. В эфире не проверено: график идёт по часам с момента старта и не учитывает задержку PTT."
 t.21y775y9l68,SSTV: “Cleaned” view live and a more responsive analog tuning graph,SSTV: вид «Очищенное» в реальном времени и более быстрый аналоговый график настройки

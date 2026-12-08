@@ -1,4 +1,4 @@
-import { sunPosition } from './terminator';
+import { sunPosition } from '../lib/terminator';
 
 /** Proiezione equirettangolare (la stessa delle foto NASA, 360° × 180°): da latitudine e longitudine al punto nel riquadro. */
 export function project(lat: number, lon: number, w: number, h: number): { x: number; y: number } {

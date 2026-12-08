@@ -104,6 +104,7 @@ export const SETTINGS_TREE: readonly TreeFamily[] = [
       page('aspetto', 'sw.tab.appearance'),
       page('colors', 'sw.tab.colors'),
       page('alerts', 'sw.pg.alerts'),
+      page('lorenzo', 'lor.title'),
       page('waterfall', 'tab.waterfall'),
       page('windows', 'tab.windows'),
       page('bands', 'sw.pg.bands'),

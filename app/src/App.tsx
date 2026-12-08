@@ -1,3 +1,4 @@
+import { LorenzoPage } from './lorenzo/LorenzoPage';
 import { ConfirmHost } from './components/ConfirmHost';
 import { DxMapPage } from './pages/DxMapPage';
 import { attachAll, dropClosed, reopenAll, useGroups } from './lib/detached';
@@ -173,6 +174,10 @@ export function App() {
 
   if (route.name === 'window' && route.id === 'impostazioni' && session.data === true) {
     return <SettingsWindow initialTab={new URLSearchParams(location.search).get('tab') ?? undefined} />;
+  }
+  // Lorenzo: la sua finestra a parte, solo se l'opzione e' accesa
+  if (route.name === 'window' && route.id === 'lorenzo' && session.data === true) {
+    return <LorenzoPage />;
   }
   // finestra a parte (secondo schermo): solo la pagina, senza menu, barre e finestre di avviso
   if (route.name === 'window' && session.data === true) {

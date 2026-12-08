@@ -25,6 +25,26 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+  {
+    kind: 'new',
+    featured: true,
+    title: [
+      'Lorenzo: la finestra degli avvisi dentro Aurora',
+      'Lorenzo: the alert window inside Aurora',
+      'Lorenzo: das Hinweisfenster in Aurora',
+      'Lorenzo : la fenêtre des alertes dans Aurora',
+      'Lorenzo: la ventana de avisos dentro de Aurora',
+      'Lorenzo: a janela de avisos dentro do Aurora',
+    ],
+    text: [
+      'Nuova finestra facoltativa (spenta di fabbrica; Impostazioni › Aspetto e avvisi › Lorenzo, poi «Pagine» › «Apri Lorenzo»): le stazioni da non perdere (nuovo DXCC, zona, griglia, prefisso, POTA, SOTA, desiderate) in tempo reale, sulla Terra della NASA con la linea giorno/notte, sul radar del fascio o nella plancia dei premi, con elenco filtrabile, chiamata con un clic, regole per tipo per suono, voce, popup e telefono. Nessun programma esterno da collegare.',
+      'New optional window (off by default; Settings › Look and alerts › Lorenzo, then “Pages” › “Open Lorenzo”): the stations not to miss (new DXCC, zone, grid, prefix, POTA, SOTA, wanted) in real time, on NASA’s Earth with the day/night line, on the beam radar or on the awards dashboard, with a filterable list, one-click calling and per-type rules for sound, voice, popup and phone. No external program to connect.',
+      'Neues optionales Fenster (werkseitig aus; Einstellungen › Aussehen und Hinweise › Lorenzo, dann „Seiten“ › „Lorenzo öffnen“): die Stationen, die man nicht verpassen sollte (neues DXCC, Zone, Locatorfeld, Präfix, POTA, SOTA, gesucht), in Echtzeit auf der NASA-Erde mit Tag-Nacht-Grenze, auf dem Strahl-Radar oder in der Diplom-Übersicht, mit filterbarer Liste, Anruf per Klick und Regeln je Typ für Ton, Stimme, Popup und Telefon. Kein externes Programm nötig.',
+      'Nouvelle fenêtre facultative (désactivée d’usine ; Réglages › Aspect et alertes › Lorenzo, puis « Pages » › « Ouvrir Lorenzo ») : les stations à ne pas manquer (nouveau DXCC, zone, carré, préfixe, POTA, SOTA, recherchées) en temps réel, sur la Terre de la NASA avec la ligne jour/nuit, sur le radar du faisceau ou sur le tableau des diplômes, avec liste filtrable, appel d’un clic et règles par type pour son, voix, popup et téléphone. Aucun programme externe à relier.',
+      'Nueva ventana opcional (apagada de fábrica; Ajustes › Aspecto y avisos › Lorenzo, luego «Páginas» › «Abrir Lorenzo»): las estaciones que no hay que perder (nuevo DXCC, zona, cuadrícula, prefijo, POTA, SOTA, deseadas) en tiempo real, en la Tierra de la NASA con la línea día/noche, en el radar del haz o en el panel de diplomas, con lista filtrable, llamada con un clic y reglas por tipo para sonido, voz, popup y teléfono. Ningún programa externo que conectar.',
+      'Nova janela opcional (desligada de fábrica; Definições › Aspeto e avisos › Lorenzo, depois «Páginas» › «Abrir Lorenzo»): as estações a não perder (novo DXCC, zona, quadrícula, prefixo, POTA, SOTA, desejadas) em tempo real, na Terra da NASA com a linha dia/noite, no radar do feixe ou no painel dos diplomas, com lista filtrável, chamada com um clique e regras por tipo para som, voz, popup e telefone. Nenhum programa externo para ligar.',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [

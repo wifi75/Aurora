@@ -1,15 +1,16 @@
 import { create } from 'zustand';
 import type { DecodedMessage, DecodeTag } from '../api/schemas';
-import { browserStorage } from './theme';
-import { senderOf, wishReason, type Wishlist } from './wishlist';
+import type { SoundEvent } from '../lib/soundAssign';
+import { browserStorage } from '../lib/theme';
+import { senderOf, wishReason, type Wishlist } from '../lib/wishlist';
 
 /**
- * Aurora Alert: le stazioni che meritano attenzione, ricavate dalle decodifiche che il motore gia' etichetta (novita' di paese, zona,
+ * Lorenzo: le stazioni che meritano attenzione, ricavate dalle decodifiche che il motore gia' etichetta (novita' di paese, zona,
  * griglia, prefisso, nominativo) e dalla lista dei desiderati. Qui solo la logica (classificazione, raccolta, filtri), senza grafica.
  */
 
 /** I tipi di avviso, dal piu' importante. */
-export const ALERT_KINDS = ['wanted', 'dxcc', 'dxccBand', 'zone', 'itu', 'grid', 'px', 'call', 'callBand'] as const;
+export const ALERT_KINDS = ['wanted', 'dxcc', 'dxccBand', 'zone', 'itu', 'grid', 'px', 'pota', 'sota', 'call', 'callBand'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** La novita' del motore che corrisponde a ogni tipo (il motore da' un'etichetta sola per decodifica, la piu' importante). */
@@ -48,7 +49,10 @@ export function classify(d: Pick<DecodedMessage, 'text' | 'tag' | 'country'>, wi
   if (wishReason(wishlist, sender.call, grid ?? sender.grid, d.country ?? null, band)) out.push('wanted');
   const k = d.tag ? TAG_KIND[d.tag] : undefined;
   if (k) out.push(k);
-  return out;
+  // attivazioni dai parchi e dalle cime: lo dice il CQ stesso («CQ POTA ...», «CQ SOTA ...»)
+  if (/^CQ\s+POTA\s/i.test(d.text.trim())) out.push('pota');
+  if (/^CQ\s+SOTA\s/i.test(d.text.trim())) out.push('sota');
+  return out.sort((a, b) => ALERT_KINDS.indexOf(a) - ALERT_KINDS.indexOf(b));
 }
 
 /** Una stazione in avviso. */
@@ -73,6 +77,11 @@ export interface AlertItem {
   text: string;
   cq: boolean;
   lotw: string | null;
+  continent: string | null;
+  /** Data dell'ultimo QSO con la stazione su questa banda (dal motore), o null se mai collegata. */
+  lastQso: string | null;
+  /** L'ultimo messaggio e' un saluto finale (73 o RR73): la stazione sta chiudendo un QSO. */
+  closing: boolean;
 }
 
 export interface Context {
@@ -126,6 +135,9 @@ export function collect(prev: ReadonlyMap<string, AlertItem>, decodes: readonly 
       text: d.text,
       cq: /^(CQ|QRZ)\s/i.test(d.text.trim()),
       lotw: d.lotw_last_upload ?? old?.lotw ?? null,
+      continent: d.continent ?? old?.continent ?? null,
+      lastQso: d.last_qso ?? old?.lastQso ?? null,
+      closing: /\s(RR)?73$/i.test(d.text.trim()),
     });
   }
   return next;
@@ -168,59 +180,112 @@ export function freshArrivals(items: Iterable<AlertItem>, seen: Set<string>): Al
   return out;
 }
 
-// ---- preferenze della finestra (spente di fabbrica) ----
+// ---- preferenze (tutte nelle Impostazioni di Aurora, spente di fabbrica) ----
 
-export interface AlertPrefs {
-  /** Tipi mostrati nell'elenco (di fabbrica tutti tranne «mai collegato», che con un log giovane sarebbe quasi ogni stazione). */
-  kinds: AlertKind[];
-  /** Tipi che suonano all'arrivo di una stazione (di fabbrica nessuno). */
-  sound: AlertKind[];
-  /** Tipi che fanno comparire un avviso del sistema (di fabbrica nessuno). */
-  popup: AlertKind[];
+/** Le regole di un tipo di avviso. */
+export interface KindRule {
+  /** Si vede nell'elenco e sulle viste. */
+  show: boolean;
+  sound: boolean;
+  voice: boolean;
+  popup: boolean;
+  /** Notifica sul telefono con ntfy (l'indirizzo e' quello della lista dei desiderati). */
+  phone: boolean;
+  /** Solo quando la stazione chiama CQ. */
+  onlyCq: boolean;
+  /** Solo quando la stazione chiude con 73 o RR73 (pronta per un altro QSO). */
+  only73: boolean;
+  /** SNR minimo (dB); sotto si mostra ma non suona ne' avvisa. */
+  minSnr: number;
+}
+
+export type View = 'earth' | 'radar' | 'board';
+export const VIEWS: readonly View[] = ['earth', 'radar', 'board'];
+
+export interface LorenzoPrefs {
+  rules: Record<AlertKind, KindRule>;
   /** Il suono di Aurora usato (banca dei suoni). */
   soundId: string;
-  /** Animazioni della finestra (impulsi, archi, carte che scivolano). */
+  /** Dopo la voce registrata, il nome del paese detto dalla voce del sistema (se il sistema ne ha una). */
+  sayCountry: boolean;
+  /** Animazioni (impulsi, archi, fascio, carte che scivolano). */
   anim: boolean;
-  /** Mappa NASA nella finestra. */
-  map: boolean;
+  /** La vista scelta. */
+  view: View;
   /** Minuti senza ricezione dopo cui una stazione esce dall'elenco. */
   keepMin: number;
+  /** Cerca nome e citta' della stazione scelta con le ricerche online di Aurora (QRZ.com, HamQTH). */
+  lookup: boolean;
 }
 
-const KEY = 'aurora-alert';
+const KEY = 'aurora-lorenzo';
 
-export function defaultAlertPrefs(): AlertPrefs {
-  return { kinds: ALERT_KINDS.filter((k) => k !== 'call' && k !== 'callBand'), sound: [], popup: [], soundId: 'chime', anim: true, map: true, keepMin: 15 };
+export function defaultRule(kind: AlertKind): KindRule {
+  // «mai collegato» e' quasi ogni stazione con un log giovane: nascosto di fabbrica
+  return { show: kind !== 'call' && kind !== 'callBand', sound: false, voice: false, popup: false, phone: false, onlyCq: false, only73: false, minSnr: -30 };
 }
 
-const kindList = (v: unknown): AlertKind[] | null => (Array.isArray(v) ? v.filter((k): k is AlertKind => (ALERT_KINDS as readonly string[]).includes(k as string)) : null);
+export function defaultLorenzoPrefs(): LorenzoPrefs {
+  const rules = Object.fromEntries(ALERT_KINDS.map((k) => [k, defaultRule(k)])) as Record<AlertKind, KindRule>;
+  return { rules, soundId: 'chime', sayCountry: false, anim: true, view: 'earth', keepMin: 15, lookup: true };
+}
 
-export function readAlertPrefs(storage: Pick<Storage, 'getItem'> | null): AlertPrefs {
-  const p = defaultAlertPrefs();
+const BOOL_RULE_KEYS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
+
+export function readLorenzoPrefs(storage: Pick<Storage, 'getItem'> | null): LorenzoPrefs {
+  const p = defaultLorenzoPrefs();
   try {
     const raw = storage?.getItem(KEY);
     if (!raw) return p;
     const o = JSON.parse(raw) as Record<string, unknown>;
-    p.kinds = kindList(o.kinds) ?? p.kinds;
-    p.sound = kindList(o.sound) ?? p.sound;
-    p.popup = kindList(o.popup) ?? p.popup;
+    const rules = (o.rules ?? {}) as Record<string, Record<string, unknown> | undefined>;
+    for (const k of ALERT_KINDS) {
+      const r = rules[k];
+      if (!r || typeof r !== 'object') continue;
+      for (const b of BOOL_RULE_KEYS) if (typeof r[b] === 'boolean') p.rules[k][b] = r[b];
+      if (typeof r.minSnr === 'number' && Number.isFinite(r.minSnr)) p.rules[k].minSnr = Math.min(30, Math.max(-30, Math.round(r.minSnr)));
+    }
     if (typeof o.soundId === 'string' && /^[a-z0-9]{1,24}$/.test(o.soundId)) p.soundId = o.soundId;
-    if (typeof o.anim === 'boolean') p.anim = o.anim;
-    if (typeof o.map === 'boolean') p.map = o.map;
+    for (const b of ['sayCountry', 'anim', 'lookup'] as const) if (typeof o[b] === 'boolean') p[b] = o[b];
+    if (typeof o.view === 'string' && (VIEWS as readonly string[]).includes(o.view)) p.view = o.view as View;
     if (typeof o.keepMin === 'number' && Number.isFinite(o.keepMin)) p.keepMin = Math.min(120, Math.max(1, Math.round(o.keepMin)));
   } catch {
-    return defaultAlertPrefs();
+    return defaultLorenzoPrefs();
   }
   return p;
 }
 
-interface AlertPrefsState {
-  prefs: AlertPrefs;
-  set(change: Partial<AlertPrefs>): void;
+/** Le azioni che un arrivo fa scattare, secondo le regole dei suoi tipi (un tipo basta). */
+export function triggered(
+  a: Pick<AlertItem, 'kinds' | 'cq' | 'closing' | 'snr'>,
+  rules: Record<AlertKind, KindRule>,
+): { sound: boolean; voice: boolean; popup: boolean; phone: boolean; kind: AlertKind | null } {
+  const out = { sound: false, voice: false, popup: false, phone: false, kind: null as AlertKind | null };
+  for (const k of a.kinds) {
+    const r = rules[k];
+    if (!r.show || a.snr < r.minSnr || (r.onlyCq && !a.cq) || (r.only73 && !a.closing)) continue;
+    if (r.sound || r.voice || r.popup || r.phone) out.kind ??= k;
+    out.sound ||= r.sound;
+    out.voice ||= r.voice;
+    out.popup ||= r.popup;
+    out.phone ||= r.phone;
+  }
+  return out;
 }
 
-export const useAlertWindowPrefs = create<AlertPrefsState>((set, get) => ({
-  prefs: readAlertPrefs(browserStorage()),
+/** I tipi mostrati. */
+export function shownKinds(rules: Record<AlertKind, KindRule>): AlertKind[] {
+  return ALERT_KINDS.filter((k) => rules[k].show);
+}
+
+interface LorenzoPrefsState {
+  prefs: LorenzoPrefs;
+  set(change: Partial<LorenzoPrefs>): void;
+  setRule(kind: AlertKind, change: Partial<KindRule>): void;
+}
+
+export const useLorenzoPrefs = create<LorenzoPrefsState>((set, get) => ({
+  prefs: readLorenzoPrefs(browserStorage()),
   set(change) {
     const next = { ...get().prefs, ...change };
     try {
@@ -230,37 +295,61 @@ export const useAlertWindowPrefs = create<AlertPrefsState>((set, get) => ({
     }
     set({ prefs: next });
   },
+  setRule(kind, change) {
+    const { prefs } = get();
+    get().set({ rules: { ...prefs.rules, [kind]: { ...prefs.rules[kind], ...change } } });
+  },
 }));
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === KEY) useAlertWindowPrefs.setState({ prefs: readAlertPrefs(browserStorage()) });
+    if (e.key === KEY) useLorenzoPrefs.setState({ prefs: readLorenzoPrefs(browserStorage()) });
   });
+}
+
+/** La frase della voce registrata per un tipo (`public/voice/`). */
+export const KIND_VOICE: Record<AlertKind, SoundEvent> = {
+  wanted: 'wanted',
+  dxcc: 'new_dxcc',
+  dxccBand: 'new_dxcc_band',
+  zone: 'new_zone',
+  itu: 'new_itu',
+  grid: 'new_grid',
+  px: 'new_px',
+  pota: 'cq',
+  sota: 'cq',
+  call: 'new_call',
+  callBand: 'new_call_band',
+};
+
+/** Il testo della notifica sul telefono (ntfy). */
+export function phoneText(a: Pick<AlertItem, 'call' | 'country' | 'band' | 'mode' | 'snr' | 'freqHz'>, kindName: string): string {
+  return `${kindName}: ${a.call}${a.country ? ` (${a.country})` : ''} ${a.band ?? ''} ${a.mode} ${(a.freqHz / 1000).toFixed(1)} kHz ${a.snr} dB`.replace(/\s+/g, ' ').trim();
 }
 
 // ---- apertura della finestra e risposta dalla finestra ----
 
-/** Apre (o porta davanti) la finestra di Aurora Alert: nel programma per Windows la crea il guscio, come le altre finestre a parte. */
-export function openAlertWindow(): void {
-  window.open(`${location.origin}/#/finestra/avvisi`, 'aurora-avvisi', 'width=1100,height=720');
+/** Apre (o porta davanti) la finestra di Lorenzo: nel programma per Windows la crea il guscio, come le altre finestre a parte. */
+export function openLorenzoWindow(): void {
+  window.open(`${location.origin}/#/finestra/lorenzo`, 'aurora-lorenzo', 'width=1100,height=720');
 }
 
-/** Chiave dell'archivio con cui la finestra di Aurora Alert chiede alla finestra principale di rispondere a una decodifica. */
-export const ALERT_REPLY_KEY = 'aurora.alert.reply';
+/** Chiave dell'archivio con cui la finestra di Lorenzo chiede alla finestra principale di rispondere a una decodifica. */
+export const LORENZO_REPLY_KEY = 'aurora.lorenzo.reply';
 
-/** Dalla finestra di Aurora Alert: la risposta la fa la finestra principale, con le stesse regole del doppio clic sull'elenco dei decode. */
+/** Dalla finestra di Lorenzo: la risposta la fa la finestra principale, con le stesse regole del doppio clic sull'elenco dei decode. */
 export function requestReply(decodeId: number): void {
   try {
-    browserStorage()?.setItem(ALERT_REPLY_KEY, JSON.stringify({ id: decodeId, at: Date.now() }));
+    browserStorage()?.setItem(LORENZO_REPLY_KEY, JSON.stringify({ id: decodeId, at: Date.now() }));
   } catch {
     // senza archivio non si parla con la finestra principale
   }
 }
 
-/** Nella finestra principale: esegue le risposte chieste da Aurora Alert (solo richieste fresche). Restituisce la funzione per smettere. */
+/** Nella finestra principale: esegue le risposte chieste da Lorenzo (solo richieste fresche). Restituisce la funzione per smettere. */
 export function followReplyRequests(onReply: (id: number) => void): () => void {
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== ALERT_REPLY_KEY || !e.newValue) return;
+    if (e.key !== LORENZO_REPLY_KEY || !e.newValue) return;
     try {
       const { id, at } = JSON.parse(e.newValue) as { id?: unknown; at?: unknown };
       if (typeof id === 'number' && Number.isInteger(id) && id >= 0 && typeof at === 'number' && Date.now() - at < 10_000) onReply(id);

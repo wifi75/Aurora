@@ -6731,6 +6731,72 @@ don.done,I have already donated,Ik heb al gedoneerd
 don.close,Close,Sluiten
 don.ask,Show the donation request at start-up,Donatieverzoek tonen bij het starten
 tip.don.ask,"On by default. When off, the donation poster never appears on this device; turned back on, it follows the same rules (at most 4 times, a 3-month pause after “Maybe later”, never after “I have already donated”).","Standaard aan. Uit: de donatieposter verschijnt nooit op dit apparaat; weer aan: dezelfde regels (hooguit 4 keer, 3 maanden pauze na „Misschien later”, nooit na „Ik heb al gedoneerd”)."
+lor.title,Lorenzo,Lorenzo
+lor.open,Open Lorenzo,Lorenzo openen
+tip.lor.open,"The stations worth your attention, in a separate window.","De stations die je aandacht waard zijn, in een apart venster."
+lor.k.wanted,Wanted,Gezocht
+lor.k.dxcc,New DXCC,Nieuw DXCC
+lor.k.dxccBand,New DXCC on band,Nieuw DXCC op de band
+lor.k.zone,New CQ zone,Nieuwe CQ-zone
+lor.k.itu,New ITU zone,Nieuwe ITU-zone
+lor.k.grid,New grid,Nieuw locatorvak
+lor.k.px,New prefix,Nieuw prefix
+lor.k.pota,POTA (park),POTA (park)
+lor.k.sota,SOTA (summit),SOTA (bergtop)
+lor.k.call,Never worked,Nooit gewerkt
+lor.k.callBand,Never worked on band,Nooit gewerkt op de band
+lor.empty,No stations to alert yet. Stations appear here as soon as the engine decodes them.,Nog geen stations om te melden. Stations verschijnen hier zodra de engine ze decodeert.
+lor.allBands,All bands,Alle banden
+lor.onlyCq,CQ only,Alleen CQ
+lor.search,"Search callsign, country or grid","Zoek roepletters, land of locatorvak"
+lor.reply,Call,Aanroepen
+tip.lor.reply,Calls the station like a double click on the decode list (the main window does it).,Roept het station aan als een dubbelklik op de decodeerlijst (het hoofdvenster doet het).
+tip.lor.wanted,Add to wanted,Toevoegen aan Gezocht
+lor.hide,Ignore,Negeren
+lor.close,Close,Sluiten
+lor.stations,stations,stations
+lor.newDxcc,new DXCC,nieuwe DXCC
+lor.noGrid,no position: list only,geen positie: alleen in de lijst
+lor.lotw,LoTW,LoTW
+tip.lor.lotw,Last LoTW upload: {date},Laatste LoTW-upload: {date}
+lor.lastQso,Last QSO on this band: {date},Laatste QSO op deze band: {date}
+lor.neverQso,Never worked on this band,Nooit gewerkt op deze band
+lor.lookupOff,Online lookups off (Settings > Online).,Online opzoeken staat uit (Instellingen > Online).
+lor.popupTitle,Lorenzo: {kind},Lorenzo: {kind}
+lor.views,Views,Weergaven
+lor.view.earth,Earth,Aarde
+lor.view.radar,Beam radar,Bundelradar
+lor.view.board,Dashboard,Dashboard
+lor.b.grids,grids,locatorvakken
+lor.b.qsos,QSOs,QSO’s
+lor.b.session,This session,Deze sessie
+lor.b.bandDxcc,DXCC per band (bars) and stations alerting now,DXCC per band (balken) en stations die nu melden
+lor.b.noStats,Log statistics not available.,Logstatistieken niet beschikbaar.
+lor.set.group,Lorenzo,Lorenzo
+lor.set.enable,Lorenzo (alert window),Lorenzo (meldingsvenster)
+tip.lor.set.enable,"Off by default. When on, “Open Lorenzo” appears in the “Pages” menu: a separate window with the stations worth your attention (Earth, beam radar, dashboard) and the filtered list.","Standaard uit. Als dit aan staat, verschijnt “Lorenzo openen” in het menu “Pagina’s”: een apart venster met de stations die je aandacht waard zijn (Aarde, bundelradar, dashboard) en de gefilterde lijst."
+lor.set.view,View on opening,Weergave bij openen
+lor.set.anim,Animations,Animaties
+tip.lor.set.anim,"Pulses, arcs, beam and sliding cards. Off, the window stays still; with the system “reduce motion” they are reduced anyway.","Pulsen, bogen, bundel en schuivende kaarten. Uit blijft het venster stil; met de systeeminstelling “beweging verminderen” worden ze hoe dan ook beperkt."
+lor.set.lookup,Look up the chosen station,Gekozen station opzoeken
+tip.lor.set.lookup,"Clicking a station shows name, city and QSL from Aurora’s online lookups (QRZ.com, HamQTH: Settings > Online).","Een klik op een station toont naam, plaats en QSL uit de online opzoekdiensten van Aurora (QRZ.com, HamQTH: Instellingen > Online)."
+lor.set.keep,Minutes listed after last reception,Minuten in de lijst na laatste ontvangst
+lor.set.sounds,Sound and voice,Geluid en stem
+lor.set.soundId,Alert sound,Meldingsgeluid
+tip.lor.set.soundId,Volume and silence while transmitting are those of “Alert sounds”. The voice says the alert type and spells the callsign.,Volume en stilte tijdens het zenden zijn die van “Meldingsgeluiden”. De stem zegt het type melding en spelt de roepletters.
+lor.set.sayCountry,"After the voice, the country name","Na de stem, de landnaam"
+tip.lor.set.sayCountry,"Spoken by the system voice (Windows or browser), if there is one.","Uitgesproken door de systeemstem (Windows of browser), als die er is."
+lor.set.rules,Rules per type,Regels per type
+tip.lor.set.rules,"Everything is off by default except “Show”. “Phone” uses the ntfy address of the Wanted page and works while the Lorenzo window is open. “CQ only”, “73 only” and the minimum SNR limit sound, voice, popup and phone.","Alles staat standaard uit, behalve “Tonen”. “Telefoon” gebruikt het ntfy-adres van de pagina Gezocht en werkt zolang het Lorenzo-venster open is. “Alleen CQ”, “Alleen 73” en de minimale SNR beperken geluid, stem, popup en telefoon."
+lor.set.kind,Type,Type
+lor.r.show,Show,Tonen
+lor.r.sound,Sound,Geluid
+lor.r.voice,Voice,Stem
+lor.r.popup,Popup,Popup
+lor.r.phone,Phone,Telefoon
+lor.r.onlyCq,CQ only,Alleen CQ
+lor.r.only73,73 only,Alleen 73
+lor.r.minSnr,Min SNR,Min. SNR
 t.39j8oqw3rh,Getting started,Aan de slag
 t.7noy6nyclb,Installing Aurora,Aurora installeren
 t.vc90to0r5k,Aurora runs on Windows; install it once and it then updates itself.,Aurora draait op Windows; installeer het één keer en daarna werkt het zichzelf bij.
@@ -9260,6 +9326,12 @@ t.vm1qzmw6qb,"At the top right, just before the gear (on the phone in the header
 t.b50c7d04mf,"Hovering shows [[hl.cpu]], [[hl.mem]], the last decoding (for example “0.9 s of 15.0 s”), the [[hl.threads]] and the state of [[hl.audio]], [[hl.cat]] and [[hl.clock]].","Met de muis erboven zie je [[hl.cpu]], [[hl.mem]], het laatste decoderen (bijvoorbeeld «0,9 s van 15,0 s»), de [[hl.threads]] en de toestand van [[hl.audio]], [[hl.cat]] en [[hl.clock]]."
 t.1rzewyz4ro5,"A click opens the “[[hl.title]]” window: one row each for CPU, decoding, audio, CAT and clock with its dot and what to do, and the chart of the last 10 minutes (CPU in percent and decoding in percent of the available time, with the 70 % limit dashed). Close it with ×, “[[hl.close]]” or Esc.","Een klik opent het venster «[[hl.title]]»: een regel voor CPU, decoderen, audio, CAT en klok met hun stip en wat te doen, en de grafiek van de laatste 10 minuten (CPU in procent en decoderen in procent van de beschikbare tijd, met de grens van 70 % gestippeld). Sluiten met ×, «[[hl.close]]» of Esc."
 t.1juazpii2qi,"If decoding often runs over, the window offers “[[hl.slow.yes]]” (the “[[dec.slowPc]]” setting becomes “[[dec.slowPc.always]]”) or “[[hl.slow.no]]”. The light never changes anything by itself.","Als het decoderen vaak uitloopt, biedt het venster «[[hl.slow.yes]]» (de instelling «[[dec.slowPc]]» wordt «[[dec.slowPc.always]]») of «[[hl.slow.no]]» aan. Het lampje zelf verandert nooit iets."
+t.1hf9co2d9kv,[[lor.title]],[[lor.title]]
+t.1ju5u0784lw,"“[[lor.title]]” is the alert window inside Aurora: it shows in real time the stations worth your attention (new DXCC, CQ or ITU zone, grid, prefix, POTA, SOTA, wanted, never worked) with no external program needed. It is off by default and opens only in a separate, resizable window.","“[[lor.title]]” is het meldingsvenster in Aurora: het toont in realtime de stations die je aandacht waard zijn (nieuwe DXCC, CQ- of ITU-zone, locatorvak, prefix, POTA, SOTA, gezocht, nooit gewerkt) zonder extern programma. Het staat standaard uit en opent alleen in een apart venster waarvan je het formaat kunt aanpassen."
+t.28r8pcgrppn,Turn it on in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] with “[[lor.set.enable]]”; then choose “[[lor.open]]” in the “[[nav.pages]]” menu. All its settings are on that page.,Zet het aan in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] met “[[lor.set.enable]]”; kies daarna “[[lor.open]]” in het menu “[[nav.pages]]”. Alle instellingen staan op die pagina.
+t.1tuu9h369vy,"At the top choose the view: “[[lor.view.earth]]” (NASA photo with the day/night line, pulses on rare stations and arcs from your station), “[[lor.view.radar]]” (bearing and distance from your station: where to point the antenna) or “[[lor.view.board]]” (DXCC, WAZ and ITU awards from the log, DXCC per band and session counters).","Kies bovenaan de weergave: “[[lor.view.earth]]” (NASA-foto met de dag/nacht-lijn, pulsen op zeldzame stations en bogen vanaf je station), “[[lor.view.radar]]” (richting en afstand vanaf je station: waar je de antenne op moet richten) of “[[lor.view.board]]” (DXCC-, WAZ- en ITU-diploma’s uit het log, DXCC per band en sessietellers)."
+t.1f7lf0uu4m5,"On the right is the list with filters by type, band, “[[lor.onlyCq]]” and search. Clicking a station opens its card (with “[[lor.set.lookup]]” also name, city and QSL from the online lookups); “[[lor.reply]]” or a double click calls it like a double click on the decode list, done by the main window with the same rules; ★ adds it to the wanted list; × ignores it.","Rechts staat de lijst met filters op type, band, “[[lor.onlyCq]]” en zoeken. Een klik op een station opent de kaart (met “[[lor.set.lookup]]” ook naam, plaats en QSL uit de online opzoekdiensten); “[[lor.reply]]” of een dubbelklik roept het aan als een dubbelklik op de decodeerlijst, uitgevoerd door het hoofdvenster met dezelfde regels; ★ voegt het toe aan de lijst Gezocht; × negeert het."
+t.20rz46gvymz,"On the same settings page, “[[lor.set.rules]]” decides for each type whether to show it and whether to give a sound, voice, popup or phone notification (ntfy, with the address of the Wanted page and the Lorenzo window open), only for CQs, only for stations closing with 73 and from which SNR. By default everything is silent. Lorenzo never transmits by itself.","Op dezelfde instellingenpagina bepaalt “[[lor.set.rules]]” per type of het wordt getoond en of er een melding komt met geluid, stem, popup of telefoon (ntfy, met het adres van de pagina Gezocht en het Lorenzo-venster open), alleen voor CQ’s, alleen voor stations die afsluiten met 73 en vanaf welke SNR. Standaard is alles stil. Lorenzo zendt nooit zelf."
 t.2f750qz2l2b,Settings: Access and support,Instellingen: Toegang en ondersteuning
 t.e0690gb2u8,[[sw.tab.phone]],[[sw.tab.phone]]
 t.1kt5z6okc1r,"[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. It lets you control Aurora, which runs on the PC, from a phone or tablet on the home network. The page has four boxes, one under the other. You can change it only from the PC where Aurora runs: if you open it from a phone the change is refused and “[[acc.pcOnly]]” appears.","[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. Hiermee bestuur je Aurora, dat op de pc draait, vanaf een telefoon of tablet op het thuisnetwerk. De pagina heeft vier vakken onder elkaar. Je kunt hem alleen wijzigen vanaf de pc waarop Aurora draait: als je hem vanaf een telefoon opent, wordt de wijziging geweigerd en verschijnt “[[acc.pcOnly]]”."
@@ -9424,6 +9496,8 @@ t.ldbu6owk6m,"Radio mode from the spot also with Cat4OM, TCI and OmniRig","Modus
 t.xvn3gz2lz8,"The option that puts the radio on the spot’s mode (SSB, CW, FM, AM) when you click in the DX Cluster now works with Cat4OM, TCI and OmniRig too, not only with Hamlib. It stays off by default (#175).","De optie die de radio op de modus van de spot zet (SSB, CW, FM, AM) als je in de DX Cluster klikt, werkt nu ook met Cat4OM, TCI en OmniRig, niet alleen met Hamlib. Standaard blijft ze uit (#175)."
 t.24o43fzqaib,WSPR and FST4W: Band activity full again,WSPR en FST4W: Bandactiviteit weer gevuld
 t.1km3d84o838,"With filters meant for QSOs (“only CQ”, “hide non-standard”, “has locator”) the list of WSPR and FST4W beacons stayed empty. In these modes those filters are now ignored; the others stay (#172).","Met filters voor QSO’s (“alleen CQ”, “niet-standaard verbergen”, “heeft locator”) bleef de lijst met WSPR- en FST4W-bakens leeg. In deze modi worden die filters nu genegeerd; de andere blijven (#172)."
+t.138ho532i7u,Lorenzo: the alert window inside Aurora,Lorenzo: het meldingsvenster in Aurora
+t.9lzfylkc0h,"New optional window (off by default; Settings › Look and alerts › Lorenzo, then “Pages” › “Open Lorenzo”): the stations not to miss (new DXCC, zone, grid, prefix, POTA, SOTA, wanted) in real time, on NASA’s Earth with the day/night line, on the beam radar or on the awards dashboard, with a filterable list, one-click calling and per-type rules for sound, voice, popup and phone. No external program to connect.","Nieuw optioneel venster (standaard uit; Instellingen › Uiterlijk en meldingen › Lorenzo, daarna “Pagina’s” › “Lorenzo openen”): de stations die je niet mag missen (nieuwe DXCC, zone, locatorvak, prefix, POTA, SOTA, gezocht) in realtime, op de NASA-aarde met de dag/nacht-lijn, op de bundelradar of op het diploma-dashboard, met een filterbare lijst, aanroepen met één klik en regels per type voor geluid, stem, popup en telefoon. Geen extern programma om te koppelen."
 t.v68amzrc7k,your callsign,je roepnaam
 t.dw2fq6eg5o,"your callsign without /P, /M...","je roepnaam zonder /P, /M..."
 t.klukfbk9vr,your name,je naam

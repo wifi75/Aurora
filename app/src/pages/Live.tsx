@@ -1,3 +1,4 @@
+import { followReplyRequests } from '../lorenzo/model';
 import type { DecodedMessage } from '../api/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -493,6 +494,9 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [t, info.data?.tx_allowed, client],
   );
+
+  // «Chiama» dalla finestra di Lorenzo: la risposta la fa questa finestra, come il doppio clic sull'elenco dei decode
+  useEffect(() => followReplyRequests((id) => void onReply(id, true)), [onReply]);
 
   // tasto destro su una stazione: in coda per il prossimo QSO (subito, se non ce n'e' uno in corso); di nuovo la toglie
   const onQueue = useCallback(

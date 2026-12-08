@@ -1,3 +1,4 @@
+import { LorenzoTab } from '../settings/LorenzoTab';
 import { useStation } from '../state/station';
 import { askConfirm } from '../components/ConfirmHost';
 import { useQueryClient } from '@tanstack/react-query';
@@ -130,6 +131,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
   aspetto: () => <AppearanceTab />,
   colors: () => <NotificationsTab part="colors" />,
   alerts: () => <NotificationsTab part="alerts" />,
+  lorenzo: () => <LorenzoTab />,
   waterfall: () => <WaterfallTab />,
   windows: () => <WindowsTab />,
   bands: () => <BandsTab />,
