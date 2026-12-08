@@ -853,7 +853,7 @@ struct RxMemory {
 /// Ogni quanto lo stato (con l'istogramma dei livelli) va all'interfaccia mentre si ascolta.
 const STATUS_EVERY: Duration = Duration::from_millis(400);
 /// L'istogramma della sintonia parte da solo, piu' spesso dello stato (e' leggero: 256 byte), e solo se e' cambiato.
-const HIST_EVERY: Duration = Duration::from_millis(100);
+const HIST_EVERY: Duration = Duration::from_millis(40);
 
 fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig, family: SstvFamily) {
     let mut decoder = Decoder::new(cfg);

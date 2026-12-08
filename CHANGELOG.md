@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato (1.5.9)
+
+- **SSTV analogico, grafico di sintonia reattivo e a silhouette piena**: l'istogramma parte ogni 40 ms (prima 100) e i cassetti calano in 160 ms (prima mezzo secondo); l'interfaccia ridisegna a ogni fotogramma con una breve interpolazione verso l'ultimo valore, la scala cala in 0,6 s e la curva e' una silhouette piena con tinta dalla frequenza (blu, verde, magenta) e bordo luminoso, via variabili CSS. Decodifica, AFC, correzione a mano e VIS invariati. Provato con prove automatiche e un banco di prova a schermo, non con segnale vero.
+
 ## 1.5.7 - 2026-12-08
 
 - **SSTV, il blocco menu + contenuto sta al centro della finestra larga** (#178, Luc): con la finestra larga il menu da 176 px, l'immagine 4:3, la sintonia e la colonna destra restano al centro invece che a sinistra; con la finestra stretta (blocco a tutta larghezza) nulla cambia. Misure, ordine, riquadri spostabili e strisce delle miniature in basso invariati.
