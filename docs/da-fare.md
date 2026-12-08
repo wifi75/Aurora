@@ -89,6 +89,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 ic706mk2 (Luc, ON7KEC), #178 (2026-12-08): dopo la 1.5.6 la pagina SSTV ha tutto a sinistra e a lui piaceva di piu' centrata. E' la disposizione che hai chiesto tu (menu a sinistra, tutto allineato a sinistra). Da decidere: centrare il contenuto quando la finestra e' larga? Risposto che non e' un difetto e che si possono spostare i riquadri col mouse.
+- 🟡 ic706mk2 (Luc, ON7KEC), #177 (2026-12-08, secondo commento): dice che il nominativo (FSK ID) non compare piu' sotto le immagini salvate e nel riquadro «Ricezione» alla voce Nominativo; ora si vede il modo. Nel codice mostra il nominativo se c'e' (`img.call ?? modo`) e non ho cambiato la decodifica dell'FSK ID: chiesto quale immagine e il pacchetto.
 - 🟡 ic706mk2 (Luc, ON7KEC), #177 (2026-12-08): in SSTV digitale (HamDRM) manca l'indicatore di sintonia come in EasyPal/QSSTV: tre segni a 750, 1500 e 1750 Hz (secondo lui) dove devono comparire le tre righe del segnale DRM quando e' sintonizzato; ora c'e' solo un riquadro nero. Da decidere: aggiungere in digitale il riquadro di sintonia con i toni pilota (servono i valori esatti dal ricevitore HamDRM).
 - 🟡 ik5pwj (Alex), #173 (2026-12-08): chiede come collegare JTAlert (con Logger32) ad Aurora. Da verificare se Aurora parla il protocollo UDP di WSJT-X verso JTAlert; vedi `docs/integrazioni-log.md`.
 - 🔴 iz3jzbroberto-png (Roberto), #175 (2026-12-08): con «Attivita' di banda» nella dashboard a blocchi la finestra risulta tagliata (screenshot allegato). E' un difetto da correggere; allegato non ancora letto.
