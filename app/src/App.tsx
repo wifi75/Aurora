@@ -16,6 +16,7 @@ import { useEngineOsSync } from './lib/engineOs';
 import { UpdateBar } from './components/UpdateBar';
 import { WantedBar } from './components/WantedBar';
 import { PotaFeeder } from './components/PotaFeeder';
+import { PotaSelfSpotter } from './components/PotaSelfSpotter';
 import { COLORS_STORAGE_KEY, applyColors, readColors } from './lib/colors';
 import { useEscapeStop } from './lib/escapeStop';
 import { lastPageToRestore, rememberRoute } from './lib/lastPage';
@@ -285,6 +286,7 @@ export function App() {
       )}
       {session.data ? <PageGuard resetKey={route.name}><WantedBar /></PageGuard> : null}
       {session.data ? <PotaFeeder /> : null}
+      {session.data ? <PotaSelfSpotter /> : null}
       <main className="app-main">
         <PageGuard resetKey={route.name}>{content}</PageGuard>
       </main>

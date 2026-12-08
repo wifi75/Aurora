@@ -425,6 +425,12 @@ export interface OnlineSettings {
   dxped?: boolean;
   /** Spot pubblici degli attivatori POTA (spenti di fabbrica, dalla pagina «CQ speciali»). */
   pota?: boolean;
+  /** Doppioni POTA per chi caccia i parchi (spento di fabbrica). */
+  pota_dupes?: boolean;
+  /** Autospot POTA dell'attivatore (spento di fabbrica): permette «Spotta ora». */
+  pota_spot?: boolean;
+  /** Rimanda lo spot quando cambiano frequenza o modo (spento di fabbrica). */
+  pota_spot_auto?: boolean;
   /** Flusso in tempo reale di PSK Reporter cifrato (TLS), acceso se manca. */
   psk_tls?: boolean;
 }
@@ -504,6 +510,24 @@ export async function getDxped(): Promise<DxpedState> {
 export interface PotaState {
   enabled: boolean;
   pota: { fetched_ms: number; spots: Record<string, PotaSpot>; error: string | null };
+  /** L'ultimo autospot di questa sessione (assente con un core vecchio). */
+  spot?: PotaSpotStatus;
+}
+
+/** L'ultimo spot POTA mandato da Aurora (`sent_ms` 0 = mai in questa sessione). */
+export interface PotaSpotStatus {
+  sent_ms: number;
+  ok: boolean;
+  auto: boolean;
+  reference: string;
+  frequency: string;
+  mode: string;
+  error: string | null;
+}
+
+/** Manda lo spot POTA dell'attivatore; nominativo, frequenza e modo li prende il core. `auto` = reinvio al cambio di frequenza o modo. */
+export async function sendPotaSpot(reference: string, auto: boolean): Promise<{ ok: boolean; error: string | null; spot: PotaSpotStatus }> {
+  return (await (await request('/online/pota/spot', { ...jsonInit({ reference, auto }), method: 'POST' })).json()) as { ok: boolean; error: string | null; spot: PotaSpotStatus };
 }
 
 export async function getPota(): Promise<PotaState> {

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getLogQsos } from '../api/client';
+import { getLogQsos, getOnline } from '../api/client';
 import { exportActivation, PotaError } from '../api/pota';
 import { useT } from '../i18n';
 import { activationCounts, elapsedText, normalizePark, usePotaActivator, validPark } from '../lib/potaActivation';
+import { PotaSpotNow } from './PotaSpotNow';
 import '../styles/pota-activator.css';
 
 /**
  * Il riquadro dell'attivatore POTA nella pagina FT8 (sopra il log), solo con l'opzione accesa (Impostazioni › Attivatore POTA).
  * Prima dell'inizio: il parco e «Inizia attivazione». Durante: il tempo passato, i QSO validi e totali (dal log di Aurora) e
- * «Chiudi ed esporta», che fa scrivere al core il file ADIF del periodo e mostra dove l'ha messo.
+ * «Chiudi ed esporta», che fa scrivere al core il file ADIF del periodo e mostra dove l'ha messo; con l'autospot acceso anche «Spotta ora».
  */
 export function PotaActivatorPanel() {
   const t = useT();
@@ -28,6 +29,8 @@ export function PotaActivatorPanel() {
   }, [active]);
 
   const log = useQuery({ queryKey: ['log-qsos', 'pota-activation'], queryFn: getLogQsos, enabled: !!active, retry: false, refetchInterval: 60_000 });
+  // l'autospot (#176, spento di fabbrica): «Spotta ora» compare qui solo con un'attivazione in corso e l'invio acceso
+  const online = useQuery({ queryKey: ['online'], queryFn: getOnline, enabled: !!active, retry: false });
 
   if (!prefs.enabled) return null;
 
@@ -103,7 +106,7 @@ export function PotaActivatorPanel() {
         </div>
       )}
       {result ? <div className={result.ok ? 'pact-msg' : 'pact-msg pact-msg--bad'}>{result.text}</div> : null}
-      <div className="pact-note">{t('pact.spotSoon')}</div>
+      {active ? <PotaSpotNow on={online.data?.pota_spot === true} park={active.park} className="pact-row" /> : null}
     </section>
   );
 }
