@@ -2705,7 +2705,7 @@ mod tests {
     #[test]
     fn every_new_mode_choice_writes_its_hamlib_name_at_a_qsy() {
         // richiesta #129: LSB, LSB dati, CW, CW inverso, RTTY e RTTY inverso con i nomi di Hamlib
-        let choices = [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "PKTLSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CWR"), (CatMode::Rtty, "RTTY"), (CatMode::RttyR, "RTTYR")];
+        let choices = [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "PKTLSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CWR"), (CatMode::Rtty, "RTTY"), (CatMode::RttyR, "RTTYR"), (CatMode::Fm, "FM"), (CatMode::DataFm, "PKTFM")];
         for (choice, name) in choices {
             let fake = FakeRigctld::start(7_074_000);
             fake.recall_mode_on_qsy(true);

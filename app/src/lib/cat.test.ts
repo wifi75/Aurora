@@ -74,12 +74,16 @@ describe('the fields shown', () => {
 describe('mode written to the radio (#129)', () => {
   it('keeps the factory choices and offers every new mode', () => {
     expect([DEFAULT_CAT.cat_mode, DEFAULT_CAT.cw_mode]).toEqual(['none', 'none']);
-    expect(catModesFor('hamlib', 'none')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r']);
+    expect(catModesFor('hamlib', 'none')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r', 'fm', 'data_fm']);
     expect(CAT_MODES.slice(0, 3)).toEqual(['none', 'usb', 'data']);
   });
 
   it('hides what TCI cannot write, but never the saved choice', () => {
-    expect(catModesFor('tci', 'data')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw']);
+    expect(catModesFor('tci', 'data')).toEqual(['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'fm']);
+    // #180: FM e FM dati; OmniRig non ha l'FM dati
+    expect(catModesFor('ft991link', 'none').slice(-2)).toEqual(['fm', 'data_fm']);
+    expect(catModesFor('omnirig', 'none')).not.toContain('data_fm');
+    expect(catModesFor('omnirig', 'data_fm')).toContain('data_fm');
     expect(catModesFor('tci', 'cw_r')).toContain('cw_r');
   });
 });

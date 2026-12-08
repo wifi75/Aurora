@@ -455,6 +455,8 @@ fn cat4om_names(mode: CatMode) -> &'static [&'static str] {
         CatMode::CwR => &CW_R,
         CatMode::Rtty => &RTTY,
         CatMode::RttyR => &RTTY_R,
+        CatMode::Fm => &FM,
+        CatMode::DataFm => &DATA_FM,
     }
 }
 
@@ -464,6 +466,8 @@ const CW: [&str; 2] = ["CW", "CW-U"];
 const CW_R: [&str; 4] = ["CW-R", "CWR", "CW-L", "CWL"];
 const RTTY: [&str; 4] = ["RTTY", "RTTY-L", "RTTY-LSB", "FSK"];
 const RTTY_R: [&str; 5] = ["RTTY-R", "RTTYR", "RTTY-U", "RTTY-USB", "FSK-R"];
+const FM: [&str; 1] = ["FM"];
+const DATA_FM: [&str; 5] = ["DATA-FM", "PKTFM", "FM-D", "DATA-F", "FMD"];
 
 /// Il modo da scrivere per il modo CAT scelto, col nome che la radio dichiara (`DATA-USB` di base per l'USB dati). `None` = non si tocca:
 /// scelta «Non cambiare», oppure (richiesta #129) un modo nuovo che la radio non dichiara fra i suoi.
@@ -487,7 +491,7 @@ pub fn cat4om_mode(mode: CatMode, supported: &[String]) -> Option<String> {
 /// Il modo letto va gia' bene per quello voluto: uguale, oppure un altro nome dello stesso modo (USB dati, LSB dati, CW, CW inverso...).
 pub fn mode_satisfied(wanted: &str, current: &str) -> bool {
     let (w, c) = (wanted.trim().to_ascii_uppercase(), current.trim().to_ascii_uppercase());
-    w == c || [&DATA_USB[..], &DATA_LSB, &CW, &CW_R, &RTTY, &RTTY_R].iter().any(|group| group.contains(&w.as_str()) && group.contains(&c.as_str()))
+    w == c || [&DATA_USB[..], &DATA_LSB, &CW, &CW_R, &RTTY, &RTTY_R, &DATA_FM].iter().any(|group| group.contains(&w.as_str()) && group.contains(&c.as_str()))
 }
 
 /// Sceglie la radio: quella scritta (per `radioId` o per nome), altrimenti la prima collegata o la prima. L'errore e' il testo per l'utente.
@@ -2827,6 +2831,14 @@ mod tests {
         assert_eq!(cat4om_mode(CatMode::Lsb, &ftdx).as_deref(), Some("LSB"));
         assert_eq!(cat4om_mode(CatMode::CwR, &modes(&["USB", "LSB", "CW"])), None, "la radio non ha il CW inverso");
         assert_eq!(cat4om_mode(CatMode::Cw, &[]).as_deref(), Some("CW"), "senza elenco: il nome di base");
+        // richiesta #180: FM e FM dati
+        let ft991 = modes(&["USB", "LSB", "FM", "DATA-FM", "DATA-USB"]);
+        assert_eq!(cat4om_mode(CatMode::Fm, &ft991).as_deref(), Some("FM"));
+        assert_eq!(cat4om_mode(CatMode::DataFm, &ft991).as_deref(), Some("DATA-FM"));
+        assert_eq!(cat4om_mode(CatMode::DataFm, &modes(&["USB", "FM", "FM-D"])).as_deref(), Some("FM-D"));
+        assert_eq!(cat4om_mode(CatMode::DataFm, &modes(&["USB", "LSB", "CW"])), None, "la radio non ha l'FM dati: il modo resta com'e'");
+        assert_eq!(cat4om_mode(CatMode::DataFm, &[]).as_deref(), Some("DATA-FM"));
+        assert!(mode_satisfied("DATA-FM", "PKTFM") && !mode_satisfied("DATA-FM", "FM"));
         assert!(mode_satisfied("CW", "CW-U") && mode_satisfied("PKTLSB", "DATA-LSB") && !mode_satisfied("CW", "CW-R"));
         assert!(mode_satisfied("DATA-USB", "USB-D1") && !mode_satisfied("DATA-USB", "USB"));
         assert!(mode_satisfied("DATA-USB", "pktusb") && !mode_satisfied("DATA-USB", "USB"));

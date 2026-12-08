@@ -81,11 +81,11 @@ export function catIssue(c: CatConfig): string | null {
 }
 
 /** Tutte le scelte del modo scritto nella radio, nell'ordine della tendina. */
-export const CAT_MODES: readonly CatMode[] = ['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r'];
+export const CAT_MODES: readonly CatMode[] = ['none', 'usb', 'data', 'lsb', 'data_lsb', 'cw', 'cw_r', 'rtty', 'rtty_r', 'fm', 'data_fm'];
 
-/** Le scelte che il sistema di controllo sa scrivere: TCI non ha CW inverso ne' RTTY. La scelta salvata resta sempre in elenco. */
+/** Le scelte che il sistema di controllo sa scrivere: TCI non ha CW inverso, RTTY ne' FM dati, OmniRig non ha l'FM dati (#180). La scelta salvata resta sempre in elenco. */
 export function catModesFor(backend: CatBackend, current: CatMode | undefined): CatMode[] {
-  const unsupported: readonly CatMode[] = backend === 'tci' ? ['cw_r', 'rtty', 'rtty_r'] : [];
+  const unsupported: readonly CatMode[] = backend === 'tci' ? ['cw_r', 'rtty', 'rtty_r', 'data_fm'] : backend === 'omnirig' ? ['data_fm'] : [];
   return CAT_MODES.filter((m) => !unsupported.includes(m) || m === current);
 }
 
