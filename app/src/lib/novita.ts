@@ -25,6 +25,25 @@ export const NOVITA_MAX = 40;
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
 export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+  {
+    kind: 'new',
+    title: [
+      'Attivatore POTA: autospot opzionale',
+      'POTA activator: optional self-spot',
+      'POTA-Aktivierer: optionaler Selbstspot',
+      'Activateur POTA : auto-spot facultatif',
+      'Activador POTA: autospot opcional',
+      'Ativador POTA: autospot opcional',
+    ],
+    text: [
+      'In Impostazioni › Modi › FT8 · FT4 › Attivatore POTA puoi permettere l’invio dello spot della tua attivazione a POTA (spento di fabbrica). Con «Spotta ora» Aurora manda solo nominativo, parco, frequenza e modo; non serve registrazione. Lo stesso parco sulla stessa frequenza non si rimanda prima di 60 secondi, i modi che POTA non conosce non si spottano, e su richiesta lo spot si rimanda quando cambi frequenza o modo. Ora ed esito dell’ultimo spot sono sempre visibili.',
+      'In Settings › Modes › FT8 · FT4 › POTA activator you can allow sending your activation spot to POTA (off by default). With “Spot now” Aurora sends only callsign, park, frequency and mode; no registration needed. The same park on the same frequency is not sent again within 60 seconds, modes POTA does not know are not spotted, and on request the spot is resent when you change frequency or mode. Time and result of the last spot are always visible.',
+      'Unter Einstellungen › Betriebsarten › FT8 · FT4 › POTA-Aktivierer kannst du das Senden des Spots deiner Aktivierung an POTA erlauben (standardmäßig aus). Mit „Jetzt spotten“ sendet Aurora nur Rufzeichen, Park, Frequenz und Betriebsart; keine Anmeldung nötig. Derselbe Park auf derselben Frequenz wird nicht vor 60 Sekunden erneut gesendet, Betriebsarten, die POTA nicht kennt, werden nicht gespottet, und auf Wunsch wird der Spot beim Wechsel von Frequenz oder Betriebsart erneut gesendet. Zeit und Ergebnis des letzten Spots sind immer sichtbar.',
+      'Dans Réglages › Modes › FT8 · FT4 › Activateur POTA, vous pouvez autoriser l’envoi du spot de votre activation à POTA (désactivé par défaut). Avec « Spotter maintenant », Aurora n’envoie que l’indicatif, le parc, la fréquence et le mode ; aucune inscription nécessaire. Le même parc sur la même fréquence n’est pas renvoyé avant 60 secondes, les modes inconnus de POTA ne sont pas spottés et, sur demande, le spot est renvoyé quand vous changez de fréquence ou de mode. L’heure et le résultat du dernier spot restent visibles.',
+      'En Ajustes › Modos › FT8 · FT4 › Activador POTA puedes permitir el envío del spot de tu activación a POTA (apagado de fábrica). Con «Spotear ahora» Aurora envía solo indicativo, parque, frecuencia y modo; no hace falta registrarse. El mismo parque en la misma frecuencia no se reenvía antes de 60 segundos, los modos que POTA no conoce no se spotean y, si lo pides, el spot se reenvía al cambiar de frecuencia o de modo. La hora y el resultado del último spot siempre están a la vista.',
+      'Em Definições › Modos › FT8 · FT4 › Ativador POTA podes permitir o envio do spot da tua ativação para o POTA (desligado de origem). Com «Spotar agora» a Aurora envia só indicativo, parque, frequência e modo; não é preciso registo. O mesmo parque na mesma frequência não é reenviado antes de 60 segundos, os modos que o POTA não conhece não são spotados e, se pedires, o spot é reenviado quando mudas de frequência ou de modo. A hora e o resultado do último spot ficam sempre visíveis.',
+    ],
+  },
 ];
 
 export const NOVITA: readonly Novita[] = [
