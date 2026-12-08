@@ -256,6 +256,10 @@ export const EventSchema = z.discriminatedUnion('type', [
     call: z.string().optional(),
     tune_hz: z.number().optional(),
     hist: z.array(z.number()).optional(),
+    // sintonia digitale (rx_dspec): spettro 0-255 da 0 Hz a passi di spectrum_step_hz, piloti di frequenza nominali
+    spectrum: z.array(z.number()).optional(),
+    spectrum_step_hz: z.number().optional(),
+    pilots_hz: z.array(z.number()).optional(),
   }),
   // WEFAX: righe grigie della cartina in arrivo, cartina finita o persa, stato di ricezione
   z.object({

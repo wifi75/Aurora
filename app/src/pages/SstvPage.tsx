@@ -15,6 +15,7 @@ import { SstvLogCard } from '../components/sstv/LogCard';
 import { History } from '../components/sstv/History';
 import { ReceiveView } from '../components/sstv/ReceiveView';
 import { SstvTuning } from '../components/sstv/SstvTuning';
+import { DigitalTuning } from '../components/sstv/DigitalTuning';
 import { DigitalRxStatus, familyOf } from '../components/sstv/Digital';
 import { SstvMenu } from '../components/sstv/SstvMenu';
 import { DetachButton } from '../components/DetachButton';
@@ -212,7 +213,7 @@ function SstvBody({ solo }: { solo: boolean }) {
                   onListen={onListen}
                   modeSlot={view === 'rx' ? modeSlot : null}
                   viewSlot={view === 'rx' ? viewSlot : null}
-                  tuning={familyOf(data) === 'digital' ? null : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
+                  tuning={familyOf(data) === 'digital' ? (data.digital_rx_available ? <DigitalTuning snap={data} /> : null) : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
                   digitalStatus={familyOf(data) === 'digital' ? <DigitalRxStatus snap={data} onChanged={refresh} /> : null}
                   log={<SstvLogCard dialHz={dialHz} />}
                 />
