@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { onSstv } from '../../lib/sstvBus';
+import { paintSpectrumFill } from './SpectrumFill';
 
 /** Finestra mostrata (come QSSTV: da 200 a 2900 Hz); il motore manda 256 cassetti da 0 Hz. */
 export const VIEW_LO_HZ = 200;
@@ -75,6 +76,7 @@ export function DigitalTuning({ snap, kind = 'rx' }: { snap: SstvSnapshot; kind?
   const specCanvas = useRef<HTMLCanvasElement>(null);
   const wfCanvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<DigitalSpectrum | null>(null);
+  const shown = useRef<number[]>([]);
   const [offset, setOffset] = useState<number | null>(null);
   const [pilots, setPilots] = useState<number[]>([]);
   const redraw = useRef<(row: boolean) => void>(() => undefined);
@@ -139,7 +141,20 @@ export function DigitalTuning({ snap, kind = 'rx' }: { snap: SstvSnapshot; kind?
       }
       ctx.stroke();
       const s = last.current;
-      if (s) {
+      if (s && kind === 'tx') {
+        // spettro pieno e reattivo: sale subito alle punte nuove, scende in fretta (alcuni fotogrammi)
+        const target = s.levels;
+        const sh = shown.current;
+        for (let i = 0; i < target.length; i += 1) {
+          const t = target[i] ?? 0;
+          const cur = sh[i] ?? 0;
+          sh[i] = t > cur ? cur + (t - cur) * 0.85 : cur + (t - cur) * 0.3;
+        }
+        const view: DigitalSpectrum = { ...s, levels: sh };
+        const css = getComputedStyle(sc);
+        const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
+        paintSpectrumFill(ctx, w, strip, base, dpr, (x) => (levelAt(view, VIEW_LO_HZ + (x / w) * (VIEW_HI_HZ - VIEW_LO_HZ)) / 255) ** 0.6, { top: v('--sp-top', col.line), mid: v('--sp-mid', ''), bottom: v('--sp-bottom', col.line), line: v('--sp-line', col.line) });
+      } else if (s) {
         ctx.strokeStyle = col.line;
         ctx.lineWidth = Math.max(1, 1.25 * dpr);
         ctx.beginPath();
@@ -204,6 +219,8 @@ export function DigitalTuning({ snap, kind = 'rx' }: { snap: SstvSnapshot; kind?
     const run = () => {
       frame = 0;
       paintSpectrum(colors());
+      // in trasmissione ridisegna a ogni fotogramma: la discesa dei picchi resta fluida anche fra un evento e l'altro
+      if (kind === 'tx' && typeof requestAnimationFrame !== 'undefined') frame = requestAnimationFrame(run);
     };
     // la riga della cascata si disegna subito (costa poco): a fotogrammi rallentati o fermi le righe non si perdono e il tempo resta giusto
     const schedule = (row: boolean) => {

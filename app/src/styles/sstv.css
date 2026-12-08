@@ -280,6 +280,9 @@ html[data-theme='light'] .sstv-photo { border-color: #7d8bb0; }
 .sstv-tune { --sstv-hist-bg: #08111f; --sstv-hist-line: #3cf0d0; --sstv-hist-fill: #14c8c0; --sstv-hist-mark: #ff5a64; --sstv-hist-peak: #ffc83d; --sstv-hist-ok: #4dff9a; --sstv-hist-text: #cfe0ff; --sstv-hist-grid: rgba(150, 180, 255, 0.16); flex: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 400px; padding: 2px 4px 3px; border: 1px solid #2f4279; border-radius: 6px; background: var(--panel); }
 .sstv-dtune { --dt-bg: var(--bg); --dt-mid: var(--mode-ft8); --dt-hot: var(--text); --dt-line: var(--mode-ft8); --dt-mark: var(--warn); --dt-ok: var(--ok); --dt-grid: color-mix(in srgb, var(--text) 18%, transparent); --dt-text: var(--text-muted, var(--text)); display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; box-sizing: border-box; padding: 3px 4px; border: 1px solid var(--sb-bd, color-mix(in srgb, var(--mode-ft8) 42%, transparent)); border-radius: var(--sb-r, 8px); background: var(--panel); color: var(--text); }
 .sstv-dtune-spec { display: block; width: 100%; height: 48px; }
+.sstv-dtune--tx { --sp-top: color-mix(in srgb, var(--danger) 65%, var(--warn)); --sp-mid: color-mix(in srgb, var(--accent) 75%, var(--mode-ft8)); --sp-bottom: color-mix(in srgb, var(--accent) 40%, transparent); --sp-line: var(--accent); --dt-line: var(--accent); }
+.sstv-dtune--tx .sstv-dtune-spec { height: 52px; }
+.sstv-dtune--tx .sstv-dtune-wf { height: 56px; }
 .sstv-dtune-wf { display: block; width: 100%; height: 72px; image-rendering: auto; border-radius: 3px; border: 1px solid var(--dt-grid); box-sizing: border-box; background: var(--dt-bg); }
 .sstv-dtune-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; font-size: var(--sb-fs, 12px); line-height: 1.25; }
 .sstv-dtune-align { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
@@ -761,6 +764,8 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
     container-type: size; overflow: auto;
     --sstv-main-w: max(12rem, min(calc(100cqw - 400px - 0.8rem), calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)));
   }
+  /* scheda Trasmetti: sotto l'immagine ci sono anche spettro e cascata del segnale trasmesso (spazio sempre riservato), l'immagine ne tiene conto */
+  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 11.5rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
@@ -793,7 +798,7 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 /* ===== riquadri dell'immagine e della sintonia spostabili e ridimensionabili a mano (solo schermo grande); l'immagine tiene sempre il suo rapporto ===== */
 .sstv-movable { position: relative; min-width: 0; }
 /* spettro e cascata del segnale trasmesso: lo spazio e' sempre riservato (altezza del riquadro), cosi' a inizio e fine trasmissione il resto non salta */
-.sstv-txspec-slot { flex: none; min-height: 152px; min-width: 0; width: 100%; }
+.sstv-txspec-slot { flex: none; min-height: 140px; min-width: 0; width: 100%; }
 .sstv-grip, .sstv-rs { display: none; }
 @media (min-width: 1180px) and (min-height: 640px) {
   .sstv-page:not(.sstv-page--solo) .sstv-movable { transform: translate(var(--mv-x, 0px), var(--mv-y, 0px)); }
