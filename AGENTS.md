@@ -13,6 +13,7 @@ Autore: Tiziano Cassone (IU3WJQ). Licenza GPL-3.0. Repository pubblico <https://
 - Logiche di QSO e trasmissione: leggere `docs/logiche-jtdx.md` prima di toccarle; il comportamento di JTDX/Decodium si verifica con REA, non si indovina.
 - Ogni testo dell'interfaccia, della Guida e delle Novita' e' in sei lingue nelle tabelle (it, en, de, fr, es, pt) piu' l'olandese (nl) nel dizionario a parte `app/src/i18n/nl/` (chiavi come le tabelle; Guida e Novita' per impronta del testo inglese). Se manca una voce olandese si usa l'inglese. Il dizionario si rivede dal foglio `docs/traduzione-olandese.csv`: `node scripts/export-nl.mjs` lo rigenera, `node scripts/importa-nl.mjs` rilegge le correzioni.
 - A ogni versione si seguono i passi di `TASK.md`.
+- **Regola di rilascio (decisa dal proprietario, 2026-12-08):** si pubblica una versione SOLO se il proprietario lo dice in modo esplicito («pubblica»), e solo dopo aver finito TUTTE le modifiche che ha chiesto. Prima si completa l'intero lavoro (anche le richieste arrivate dopo), poi si fa una versione unica: mai versioni parziali o a pezzi. Prima di lanciare una release si chiede «c'e' altro da aggiungere?»; se arrivano richieste nuove mentre una release e' in corso, la si ferma prima del tag. Le issue e le correzioni si committano in locale e si va avanti.
 - Linux (non provata dall'autore, senza assistenza) usa lo stesso codice: ogni API di Windows va in `#[cfg(windows)]`; il controllo `Linux` di GitHub Actions deve restare verde (vedi `docs/sviluppo.md`).
 
 ## Ramo
