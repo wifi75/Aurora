@@ -74,6 +74,8 @@
   --layer-base: 0;
   --layer-sticky: 10;
   --layer-overlay: 20;
+  /* menu a tendina e menu del tasto destro portati su document.body: sopra a pannelli, popup e finestre (sotto agli avvisi) */
+  --layer-menu: 90000;
 
   /* Movimento: solo transform e opacity, mai su azioni ripetute */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

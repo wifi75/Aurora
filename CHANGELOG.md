@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato (1.5.9)
+
+- **Menu a tendina del cluster nascosti dietro al pannello delle impostazioni**: Banda, Modo, Spotter e gli altri filtri a scelta multipla si aprivano con z-index 60, sotto al pannello (1000) e quindi invisibili. Nuovo livello unico `--layer-menu` (90000, `styles/tokens.css`) per tutti i menu portati su `document.body` (filtri a scelta multipla, menu dei nominativi, menu delle colonne, campi extra del contest SSB, menu del contest); il menu dei filtri si apre sopra il pulsante se sotto non c'e' posto, resta dentro lo schermo e con Esc chiude solo lui.
+
 ## 1.5.8 - 2026-12-08
 
 - **Caccia POTA, doppione consentito al cambio di parco** (#176 punto 3, Constantino): in Impostazioni › Modi › FT8 · FT4 › CQ speciali, con «Cerca il parco negli spot POTA» acceso, la nuova opzione «Consenti il doppione se la stazione ha cambiato parco» (spenta di fabbrica, `pota_park_dupes` in `data/online.json`) lascia che Wait and Pounce richiami una stazione gia' collegata in questa sessione quando negli spot POTA (letti senza errore negli ultimi 10 minuti) ha un parco diverso da quello di **ogni** QSO precedente con lei. Regola prudente: se il parco attuale o quello di un QSO precedente non si conosce (QSO di sessioni passate, stazione senza spot) resta il doppione; tornare in un parco gia' collegato non conta. Con l'opzione accesa il parco dello spot al momento del QSO si scrive nel QSO come `SIG`=POTA/`SIG_INFO` (record ADIF e UDP; non nel database del log, come `COUNTRY`). Nessuna richiesta di rete in piu'. Da provare dal proprietario.
