@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::{
     AppState,
-    routes::{ApiError, Authed, Peer, check_tx_allowed, is_proxied},
+    routes::{ApiError, Authed, Peer, SaveOpen, check_tx_allowed, from_this_pc, is_proxied},
 };
 
 /// Dimensione massima di un'immagine da trasmettere.
@@ -238,6 +238,69 @@ pub(crate) async fn sstv_image_clean(State(state): State<AppState>, _: Authed, P
     let (order, smooth) = (q.order.unwrap_or(mode_sstv::denoise::DEFAULT_ORDER), q.smooth.unwrap_or(mode_sstv::denoise::DEFAULT_SMOOTH));
     let bytes = blocking(move || svc.image_clean_png(&id, order, smooth)).await?.map_err(api_error)?;
     Ok(png(bytes))
+}
+
+#[derive(Deserialize, Default)]
+pub(crate) struct ImageSaveBody {
+    /// Salva l'immagine pulita (con `order` e `smooth`) invece dell'originale.
+    #[serde(default)]
+    clean: bool,
+    order: Option<u32>,
+    smooth: Option<f32>,
+}
+
+/// Salva un'immagine dell'archivio dove vuole l'operatore: apre la finestra «Salva con nome» del programma Windows (nome proposto: il file
+/// dell'immagine, con `-pulita` se `clean`) e scrive i byte che il motore stesso calcola, gli stessi di `GET .../{id}` o `GET .../{id}/clean`:
+/// cosi' il file e' sempre quello che si vede, senza passare dallo scaricamento della pagina web. Solo dal PC stesso. Risponde `{ok, cancelled, path}`.
+#[utoipa::path(post, path = "/api/v1/sstv/images/{id}/save", responses((status = 200, description = "{ok, cancelled, path}: salvato o annullato"), (status = 403, description = "Solo dal PC (local_only)"), (status = 404, description = "Immagine non trovata (not_found) o finestra non disponibile fuori dal programma Windows (save_unavailable)"), (status = 409, description = "Finestra gia' aperta (save_busy)"), (status = 500, description = "File non scritto (write_failed)")))]
+pub(crate) async fn sstv_image_save(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, Path(id): Path<String>, body: Option<Json<ImageSaveBody>>) -> Result<Json<Value>, ApiError> {
+    if !from_this_pc(peer, &headers) {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
+    }
+    let dialog = state.save_dialog.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "save_unavailable"))?;
+    let svc = service(&state)?;
+    let body = body.map(|Json(b)| b).unwrap_or_default();
+    let (order, smooth) = (body.order.unwrap_or(mode_sstv::denoise::DEFAULT_ORDER), body.smooth.unwrap_or(mode_sstv::denoise::DEFAULT_SMOOTH));
+    let clean = body.clean;
+    let (bytes, file) = blocking(move || {
+        let file = svc.images().into_iter().find(|e| e.id == id).map(|e| e.file).ok_or(SstvError::NotFound)?;
+        let bytes = if clean { svc.image_clean_png(&id, order, smooth)? } else { svc.image_png(&id)? };
+        Ok::<_, SstvError>((bytes, file))
+    })
+    .await?
+    .map_err(api_error)?;
+    let name = if clean { suffixed(&file, "-pulita") } else { file };
+    if state.save_open.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err(ApiError::new(StatusCode::CONFLICT, "save_busy"));
+    }
+    let open = SaveOpen(Arc::clone(&state.save_open));
+    let written = tokio::task::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
+        let _open = open;
+        let Some(mut path) = dialog(&name) else { return Ok(None) };
+        if path.extension().is_none() {
+            path.set_extension("png");
+        }
+        std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(Some(path))
+    })
+    .await
+    .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "sstv_task"))?
+    .map_err(|e| {
+        tracing::warn!("immagine SSTV non salvata: {e}");
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "write_failed").with_message(e)
+    })?;
+    Ok(Json(match written {
+        Some(path) => json!({ "ok": true, "cancelled": false, "path": path.display().to_string() }),
+        None => json!({ "ok": true, "cancelled": true }),
+    }))
+}
+
+/// `a.png` -> `a-pulita.png` (senza estensione, in fondo).
+fn suffixed(file: &str, suffix: &str) -> String {
+    match file.rfind('.') {
+        Some(i) if i > 0 => format!("{}{suffix}{}", &file[..i], &file[i..]),
+        _ => format!("{file}{suffix}"),
+    }
 }
 
 /// Cancella un'immagine dell'archivio.

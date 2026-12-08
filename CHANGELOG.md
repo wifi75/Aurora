@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato (1.5.9)
+
+- **SSTV, «Salva» nella foto aperta con «Pulita» scriveva l'originale**: dal programma Windows il salvataggio passava da un collegamento di scaricamento della pagina web, un percorso che dentro il programma non e' affidabile (la stessa ragione per cui l'esportazione del log ha la sua finestra). Ora il motore stesso apre «Salva con nome» (`POST /sstv/images/{id}/save`) e scrive i byte dell'immagine che si vede: la pulita con l'ordine e la levigatezza dei cursori (nome `...-pulita.png`) oppure l'originale. Da telefono, rete o browser resta il collegamento di prima. «Rispondi» e «Rispondi con la sua foto» continuano a usare l'originale (voluto: sono la foto ricevuta da rimandare o da incorniciare, non la vista di pulizia).
+
 ## 1.5.7 - 2026-12-08
 
 - **SSTV, il blocco menu + contenuto sta al centro della finestra larga** (#178, Luc): con la finestra larga il menu da 176 px, l'immagine 4:3, la sintonia e la colonna destra restano al centro invece che a sinistra; con la finestra stretta (blocco a tutta larghezza) nulla cambia. Misure, ordine, riquadri spostabili e strisce delle miniature in basso invariati.

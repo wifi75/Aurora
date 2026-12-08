@@ -1,13 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SstvImageEntry, SstvModeInfo } from '../../api/client';
+import { saveSstvImage } from '../../api/client';
 
 vi.mock('../../api/client', () => ({
   deleteSstvImage: vi.fn(() => Promise.resolve()),
   deleteSstvImages: vi.fn(() => Promise.resolve()),
   getSstvImageBlob: vi.fn(),
   getSstvImageCleanBlob: vi.fn(),
-  sstvImageCleanUrl: vi.fn((id: string) => `/clean/${id}`),
+  saveSstvImage: vi.fn(() => Promise.resolve({ cancelled: false })),
+  sstvImageCleanUrl: vi.fn((id: string, order: number, smooth: number) => `/clean/${id}?order=${order}&smooth=${smooth}`),
   sstvImageUrl: vi.fn((id: string) => `/img/${id}`),
 }));
 import { History } from './History';
@@ -80,5 +82,46 @@ describe('History: strisce con freccette', () => {
     fireEvent.click(first(screen.getAllByRole('button', { name: /IU3TXX/ })));
     expect((screen.getByLabelText(/Foto successiva/) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText(/Foto precedente/) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('History: Salva nella foto aperta', () => {
+  const open = () => {
+    draw();
+    fireEvent.click(first(screen.getAllByRole('button', { name: /IU3ABD/ })));
+  };
+  beforeEach(() => vi.mocked(saveSstvImage).mockClear());
+
+  it("con «Pulita» il motore salva l'immagine pulita con i valori applicati, non l'originale", async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Pulita' }));
+    fireEvent.change(screen.getAllByRole('slider')[0] as HTMLElement, { target: { value: '5' } });
+    // i cursori si applicano dopo una breve pausa
+    await new Promise((r) => setTimeout(r, 450));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(saveSstvImage).toHaveBeenCalledWith('b', { order: 5, smooth: 0.4 });
+  });
+
+  it("con «Originale» salva l'originale", () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(saveSstvImage).toHaveBeenCalledWith('b', null);
+  });
+
+  it("se il motore non puo' aprire la finestra (browser, telefono) ripiega sul collegamento con l'indirizzo della pulita", async () => {
+    vi.mocked(saveSstvImage).mockRejectedValueOnce(new Error('404'));
+    let href = '';
+    let name = '';
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      href = this.getAttribute('href') ?? '';
+      name = this.download;
+    });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Pulita' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await vi.waitFor(() => expect(click).toHaveBeenCalled());
+    expect(href).toBe('/clean/b?order=3&smooth=0.4');
+    expect(name).toBe('b-pulita.png');
+    click.mockRestore();
   });
 });
