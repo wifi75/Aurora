@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Messaggi dell'autore, il token si verifica**: il campo ora si chiama «Token dell'amministratore» e spiega da dove si prende; accanto c'e' il pulsante «Salva e verifica» e una riga che dice se il servizio accetta il token («salvato e corretto», «sbagliato: accesso negato» o «servizio non raggiungibile»); il controllo parte anche da solo a ogni modifica.
+
 - **Linux, pacchetto per l'assistenza**: il Desktop si cerca anche con `XDG_DESKTOP_DIR` e `~/Desktop` (prima solo con le regole di Windows, e il pacchetto finiva nella cartella dati), e il pulsante «Mostra» apre la cartella con `xdg-open` (macOS: `open`) invece di fallire con «open failed» (#180).
 
 ## 1.5.9 - 2026-12-08

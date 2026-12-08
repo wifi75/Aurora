@@ -557,3 +557,11 @@ html[data-theme='light'] .sw-l2.sw-on, html[data-theme='light'] .sw-l3.sw-on { b
 .own-big-card { width: 360px; zoom: 1.5; }
 .own-big-card .agent-card { position: relative; left: auto; top: auto; right: auto; bottom: auto; animation: none; }
 .own-big-hint { margin: 0; color: #fff; font-size: 13px; }
+.own-token-state { font-size: 13px; font-weight: 600; }
+.own-token-state--ok { color: var(--ok, #1e9e5a); }
+.own-token-state--bad, .own-token-state--offline { color: var(--danger, #d64545); }
+.own-token-state--none, .own-token-state--checking { color: var(--text-dim, var(--text)); font-weight: 400; }
+.own-token-state { font-size: 13px; font-weight: 600; }
+.own-token-state--ok { color: var(--ok); }
+.own-token-state--bad, .own-token-state--offline { color: var(--danger); }
+.own-token-state--none, .own-token-state--checking { color: var(--text); font-weight: 400; }

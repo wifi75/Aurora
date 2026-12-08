@@ -214,6 +214,8 @@ export function OwnerMessagesTab() {
   const [buttons, setButtons] = useState<Btn[]>([]);
   const [series, setSeries] = useState('');
   const [busy, setBusy] = useState(false);
+  // esito dell'ultimo controllo del segreto presso il servizio: nessuno, in corso, accettato, rifiutato, servizio non raggiungibile
+  const [tokenState, setTokenState] = useState<'none' | 'checking' | 'ok' | 'bad' | 'offline'>('none');
   const [confirming, setConfirming] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [langsOpen, setLangsOpen] = useState(false);
@@ -222,21 +224,28 @@ export function OwnerMessagesTab() {
   const headers = useCallback(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
 
   const load = useCallback(async () => {
-    if (token.length < 16) return;
+    if (token.length < 16) {
+      setTokenState('none');
+      return;
+    }
+    setTokenState('checking');
     try {
       const r = await fetch(`${BASE}/tutti`, { headers: headers() });
       if (r.status === 401) {
         setNote(t('own.badToken'));
         setList(null);
+        setTokenState('bad');
         return;
       }
       const j = (await r.json()) as { messaggi: Msg[] };
       setList(j.messaggi);
       setNote('');
+      setTokenState('ok');
       const g = await fetch(`${BASE}/registro`, { headers: headers() });
       if (g.ok) setLog(((await g.json()) as { registro?: LogRow[] }).registro ?? []);
     } catch {
       setNote(t('own.offline'));
+      setTokenState('offline');
     }
   }, [token, headers, t]);
 
@@ -423,6 +432,14 @@ export function OwnerMessagesTab() {
       <Group title={t('own.token')} className="own-g-token">
         <div className="own-row">
           <input className="agent-input own-token own-input" type="password" autoComplete="off" value={token} placeholder="ADMIN_TOKEN" onChange={(e) => saveToken(e.target.value)} />
+          <button type="button" className="glass" disabled={token.length < 16 || tokenState === 'checking'} onClick={() => void load()}>
+            {t('own.verify')}
+          </button>
+          <span className={`own-token-state own-token-state--${tokenState}`} role="status">
+            {tokenState === 'none' ? t('own.tokenShort') : t(`own.token.${tokenState}` as 'own.token.ok')}
+          </span>
+        </div>
+        <div className="own-row">
           <span className="muted own-hint">{t('own.tokenHint')}</span>
         </div>
         <div className="own-row">

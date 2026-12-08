@@ -66,8 +66,8 @@ dxp.spotAgo,spotted {min} min ago,{min} min geleden gespot
 tip.dxp.tune,Double-click: tune the radio to the spot frequency,Dubbelklik: stem de radio af op de spotfrequentie
 dxp.spotBy,by,door
 own.tab,Messages to users,Berichten aan gebruikers
-own.token,Administrator secret,Beheerderssleutel
-own.tokenHint,Stays on this PC only: not in shared settings nor on the phone.,Blijft alleen op deze pc: niet in gedeelde instellingen en niet op de telefoon.
+own.token,Administrator token,Beheerderstoken
+own.tokenHint,"It is the access key of the messages service (ADMIN_TOKEN). Take it from the Aurora server, in the env file of the Analytics service, entry AA_APP_TOKEN. It stays on this PC only: not in shared settings nor on the phone.","Dit is de toegangssleutel van de berichtendienst (ADMIN_TOKEN). Haal hem van de Aurora-server, uit het env-bestand van de Analytics-dienst, regel AA_APP_TOKEN. Hij blijft alleen op deze pc: niet in de gedeelde instellingen en niet op de telefoon."
 own.new,New message,Nieuw bericht
 own.title,Title,Titel
 own.text,Text,Tekst
@@ -79,6 +79,12 @@ own.festive,Festive (greetings),Feestelijk (groeten)
 own.link,Link (optional),Link (optioneel)
 own.publish,Publish the message,Bericht publiceren
 own.published,Published: it reaches everyone within an hour.,Gepubliceerd: het bereikt iedereen binnen een uur.
+own.verify,Save and check,Opslaan en controleren
+own.tokenShort,Paste the token (at least 16 characters): it is saved on this PC by itself and below you see whether the service accepts it.,Plak de token (minstens 16 tekens): hij wordt vanzelf op deze pc opgeslagen en hieronder zie je of de dienst hem accepteert.
+own.token.checking,Checking…,Bezig met controleren…
+own.token.ok,✓ Token saved on this PC and correct: the service accepts it.,✓ Token op deze pc opgeslagen en juist: de dienst accepteert hem.
+own.token.bad,"✗ Token saved, but wrong: the service answers “access denied”.","✗ Token opgeslagen, maar onjuist: de dienst antwoordt «toegang geweigerd»."
+own.token.offline,"✗ Token saved, but the service is unreachable: I cannot tell if it is right.","✗ Token opgeslagen, maar de dienst is onbereikbaar: ik weet niet of hij juist is."
 own.badToken,Wrong secret.,Verkeerde sleutel.
 own.offline,Service unreachable.,Dienst onbereikbaar.
 own.list,Published messages,Gepubliceerde berichten
@@ -928,7 +934,7 @@ auto.modeDry,Dry run,Proefmodus
 auto.turnOn,Turn on,Inschakelen
 auto.turnOff,Turn off,Uitschakelen
 auto.liveOnPc,Live mode is enabled from the PC.,Live-modus wordt vanaf de pc ingeschakeld.
-auto.txClosed, Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0., Zenden is nu vergrendeld: Aurora is gestart met AURORA_ALLOW_TX=0.
+auto.txClosed," Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0."," Zenden is nu vergrendeld: Aurora is gestart met AURORA_ALLOW_TX=0."
 auto.limits,"Limits set on the PC: {cycles} replies in a row without a QSO, {perDay} per day, switched off after {dead} s with no device connected. Today: {today} replies.","Op de pc ingestelde limieten: {cycles} antwoorden achter elkaar zonder QSO, {perDay} per dag, uitgeschakeld na {dead} s zonder verbonden apparaat. Vandaag: {today} antwoorden."
 auto.rules,Rules,Regels
 auto.replyTo,Reply to CQ calls with,CQ-oproepen beantwoorden met
@@ -5463,7 +5469,7 @@ sat.trk.seeTab,"What the rotator does before, during and after the pass is set i
 sat.trk.summary,"With these choices: {before}, {during}, {after}.","Met deze keuzes: {before}, {during}, {after}."
 sat.trk.sumBefore,the rotator goes to the rise point {n} s earlier,de rotor gaat {n} s eerder naar het opkomstpunt
 sat.trk.sumBeforeOff,the rotator does not move before the rise,de rotor beweegt niet voor de opkomst
-sat.trk.sumStart, (from {e}° elevation), (vanaf {e}° elevatie)
+sat.trk.sumStart," (from {e}° elevation)"," (vanaf {e}° elevatie)"
 sat.trk.sumDuring,follows the satellite{start} every {i} s if it moves by more than {d}°,volgt de satelliet{start} elke {i} s als hij meer dan {d}° verschuift
 sat.trk.sumStay,at the end of the pass it stays put,aan het einde van de passage blijft hij staan
 sat.trk.sumPark,{n} s after LOS it goes to {az}°/{el}°,{n} s na LOS gaat hij naar {az}°/{el}°
