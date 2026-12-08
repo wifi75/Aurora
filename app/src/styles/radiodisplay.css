@@ -1142,7 +1142,13 @@ html[data-theme='light'] .rd-compact { background: #ffffff; border-color: #6d5bf
 .rd-tune {
   margin: 0;
   padding: 0 6px;
-  font: 600 9px/11px var(--font-data, monospace);
+  font: 600 9px/1 var(--font-data, monospace);
+  /* TUNE e SPLIT: stessa altezza e testo centrato nel pulsante (prima il testo risultava un po' piu' in alto) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 13px;
   color: #8fa0b8;
   background: #26323f;
   border: 0;
