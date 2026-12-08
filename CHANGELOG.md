@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Livello d'ingresso, AUTO non si blocca piu' con il volume basso**: con il cursore Rx attorno all'8 % e il segnale debole (-47 dB) AUTO non alzava piu' il volume, perche' il passo del 12 % valeva meno dell'1 % minimo e veniva scartato. Ora c'e' un passo minimo dell'1 % e, con il segnale molto debole (picco sotto 0,05), la salita puo' arrivare al 40 % per volta. Prova automatica con cursore all'8 %.
+
 - SSTV, strisce «Ricevute» e «Trasmesse»: tolta la barra di scorrimento grigia e i riquadri vuoti ai lati delle miniature. Ora ai due lati della striscia ci sono due freccette piccole e sottili (cerchietto con chevron, colori del tema chiaro e scuro, evidenziate al passaggio e con il focus, attenuate quando non c'e' altro da scorrere in quella direzione); il clic scorre di circa una pagina di miniature, restano rotella, frecce della tastiera, scorrimento a dito e trascinamento delle foto verso il compositore.
 - SSTV: corretta la regressione della 1.5.5 per cui la vista «Pulita» non cambiava quasi nulla sulle immagini disturbate. Prima del filtro si tolgono i puntini colorati isolati (rumore impulsivo) e si ricostruiscono le righe rovinate o sfasate dalle righe vicine; le scritte e i colori di un'immagine buona restano come prima.
 

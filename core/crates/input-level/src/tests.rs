@@ -157,3 +157,12 @@ fn the_service_follows_the_device_when_the_input_is_changed() {
     assert!((*second.0.lock().unwrap() - 0.3).abs() < 1e-6);
     assert!((*first.0.lock().unwrap() - 0.4).abs() < 1e-6, "il vecchio non si tocca piu'");
 }
+
+#[test]
+fn keeps_rising_from_a_very_low_volume_with_a_weak_signal() {
+    // cursore all'8 %, segnale a -47 dB: prima il 12 % valeva meno dell'1 % e la salita restava ferma
+    let mut gain = AutoGain::new();
+    let (volume, changes) = run(&mut gain, 0.08, 0.0045, LevelState::Low, 0, 60);
+    assert!(!changes.is_empty(), "non e' mai salito");
+    assert!(volume > 0.5, "{volume}");
+}

@@ -13,6 +13,9 @@ const RAISE_AFTER_MS: u64 = 3_000;
 const CLIPPED_FRACTION: f32 = 0.001;
 /// Salita al massimo del 12 % del volume per volta; discesa tra il 10 % e il 50 %.
 const MAX_RISE: f32 = 1.12;
+/// Con il segnale molto debole (picco sotto 0,05) si sale piu' in fretta: fino al 40 % per volta.
+const MAX_RISE_WEAK: f32 = 1.4;
+const WEAK_PEAK: f32 = 0.05;
 const MIN_FALL: f32 = 0.5;
 const MAX_FALL: f32 = 0.9;
 /// Pausa dopo un cambio: poco dopo una discesa, di piu' dopo una salita.
@@ -64,8 +67,11 @@ impl AutoGain {
         let observed = self.recent.front().is_some_and(|(t, _)| now_ms.saturating_sub(*t) >= RAISE_AFTER_MS - 250);
         let loudest = self.recent.iter().map(|(_, p)| *p).fold(0.0f32, f32::max);
         if observed && loudest < LOW_PEAK {
-            let factor = (TARGET_PEAK / loudest.max(0.001)).min(MAX_RISE);
-            return self.apply(volume, (volume * factor).min(1.0), now_ms, PAUSE_AFTER_RAISE_MS);
+            let cap = if loudest < WEAK_PEAK { MAX_RISE_WEAK } else { MAX_RISE };
+            let factor = (TARGET_PEAK / loudest.max(0.001)).min(cap);
+            // con il volume basso il 12 % vale meno di `MIN_STEP`: senza un passo minimo la salita si bloccava (cursore fermo a circa l'8 %)
+            let wanted = (volume * factor).max(volume + MIN_STEP).min(1.0);
+            return self.apply(volume, wanted, now_ms, PAUSE_AFTER_RAISE_MS);
         }
         None
     }
