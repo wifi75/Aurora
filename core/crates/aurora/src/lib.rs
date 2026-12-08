@@ -18,6 +18,7 @@ pub mod diagnostica;
 pub mod band_hop;
 pub mod history;
 pub mod last_dial;
+pub mod lorenzo_phone;
 pub mod online;
 pub mod rapporti;
 pub mod support;
@@ -2672,6 +2673,7 @@ pub async fn run(
     // i filtri di Attivita' di banda valgono anche per le Automazioni: all'avvio si rileggono dalle preferenze dell'interfaccia salvate,
     // poi li aggiorna la pagina quando cambiano
     let ui_settings = Arc::new(remote_api::ui_settings::UiSettings::open(&config.data_dir.join("ui-settings.json")));
+    let lorenzo_ui = Arc::clone(&ui_settings);
     let band_filters: aurora_core::SharedUdpFilters = Arc::new(std::sync::RwLock::new(
         ui_settings.get("desktop").get(aurora_core::UI_FILTERS_KEY).and_then(|text| serde_json::from_str(text).ok()).unwrap_or_default(),
     ));
@@ -3582,11 +3584,11 @@ pub async fn run(
                                     tracing::info!("etichetta assente: «{text}» banda {band:?} modo {mode} paese {:?}", a.country);
                                 }
                             }
-                            (a.country, a.continent, tag, a.unconfirmed, a.last_qso)
+                            engine_native::Annotated { country: a.country, continent: a.continent, tag, unconfirmed: a.unconfirmed, last_qso: a.last_qso, state: a.state, state_novelty: a.state_novelty }
                         }
-                        Err(_) => (None, None, None, false, None),
+                        Err(_) => engine_native::Annotated::default(),
                     },
-                    None => (None, None, None, false, None),
+                    None => engine_native::Annotated::default(),
                 }),
             });
             // i comandi della pagina e dell'automazione (doppio clic, CQ, STOP, frequenza Tx) arrivano al motore proprio
@@ -3670,6 +3672,8 @@ pub async fn run(
 
     // la lista dei desiderati: guarda messaggi e spot e avvisa (anche a pagina chiusa)
     wanted::spawn_watcher(Arc::clone(&wishlist), bus.events(), Some(Arc::clone(&cluster)));
+    // Lorenzo: notifiche sul telefono anche a finestra chiusa (spente di fabbrica, regole della finestra)
+    lorenzo_phone::spawn(lorenzo_ui, Arc::clone(&wishlist), bus.events());
 
     // le nuove versioni sul repository: un controllo poco dopo l'avvio e poi ogni qualche ora
     {
