@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- SSTV: corretta la regressione della 1.5.5 per cui la vista «Pulita» non cambiava quasi nulla sulle immagini disturbate. Prima del filtro si tolgono i puntini colorati isolati (rumore impulsivo) e si ricostruiscono le righe rovinate o sfasate dalle righe vicine; le scritte e i colori di un'immagine buona restano come prima.
+
 ## 1.5.6 - 2026-12-08
 
 - **SSTV: menu laterale unico**: la pagina ha a sinistra una colonna (Trasmetti | Ricevi, Analogico | Digitale, Frequenza in kHz, Modo, Vista, in «Trasmetti» il gruppo Invio con Trasmetti, Annulla, Ripeti, Nuova, in fondo le Impostazioni SSTV) uguale in ricezione e in composizione, alta quanto la scheda di ricezione; a destra solo il contenuto, che riempie lo spazio (immagine sempre in 4:3, sintonia sotto con la stessa larghezza, anteprima del compositore, cronologie piu' grandi). Ricevi e Trasmetti hanno la stessa struttura: scheda principale 4:3 della stessa misura e nello stesso punto e una sola riga sottile di stato sotto (stato, modo riconosciuto, livello; in digitale spie e qualita'), senza testi esplicativi. Il nominativo del corrispondente sta in cima al pannello del compositore. Tolti l'interruttore dell'ascolto («Ascolto spento») e l'avviso «da questo dispositivo l'ascolto non parte da solo»: con la pagina aperta si ascolta sempre. Riquadro dell'immagine e della sintonia spostabili (striscia in alto) e ridimensionabili (bordo destro) con il mouse, disposizione ricordata nel browser e «Ripristina disposizione» nel menu; sui telefoni e nelle finestre strette il menu diventa un blocco compatto in alto. Controlli tutti nello stesso stile, in tema chiaro e scuro.
