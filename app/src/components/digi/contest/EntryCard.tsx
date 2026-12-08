@@ -1,8 +1,13 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useT } from '../../../i18n';
 import { multLabel, multName } from '../ContestStatsDialog';
 import type { Qso } from '../DigiLog';
 import { SaveFailAlert } from '../SaveFailAlert';
+import { getDxcc } from '../../../api/client';
+import { browserStorage } from '../../../lib/theme';
+import { ENTRY_FIELDS, formatEntryFreq, formatEntryStart, readEntryFields, writeEntryFields, isDoubleEsc, type EntryFieldId } from '../../../lib/entryFields';
+import { EntryFieldsMenu } from './EntryFieldsMenu';
 import { EXTRA_MAX, cleanExtra, extraLabelKey } from '../../../lib/contestSection';
 import { windowNoticeInfo } from '../../../lib/textContest';
 import type { ContestEntryState } from './useContestEntry';
@@ -24,7 +29,13 @@ export interface EntryCardProps {
   onRst(patch: { rsts?: string; rstr?: string }): void;
   /** Registra il QSO (e azzera i campi). */
   onRegister(): void;
+  /** Svuota tutti i campi non ancora registrati (pulsante «Pulisci» e doppio Esc); i QSO a log non si toccano. */
+  onClear?(): void;
   band: string;
+  /** Per i campi extra (solo con il riquadro intero): frequenza e modo con cui si registra, inizio del QSO (`null` = adesso). */
+  freqHz?: number;
+  modeName?: string;
+  startAt?: Date | null;
   /** Perche' l'ultimo salvataggio e' stato rifiutato: l'avviso resta finche' non si cambia nominativo, si salva o si preme Esc. */
   saveError?: string | null;
   onDismissSaveError?(): void;
@@ -38,7 +49,7 @@ export interface EntryCardProps {
  * L'inserimento di un QSO (nominativo, numero inviato e ricevuto, casella extra dello scambio o nome e QTH senza contest, avvisi di doppio e
  * di moltiplicatore nuovo, suggerimenti, moltiplicatori e QSO precedenti del nominativo). Tab e Invio passano di campo, Invio nell'ultimo registra.
  */
-export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName, windowNotice, onEditWindow, onQso, onRst, onRegister, band, saveError = null, onDismissSaveError, bare = false, sectionRef }: EntryCardProps) {
+export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName, windowNotice, onEditWindow, onQso, onRst, onRegister, onClear, band, freqHz = 0, modeName = '', startAt = null, saveError = null, onDismissSaveError, bare = false, sectionRef }: EntryCardProps) {
   const t = useT();
   const contestOn = contestName !== null;
   const callRef = useRef<HTMLInputElement>(null);
@@ -47,13 +58,42 @@ export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName,
   // tre avvisi diversi: contest non ancora iniziato, scaduto, date non impostate
   const notice = entry.contest ? windowNoticeInfo(entry.contest, Date.now()) : null;
   useEffect(() => callRef.current?.focus(), []);
+  // campi extra sotto la riga principale: la scelta e' per dispositivo
+  const [fieldsOn, setFieldsOn] = useState<EntryFieldId[]>(() => readEntryFields(browserStorage()));
+  const chooseFields = (ids: EntryFieldId[]) => {
+    setFieldsOn(ids);
+    writeEntryFields(browserStorage(), ids);
+  };
+  const extrasOn = !bare && fieldsOn.length > 0;
+  const wantDxcc = extrasOn && (fieldsOn.includes('country') || fieldsOn.includes('cq') || fieldsOn.includes('itu'));
+  const dxccX = useQuery({ queryKey: ['ssb-dxcc', typed], queryFn: () => getDxcc(typed), enabled: wantDxcc && typed.length >= 3, retry: false, staleTime: 300_000, refetchOnWindowFocus: false });
+  const infoX = typed.length >= 3 && typed === qso.call.trim().toUpperCase() ? dxccX.data : undefined;
+  // l'orologio dell'inizio si muove solo se il campo e' in vista e il QSO non ha ancora un'ora fissata
+  const [now, setNow] = useState(() => new Date());
+  const wantClock = extrasOn && fieldsOn.includes('start') && startAt === null;
+  useEffect(() => {
+    if (!wantClock) return;
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(id);
+  }, [wantClock]);
 
   const register = () => {
     onRegister();
     callRef.current?.focus();
   };
+  const lastEsc = useRef<number | null>(null);
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key === 'Escape' && saveError) onDismissSaveError?.();
+    if (e.key === 'Escape') {
+      // un Esc fa quello di sempre (toglie l'avviso del salvataggio rifiutato); due di fila entro mezzo secondo svuotano i campi
+      if (saveError) onDismissSaveError?.();
+      const t0 = Date.now();
+      if (onClear && isDoubleEsc(lastEsc.current, t0)) {
+        lastEsc.current = null;
+        onClear();
+        callRef.current?.focus();
+      } else lastEsc.current = t0;
+    }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const fields = Array.from(form.current?.querySelectorAll<HTMLInputElement>('input:not([readonly]):not([data-skip])') ?? []);
@@ -104,12 +144,72 @@ export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName,
     </label>
   );
 
+  /** Un campo extra: i modificabili escono dal giro di Invio (Invio vi registra), quelli da vedere sono di sola lettura. */
+  const xField = (id: EntryFieldId, label: string, input: ReactNode) => (
+    <label key={id} className={`ssbc-field ssbc-xf ssbc-xf--${id}`}>
+      <span>{label}</span>
+      {input}
+    </label>
+  );
+  const xRead = (id: EntryFieldId, label: string, value: string) =>
+    xField(id, label, <input className="ssbc-in ssbc-in--ro" value={value} title={value} readOnly tabIndex={-1} aria-label={label} />);
+  const qslSelect = (id: 'qslSent' | 'qslRcvd', label: string, value: '' | 'Y' | 'N', patch: (v: '' | 'Y' | 'N') => Partial<Qso>) =>
+    xField(
+      id,
+      label,
+      <select className="ssbc-in ssbc-sel" data-skip="1" value={value} onChange={(e) => onQso(patch(e.target.value as '' | 'Y' | 'N'))}>
+        <option value="">—</option>
+        <option value="Y">{t('ssbc.f.yes')}</option>
+        <option value="N">{t('ssbc.f.no')}</option>
+      </select>,
+    );
+  const extra = (id: EntryFieldId): ReactNode => {
+    const label = t(ENTRY_FIELDS.find((f) => f.id === id)?.label ?? 'ssbc.f.menu');
+    switch (id) {
+      case 'grid':
+        return xField(id, label, <input className="ssbc-in" data-skip="1" value={qso.wwloc} maxLength={8} autoComplete="off" spellCheck={false} onChange={(e) => onQso({ wwloc: e.target.value.toUpperCase() })} />);
+      case 'state':
+        return xField(id, label, <input className="ssbc-in" data-skip="1" value={qso.state ?? ''} maxLength={3} autoComplete="off" spellCheck={false} onChange={(e) => onQso({ state: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />);
+      case 'comment':
+        return xField(id, label, <input className="ssbc-in ssbc-in--text" data-skip="1" value={qso.notes} maxLength={200} autoComplete="off" onChange={(e) => onQso({ notes: e.target.value })} />);
+      case 'freq':
+        return xRead(id, label, formatEntryFreq(freqHz));
+      case 'mode':
+        return xRead(id, label, modeName);
+      case 'start':
+        return xRead(id, label, formatEntryStart(startAt ?? now));
+      case 'country':
+        return xRead(id, label, infoX?.country ?? qso.country ?? '');
+      case 'cq':
+        return xRead(id, label, infoX ? String(infoX.cq_zone) : '');
+      case 'itu':
+        return xRead(id, label, infoX ? String(infoX.itu_zone) : '');
+      case 'qslSent':
+        return qslSelect(id, label, qso.qslSent ?? '', (v) => ({ qslSent: v }));
+      case 'qslRcvd':
+        return qslSelect(id, label, qso.qslRcvd ?? '', (v) => ({ qslRcvd: v }));
+    }
+  };
+
   return (
     <section className={`ssbc-entry${bare ? ' ssbc-entry--card' : ''}`} ref={sectionRef} aria-label={t('ssbc.enter')}>
       {bare ? null : (
         <h3>
           {t('ssbc.enter')}
           <span className="ssbc-hint">· {t('ssbc.enterHint')}</span>
+          <span className="ssbc-actions">
+          <button type="button" className="ssbc-fieldsbtn ssbc-savebtn" tabIndex={-1} title={t('ssbc.saveTip')} onClick={register}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span>{t('ssbc.save')}</span>
+          </button>
+          {onClear ? (
+            <button type="button" className="ssbc-fieldsbtn ssbc-clearbtn" tabIndex={-1} title={t('ssbc.clearTip')} onClick={() => { onClear(); callRef.current?.focus(); }}>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              <span>{t('ssbc.clear')}</span>
+            </button>
+          ) : null}
+          <EntryFieldsMenu selected={fieldsOn} onChange={chooseFields} />
+          </span>
         </h3>
       )}
       {bare ? null : <p className={`ssbc-bandnow${band === '' ? ' ssbc-bandnow--none' : ''}`}>{t('digi.log.bandNow', { band: band === '' ? '—' : band.replace(/^(\d+)m$/, '$1 m') })}</p>}
@@ -121,7 +221,8 @@ export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName,
           </button>
         </p>
       ) : null}
-      <div className="ssbc-row" ref={form} onKeyDown={onKey}>
+      <div className="ssbc-form" ref={form} onKeyDown={onKey}>
+      <div className="ssbc-row">
         {contestOn ? field(t('ssbc.qsoNr'), <input className="ssbc-in" value={String(qsoNr).padStart(3, '0')} readOnly tabIndex={-1} />, 'ssbc-field--qsonr') : null}
         {field(t('ssbc.call'), <input ref={callRef} className="ssbc-in ssbc-in--call" value={qso.call} maxLength={16} autoComplete="off" spellCheck={false} onChange={(e) => onQso({ call: e.target.value.toUpperCase() })} />, 'ssbc-field--call')}
         {contestOn ? (
@@ -132,12 +233,18 @@ export function EntryCard({ entry, qso, rsts, rstr, nrsAuto, qsoNr, contestName,
           </>
         ) : (
           <>
-            {field(t('ssbc.name'), <input className="ssbc-in" value={qso.name} maxLength={30} autoComplete="off" onChange={(e) => onQso({ name: e.target.value })} />, 'ssbc-field--nrr ssbc-field--name')}
-            {field(t('ssbc.qth'), <input className="ssbc-in" value={qso.qth} maxLength={40} autoComplete="off" onChange={(e) => onQso({ qth: e.target.value })} />, 'ssbc-field--nrr ssbc-field--qth')}
+            {field(t('ssbc.name'), <input className="ssbc-in" value={qso.name} title={qso.name} maxLength={30} autoComplete="off" onChange={(e) => onQso({ name: e.target.value })} />, 'ssbc-field--nrr ssbc-field--name')}
+            {field(t('ssbc.qth'), <input className="ssbc-in" value={qso.qth} title={qso.qth} maxLength={40} autoComplete="off" onChange={(e) => onQso({ qth: e.target.value })} />, 'ssbc-field--nrr ssbc-field--qth')}
             {field(t('ssbc.rsts'), <input className="ssbc-in" value={rsts} maxLength={4} inputMode="numeric" autoComplete="off" onChange={(e) => onRst({ rsts: e.target.value })} />, 'ssbc-field--rst')}
             {field(t('ssbc.rstr'), <input className="ssbc-in" value={rstr} maxLength={4} inputMode="numeric" autoComplete="off" onChange={(e) => onRst({ rstr: e.target.value })} />, 'ssbc-field--rst')}
           </>
         )}
+      </div>
+      {extrasOn ? (
+        <div className="ssbc-extras">
+          {ENTRY_FIELDS.filter((f) => fieldsOn.includes(f.id)).map((f) => extra(f.id))}
+        </div>
+      ) : null}
       </div>
       {suggestions.length > 0 ? (
         <p className="ssbc-suggest">

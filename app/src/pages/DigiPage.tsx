@@ -1518,6 +1518,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       grid: l.qso.wwloc,
       name: l.qso.name || (looked?.name ?? ''),
       qth: l.qso.qth || (looked?.qth ?? ''),
+      state: (l.qso.state ?? '').trim().toUpperCase(),
+      qsl_sent: l.qso.qslSent ?? '',
+      qsl_rcvd: l.qso.qslRcvd ?? '',
       // il log non ha campi per gli scambi del contest: vanno in coda alle note (e a parte per il log del contest)
       comment: commentWithExchange(l.qso.notes, nrs, rcvd),
       exch_sent: nrs,
@@ -1670,7 +1673,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         case 'clearQso': {
           // come nel programma di riferimento: se il QSO ha dei campi e non e' a log chiede conferma, salvo Shift o Ctrl premuti
           const q = live.current.qso;
-          const filled = [q.call, q.name, q.qth, q.wwloc, q.notes, q.nrs ?? '', q.nrr ?? '', q.extra ?? ''].some((v) => v.trim() !== '');
+          const filled = [q.call, q.name, q.qth, q.wwloc, q.notes, q.nrs ?? '', q.nrr ?? '', q.extra ?? '', q.state ?? ''].some((v) => v.trim() !== '');
           if (!filled) break;
           const unsaved = q.call.trim().toUpperCase() !== savedCallRef.current;
           if (unsaved && !modsRef.current && !window.confirm(t('digi.run.clearQsoAsk'))) break;
@@ -2816,7 +2819,10 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           onQso={(patch) => setQso({ ...qso, ...patch })}
           onRst={(patch) => setSavedField(patch)}
           onRegister={registerContestQso}
+          onClear={() => { setQso(EMPTY_QSO); setStartAt(null); resetRst(); }}
           band={logBand(status?.dial_hz ?? 0, manualBand)}
+          freqHz={(status?.dial_hz ?? 0) > 0 ? (status?.dial_hz ?? 0) + Math.round(rxHz) : 0}
+          startAt={startAt}
           saveError={saveError?.msg ?? null}
           onDismissSaveError={() => setSaveError(null)}
           modeName={MODE_NAMES[s.mode]}

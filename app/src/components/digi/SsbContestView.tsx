@@ -32,8 +32,13 @@ interface Props {
   onRst(patch: { rsts?: string; rstr?: string }): void;
   /** Registra il QSO (e azzera i campi, RST a 59). */
   onRegister(): void;
+  /** Svuota i campi di inserimento (pulsante «Pulisci», doppio Esc). */
+  onClear?(): void;
   /** La banda con cui si registra (dalla radio o scelta a mano; vuota = sconosciuta). */
   band: string;
+  /** Frequenza con cui si registra (Hz, 0 = sconosciuta) e inizio del QSO (`null` = adesso): per i campi extra di «Inserisci QSO». */
+  freqHz?: number;
+  startAt?: Date | null;
   /** Perche' l'ultimo salvataggio e' stato rifiutato: l'avviso resta finche' non si cambia nominativo, si salva o si preme Esc. */
   saveError?: string | null;
   onDismissSaveError?(): void;
@@ -147,7 +152,7 @@ function Mults({ s, pending, t }: { s: TextContestScore; pending: Set<string>; t
  * Il contest in SSB: tre colonne a tutta altezza (Log, inserimento del QSO con punteggio e moltiplicatori, DX Cluster) al posto delle
  * finestre RX/TX, della cascata e della barra dei modi digitali.
  */
-export function SsbContestView({ qso, rsts, rstr, nrsAuto, onQso, onRst, onRegister, qsoNr, contest, inSet, noBand, noMode, windowNotice, onEditWindow, band, saveError = null, onDismissSaveError, modeName, contestName, score, showLog, log, cluster, rotor }: Props) {
+export function SsbContestView({ qso, rsts, rstr, nrsAuto, onQso, onRst, onRegister, onClear, qsoNr, contest, inSet, noBand, noMode, windowNotice, onEditWindow, band, freqHz = 0, startAt = null, saveError = null, onDismissSaveError, modeName, contestName, score, showLog, log, cluster, rotor }: Props) {
   const t = useT();
   const contestOn = contestName !== null;
   const colsBox = useRef<HTMLDivElement>(null);
@@ -161,9 +166,9 @@ export function SsbContestView({ qso, rsts, rstr, nrsAuto, onQso, onRst, onRegis
       if (!el) return;
       const r = el.getBoundingClientRect();
       const scale = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
-      // di base in basso a destra della colonna centrale (sotto «Inserisci QSO»), mai sopra il blocco delle bande
+      // di base in basso a destra della colonna centrale, mai sopra il riquadro «Inserisci QSO» (con i campi extra e' piu' alto)
       const c = colsBox.current?.querySelector('.ssbc-col--center')?.getBoundingClientRect();
-      if (c) setRotorAt({ x: Math.max(0, Math.round((c.right - 250) / scale)), y: Math.max(0, Math.round((c.bottom - 205) / scale)) });
+      if (c) setRotorAt({ x: Math.max(0, Math.round((c.right - 250) / scale)), y: Math.max(0, Math.round(Math.max(c.bottom - 205, r.bottom + 10) / scale)) });
       else setRotorAt({ x: Math.round(r.left / scale), y: Math.round(r.bottom / scale) + 10 });
     }, 300);
     return () => window.clearTimeout(id);
@@ -243,7 +248,11 @@ export function SsbContestView({ qso, rsts, rstr, nrsAuto, onQso, onRst, onRegis
             onQso={onQso}
             onRst={onRst}
             onRegister={onRegister}
+            onClear={onClear}
             band={band}
+            freqHz={freqHz}
+            modeName={modeName}
+            startAt={startAt}
             saveError={saveError}
             onDismissSaveError={onDismissSaveError}
             sectionRef={entry}

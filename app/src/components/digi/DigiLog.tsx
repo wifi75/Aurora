@@ -31,6 +31,10 @@ export interface Qso {
   extra?: string;
   /** Il paese del nominativo (da cty.dat, con la ricerca): solo da vedere, il log lo ricava da se'. */
   country?: string;
+  /** Stato o provincia (ADIF STATE, da 1 a 3 lettere o cifre) e QSL di carta inviata e ricevuta (`Y`, `N` o vuota): campi extra del riquadro «Inserisci QSO». */
+  state?: string;
+  qslSent?: '' | 'Y' | 'N';
+  qslRcvd?: '' | 'Y' | 'N';
 }
 
 interface Props {
