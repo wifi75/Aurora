@@ -152,10 +152,11 @@ pub fn mode_name(param: i32) -> Option<&'static str> {
 
 /// Il valore `PM_*` di `Mode` per la scelta di «Modo scritto nella radio» (richiesta #129). OmniRig non ha la RTTY: si usa il modo digitale
 /// della stessa banda laterale (RTTY normale = LSB, quindi DIG-L; RTTY inverso = DIG-U). Il CW e' CW-U (`PM_CW_U`, il CW normale delle Yaesu
-/// nei file .ini di OmniRig), il CW inverso CW-L.
+/// nei file .ini di OmniRig), il CW inverso CW-L. FM = `PM_FM`; l'FM dati (richiesta #180) OmniRig non lo ha: il modo non si tocca.
 pub fn omnirig_mode(mode: CatMode) -> Option<i32> {
     match mode {
-        CatMode::None => None,
+        CatMode::None | CatMode::DataFm => None,
+        CatMode::Fm => Some(PM_FM),
         CatMode::Usb => Some(PM_SSB_U),
         CatMode::Lsb => Some(PM_SSB_L),
         CatMode::Data | CatMode::RttyR => Some(PM_DIG_U),
@@ -250,10 +251,18 @@ pub fn set_cat_modes(digital: CatMode, cw: CatMode) {
     }
 }
 
+/// L'avviso per un modo che OmniRig non sa scrivere si registra una volta sola.
+static UNSUPPORTED_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Il valore `PM_*` da scrivere adesso (nessuno con «Non cambiare»).
 fn wanted_mode() -> Option<i32> {
     let (digital, cw) = CAT_MODES.lock().map(|m| *m).unwrap_or_default();
-    omnirig_mode(crate::cat_config::active_cat_mode(digital, cw, CW_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)))
+    let chosen = crate::cat_config::active_cat_mode(digital, cw, CW_ACTIVE.load(std::sync::atomic::Ordering::SeqCst));
+    let pm = omnirig_mode(chosen);
+    if pm.is_none() && chosen != CatMode::None && !UNSUPPORTED_WARNED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        tracing::warn!("OmniRig: il modo {chosen:?} scelto in «Modo scritto nella radio» non esiste in OmniRig: il modo della radio resta com'e'");
+    }
+    pm
 }
 
 /// Si scrive il modo adesso? Solo se c'e' un modo scelto, la radio non trasmette e c'e' gia' un collegamento aperto con OmniRig (non lo si
@@ -1076,6 +1085,8 @@ mod tests {
         assert_eq!(omnirig_mode(CatMode::CwR), Some(0x0100_0000), "CW inverso = PM_CW_L (CW-L)");
         assert_eq!(omnirig_mode(CatMode::Rtty), Some(PM_DIG_L), "OmniRig non ha la RTTY: RTTY normale (LSB) = DIG-L");
         assert_eq!(omnirig_mode(CatMode::RttyR), Some(PM_DIG_U));
+        assert_eq!(omnirig_mode(CatMode::Fm), Some(0x4000_0000), "#180: FM = PM_FM");
+        assert_eq!(omnirig_mode(CatMode::DataFm), None, "OmniRig non ha l'FM dati: il modo non si tocca");
     }
 
     #[test]

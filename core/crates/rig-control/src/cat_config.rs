@@ -101,6 +101,12 @@ pub enum CatMode {
     /// RTTY inverso (`RTTYR` per Hamlib, RTTY-U delle Yaesu).
     #[serde(rename = "rtty_r")]
     RttyR,
+    /// FM (richiesta #180: SSTV e dati sui 2 m FM).
+    #[serde(rename = "fm")]
+    Fm,
+    /// FM dati (`PKTFM` per Hamlib, DATA-FM delle Yaesu FT-991/FTDX, FM-D delle Icom dove esiste).
+    #[serde(rename = "data_fm")]
+    DataFm,
 }
 
 impl CatMode {
@@ -116,6 +122,8 @@ impl CatMode {
             CatMode::CwR => Some("CWR"),
             CatMode::Rtty => Some("RTTY"),
             CatMode::RttyR => Some("RTTYR"),
+            CatMode::Fm => Some("FM"),
+            CatMode::DataFm => Some("PKTFM"),
         }
     }
 }
@@ -1059,6 +1067,8 @@ mod tests {
             (CatMode::CwR, "cw_r", "CWR"),
             (CatMode::Rtty, "rtty", "RTTY"),
             (CatMode::RttyR, "rtty_r", "RTTYR"),
+            (CatMode::Fm, "fm", "FM"),
+            (CatMode::DataFm, "data_fm", "PKTFM"),
         ];
         for (mode, text, hamlib) in names {
             assert_eq!(serde_json::to_value(mode).expect("json"), serde_json::json!(text));

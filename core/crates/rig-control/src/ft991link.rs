@@ -104,7 +104,7 @@ pub fn mode_name(code: char) -> Option<&'static str> {
 }
 
 /// Il codice `MD` per il modo CAT scelto: USB (`2`) o DATA-USB (`C`, quello per FT8), LSB (`1`), DATA-LSB (`8`), CW-U (`3`), CW-L (`7`),
-/// RTTY-LSB (`6`, la RTTY normale) e RTTY-USB (`9`, la RTTY inversa); `None` = non si tocca.
+/// RTTY-LSB (`6`, la RTTY normale), RTTY-USB (`9`, la RTTY inversa), FM (`4`) e DATA-FM (`A`, richiesta #180); `None` = non si tocca.
 pub fn mode_code(mode: CatMode) -> Option<char> {
     match mode {
         CatMode::None => None,
@@ -116,6 +116,8 @@ pub fn mode_code(mode: CatMode) -> Option<char> {
         CatMode::CwR => Some('7'),
         CatMode::Rtty => Some('6'),
         CatMode::RttyR => Some('9'),
+        CatMode::Fm => Some('4'),
+        CatMode::DataFm => Some('A'),
     }
 }
 
@@ -892,13 +894,15 @@ mod tests {
         assert_eq!(cmd_frequency(14_074_000), "FA014074000;");
         assert_eq!(cmd_frequency(145_525_000), "FA145525000;");
         assert_eq!(cmd_mode('C'), "MD0C;");
+        assert_eq!(mode_code(CatMode::DataFm).map(cmd_mode).as_deref(), Some("MD0A;"), "#180: DATA-FM");
+        assert_eq!(mode_code(CatMode::Fm).map(cmd_mode).as_deref(), Some("MD04;"));
         assert_eq!((cmd_ptt(true), cmd_ptt(false)), ("TX1;".to_string(), "TX0;".to_string()));
         assert_eq!((cmd_power(true), cmd_power(false)), ("PS1;".to_string(), "PS0;".to_string()));
         assert_eq!(mode_code(CatMode::Data), Some('C'));
         assert_eq!(mode_code(CatMode::Usb), Some('2'));
         assert_eq!(mode_code(CatMode::None), None);
         // richiesta #129: i codici MD della FT-991 con i nomi della radio
-        for (choice, name) in [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "DATA-LSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CW-R"), (CatMode::Rtty, "RTTY-LSB"), (CatMode::RttyR, "RTTY-USB")] {
+        for (choice, name) in [(CatMode::Lsb, "LSB"), (CatMode::DataLsb, "DATA-LSB"), (CatMode::Cw, "CW"), (CatMode::CwR, "CW-R"), (CatMode::Rtty, "RTTY-LSB"), (CatMode::RttyR, "RTTY-USB"), (CatMode::Fm, "FM"), (CatMode::DataFm, "DATA-FM")] {
             assert_eq!(mode_code(choice).and_then(mode_name), Some(name), "{choice:?}");
         }
     }

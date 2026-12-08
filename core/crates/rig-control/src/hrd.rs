@@ -180,6 +180,9 @@ pub enum HrdMode {
     CwR,
     Rtty,
     RttyR,
+    /// FM e FM dati (richiesta #180).
+    Fm,
+    DataFm,
 }
 
 /// Le voci del menu del modo che vanno bene per `mode`, in ordine di preferenza (per i dati solo quelle dedicate: USB con il comando
@@ -194,6 +197,8 @@ pub fn mode_entries(mode: HrdMode) -> &'static [&'static str] {
         HrdMode::CwR => &["CW-R", "CW-R(N)"],
         HrdMode::Rtty => &["RTTY", "FSK", "RTTY-LSB"],
         HrdMode::RttyR => &["RTTY-R", "FSK-R", "RTTY-USB"],
+        HrdMode::Fm => &["FM", "FM(N)", "FM-N"],
+        HrdMode::DataFm => &["DATA-FM", "PKT-FM", "DATA(FM)", "FM-D", "PKT"],
     }
 }
 
@@ -216,7 +221,7 @@ pub fn mode_name(entry: &str) -> String {
         "FSK-R" | "RTTY-R" | "RTTY-USB" => "RTTYR",
         "AM" | "DSB" | "SAM" | "DRM" => "AM",
         "FM" | "FM(N)" | "FM-N" | "WFM" => "FM",
-        "PKT-FM" | "PKT" | "DATA(FM)" => "PKTFM",
+        "PKT-FM" | "PKT" | "DATA(FM)" | "DATA-FM" | "FM-D" => "PKTFM",
         _ => return entry.trim().to_string(),
     };
     name.to_string()
@@ -591,6 +596,27 @@ impl Conn {
                         Ok(Some("PKTLSB".into()))
                     }
                     _ => Err(HrdError::Reply("la radio non ha un modo LSB dati in HRD".into())),
+                }
+            }
+            CatMode::Fm => {
+                let (entry, index) = pick_entry(&self.mode_list, HrdMode::Fm).ok_or_else(|| HrdError::Reply("la radio non ha il modo FM in HRD".into()))?;
+                self.set_dropdown(&dd, &entry, index)?;
+                self.set_data(false)?;
+                Ok(Some("FM".into()))
+            }
+            CatMode::DataFm => {
+                // richiesta #180: una voce dedicata (DATA-FM delle Yaesu), altrimenti FM con il comando dei dati (FM-D delle Icom)
+                if let Some((entry, index)) = pick_entry(&self.mode_list, HrdMode::DataFm) {
+                    self.set_dropdown(&dd, &entry, index)?;
+                    return Ok(Some("PKTFM".into()));
+                }
+                match (pick_entry(&self.mode_list, HrdMode::Fm), self.data.is_some()) {
+                    (Some((entry, index)), true) => {
+                        self.set_dropdown(&dd, &entry, index)?;
+                        self.set_data(true)?;
+                        Ok(Some("PKTFM".into()))
+                    }
+                    _ => Err(HrdError::Reply("la radio non ha un modo FM dati in HRD".into())),
                 }
             }
             CatMode::Cw | CatMode::CwR | CatMode::Rtty | CatMode::RttyR => {
@@ -1402,6 +1428,12 @@ mod tests {
         assert_eq!(pick_entry(&menu, HrdMode::DataLsb), Some(("DATA-L".into(), 4)));
         assert_eq!(pick_entry(&menu, HrdMode::CwR), Some(("CW-R".into(), 3)));
         assert_eq!(pick_entry(&menu, HrdMode::RttyR), Some(("RTTY-R".into(), 7)));
+        // richiesta #180: FM e DATA-FM delle Yaesu
+        let yaesu: Vec<String> = ["LSB", "USB", "CW", "FM", "AM", "DATA-FM", "FM-N"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(pick_entry(&yaesu, HrdMode::Fm), Some(("FM".into(), 3)));
+        assert_eq!(pick_entry(&yaesu, HrdMode::DataFm), Some(("DATA-FM".into(), 5)));
+        assert_eq!(mode_name("DATA-FM"), "PKTFM");
+        assert_eq!(pick_entry(&menu, HrdMode::DataFm), None, "senza voce dedicata: FM con il comando dei dati, altrimenti nulla");
         assert_eq!(pick_entry(&list, HrdMode::CwR), None);
         assert_eq!(mode_name("data-u"), "PKTUSB");
         assert_eq!(mode_name("RTTY-USB"), "RTTYR");

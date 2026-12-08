@@ -248,10 +248,11 @@ pub fn meter_reading(name: &str, args: &[String], rx: u32) -> Vec<(Level, f32)> 
 }
 
 /// Il modo della radio per il modo CAT scelto: USB, USB dati (`digu`), LSB, LSB dati (`digl`) o CW (`cw`); `None` = non si tocca. TCI non ha
-/// il CW inverso ne' la RTTY: con quelle scelte il modo non si scrive (vedi [`tci_unsupported`]).
+/// il CW inverso ne' la RTTY ne' l'FM dati: con quelle scelte il modo non si scrive (vedi [`tci_unsupported`]). FM = `nfm` (richiesta #180).
 pub fn tci_mode(mode: CatMode) -> Option<&'static str> {
     match mode {
-        CatMode::None | CatMode::CwR | CatMode::Rtty | CatMode::RttyR => None,
+        CatMode::None | CatMode::CwR | CatMode::Rtty | CatMode::RttyR | CatMode::DataFm => None,
+        CatMode::Fm => Some("nfm"),
         CatMode::Usb => Some("usb"),
         CatMode::Data => Some("digu"),
         CatMode::Lsb => Some("lsb"),
@@ -272,7 +273,7 @@ pub fn tci_spot_mode(mode: &str) -> Option<&'static str> {
     }
 }
 
-/// Una scelta che TCI non sa scrivere (CW inverso, RTTY, RTTY inverso).
+/// Una scelta che TCI non sa scrivere (CW inverso, RTTY, RTTY inverso, FM dati).
 pub fn tci_unsupported(mode: CatMode) -> bool {
     mode != CatMode::None && tci_mode(mode).is_none()
 }
@@ -1637,7 +1638,8 @@ mod tests {
         assert_eq!(tci_mode(CatMode::None), None);
         assert_eq!((tci_mode(CatMode::Lsb), tci_mode(CatMode::DataLsb), tci_mode(CatMode::Cw)), (Some("lsb"), Some("digl"), Some("cw")));
         // TCI non ha CW inverso ne' RTTY: non si scrive niente
-        for choice in [CatMode::CwR, CatMode::Rtty, CatMode::RttyR] {
+        assert_eq!(tci_mode(CatMode::Fm), Some("nfm"), "#180: FM stretta");
+        for choice in [CatMode::CwR, CatMode::Rtty, CatMode::RttyR, CatMode::DataFm] {
             assert_eq!(tci_mode(choice), None);
             assert!(tci_unsupported(choice));
         }
