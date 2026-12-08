@@ -3,7 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
 import { DigitalTuning } from './DigitalTuning';
-import { Movable, loadLayout, type SstvLayout } from './Movable';
+import { Movable } from './Movable';
+import { useSstvGrid } from './useSstvGrid';
 import { DigitalAdvancedMenu, DigitalModeFields, familyOf } from './Digital';
 import { useT, type Key } from '../../i18n';
 import {
@@ -517,9 +518,10 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
   // trasmissione
   const sending = snap.tx.state === 'sending';
   // la posizione del riquadro dello spettro e' quella scelta per la sintonia in ricezione (stessa chiave): si rilegge a ogni trasmissione
-  const [layout, setLayout] = useState<SstvLayout>(loadLayout);
+  const { shown, section, measure, commitLayout, reload } = useSstvGrid(sending);
   useEffect(() => {
-    if (sending) setLayout(loadLayout());
+    if (sending) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sending]);
   const txFailed = (e: unknown) => {
     const code = e instanceof ApiError ? e.code : '';
@@ -666,7 +668,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
   );
   keys.current = { sending, canTransmit, transmit, onChanged };
   return (
-    <section className="sstv-composer">
+    <section ref={section} className="sstv-composer">
       {barSlots ? (
         <>
           {barActive && barSlots.mode && !digital ? createPortal(modeGroup, barSlots.mode) : null}
@@ -743,7 +745,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
           {/* spettro e cascata del segnale che parte, come la sintonia in ricezione: solo mentre si trasmette; lo spazio resta riservato e il riquadro e' lo stesso (anche spostabile) */}
           <div className="sstv-txspec-slot" data-testid="sstv-tx-spectrum-slot">
             {sending ? (
-              <Movable id="tune" layout={layout} onLayout={setLayout}>
+              <Movable id="tune" layout={shown} onCommit={commitLayout} measure={measure}>
                 <DigitalTuning snap={snap} kind="tx" />
               </Movable>
             ) : null}

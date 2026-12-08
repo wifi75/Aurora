@@ -1,13 +1,14 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getSstvCurrentBlob, sstvCurrentCleanUrl, sstvForce, sstvRx, type SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { usePrefs } from '../../lib/prefs';
 import { useSstvMode } from '../../lib/sstvMode';
 import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
-import { layoutValid, loadLayout, normalizeLayout, sameLayout, saveLayout, type SstvLayout } from '../../lib/sstvLayout';
-import { Movable, measureGrid } from './Movable';
+import { saveLayout } from '../../lib/sstvLayout';
+import { Movable } from './Movable';
+import { useSstvGrid } from './useSstvGrid';
 
 /** Ogni quanto si ripulisce l'immagine mentre arriva (con «Pulita» scelta): la pulizia costa, non si rifa' a ogni riga. */
 const CLEAN_REFRESH_MS = 4000;
@@ -89,61 +90,8 @@ export function ReceiveView({
   const [cleanBusy, setCleanBusy] = useState(false);
   const lastClean = useRef(0);
   const rx = snap.rx;
-  // disposizione scelta a mano (larghezza e posto dei riquadri dell'immagine e della sintonia), ricordata nel browser
-  const [layout, setLayout] = useState<SstvLayout>(loadLayout);
-  const layoutSet = Object.keys(layout).length > 0;
-  // quella mostrata: la salvata agganciata alla griglia, dentro l'area e senza sovrapposizioni (la salvata non si tocca finche' non la si cambia)
-  const section = useRef<HTMLElement>(null);
-  const [shown, setShown] = useState<SstvLayout>(layout);
-  const shownRef = useRef(shown);
-  const tries = useRef(0);
-  const hasTuning = Boolean(tuning);
-  const measure = useCallback(() => measureGrid(section.current, shownRef.current), []);
-  const settle = useCallback(() => {
-    const m = measure();
-    const next = m ? normalizeLayout(layout, m.geo) : layout;
-    if (sameLayout(next, shownRef.current)) {
-      tries.current = 0;
-      return;
-    }
-    // la larghezza dell'immagine sposta i posti naturali: si ripete finche' si ferma (al massimo qualche volta)
-    if (tries.current++ >= 6) return;
-    shownRef.current = next;
-    setShown(next);
-  }, [layout, measure]);
-  useLayoutEffect(() => {
-    tries.current = 0;
-    settle();
-  }, [layout, settle, size.w, size.h, native, hasTuning]);
-  useLayoutEffect(() => {
-    settle();
-  }, [shown, settle]);
-  useEffect(() => {
-    const el = section.current;
-    const main = el?.closest('.sstv-main');
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      tries.current = 0;
-      settle();
-    });
-    ro.observe(el);
-    if (main) ro.observe(main);
-    return () => ro.disconnect();
-  }, [settle]);
-  const commitLayout = (next: SstvLayout, back: SstvLayout) => {
-    setLayout(next);
-    saveLayout(next);
-    // dopo il rilascio la pagina si riassesta (il blocco e' centrato e un'immagine piu' larga sposta tutto): se non torna valida si rimette com'era
-    window.requestAnimationFrame(() => {
-      const m = measure();
-      if (!m) return;
-      const { img, tune, bounds, fixed } = m.geo;
-      if (!layoutValid([img?.cur, tune?.cur], bounds, fixed)) {
-        setLayout(back);
-        saveLayout(back);
-      }
-    });
-  };
+  // disposizione dei riquadri agganciata alla griglia (stessa logica e stessa chiave salvata di Trasmetti)
+  const { setLayout, shown, section, measure, commitLayout, layoutSet } = useSstvGrid(Boolean(tuning), [size.w, size.h, native]);
 
   // all'apertura si riprende l'immagine in corso (o l'ultima finita) dal core
   useEffect(() => {
