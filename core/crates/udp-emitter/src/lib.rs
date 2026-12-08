@@ -921,6 +921,46 @@ mod tests {
         assert!(s.on_event(&Event::ClearDecodes { window: 1 }, false, 0).is_empty(), "la finestra Rx non tocca GridTracker");
     }
 
+    /// Quello che fa JTAlert con Aurora: colori di un nominativo, colori tolti, Reply su un CQ, Halt Tx; tutto solo con «accetta le richieste».
+    #[test]
+    fn jtalert_highlight_reply_and_halt_tx_act_only_when_requests_are_accepted() {
+        let recent = Recent { id: 7, time_ms: 45_015_000, freq_hz: 1234, snr: -12, delta_time: 0.2, text: "CQ IU3ABC IO91".into(), hint: false };
+        let decode = udp_bridge::Decode {
+            id: Some("JTDX".into()),
+            is_new: true,
+            time_ms: 45_015_000,
+            snr: -12,
+            delta_time: 0.2,
+            delta_freq: 1234,
+            mode: Some("~".into()),
+            message: Some("CQ IU3ABC IO91".into()),
+            low_confidence: false,
+            off_air: false,
+        };
+        let packets = [
+            udp_bridge::encode_highlight_callsign("JTDX", 2, "iu3abc", Some([255, 128, 0]), Some([0, 0, 0]), false),
+            udp_bridge::encode_highlight_callsign("JTDX", 2, "IU3ABC", None, None, false),
+            udp_bridge::encode_reply("JTDX", 2, &decode, 0),
+            udp_bridge::encode_halt_tx("JTDX", 2, false),
+        ];
+        let mut s = Session::new(EmitterConfig { accept_requests: true, ..EmitterConfig::jtdx(Vec::new()) });
+        s.recent.push_back(recent.clone());
+        let got: Vec<Handled> = packets.iter().map(|p| s.on_datagram(p, false)).collect();
+        assert_eq!(got[0].external, vec![External::Highlight { call: "IU3ABC".into(), background: Some([255, 128, 0]), foreground: Some([0, 0, 0]), last_only: false }]);
+        assert_eq!(got[1].external, vec![External::Highlight { call: "IU3ABC".into(), background: None, foreground: None, last_only: false }]);
+        assert_eq!((got[2].commands.clone(), got[2].reply_accepted), (vec![Command::Reply { decode_id: 7 }], true));
+        assert_eq!(got[3].commands, vec![Command::HaltTx]);
+        // un identificativo diverso da quello di Aurora si ignora
+        assert!(s.on_datagram(&udp_bridge::encode_halt_tx("WSJT-X", 2, false), false).commands.is_empty());
+
+        let mut closed = Session::new(EmitterConfig::jtdx(Vec::new()));
+        closed.recent.push_back(recent);
+        for p in &packets {
+            let h = closed.on_datagram(p, false);
+            assert!(h.commands.is_empty() && h.external.is_empty() && !h.reply_accepted);
+        }
+    }
+
     #[test]
     fn the_location_is_read_like_wsjtx() {
         assert_eq!(parse_location("fn42AB"), Some("FN42ab".to_string()));

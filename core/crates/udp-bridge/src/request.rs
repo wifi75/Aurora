@@ -77,8 +77,9 @@ pub fn decode_request(datagram: &[u8]) -> Result<Addressed, Error> {
             let delta_freq = r.u32()?;
             let mode = r.utf8()?;
             let message = r.utf8()?;
-            let low_confidence = r.bool()?;
-            let modifiers = r.u8()?;
+            // campi in coda: chi manda un Reply piu' corto (programmi scritti per schemi vecchi) non perde il comando, valgono `false` e 0
+            let low_confidence = if r.is_empty() { false } else { r.bool()? };
+            let modifiers = if r.is_empty() { 0 } else { r.u8()? };
             Request::Reply {
                 decode: Decode { id: id.clone(), is_new: true, time_ms, snr, delta_time, delta_freq, mode, message, low_confidence, off_air: false },
                 modifiers,
@@ -91,7 +92,14 @@ pub fn decode_request(datagram: &[u8]) -> Result<Addressed, Error> {
         TRIGGER_CQ => Request::TriggerCq { direction: r.utf8()?.unwrap_or_default(), send: r.bool()? },
         CLEAR => Request::Clear { window: if r.is_empty() { None } else { Some(r.u8()?) } },
         LOCATION => Request::Location { location: r.utf8()?.unwrap_or_default() },
-        HIGHLIGHT_CALLSIGN => Request::HighlightCallsign { call: r.utf8()?.unwrap_or_default(), background: r.qcolor()?, foreground: r.qcolor()?, last_only: r.bool()? },
+        HIGHLIGHT_CALLSIGN => {
+            let call = r.utf8()?.unwrap_or_default();
+            let background = r.qcolor()?;
+            let foreground = r.qcolor()?;
+            // senza `highlight_last_only` in coda vale `false` (tutte le righe), come un QDataStream che finisce prima
+            let last_only = if r.is_empty() { false } else { r.bool()? };
+            Request::HighlightCallsign { call, background, foreground, last_only }
+        }
         SWITCH_CONFIGURATION => Request::SwitchConfiguration { name: r.utf8()?.unwrap_or_default() },
         CONFIGURE => {
             let text = |v: Option<String>| v.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
@@ -264,5 +272,79 @@ mod tests {
         let datagram = crate::encode_inhibit_status(3, &status);
         let packet = crate::decode(&datagram).expect("datagramma");
         assert_eq!((packet.schema, packet.message), (3, crate::Message::InhibitStatus(status)));
+    }
+
+    /// Datagramma scritto byte per byte come lo manda un programma collegato (JTAlert), senza passare dai nostri codificatori.
+    fn hand(schema: u32, kind: u32, id: &str, body: &[u8]) -> Vec<u8> {
+        let mut d = Vec::new();
+        d.extend_from_slice(&0xadbc_cbdau32.to_be_bytes());
+        d.extend_from_slice(&schema.to_be_bytes());
+        d.extend_from_slice(&kind.to_be_bytes());
+        d.extend(qstring(id));
+        d.extend_from_slice(body);
+        d
+    }
+
+    fn qstring(text: &str) -> Vec<u8> {
+        let mut d = u32::try_from(text.len()).expect("lunghezza").to_be_bytes().to_vec();
+        d.extend_from_slice(text.as_bytes());
+        d
+    }
+
+    /// QColor di Qt: specifica (1 = RGB, 0 = non valido), alfa, tre componenti a 16 bit, riempitivo.
+    fn qcolor(spec: u8, rgb16: [u16; 3]) -> Vec<u8> {
+        let mut d = vec![spec];
+        for v in [0xffff, rgb16[0], rgb16[1], rgb16[2], 0] {
+            d.extend_from_slice(&v.to_be_bytes());
+        }
+        d
+    }
+
+    #[test]
+    fn a_jtalert_highlight_written_by_hand_is_read() {
+        for schema in [2, 3] {
+            let mut body = qstring("IU3ABC");
+            body.extend(qcolor(1, [0xffff, 0x8080, 0x0000]));
+            body.extend(qcolor(1, [0x0000, 0x0000, 0x0000]));
+            body.push(1);
+            let got = decode_request(&hand(schema, 13, "JTDX", &body)).expect("highlight");
+            assert_eq!((got.schema, got.id.as_deref()), (schema, Some("JTDX")));
+            assert_eq!(got.request, Some(Request::HighlightCallsign { call: "IU3ABC".into(), background: Some([255, 128, 0]), foreground: Some([0, 0, 0]), last_only: true }));
+        }
+        // due colori non validi: togli l'evidenziazione
+        let mut clear = qstring("IU3ABC");
+        clear.extend(qcolor(0, [0, 0, 0]));
+        clear.extend(qcolor(0, [0, 0, 0]));
+        clear.push(0);
+        assert_eq!(
+            decode_request(&hand(2, 13, "JTDX", &clear)).expect("clear").request,
+            Some(Request::HighlightCallsign { call: "IU3ABC".into(), background: None, foreground: None, last_only: false })
+        );
+        // senza il flag in coda vale «tutte le righe»
+        clear.pop();
+        assert!(matches!(decode_request(&hand(2, 13, "JTDX", &clear)).expect("corto").request, Some(Request::HighlightCallsign { last_only: false, .. })));
+        // un identificativo diverso si legge, poi chi riceve lo scarta
+        assert_eq!(decode_request(&hand(2, 13, "WSJT-X", &clear)).expect("altro").id.as_deref(), Some("WSJT-X"));
+    }
+
+    #[test]
+    fn a_jtalert_reply_and_halt_tx_written_by_hand_are_read() {
+        let mut body = Vec::new();
+        body.extend_from_slice(&45_015_000u32.to_be_bytes());
+        body.extend_from_slice(&(-12i32).to_be_bytes());
+        body.extend_from_slice(&0.2f64.to_be_bytes());
+        body.extend_from_slice(&1234u32.to_be_bytes());
+        body.extend(qstring("~"));
+        body.extend(qstring("CQ IU3ABC IO91"));
+        let short = body.clone();
+        body.push(0);
+        body.push(0x02);
+        let Some(Request::Reply { decode, modifiers }) = decode_request(&hand(3, 4, "JTDX", &body)).expect("reply").request else { panic!("atteso Reply") };
+        assert_eq!((decode.time_ms, decode.snr, decode.delta_freq, decode.message.as_deref(), modifiers), (45_015_000, -12, 1234, Some("CQ IU3ABC IO91"), 2));
+        // senza bassa fiducia e modificatori in coda il Reply vale lo stesso
+        let Some(Request::Reply { decode, modifiers }) = decode_request(&hand(2, 4, "JTDX", &short)).expect("corto").request else { panic!("atteso Reply") };
+        assert_eq!((decode.low_confidence, modifiers), (false, 0));
+        assert_eq!(decode_request(&hand(2, 8, "JTDX", &[1])).expect("halt").request, Some(Request::HaltTx { auto_tx_only: true }));
+        assert_eq!(decode_request(&hand(3, 8, "JTDX", &[0])).expect("halt").request, Some(Request::HaltTx { auto_tx_only: false }));
     }
 }
