@@ -260,6 +260,14 @@ che resta com'e' per la storia. Tutto cio' che segue vale per JTDX 2.2.159; la s
   automatico/Pounce e **non** e' scavalcato da Bypass (Bypass scavalca solo `actionIgnoreB4`); lo scavalca solo il doppio clic. Differenza: WSJT-X
   guarda ogni banda, qui la banda in uso. `answer_b4_year` tratta come non lavorata (priorita' 5, «nominativo nuovo su banda») chi e' gia' lavorato sulla banda
   (con le evidenziazioni accese) e ha l'ultimo QSO in un anno precedente; la scheda per «Best caller first» resta quella vera. Il decode porta la data in `last_qso` (`AAAA-MM-GG`).
+- **Doppione POTA al cambio di parco** (solo Aurora, #176; `online_info::Settings::pota_park_dupes`, spento di fabbrica, vale solo con «Cerca il parco negli
+  spot POTA»): Wait and Pounce scarta di norma chi e' gia' collegato in questa sessione (`txLog` di WSJT-X). Con l'opzione accesa la stazione si richiama se il
+  parco attuale negli spot (`NativeControls::pota_park_of`, spot letti senza errore negli ultimi 10 minuti, riferimento `XX-NNNN` controllato) e' noto e il
+  parco di **ogni** QSO precedente della sessione con lei (salvato in `logged` al momento del QSO dagli stessi spot) e' noto e diverso
+  (`features::park_dupe_allowed`); in quel caso non la ferma nemmeno «lavorato oggi o ieri». Se un parco manca (QSO di sessioni passate, stazione senza spot,
+  spot vecchi o in errore) resta il doppione. Il parco dello spot va nel QSO come `SIG`=POTA/`SIG_INFO` (non `MY_SIG`, che e' il parco dell'attivatore),
+  solo nei record ADIF e UDP, non nel database del log. Limite: uno spot non aggiornato puo' dare il parco sbagliato; la regola vale quanto gli spot.
+  Non tocca le risposte ai chiamanti, «Rispondi a tutti» ne' la ricerca tra i CQ della sequenza.
 - **Periodo**: opposto a quello della riga cliccata; **AutoSeq non lo cambia mai**; con AutoSeq 6/7 si cercano CQ solo nel periodo che segue quello decodificato (sez. 3.1).
 - **Il doppio clic sceglie il messaggio dal testo della riga** (Tx2, Tx3, Tx4 o Tx5 se contiene il mio nominativo; Tx1/Tx2 se e' un CQ) (sez. 2.10). Con AutoSeq acceso i sei pallini `txrb` sono **disattivati** (`enableTab1TXRB(false)`).
 - **Decoder** (sez. 4 e 5): i filtri sui falsi sono una catena (sincronismo duro `nsync >= 7`, punteggi di sincronismo, BP 30 iterazioni e OSD con `nharderrors + dmin < 60`, plausibilita' del testo con `chkfalse8` + `chkflscall` +
