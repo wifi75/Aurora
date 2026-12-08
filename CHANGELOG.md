@@ -5,6 +5,7 @@
 - **Messaggi dell'autore, il token si verifica**: il campo ora si chiama «Token dell'amministratore» e spiega da dove si prende; accanto c'e' il pulsante «Salva e verifica» e una riga che dice se il servizio accetta il token («salvato e corretto», «sbagliato: accesso negato» o «servizio non raggiungibile»); il controllo parte anche da solo a ogni modifica.
 
 - **Linux, pacchetto per l'assistenza**: il Desktop si cerca anche con `XDG_DESKTOP_DIR` e `~/Desktop` (prima solo con le regole di Windows, e il pacchetto finiva nella cartella dati), e il pulsante «Mostra» apre la cartella con `xdg-open` (macOS: `open`) invece di fallire con «open failed» (#180).
+- **SSTV digitale (HamDRM) a 1400x800 e 1366x768: tutto il contenuto resta nel riquadro, senza scorrere**: in Trasmetti la riga di stato sotto l'anteprima usciva dal riquadro (spazio riservato sotto l'immagine troppo scarso per spettro, cascata e riga di stato: `--sstv-below` 11,5 -> 15 rem), in Ricevi la riga TIME/FRAME FAC MSC finiva fuori vista (l'indicatore di sintonia del digitale e' piu' alto: nuovo `--sstv-below` 13,5 rem solo se c'e' `.sstv-dtune`), e il menu laterale, con le opzioni del digitale, scorreva di una quindicina di pixel tagliando «Impostazioni SSTV» (spazi del menu 12 -> 9 px, e su finestre basse 5/4 px). La nota lunga della riga di stato fa al massimo due righe (il testo intero resta nel suggerimento). Verificato a schermo in it, nl, de, ru, tema chiaro e scuro; invariato a 1920x1080.
 
 ## 1.5.9 - 2026-12-08
 
