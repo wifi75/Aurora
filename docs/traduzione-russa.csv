@@ -934,7 +934,7 @@ auto.modeDry,Dry run,Пробный запуск
 auto.turnOn,Turn on,Включить
 auto.turnOff,Turn off,Выключить
 auto.liveOnPc,Live mode is enabled from the PC.,Режим в эфире включается с ПК.
-auto.txClosed, Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0., Передача сейчас закрыта: Aurora запущена с AURORA_ALLOW_TX=0.
+auto.txClosed," Transmission is closed now: Aurora was started with AURORA_ALLOW_TX=0."," Передача сейчас закрыта: Aurora запущена с AURORA_ALLOW_TX=0."
 auto.limits,"Limits set on the PC: {cycles} replies in a row without a QSO, {perDay} per day, switched off after {dead} s with no device connected. Today: {today} replies.","Ограничения, заданные на ПК: {cycles} ответов подряд без QSO, {perDay} в сутки, выключение через {dead} с при отсутствии устройства. Сегодня ответов: {today}."
 auto.rules,Rules,Правила
 auto.replyTo,Reply to CQ calls with,Отвечать на вызовы CQ
@@ -5471,7 +5471,7 @@ sat.trk.seeTab,"What the rotator does before, during and after the pass is set i
 sat.trk.summary,"With these choices: {before}, {during}, {after}.","При этих настройках: {before}, {during}, {after}."
 sat.trk.sumBefore,the rotator goes to the rise point {n} s earlier,ротор переходит к точке восхода на {n} с раньше
 sat.trk.sumBeforeOff,the rotator does not move before the rise,ротор не двигается до восхода
-sat.trk.sumStart, (from {e}° elevation), (начиная с угла места {e}°)
+sat.trk.sumStart," (from {e}° elevation)"," (начиная с угла места {e}°)"
 sat.trk.sumDuring,follows the satellite{start} every {i} s if it moves by more than {d}°,"следует за спутником{start} каждые {i} с, если тот сдвинулся больше чем на {d}°"
 sat.trk.sumStay,at the end of the pass it stays put,в конце пролёта остаётся на месте
 sat.trk.sumPark,{n} s after LOS it goes to {az}°/{el}°,через {n} с после LOS переходит на {az}°/{el}°
@@ -6799,6 +6799,49 @@ lor.r.phone,Phone,Телефон
 lor.r.onlyCq,CQ only,Только CQ
 lor.r.only73,73 only,Только 73
 lor.r.minSnr,Min SNR,Мин. SNR
+lor.k.wanted2,Wanted #2,Разыскиваемые №2
+lor.k.wanted3,Wanted #3,Разыскиваемые №3
+lor.k.continent,New continent,Новый континент
+lor.k.cqDirected,CQ directed to me,CQ мне
+lor.k.keyword,Keyword,Ключевое слово
+lor.p.alerts,Alerts,Оповещения
+lor.p.all,All decodes,Все декодирования
+lor.p.local,Local,Местные
+lor.p.dx,DX,DX
+lor.p.todo,To work,К работе
+lor.types,Alert types,Типы оповещений
+tip.lor.typeToggle,One click turns the type on or off (also in Settings).,Один щелчок включает или выключает тип (также в Настройках).
+lor.color,Colour,Цвет
+lor.away,Away from station,Вдали от станции
+tip.lor.away,Voice and sounds stay silent; pop-ups and phone still work.,Голос и звуки молчат; всплывающие окна и телефон продолжают работать.
+tip.lor.more,More actions,Другие действия
+lor.m.wanted1,Add to wanted #1,Добавить в разыскиваемые №1
+lor.m.wanted2,Add to wanted #2,Добавить в разыскиваемые №2
+lor.m.wanted3,Add to wanted #3,Добавить в разыскиваемые №3
+lor.m.unlist,Remove from wanted #2 and #3,Убрать из разыскиваемых №2 и №3
+lor.m.hideNow,Hide for now,Скрыть пока
+lor.m.ignore,Always ignore,Всегда игнорировать
+lor.d.info,Card,Карточка
+lor.d.qsos,QSOs,QSO
+lor.d.decodes,Decodes,Декодирования
+lor.d.legend,"From Aurora's log: W worked, C confirmed.","Из журнала Aurora: W — была связь, C — подтверждена."
+lor.d.noDecodes,No decodes in the last 7 days,Нет декодирований за последние 7 дней
+lor.set.panels,Panels,Панели
+tip.lor.set.panels,"One to four side-by-side lists in the window, each with its own content.","От одного до четырёх списков рядом в окне, у каждого своё содержимое."
+lor.set.panel,Panel,Панель
+lor.set.lists,Lists,Списки
+tip.lor.set.lists,Callsigns separated by spaces or commas. Wanted #1 is Aurora's wishlist.,Позывные через пробелы или запятые. Разыскиваемые №1 — список пожеланий Aurora.
+lor.set.list.wanted2,Wanted #2,Разыскиваемые №2
+tip.lor.set.list.wanted2,A second list with its own colour.,Второй список со своим цветом.
+lor.set.list.wanted3,Wanted #3,Разыскиваемые №3
+tip.lor.set.list.wanted3,A third list with its own colour.,Третий список со своим цветом.
+lor.set.list.ignored,Ignored,Игнорируемые
+tip.lor.set.list.ignored,These stations never appear in Lorenzo.,Эти станции никогда не появляются в Lorenzo.
+lor.set.list.keywords,Keywords,Ключевые слова
+tip.lor.set.list.keywords,"Alerts when one of these words appears in a decode (e.g. DXPED, IOTA).","Оповещает, когда одно из этих слов встречается в декодировании (например, DXPED, IOTA)."
+lor.set.hours,Hours with voice and sounds (UTC),Часы с голосом и звуками (UTC)
+tip.lor.set.hours,Outside the lit hours voice and sounds stay silent; pop-ups and phone still work.,Вне подсвеченных часов голос и звуки молчат; всплывающие окна и телефон продолжают работать.
+lor.set.colorReset,Decode colour,Цвет декодирования
 t.39j8oqw3rh,Getting started,Начало работы
 t.7noy6nyclb,Installing Aurora,Установка Aurora
 t.vc90to0r5k,Aurora runs on Windows; install it once and it then updates itself.,"Aurora работает в Windows; установите её один раз, дальше она обновляется сама."
@@ -9335,6 +9378,8 @@ t.28r8pcgrppn,Turn it on in [[nav.settings]] › [[sw.sec.look]] › [[lor.title
 t.1tuu9h369vy,"At the top choose the view: “[[lor.view.earth]]” (NASA photo with the day/night line, pulses on rare stations and arcs from your station), “[[lor.view.radar]]” (bearing and distance from your station: where to point the antenna) or “[[lor.view.board]]” (DXCC, WAZ and ITU awards from the log, DXCC per band and session counters).","Вверху выберите вид: «[[lor.view.earth]]» (фото NASA с линией дня и ночи, пульсации на редких станциях и дуги от вашей станции), «[[lor.view.radar]]» (азимут и расстояние от вашей станции: куда направить антенну) или «[[lor.view.board]]» (дипломы DXCC, WAZ и ITU по журналу, DXCC по диапазонам и счётчики сессии)."
 t.1f7lf0uu4m5,"On the right is the list with filters by type, band, “[[lor.onlyCq]]” and search. Clicking a station opens its card (with “[[lor.set.lookup]]” also name, city and QSL from the online lookups); “[[lor.reply]]” or a double click calls it like a double click on the decode list, done by the main window with the same rules; ★ adds it to the wanted list; × ignores it.","Справа находится список с фильтрами по типу, диапазону, «[[lor.onlyCq]]» и поиском. Щелчок по станции открывает её карточку (с «[[lor.set.lookup]]» также имя, город и QSL из онлайн-поиска); «[[lor.reply]]» или двойной щелчок вызывает её как двойной щелчок по списку декодирования, это делает главное окно по тем же правилам; ★ добавляет её в список разыскиваемых; × игнорирует."
 t.20rz46gvymz,"On the same settings page, “[[lor.set.rules]]” decides for each type whether to show it and whether to give a sound, voice, popup or phone notification (ntfy, with the address of the Wanted page and the Lorenzo window open), only for CQs, only for stations closing with 73 and from which SNR. By default everything is silent. Lorenzo never transmits by itself.","На той же странице настроек «[[lor.set.rules]]» определяет для каждого типа, показывать ли его и давать ли оповещение звуком, голосом, всплывающим окном или на телефон (ntfy, с адресом со страницы «Разыскиваемые» и открытым окном Lorenzo), только для CQ, только для станций, завершающих 73, и начиная с какого SNR. По умолчанию всё тихо. Lorenzo никогда не передаёт сам."
+t.20ws238hv0c,"In the window, “[[lor.types]]” turns each type on or off with one click and the dot changes its colour (the same as on the settings page). Right-click a station (or ⋯) to add it to wanted #1 (Aurora’s wishlist), #2 or #3, each with its own colour, hide it for now or ignore it for good. In the station card: worked (W) and confirmed (C) table per band for callsign, country and US state (if the online lookup knows it), from Aurora’s log, and the “[[lor.d.qsos]]” and “[[lor.d.decodes]]” tabs (last 7 days). A new DXCC breathes slowly while it stays in the list.","В окне “[[lor.types]]” включает или выключает каждый тип одним щелчком, а точка меняет цвет (так же, как на странице настроек). Щёлкни правой кнопкой по станции (или ⋯), чтобы добавить её в разыскиваемые №1 (список пожеланий Aurora), №2 или №3, у каждого свой цвет, скрыть её пока или игнорировать навсегда. В карточке станции: таблица связей (W) и подтверждений (C) по диапазонам для позывного, страны и штата США (если онлайн-поиск его знает), из журнала Aurora, а также вкладки “[[lor.d.qsos]]” и “[[lor.d.decodes]]” (последние 7 дней). Новый DXCC медленно «дышит», пока остаётся в списке."
+t.2c2tnzyshuj,"On the settings page: “[[lor.set.panels]]” puts one to four lists side by side ([[lor.p.alerts]], [[lor.p.all]], [[lor.p.local]], [[lor.p.dx]], [[lor.p.todo]]); “[[lor.set.lists]]” holds wanted #2 and #3, the ignored callsigns and the keywords to look for in decodes; “[[lor.set.hours]]” picks the UTC hours when voice and sounds are allowed and “[[lor.away]]” silences them completely (pop-ups and phone still work). The “[[lor.k.cqDirected]]” alerts (CQ DX from another continent or CQ with your continent) and “[[lor.k.continent]]” (a continent never worked in the log) are computed from data Aurora already has.","На странице настроек “[[lor.set.panels]]” размещает от одного до четырёх списков рядом ([[lor.p.alerts]], [[lor.p.all]], [[lor.p.local]], [[lor.p.dx]], [[lor.p.todo]]); “[[lor.set.lists]]” содержит разыскиваемые №2 и №3, игнорируемые позывные и ключевые слова для поиска в декодированиях; “[[lor.set.hours]]” задаёт часы UTC, когда разрешены голос и звуки, а “[[lor.away]]” полностью их отключает (всплывающие окна и телефон продолжают работать). Оповещения “[[lor.k.cqDirected]]” (CQ DX с другого континента или CQ с твоим континентом) и “[[lor.k.continent]]” (континент, с которым в журнале ещё не было связей) вычисляются из данных, которые у Aurora уже есть."
 t.2f750qz2l2b,Settings: Access and support,Настройки: доступ и поддержка
 t.e0690gb2u8,[[sw.tab.phone]],[[sw.tab.phone]]
 t.1kt5z6okc1r,"[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. It lets you control Aurora, which runs on the PC, from a phone or tablet on the home network. The page has four boxes, one under the other. You can change it only from the PC where Aurora runs: if you open it from a phone the change is refused and “[[acc.pcOnly]]” appears.","[[nav.settings]] › [[sw.sec.access]] › [[sw.tab.phone]]. Позволяет управлять Aurora, работающей на ПК, с телефона или планшета в домашней сети. На странице четыре блока, один под другим. Менять её можно только с ПК, на котором работает Aurora: если открыть её с телефона, изменение отклоняется и появляется «[[acc.pcOnly]]»."
@@ -9431,6 +9476,8 @@ t.2akh9th7n56,"By hand: [[nav.settings]] › [[sw.fam.modes]] › [[sw.sub.ft8]]
 t.1o45n1jb3w0,"Other things that lighten the load: turn off “[[jx.SWLMode]]” (it searches deeper and on a wider window: it is only useful when you do not transmit) and close heavy programs. Right after Aurora starts, while the radio and audio are still coming up, the card does not appear (about 20 seconds), and a card already shown disappears by itself after about 10 minutes.","Другое, что снижает нагрузку: выключите «[[jx.SWLMode]]» (он ищет глубже и в более широком окне: полезен только когда Вы не передаёте) и закройте тяжёлые программы. Сразу после запуска Aurora, пока трансивер и звук ещё поднимаются, карточка не появляется (около 20 секунд), а уже показанная карточка исчезает сама примерно через 10 минут."
 t.138ho532i7u,Lorenzo: the alert window inside Aurora,Lorenzo: окно оповещений внутри Aurora
 t.9lzfylkc0h,"New optional window (off by default; Settings › Look and alerts › Lorenzo, then “Pages” › “Open Lorenzo”): the stations not to miss (new DXCC, zone, grid, prefix, POTA, SOTA, wanted) in real time, on NASA’s Earth with the day/night line, on the beam radar or on the awards dashboard, with a filterable list, one-click calling and per-type rules for sound, voice, popup and phone. No external program to connect.","Новое необязательное окно (по умолчанию выключено; Настройки › Вид и оповещения › Lorenzo, затем «Страницы» › «Открыть Lorenzo»): станции, которые нельзя пропустить (новый DXCC, зона, квадрат, префикс, POTA, SOTA, разыскиваемые) в реальном времени, на Земле NASA с линией дня и ночи, на радаре луча или на панели дипломов, с фильтруемым списком, вызовом одним щелчком и правилами по типам для звука, голоса, всплывающего окна и телефона. Не нужно подключать внешнюю программу."
+t.nesxff05k1,"Lorenzo: wanted lists, ignored callsigns, panels and band table","Lorenzo: списки разыскиваемых, игнорируемые позывные, панели и таблица диапазонов"
+t.12j304l18jr,"Three wanted lists with different colours and an ignore list, also from the right-click menu; alert types switched and coloured from the window; one to four panels (all, local, DX, to work); in the station card the worked/confirmed table per band from the log and the QSO and decode history; alerts for CQ directed to you, new continent and keywords; UTC hours for voice and sounds and “Away from station”; a new DXCC breathes slowly.","Три списка разыскиваемых разных цветов и список игнорируемых, в том числе из контекстного меню; типы оповещений включаются и окрашиваются из окна; от одной до четырёх панелей (все, местные, DX, к работе); в карточке станции таблица связей/подтверждений по диапазонам из журнала и история QSO и декодирований; оповещения о CQ, адресованном тебе, новом континенте и ключевых словах; часы UTC для голоса и звуков и «Вдали от станции»; новый DXCC медленно «дышит»."
 t.24p08gqg9v8,CAT: data FM by itself on FM frequencies,CAT: FM данные автоматически на FM-частотах
 t.1t5b1k86rfh,"New checkbox in Settings › Station › Radio (CAT and PTT), off by default: “On FM frequencies write data FM instead of data USB”. When on, in the FM segments of the band plan (10 m, 6 m, 2 m and 70 cm, for example 145.500) Aurora writes DATA-FM/PKTFM instead of DATA-USB, and FM instead of USB, like QSSTV; elsewhere the chosen mode stays. With TCI, OmniRig and radios without data FM it writes FM (#180).","Новый флажок в Настройки › Станция › Радио (CAT и PTT), по умолчанию выключен: «На частотах FM записывать FM данные вместо USB данных». Если включить, на FM-участках бэндплана (10 м, 6 м, 2 м и 70 см, например 145,500) Aurora записывает DATA-FM/PKTFM вместо DATA-USB и FM вместо USB, как QSSTV; в остальных местах остаётся выбранный режим. С TCI, OmniRig и радио без FM данных записывается FM (#180)."
 t.1itbbqi53u,SSTV: spectrum and waterfall of the signal you transmit,SSTV: спектр и водопад передаваемого сигнала

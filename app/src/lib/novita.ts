@@ -48,6 +48,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
   {
     kind: 'new',
     title: [
+      'Lorenzo: elenchi dei desiderati, ignorati, pannelli e tabella per banda',
+      'Lorenzo: wanted lists, ignored callsigns, panels and band table',
+      'Lorenzo: Gesucht-Listen, Ignorierte, Bereiche und Bandtabelle',
+      'Lorenzo : listes de recherchés, ignorés, panneaux et tableau par bande',
+      'Lorenzo: listas de deseados, ignorados, paneles y tabla por banda',
+      'Lorenzo: listas de desejados, ignorados, painéis e tabela por banda',
+    ],
+    text: [
+      'Tre elenchi di desiderati con colori diversi e un elenco di ignorati, anche dal tasto destro; tipi di avviso accesi e colorati dalla finestra; da uno a quattro pannelli (tutti, locali, DX, da collegare); nella scheda della stazione la tabella lavorato/confermato per banda dal log e la storia di QSO e decode; avvisi per CQ diretto a te, nuovo continente e parole chiave; ore UTC per voce e suoni e «Fuori dalla stazione»; il nuovo DXCC respira piano.',
+      'Three wanted lists with different colours and an ignore list, also from the right-click menu; alert types switched and coloured from the window; one to four panels (all, local, DX, to work); in the station card the worked/confirmed table per band from the log and the QSO and decode history; alerts for CQ directed to you, new continent and keywords; UTC hours for voice and sounds and “Away from station”; a new DXCC breathes slowly.',
+      'Drei Gesucht-Listen mit verschiedenen Farben und eine Ignorierliste, auch per Rechtsklick; Hinweisarten im Fenster schalten und färben; ein bis vier Bereiche (alle, lokal, DX, zu arbeiten); in der Stationskarte die Tabelle gearbeitet/bestätigt pro Band aus dem Log und der Verlauf von QSOs und Dekodierungen; Hinweise für an dich gerichtetes CQ, neuen Kontinent und Stichwörter; UTC-Stunden für Stimme und Töne und „Nicht an der Station“; ein neues DXCC atmet langsam.',
+      'Trois listes de recherchés avec des couleurs différentes et une liste d’ignorés, aussi par clic droit ; types d’alerte activés et colorés depuis la fenêtre ; une à quatre listes (tous, locaux, DX, à contacter) ; dans la fiche de la station le tableau contacté/confirmé par bande depuis le log et l’historique des QSO et des décodages ; alertes pour CQ dirigé vers toi, nouveau continent et mots-clés ; heures UTC pour voix et sons et « Absent de la station » ; un nouveau DXCC respire lentement.',
+      'Tres listas de deseados con colores distintos y una lista de ignorados, también con el clic derecho; tipos de aviso activados y coloreados desde la ventana; de uno a cuatro paneles (todos, locales, DX, por trabajar); en la ficha de la estación la tabla trabajado/confirmado por banda del registro y el historial de QSO y decodificaciones; avisos por CQ dirigido a ti, nuevo continente y palabras clave; horas UTC para voz y sonidos y «Fuera de la estación»; un nuevo DXCC respira despacio.',
+      'Três listas de desejados com cores diferentes e uma lista de ignorados, também pelo clique direito; tipos de alerta ligados e coloridos a partir da janela; de um a quatro painéis (todos, locais, DX, por contactar); na ficha da estação a tabela contactado/confirmado por banda do registo e o histórico de QSO e descodificações; alertas para CQ dirigido a ti, novo continente e palavras-chave; horas UTC para voz e sons e «Fora da estação»; um novo DXCC respira devagar.',
+    ],
+  },
+  {
+    kind: 'new',
+    title: [
       'CAT: FM dati da solo sulle frequenze FM',
       'CAT: data FM by itself on FM frequencies',
       'CAT: FM-Daten automatisch auf FM-Frequenzen',
