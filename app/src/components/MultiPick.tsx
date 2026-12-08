@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export interface PickOption {
@@ -29,6 +29,20 @@ export function MultiPick({
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
+  // dentro lo schermo: se sotto non c'e' posto il menu si apre sopra al pulsante, a destra si sposta a sinistra
+  useLayoutEffect(() => {
+    if (!open || !menu.current || !root.current) return;
+    const m = menu.current.getBoundingClientRect();
+    const b = root.current.getBoundingClientRect();
+    const margin = 4;
+    let top = b.bottom + 4;
+    if (top + m.height > window.innerHeight - margin) {
+      top = b.top - 4 - m.height >= margin ? b.top - 4 - m.height : Math.max(margin, window.innerHeight - margin - m.height);
+    }
+    const left = Math.max(margin, Math.min(b.left, window.innerWidth - margin - m.width));
+    setPos((p) => (p.top === top && p.left === left ? p : { top, left }));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => {
@@ -38,7 +52,10 @@ export function MultiPick({
       if (!inside) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);

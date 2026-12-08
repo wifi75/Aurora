@@ -201,7 +201,8 @@ function ClusterContestHead({ contest, filters, setSearch, change, linked, total
       setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      // con un menu a tendina aperto Esc chiude solo lui (se ne occupa il menu)
+      if (e.key === 'Escape' && !document.querySelector('.mpick-menu')) setOpen(false);
     };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
