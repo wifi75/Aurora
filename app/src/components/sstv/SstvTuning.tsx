@@ -7,9 +7,16 @@ import { onSstv } from '../../lib/sstvBus';
 export const TUNE_STEP_HZ = 6.25;
 export const TUNE_MAX_STEPS = 32;
 const HIST_BINS = 256;
-const HIST_CAP = 40;
-/** Le tre lineette rosse sono corte: partono dall'alto per 5 px. */
-export const MARK_LEN_PX = 5;
+/** Fascia in alto (px CSS) per le etichette e i triangolini dei tre segni. */
+export const MARK_STRIP_PX = 15;
+/** Quanto lontano dal segno si cerca la punta da allineare (in livelli: 16 = 100 Hz). */
+export const PEAK_SEARCH_LEVELS = 16;
+/** Una punta conta se supera questa frazione della punta piu' alta (e almeno PEAK_FLOOR). */
+const PEAK_MIN = 0.12;
+const PEAK_FLOOR = 2;
+/** Scala verticale: mai sotto SCALE_FLOOR (il rumore non si gonfia), punta piu' alta sempre sotto il bordo (margine SCALE_HEADROOM). */
+const SCALE_FLOOR = 8;
+const SCALE_HEADROOM = 1.2;
 /** Sotto questo scarto la sintonia si dice giusta (due passi: l'immagine non cambia a occhio). */
 const GOOD_HZ = 12.5;
 
@@ -37,9 +44,54 @@ export function stepsForSyncAt(hz: number): number {
   return Math.max(-TUNE_MAX_STEPS, Math.min(TUNE_MAX_STEPS, Math.round((hz - 1200) / TUNE_STEP_HZ)));
 }
 
+/** Lisciatura leggera 1-2-1 dei livelli: toglie i denti isolati senza spostare le punte. */
+export function smoothHist(values: readonly number[], n = HIST_BINS): number[] {
+  const out = new Array<number>(n).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    const a = values[i - 1] ?? values[i] ?? 0;
+    const b = values[i] ?? 0;
+    const c = values[i + 1] ?? values[i] ?? 0;
+    out[i] = (a + 2 * b + c) / 4;
+  }
+  return out;
+}
+
+/** Valore della curva (interpolazione cubica di Catmull-Rom) alla posizione frazionaria `pos`, dove il centro del livello i e' i. */
+export function curveAt(vals: readonly number[], pos: number): number {
+  const n = vals.length;
+  if (n === 0) return 0;
+  const i = Math.floor(pos);
+  const f = pos - i;
+  const at = (k: number) => vals[Math.max(0, Math.min(n - 1, k))] ?? 0;
+  const p0 = at(i - 1);
+  const p1 = at(i);
+  const p2 = at(i + 1);
+  const p3 = at(i + 2);
+  const v = 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+  return Math.max(0, v);
+}
+
+/** La punta piu' alta dell'istogramma (gia' lisciato) entro `half` livelli da `centre`; vuota se resta sotto la soglia. */
+export function findPeak(vals: readonly number[], centre: number, half = PEAK_SEARCH_LEVELS): { level: number; v: number } | null {
+  let best = -1;
+  let bestV = 0;
+  const lo = Math.max(0, Math.round(centre - half));
+  const hi = Math.min(vals.length - 1, Math.round(centre + half));
+  for (let i = lo; i <= hi; i += 1) {
+    const v = vals[i] ?? 0;
+    if (v > bestV) {
+      bestV = v;
+      best = i;
+    }
+  }
+  const top = vals.reduce((m, v) => Math.max(m, v), 0);
+  return best >= 0 && bestV >= Math.max(PEAK_FLOOR, PEAK_MIN * top) ? { level: best, v: bestV } : null;
+}
+
 /**
- * La sintonia SSTV in un riquadro: l'istogramma dei livelli del segnale degli ultimi secondi (blocco pieno), tre lineette (corta al
- * sincronismo, lunghe al nero e al bianco) spostate dalla correzione, il cursore della correzione a passi da 6,25 Hz e una riga che dice
+ * La sintonia SSTV in un riquadro: l'istogramma dei livelli del segnale degli ultimi secondi (linea accesa su fondo scuro, interpolata
+ * e con riempimento sfumato), tre segni (sincronismo 1200, nero 1500, bianco 2300 Hz) con linea tratteggiata e un pallino sulla punta piu'
+ * vicina (verde se allineata, ambra se da spostare), spostati dalla correzione, il cursore della correzione a passi da 6,25 Hz e una riga che dice
  * se la sintonia e' giusta o di quanto girare il VFO. Con il segnale sulle lineette la sintonia e' giusta.
  */
 export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: () => void }) {
@@ -48,6 +100,8 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
   // l'istogramma arriva ogni 0,1 s: sta in un riferimento e lo ridisegna requestAnimationFrame, senza passare dallo stato di React
   const hist = useRef<number[]>(rx.hist ?? []);
   const redraw = useRef<() => void>(() => undefined);
+  // tetto della scala verticale: sale subito con una punta nuova, scende piano (niente sfarfallio)
+  const scale = useRef({ top: SCALE_FLOOR, at: 0 });
   const [steps, setSteps] = useState(Math.round((rx.tune_hz ?? 0) / TUNE_STEP_HZ));
   const [offset, setOffset] = useState(rx.offset_hz);
   const pending = useRef(0);
@@ -98,23 +152,108 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
       if (c.width !== w) c.width = w;
       if (c.height !== h) c.height = h;
       const css = getComputedStyle(c);
-      const ink = css.getPropertyValue('--sstv-hist-ink').trim() || '#000';
-      const mark = css.getPropertyValue('--sstv-hist-mark').trim() || '#d00';
+      const col = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+      const line = col('--sstv-hist-line', '#3cf0d0');
+      const fill = col('--sstv-hist-fill', '#19d3c5');
+      const mark = col('--sstv-hist-mark', '#ff5a64');
+      const peakCol = col('--sstv-hist-peak', '#ffd24a');
+      const okCol = col('--sstv-hist-ok', '#4dff9a');
+      const text = col('--sstv-hist-text', '#cfe0ff');
+      const grid = col('--sstv-hist-grid', 'rgba(150,180,255,0.16)');
       ctx.clearRect(0, 0, w, h);
-      const binW = w / HIST_BINS;
-      ctx.fillStyle = ink;
-      const top = MARK_LEN_PX * dpr;
-      const values = hist.current;
-      for (let i = 0; i < HIST_BINS; i += 1) {
-        const v = Math.min(HIST_CAP, values[i] ?? 0);
-        if (v <= 0) continue;
-        const bh = (v / HIST_CAP) * (h - top);
-        ctx.fillRect(i * binW, h - bh, Math.ceil(binW), bh);
+      const top = Math.min(MARK_STRIP_PX * dpr, h * 0.4);
+      const base = h - dpr;
+      const span = base - top - dpr;
+      const xOfLevel = (lv: number) => ((lv + 0.5) / HIST_BINS) * w;
+      const smooth = smoothHist(hist.current);
+      const want = Math.max(SCALE_FLOOR, smooth.reduce((m, v) => Math.max(m, v), 0) * SCALE_HEADROOM);
+      // scende con un dimezzamento ogni 1,5 s, in tempo e non a fotogrammi
+      const now = performance.now();
+      const fall = scale.current.top * 0.5 ** ((now - scale.current.at) / 1500);
+      scale.current = { top: want > fall ? want : Math.max(want, fall), at: now };
+      const yOf = (v: number) => base - (Math.min(scale.current.top, v) / scale.current.top) * span;
+
+      // reticolo: mezza altezza e un tratto ogni 100 Hz (16 livelli)
+      ctx.lineWidth = Math.max(1, dpr * 0.6);
+      ctx.strokeStyle = grid;
+      ctx.beginPath();
+      ctx.moveTo(0, Math.round(base - span / 2) + 0.5);
+      ctx.lineTo(w, Math.round(base - span / 2) + 0.5);
+      for (let hz = 1200; hz <= 2400; hz += 100) {
+        const x = Math.round(xOfLevel(hzToLevel(hz))) + 0.5;
+        ctx.moveTo(x, base);
+        ctx.lineTo(x, base - 3 * dpr);
       }
-      ctx.fillStyle = mark;
+      ctx.stroke();
+
+      // tracciato a un punto per pixel (interpolato tra i livelli) con riempimento sfumato
+      if (smooth.some((v) => v > 0)) {
+        const pts: number[] = [];
+        for (let x = 0; x <= w; x += 1) pts.push(yOf(curveAt(smooth, (x / w) * HIST_BINS - 0.5)));
+        const grad = ctx.createLinearGradient(0, top, 0, base);
+        grad.addColorStop(0, fill);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, base);
+        pts.forEach((y, x) => ctx.lineTo(x, y));
+        ctx.lineTo(w, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = Math.max(1.25, 1.5 * dpr);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = line;
+        ctx.shadowColor = line;
+        ctx.shadowBlur = 4 * dpr;
+        ctx.beginPath();
+        pts.forEach((y, x) => (x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // i tre segni: linea tratteggiata che scende, triangolino ed etichetta; la punta piu' vicina e' un pallino
+      ctx.font = `700 ${Math.round(9 * dpr)}px ui-monospace, Consolas, monospace`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
       for (const m of tuneMarks(tuneRef.current)) {
-        const x = Math.round(((hzToLevel(m.hz) + 0.5) / HIST_BINS) * w);
-        ctx.fillRect(x - Math.max(1, dpr), 0, Math.max(2, 2 * dpr), MARK_LEN_PX * dpr);
+        const lv = hzToLevel(m.hz);
+        const x = Math.round(xOfLevel(lv));
+        ctx.strokeStyle = mark;
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, top);
+        ctx.lineTo(x + 0.5, base);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = mark;
+        ctx.beginPath();
+        ctx.moveTo(x - 4 * dpr, top - 5 * dpr);
+        ctx.lineTo(x + 4 * dpr, top - 5 * dpr);
+        ctx.lineTo(x, top);
+        ctx.closePath();
+        ctx.fill();
+        const label = String(m.hz - tuneRef.current);
+        const half = ctx.measureText(label).width / 2;
+        ctx.fillStyle = text;
+        ctx.fillText(label, Math.max(half, Math.min(w - half, x)), 0);
+        const pk = findPeak(smooth, lv);
+        if (pk) {
+          const px = xOfLevel(pk.level);
+          const py = yOf(pk.v);
+          const aligned = Math.abs(pk.level - lv) * TUNE_STEP_HZ < GOOD_HZ;
+          ctx.fillStyle = aligned ? okCol : peakCol;
+          ctx.strokeStyle = '#06101f';
+          ctx.lineWidth = Math.max(1, dpr);
+          ctx.beginPath();
+          ctx.arc(px, Math.max(top + 3 * dpr, py), 3 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
     };
     // un solo disegno per fotogramma, anche se gli eventi arrivano piu' fitti

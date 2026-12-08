@@ -5,7 +5,7 @@ import type { SstvRxStatus } from '../../api/client';
 vi.mock('../../api/client', () => ({ sstvTune: vi.fn(() => Promise.resolve()) }));
 import { sstvTune } from '../../api/client';
 import { emitSstv } from '../../lib/sstvBus';
-import { SstvTuning, hzToLevel, levelToHz, stepsForSyncAt, tuneMarks } from './SstvTuning';
+import { SstvTuning, curveAt, findPeak, hzToLevel, levelToHz, smoothHist, stepsForSyncAt, tuneMarks } from './SstvTuning';
 
 const RX: SstvRxStatus = { listening: true, receiving: true, mode: 'm1', width: 320, height: 256, rows: 20, sync: 1, offset_hz: 0, level_db: -30, last_image: null, tune_hz: 0, hist: [] };
 
@@ -23,6 +23,20 @@ describe('SstvTuning', () => {
     expect(tuneMarks(100).map((m) => m.hz)).toEqual([1300, 1600, 2400]);
     expect(stepsForSyncAt(1300)).toBe(16);
     expect(stepsForSyncAt(3000)).toBe(32);
+  });
+
+  it('smooths lightly, interpolates between levels and finds the peak next to a mark', () => {
+    const h = new Array(256).fill(0);
+    h[16] = 40;
+    const sm = smoothHist(h);
+    expect(sm[16]).toBe(20);
+    expect(sm[15]).toBe(10);
+    expect(curveAt(sm, 16)).toBe(20);
+    expect(curveAt(sm, 15.5)).toBeGreaterThan(10);
+    expect(curveAt(sm, 15.5)).toBeLessThan(20);
+    expect(findPeak(sm, 20)).toEqual({ level: 16, v: 20 });
+    expect(findPeak(sm, 60)).toBeNull();
+    expect(findPeak(new Array(256).fill(1), 16)).toBeNull();
   });
 
   it('moves in 6.25 Hz steps with the slider, the wheel and back to 0 with a double click', () => {
