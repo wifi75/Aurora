@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- **SSTV: menu laterale unico**: la pagina ha a sinistra una colonna (Componi | Ricevi, Analogico | Digitale, Frequenza in kHz, Modo, Vista, in «Componi» la Trasmissione con Trasmetti, Annulla, Ripeti, Nuova, in fondo le Impostazioni SSTV) uguale in ricezione e in composizione, alta quanto la scheda di ricezione; a destra solo il contenuto, che riempie lo spazio (immagine sempre in 4:3, sintonia sotto con la stessa larghezza, anteprima del compositore, cronologie piu' grandi). Il nominativo del corrispondente sta in cima al pannello del compositore. Tolti l'interruttore dell'ascolto («Ascolto spento») e l'avviso «da questo dispositivo l'ascolto non parte da solo»: con la pagina aperta si ascolta sempre. Riquadro dell'immagine e della sintonia spostabili (striscia in alto) e ridimensionabili (bordo destro) con il mouse, disposizione ricordata nel browser e «Ripristina disposizione» nel menu; sui telefoni e nelle finestre strette il menu diventa un blocco compatto in alto. Controlli tutti nello stesso stile, in tema chiaro e scuro.
 - **CAT, indirizzo CI-V in esadecimale (#173)**: il campo era numerico e chi scriveva «B2» (indirizzo della IC-7760, come sul manuale) si ritrovava «2» e la radio non rispondeva piu' a Hamlib. Ora accetta anche «B2», «B2h» e «0xB2» (lettere A-F, suffisso h o prefisso 0x = esadecimale; altrimenti decimale); 0 resta l'indirizzo di fabbrica del modello.
 
 ## 1.5.5 - 2026-12-08

@@ -1662,11 +1662,11 @@ html:root:root[data-bozza][data-theme='light'] .band-row select.mode-switch-sub 
 
 /* testata delle pagine SSTV, WEFAX e testuali (PSK, RTTY, CW): gli stessi controlli della barra della Stazione */
 html:root:root[data-bozza] .sstv-head :is(select, button, input[type='number'], input[type='text']):not(.detach-btn):not(.sstv-btn--pri) {
-  box-sizing: border-box; height: 28px !important; min-height: 28px !important;
-  border: 1px solid rgba(142, 123, 255, .35) !important; border-radius: 8px !important;
-  background-color: rgba(10, 16, 32, .55) !important; color: var(--text) !important; box-shadow: none !important;
-  font: inherit; font-size: 12px !important; font-weight: 600 !important; line-height: 1; letter-spacing: 0;
-  display: inline-flex; align-items: center; justify-content: center; text-align: center; padding: 0 11px;
+  box-sizing: border-box; height: var(--sb-h, 28px) !important; min-height: var(--sb-h, 28px) !important;
+  border: 1px solid var(--sb-bd, rgba(142, 123, 255, .35)) !important; border-radius: var(--sb-r, 8px) !important;
+  background-color: var(--sb-bg, rgba(10, 16, 32, .55)) !important; color: var(--sb-fg, var(--text)) !important; box-shadow: none !important;
+  font: inherit; font-size: var(--sb-fs, 12px) !important; font-weight: var(--sb-fw, 600) !important; line-height: 1; letter-spacing: 0;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; padding: 0 var(--sb-px, 11px);
 }
 html:root:root[data-bozza] .sstv-head select {
   appearance: none; -webkit-appearance: none; padding: 0 24px 0 11px; text-align-last: center; display: inline-block; line-height: 26px;
@@ -1677,41 +1677,41 @@ html:root:root[data-bozza] .sstv-head .wefax-step-btn { min-width: 28px; padding
 html:root:root[data-bozza] .sstv-head button.sstv-btn:not(.sstv-btn--pri):is([aria-label='−'], [aria-label='+']) { min-width: 28px; padding: 0 8px; }
 html:root:root[data-bozza] .sstv-head input[type='number'] { width: 52px; padding: 0 6px; }
 html:root:root[data-bozza] .sstv-head .sstv-btn--pri {
-  box-sizing: border-box; height: 28px !important; min-height: 28px !important; border-radius: 8px !important; padding: 0 11px;
-  border: 1px solid #8e7bff !important; background: rgba(142, 123, 255, .35) !important; color: #fff !important;
-  font-size: 12px !important; font-weight: 600 !important; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; height: var(--sb-h, 28px) !important; min-height: var(--sb-h, 28px) !important; border-radius: var(--sb-r, 8px) !important; padding: 0 var(--sb-px, 11px);
+  border: 1px solid var(--sb-pri-bd, #8e7bff) !important; background: var(--sb-pri-bg, rgba(142, 123, 255, .35)) !important; color: var(--sb-pri-fg, #fff) !important;
+  font-size: var(--sb-fs, 12px) !important; font-weight: var(--sb-fw, 600) !important; display: inline-flex; align-items: center; justify-content: center;
 }
-html:root:root[data-bozza] .sstv-head :is(select, button, input):not(.detach-btn):hover:not(:disabled):not(.sstv-btn--pri) { background-color: rgba(142, 123, 255, .22) !important; }
-html:root:root[data-bozza] .sstv-head :is(button.on, button.wefax-tog.on, button[aria-pressed='true']):not(.detach-btn) { background-color: rgba(44, 245, 164, .16) !important; color: #7ff0c0 !important; border-color: rgba(44, 245, 164, .55) !important; }
+html:root:root[data-bozza] .sstv-head :is(select, button, input):not(.detach-btn):hover:not(:disabled):not(.sstv-btn--pri) { background-color: var(--sb-hover, rgba(142, 123, 255, .22)) !important; }
+html:root:root[data-bozza] .sstv-head :is(button.on, button.wefax-tog.on, button[aria-pressed='true']):not(.detach-btn) { background-color: var(--sb-on-bg, rgba(44, 245, 164, .16)) !important; color: var(--sb-on-fg, #7ff0c0) !important; border-color: var(--sb-on-bd, rgba(44, 245, 164, .55)) !important; }
 html:root:root[data-bozza][data-theme='light'] .sstv-head :is(select, button, input[type='number'], input[type='text']):not(.detach-btn):not(.sstv-btn--pri) {
-  border-color: rgba(91, 69, 214, .45) !important; background-color: rgba(255, 255, 255, .7) !important; color: #1d2a44 !important;
+  border-color: var(--sb-bd, rgba(91, 69, 214, .45)) !important; background-color: var(--sb-bg, rgba(255, 255, 255, .7)) !important; color: var(--sb-fg, #1d2a44) !important;
 }
 html:root:root[data-bozza][data-theme='light'] .sstv-head select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d2a44' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
-html:root:root[data-bozza][data-theme='light'] .sstv-head :is(select, button, input):not(.detach-btn):hover:not(:disabled):not(.sstv-btn--pri) { background-color: #ece8ff !important; }
-html:root:root[data-bozza][data-theme='light'] .sstv-head :is(button.on, button.wefax-tog.on, button[aria-pressed='true']):not(.detach-btn) { background-color: rgba(11, 154, 106, .18) !important; color: #075c47 !important; border-color: rgba(11, 154, 106, .55) !important; }
+html:root:root[data-bozza][data-theme='light'] .sstv-head :is(select, button, input):not(.detach-btn):hover:not(:disabled):not(.sstv-btn--pri) { background-color: var(--sb-hover, #ece8ff) !important; }
+html:root:root[data-bozza][data-theme='light'] .sstv-head :is(button.on, button.wefax-tog.on, button[aria-pressed='true']):not(.detach-btn) { background-color: var(--sb-on-bg, rgba(11, 154, 106, .18)) !important; color: var(--sb-on-fg, #075c47) !important; border-color: var(--sb-on-bd, rgba(11, 154, 106, .55)) !important; }
 /* le schede della pagina SSTV (Ricevi/Componi, Analogico/Digitale) hanno il gradiente viola di sstv.css: sotto il verde della bozza va tolto, se no il testo verde finisce sul viola */
 html:root:root[data-bozza] .sstv-head .sstv-views button.on { background-image: none !important; box-shadow: none !important; }
-html:root:root[data-bozza][data-theme='light'] .sstv-head .sstv-btn--pri { background: rgba(91, 69, 214, .18) !important; color: #2b1d78 !important; border-color: #5b45d6 !important; }
+html:root:root[data-bozza][data-theme='light'] .sstv-head .sstv-btn--pri { background: var(--sb-pri-bg, rgba(91, 69, 214, .18)) !important; color: var(--sb-pri-fg, #2b1d78) !important; border-color: var(--sb-pri-bd, #5b45d6) !important; }
 
 /* pulsanti e menu dentro le pagine SSTV e WEFAX (Ferma ascolto, Scarta, Ricevi ora, scelta del modo...): stessa forma della testata */
 html:root:root[data-bozza] .sstv-page :is(button.sstv-btn, select.sstv-mode-select, .wefax-card select):not(.sstv-btn--pri):not(.sstv-btn--primary):not(.detach-btn) {
-  box-sizing: border-box; min-height: 28px !important;
-  border: 1px solid rgba(142, 123, 255, .35) !important; border-radius: 8px !important;
-  background-color: rgba(10, 16, 32, .55) !important; color: var(--text) !important; box-shadow: none !important;
-  font-size: 12px !important; font-weight: 600 !important; line-height: 1.1; text-align: center; justify-content: center;
+  box-sizing: border-box; min-height: var(--sb-h, 28px) !important;
+  border: 1px solid var(--sb-bd, rgba(142, 123, 255, .35)) !important; border-radius: var(--sb-r, 8px) !important;
+  background-color: var(--sb-bg, rgba(10, 16, 32, .55)) !important; color: var(--sb-fg, var(--text)) !important; box-shadow: none !important;
+  font-size: var(--sb-fs, 12px) !important; font-weight: var(--sb-fw, 600) !important; line-height: 1.1; text-align: center; justify-content: center;
 }
 html:root:root[data-bozza] .sstv-page :is(button.sstv-btn--pri, button.sstv-btn--primary) {
-  box-sizing: border-box; min-height: 28px !important; border-radius: 8px !important; border: 1px solid #8e7bff !important;
-  background: rgba(142, 123, 255, .35) !important; color: #fff !important; font-size: 12px !important; font-weight: 600 !important;
+  box-sizing: border-box; min-height: var(--sb-h, 28px) !important; border-radius: var(--sb-r, 8px) !important; border: 1px solid var(--sb-pri-bd, #8e7bff) !important;
+  background: var(--sb-pri-bg, rgba(142, 123, 255, .35)) !important; color: var(--sb-pri-fg, #fff) !important; font-size: var(--sb-fs, 12px) !important; font-weight: var(--sb-fw, 600) !important;
 }
-html:root:root[data-bozza] .sstv-page :is(button.sstv-btn, select.sstv-mode-select):hover:not(:disabled):not(.sstv-btn--pri):not(.sstv-btn--primary) { background-color: rgba(142, 123, 255, .22) !important; }
+html:root:root[data-bozza] .sstv-page :is(button.sstv-btn, select.sstv-mode-select):hover:not(:disabled):not(.sstv-btn--pri):not(.sstv-btn--primary) { background-color: var(--sb-hover, rgba(142, 123, 255, .22)) !important; }
 html:root:root[data-bozza][data-theme='light'] .sstv-page :is(button.sstv-btn, select.sstv-mode-select, .wefax-card select):not(.sstv-btn--pri):not(.sstv-btn--primary):not(.detach-btn) {
-  border-color: rgba(91, 69, 214, .45) !important; background-color: rgba(255, 255, 255, .7) !important; color: #1d2a44 !important;
+  border-color: var(--sb-bd, rgba(91, 69, 214, .45)) !important; background-color: var(--sb-bg, rgba(255, 255, 255, .7)) !important; color: var(--sb-fg, #1d2a44) !important;
 }
-html:root:root[data-bozza][data-theme='light'] .sstv-page :is(button.sstv-btn--pri, button.sstv-btn--primary) { background: rgba(91, 69, 214, .18) !important; color: #2b1d78 !important; border-color: #5b45d6 !important; }
-html:root:root[data-bozza][data-theme='light'] .sstv-page :is(button.sstv-btn, select.sstv-mode-select):hover:not(:disabled):not(.sstv-btn--pri):not(.sstv-btn--primary) { background-color: #ece8ff !important; }
+html:root:root[data-bozza][data-theme='light'] .sstv-page :is(button.sstv-btn--pri, button.sstv-btn--primary) { background: var(--sb-pri-bg, rgba(91, 69, 214, .18)) !important; color: var(--sb-pri-fg, #2b1d78) !important; border-color: var(--sb-pri-bd, #5b45d6) !important; }
+html:root:root[data-bozza][data-theme='light'] .sstv-page :is(button.sstv-btn, select.sstv-mode-select):hover:not(:disabled):not(.sstv-btn--pri):not(.sstv-btn--primary) { background-color: var(--sb-hover, #ece8ff) !important; }
 
 /* barra in basso delle pagine testuali (RX, Sq, AFC, BPF, Lock, Snap, frequenza, larghezza, baud): stessa forma delle altre barre */
 html:root:root[data-bozza] .digi-status :is(button.digi-st, select, input):not([type='checkbox']):not([type='range']) {

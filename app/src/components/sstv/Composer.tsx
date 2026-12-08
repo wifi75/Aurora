@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
@@ -121,7 +122,7 @@ function loadTemplates(): SavedTemplate[] {
 }
 
 /** Il compositore: foto di sfondo inquadrata, livelli di testo e forme, modelli, anteprima alla risoluzione del modo, «Trasmetti». */
-export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived, loadReceived }: { snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null> }) {
+export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived, loadReceived, barSlots, barActive = true }: { barSlots?: { mode: HTMLElement | null; tx: HTMLElement | null; edit: HTMLElement | null }; barActive?: boolean; snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null> }) {
   const t = useT();
   const station = useStatusPick(['de_call', 'de_grid', 'dx_call', 'report']);
   // il modo di trasmissione segue quello della ricezione (scelto o dell'ultima immagine in arrivo); si puo' sempre cambiare a mano
@@ -589,10 +590,8 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
 
   const layerName = (l: Layer): string => (l.kind === 'image' ? t('sstv.layer.image') : l.kind === 'text' ? l.text.split('\n')[0] || t('sstv.layer.text') : t(`sstv.layer.${l.shape === 'rect' ? 'rect' : l.shape}` as Key));
 
-  keys.current = { sending, canTransmit, transmit, onChanged };
-  return (
-    <section className="sstv-composer">
-      <div className="sstv-toolbar">
+  const txGroup = (
+      <>
         {sending ? (
           <button type="button" className="glass sstv-btn sstv-btn--danger sstv-btn--big sstv-toolbar-tx" title={t('sstv.tx.stopTip')} onClick={() => void sstvAbort().then(onChanged)}>
             {t('sstv.tx.stop')} <kbd>Esc</kbd>
@@ -617,6 +616,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
         {!sending && snap.tx.state === 'done' ? <span className="sstv-ok sstv-toolbar-state">{t('sstv.tx.done')}</span> : null}
         {!sending && snap.tx.state === 'aborted' ? <span className="sstv-warn sstv-toolbar-state">{t('sstv.tx.aborted')}</span> : null}
         {!sending && snap.tx.state === 'error' ? <span className="sstv-bad sstv-toolbar-state">{snap.tx.message ?? t('sstv.tx.error')}</span> : null}
+      </>
+  );
+  // il modo di trasmissione: nel menu laterale (solo analogico: robustezza e banda del digitale le disegna il menu stesso); da solo, nella barra
+  const modeGroup = (
+      <>
         {digital ? <DigitalModeFields snap={snap} onChanged={onChanged} disabled={sending} /> : (
         <label className="sstv-field sstv-field--inline sstv-field--mode" title={t('sstv.tx.mode')}>
           <span>{t('sstv.tx.modeShort')}</span>
@@ -629,10 +633,10 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
           </select>
         </label>
         )}
-        <label className="sstv-field sstv-field--call" title={t('sstv.tx.to')}>
-          <input aria-label={t('sstv.tx.to')} value={call} placeholder={station?.dx_call || t('sstv.tx.to')} onChange={(e) => setCall(e.target.value.toUpperCase().replace(/[^A-Z0-9/]/g, '').slice(0, 16))} />
-        </label>
         {digital ? <DigitalAdvancedMenu snap={snap} onChanged={onChanged} disabled={sending} /> : null}
+      </>
+  );
+  const editGroup = (
         <div className="sstv-toolbar-edit">
           <button type="button" className="glass sstv-btn" disabled={hist.past.length === 0} onClick={() => setHist(historyUndo)}>
             {t('sstv.undo')}
@@ -652,9 +656,25 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
             {t('sstv.clear')}
           </button>
         </div>
-      </div>
+  );
+  keys.current = { sending, canTransmit, transmit, onChanged };
+  return (
+    <section className="sstv-composer">
+      {barSlots ? (
+        <>
+          {barActive && barSlots.mode && !digital ? createPortal(modeGroup, barSlots.mode) : null}
+          {barActive && barSlots.tx ? createPortal(txGroup, barSlots.tx) : null}
+          {barActive && barSlots.edit ? createPortal(editGroup, barSlots.edit) : null}
+        </>
+      ) : (
+        <div className="sstv-toolbar">
+          {txGroup}
+          {modeGroup}
+          {editGroup}
+        </div>
+      )}
 
-      <div className="sstv-editor" style={{ '--sstv-art-w': `min(520px, calc(38vh / var(--ui-zoom, 1) * ${W} / ${H}))` } as CSSProperties}>
+      <div className="sstv-editor" style={{ '--sstv-art-w': `min(520px, calc(38vh / var(--ui-zoom, 1) * ${W} / ${H}))`, '--sstv-ar': String(W / H) } as CSSProperties}>
         {/* a sinistra il pannello a schede; a destra l'anteprima (solo con schermo largo), alto quanto l'anteprima */}
         <div className="sstv-center">
           <div
@@ -730,6 +750,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
 
         <aside className="sstv-panel sstv-tabs-panel">
           <div className="sstv-tabs-inner">
+            {/* il nominativo della stazione chiamata non e' un comando di trasmissione: entra nel testo con {CALL} e nel log; sta qui, non nella barra */}
+            <label className="sstv-callrow" title={t('sstv.tx.toTip')}>
+              <span>{t('sstv.tx.to')}</span>
+              <input aria-label={t('sstv.tx.to')} value={call} placeholder={station?.dx_call || t('sstv.tx.to')} onChange={(e) => setCall(e.target.value.toUpperCase().replace(/[^A-Z0-9/]/g, '').slice(0, 16))} />
+            </label>
             <div
               className="sstv-tabs"
               role="tablist"

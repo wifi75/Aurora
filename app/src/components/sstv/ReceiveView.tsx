@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getSstvCurrentBlob, sstvCurrentCleanUrl, sstvForce, sstvRx, type SstvSnapshot } from '../../api/client';
 import { useT } from '../../i18n';
 import { usePrefs } from '../../lib/prefs';
 import { useSstvMode } from '../../lib/sstvMode';
 import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
+import { Movable, loadLayout, saveLayout, type SstvLayout } from './Movable';
 
 /** Ogni quanto si ripulisce l'immagine mentre arriva (con «Pulita» scelta): la pulizia costa, non si rifa' a ogni riga. */
 const CLEAN_REFRESH_MS = 4000;
@@ -20,17 +22,21 @@ export function ReceiveView({
   snap,
   onChanged,
   onSaved,
-  onTransmit,
   onListen,
+  modeSlot,
+  viewSlot,
   tuning,
   log,
 }: {
   snap: SstvSnapshot;
   onChanged: () => void;
   onSaved: () => void;
-  onTransmit: () => void;
   /** L'operatore accende o spegne l'ascolto (la pagina lo tiene acceso finche' non lo spegne lui). */
   onListen?: (on: boolean) => void;
+  /** Il posto del menu laterale dove va il modo da forzare (solo analogico); `null` se la vista non e' quella attiva. */
+  modeSlot?: HTMLElement | null;
+  /** Il posto del menu laterale dove vanno i comandi della vista (Originale, Pulita, Dimensione reale, regolazioni). */
+  viewSlot?: HTMLElement | null;
   tuning?: ReactNode;
   log?: ReactNode;
 }) {
@@ -79,6 +85,9 @@ export function ReceiveView({
   const [cleanBusy, setCleanBusy] = useState(false);
   const lastClean = useRef(0);
   const rx = snap.rx;
+  // disposizione scelta a mano (larghezza e posto dei riquadri dell'immagine e della sintonia), ricordata nel browser
+  const [layout, setLayout] = useState<SstvLayout>(loadLayout);
+  const layoutSet = Object.keys(layout).length > 0;
 
   // all'apertura si riprende l'immagine in corso (o l'ultima finita) dal core
   useEffect(() => {
@@ -181,30 +190,38 @@ export function ReceiveView({
   };
   const sourceText = source === 'sync' ? t('sstv.rx.bySync') : source === 'forced' ? t('sstv.rx.byHand') : source === 'vis' ? t('sstv.rx.byVis') : null;
 
-  return (
-    <section className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'}>
-      <div className="sstv-stage">
-        <div className={native ? 'sstv-screen sstv-screen--native' : 'sstv-screen'} style={native ? { width: size.w, height: size.h, aspectRatio: `${size.w} / ${size.h}` } : { aspectRatio: `${size.w} / ${size.h}` }}>
-          <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} aria-label={t('sstv.view.rx')} />
-          {clean && hasImage ? (
-            <img
-              src={cleanSrc}
-              alt={t('sstv.clean.cleaned')}
-              className={`sstv-canvas sstv-canvas--clean${smooth ? '' : ' sstv-canvas--crisp'}${cleanBusy ? ' sstv-busy' : ''}`}
-              onLoad={() => setCleanBusy(false)}
-              onError={() => setCleanBusy(false)}
-            />
-          ) : null}
-          {rx.receiving ? <div className="sstv-scanline" style={{ top: `${(rows / Math.max(1, total)) * 100}%` }} aria-hidden="true" /> : null}
-          {!rx.receiving && rows === 0 ? <p className="sstv-screen-msg">{rx.listening ? (digital ? t('sstv.dig.waiting') : t('sstv.rx.waiting')) : t('sstv.rx.offHint')}</p> : null}
-          {/* il nominativo dell'FSK ID, accanto all'immagine come nell'MMSSTV */}
-          {fskCall ? (
-            <span className="sstv-fskid" title={t('sstv.rx.fskIdHint')}>
-              {fskCall}
-            </span>
-          ) : null}
-        </div>
-        <div className="sstv-rxbar">
+  // il modo da forzare sta nel menu laterale (sotto «Modo»), come il modo di trasmissione del compositore; in digitale non c'e': HamDRM si aggancia da solo
+  const forceBox =
+    digital || !modeSlot
+      ? null
+      : createPortal(
+          <>
+            <select className="sstv-mode-select" aria-label={t('sstv.rx.mode')} value={forceMode} onChange={(e) => setForceMode(e.target.value)}>
+              {snap.modes.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {modeLabel(m, false)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="glass sstv-btn"
+              title={t('sstv.rx.forceHint')}
+              onClick={act(() => {
+                onListen?.(true);
+                return sstvForce(forceMode);
+              })}
+            >
+              {t('sstv.rx.force')}
+            </button>
+          </>,
+          modeSlot,
+        );
+
+  // «Vista»: come si guarda l'immagine (originale o pulita, dimensione reale); nel menu laterale, sotto «Vista»
+  const viewBox = viewSlot
+    ? createPortal(
+        <>
           <span className="sstv-views" role="group" aria-label={t('sstv.clean.title')}>
             <button type="button" className={clean ? '' : 'on'} aria-pressed={!clean} onClick={() => setClean(false)}>
               {t('sstv.clean.original')}
@@ -215,6 +232,18 @@ export function ReceiveView({
           </span>
           <button type="button" className={native ? 'sstv-native on' : 'sstv-native'} aria-pressed={native} onClick={toggleNative} title={t('sstv.view.nativeTip')}>
             {t('sstv.view.native')}
+          </button>
+          <button
+            type="button"
+            className="sstv-layout-reset"
+            disabled={!layoutSet}
+            title={t('sstv.layout.resetTip')}
+            onClick={() => {
+              setLayout({});
+              saveLayout({});
+            }}
+          >
+            {t('sstv.layout.reset')}
           </button>
           {clean ? (
             <>
@@ -232,13 +261,50 @@ export function ReceiveView({
               </label>
             </>
           ) : null}
-          {note ? (
-            <span className={`sstv-note sstv-note--${note}`} role="status">
-              {note === 'saved' ? t('sstv.rx.saved') : t('sstv.rx.lost')}
+        </>,
+        viewSlot,
+      )
+    : null;
+
+  return (
+    <section className={log ? 'sstv-rx sstv-rx--log' : 'sstv-rx'} style={{ '--sstv-below': digital ? '16rem' : '8.5rem' } as CSSProperties}>
+      {forceBox}
+      {viewBox}
+      <div className="sstv-stage">
+        <Movable id="img" layout={layout} onLayout={setLayout}>
+        <div className={native ? 'sstv-screen sstv-screen--native' : 'sstv-screen'} style={native ? { width: size.w, height: size.h, aspectRatio: `${size.w} / ${size.h}` } : { aspectRatio: `${size.w} / ${size.h}` }}>
+          <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} aria-label={t('sstv.view.rx')} />
+          {clean && hasImage ? (
+            <img
+              src={cleanSrc}
+              alt={t('sstv.clean.cleaned')}
+              className={`sstv-canvas sstv-canvas--clean${smooth ? '' : ' sstv-canvas--crisp'}${cleanBusy ? ' sstv-busy' : ''}`}
+              onLoad={() => setCleanBusy(false)}
+              onError={() => setCleanBusy(false)}
+            />
+          ) : null}
+          {rx.receiving ? <div className="sstv-scanline" style={{ top: `${(rows / Math.max(1, total)) * 100}%` }} aria-hidden="true" /> : null}
+          {!rx.receiving && rows === 0 ? <p className="sstv-screen-msg">{digital ? t('sstv.dig.waiting') : t('sstv.rx.waiting')}</p> : null}
+          {/* il nominativo dell'FSK ID, accanto all'immagine come nell'MMSSTV */}
+          {fskCall ? (
+            <span className="sstv-fskid" title={t('sstv.rx.fskIdHint')}>
+              {fskCall}
             </span>
           ) : null}
         </div>
-        {tuning}
+        </Movable>
+        {note ? (
+          <div className="sstv-rxbar">
+            <span className={`sstv-note sstv-note--${note}`} role="status">
+              {note === 'saved' ? t('sstv.rx.saved') : t('sstv.rx.lost')}
+            </span>
+          </div>
+        ) : null}
+        {tuning ? (
+          <Movable id="tune" layout={layout} onLayout={setLayout}>
+            {tuning}
+          </Movable>
+        ) : null}
       </div>
 
       <aside className="sstv-side">
@@ -290,71 +356,10 @@ export function ReceiveView({
         </dl>
 
         <div className="sstv-actions">
-          {/* TX: trasmette l'immagine preparata nella pagina Trasmetti e porta li' */}
-          <button
-            type="button"
-            className="glass sstv-btn sstv-btn--primary sstv-btn--tx"
-            disabled={!snap.can_transmit || (digital && !snap.digital_tx_available) || rx.receiving || snap.tx.state === 'sending'}
-            title={rx.receiving ? t('sstv.rx.txWait') : t('sstv.rx.txHint')}
-            onClick={onTransmit}
-          >
-            {t('sstv.rx.tx')}
-          </button>
-          {rx.listening ? (
-            <button
-              type="button"
-              className="glass sstv-btn"
-              onClick={act(() => {
-                onListen?.(false);
-                return sstvRx('stop');
-              })}
-            >
-              {t('sstv.rx.stop')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="glass sstv-btn sstv-btn--primary"
-              onClick={act(() => {
-                onListen?.(true);
-                return sstvRx('start');
-              })}
-            >
-              {t('sstv.rx.start')}
-            </button>
-          )}
           <button type="button" className="glass sstv-btn" disabled={!rx.receiving} onClick={act(() => sstvRx('cancel'))}>
             {t('sstv.rx.cancel')}
           </button>
         </div>
-
-        {/* in digitale non c'e' un modo analogico da forzare: HamDRM si aggancia da solo */}
-        {digital ? null : (
-        <div className="sstv-force">
-          <label>
-            <span>{t('sstv.rx.mode')}</span>
-            <select className="sstv-mode-select" value={forceMode} onChange={(e) => setForceMode(e.target.value)}>
-              {snap.modes.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {modeLabel(m, false)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="glass sstv-btn"
-            title={t('sstv.rx.forceHint')}
-            onClick={act(() => {
-              onListen?.(true);
-              return sstvForce(forceMode);
-            })}
-          >
-            {t('sstv.rx.force')}
-          </button>
-          <p className="sstv-hint">{t('sstv.rx.forceHint')}</p>
-        </div>
-        )}
       </aside>
       {log}
     </section>

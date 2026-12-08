@@ -1,36 +1,48 @@
-import { Icon } from '../components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSstv, getSstvImageBlob, getSstvImages, postFrequency, sstvRx, sstvRxPage, sstvTune, type SstvImageEntry } from '../api/client';
 import { FreqPicker } from '../components/FreqPicker';
-import { gotoTextMode } from '../lib/digiGoto';
+import { REMOTE_HOST } from '../lib/phone';
 import { useListenWhileOpen } from '../lib/listenWhileOpen';
+import { gotoTextMode } from '../lib/digiGoto';
 import { bandPlanRows } from '../lib/bandplan';
 import { useBandFilter, visibleBands } from '../lib/bandFilter';
 import { bandOf } from '../lib/format';
 import { useStation } from '../state/station';
-import { DetachButton } from '../components/DetachButton';
 import { DetachedNote } from '../components/DetachedNote';
 import { Composer, type IncomingImage } from '../components/sstv/Composer';
 import { SstvLogCard } from '../components/sstv/LogCard';
 import { History } from '../components/sstv/History';
 import { ReceiveView } from '../components/sstv/ReceiveView';
 import { SstvTuning } from '../components/sstv/SstvTuning';
-import { DigitalRxPanel, FamilySwitch, familyOf } from '../components/sstv/Digital';
+import { DigitalRxPanel, familyOf } from '../components/sstv/Digital';
+import { SstvMenu } from '../components/sstv/SstvMenu';
+import { DetachButton } from '../components/DetachButton';
 import { useT } from '../i18n';
 import { useGroups } from '../lib/detached';
 import { retuneForSstv } from '../lib/modeRetune';
 import { toast } from '../lib/toast';
-import { REMOTE_HOST } from '../lib/phone';
-import { ListenGate } from '../components/ListenGate';
-import { openSettingsWindow } from '../lib/settingsWindow';
 import { onSstv } from '../lib/sstvBus';
 import '../styles/sstv.css';
 
-/** La pagina SSTV: ricezione o compositore nell'area principale, sotto le cronologie delle ricevute e delle trasmesse. */
-/** Sotto questo livello (dB sul fondo scala) l'ingresso e' muto: radio spenta o scheda audio senza segnale. */
-const SILENT_LEVEL_DB = -95;
+const TEXT_MODES: [string, string][] = [
+  ['psk31', 'PSK31'],
+  ['psk63', 'PSK63'],
+  ['qpsk31', 'QPSK31'],
+  ['throb', 'Throb'],
+  ['mt63', 'MT63'],
+  ['jtty', 'JTTY'],
+  ['amtor', 'Amtor'],
+  ['rtty', 'RTTY'],
+  ['cw', 'CW'],
+  ['olivia', 'Olivia'],
+  ['contestia', 'Contestia'],
+  ['ssb', 'SSB'],
+  ['sstv', 'SSTV'],
+  ['wefax', 'WEFAX'],
+];
 
+/** La pagina SSTV: menu laterale a sinistra; a destra ricezione o compositore, sotto le cronologie delle ricevute e delle trasmesse. */
 export function SstvPage({ solo = false }: { solo?: boolean } = {}) {
   const t = useT();
   const groups = useGroups();
@@ -52,8 +64,12 @@ function SstvBody({ solo }: { solo: boolean }) {
   const snap = useQuery({ queryKey: ['sstv'], queryFn: getSstv, retry: false, refetchInterval: 1000 });
   const images = useQuery({ queryKey: ['sstv-images'], queryFn: getSstvImages, retry: false });
   const [view, setView] = useState<'rx' | 'tx'>('rx');
+  // il modo analogico e i comandi di trasmissione stanno nel menu laterale: la vista attiva li disegna in questi tre posti
+  const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null);
+  const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null);
+  const [txSlot, setTxSlot] = useState<HTMLElement | null>(null);
+  const [editSlot, setEditSlot] = useState<HTMLElement | null>(null);
   const [incoming, setIncoming] = useState<IncomingImage | null>(null);
-  const [sendRequest, setSendRequest] = useState(0);
   const seq = useRef(0);
 
   const refresh = useCallback(() => void client.invalidateQueries({ queryKey: ['sstv'] }), [client]);
@@ -63,11 +79,9 @@ function SstvBody({ solo }: { solo: boolean }) {
   // salvo «Ascolto acceso all'avvio di Aurora»
   const keepListening = useRef(false);
   keepListening.current = snap.data?.settings.auto_receive === true;
-  // sul client remoto (telefono, portatile in rete) aprire la pagina non accende il motore: si ascolta solo dopo «Ascolta»
-  const [armed, setArmed] = useState(!REMOTE_HOST);
-  useListenWhileOpen(sstvRx, () => keepListening.current, refresh, sstvRxPage, armed);
+  useListenWhileOpen(sstvRx, () => keepListening.current, refresh, sstvRxPage, true);
 
-  // con la pagina aperta l'ascolto resta acceso finche' l'operatore non preme «Ferma ascolto», anche mentre compone (la ricezione vive
+  // con la pagina aperta l'ascolto resta sempre acceso (non c'e' un interruttore), anche mentre compone (la ricezione vive
   // nel motore e continua in sottofondo). L'accensione mandata una volta sola all'apertura poteva perdersi: motore non ancora pronto
   // quando la finestra si apre gia' sulla pagina SSTV, oppure un'altra vista (finestra staccata, telefono) che lasciando la pagina spegne
   // l'ascolto. Allora l'ascolto restava spento fino alla visita successiva: ora, se lo stato dice spento, si riaccende.
@@ -76,14 +90,16 @@ function SstvBody({ solo }: { solo: boolean }) {
   const listening = snap.data?.rx.listening;
   const txState = snap.data?.tx.state;
   useEffect(() => {
-    if (!armed || listening !== false || !wantListen.current || txState === 'sending') return;
+    if (listening !== false || !wantListen.current || txState === 'sending') return;
     if (Date.now() - lastStart.current < 2500) return;
     lastStart.current = Date.now();
     void sstvRx('start').then(refresh, refresh);
-  }, [armed, listening, txState, refresh]);
+  }, [listening, txState, refresh]);
   const onListen = useCallback((on: boolean) => {
     wantListen.current = on;
-    if (on) lastStart.current = Date.now();
+    if (on) {
+      lastStart.current = Date.now();
+    }
   }, []);
 
   // a fine trasmissione la cronologia delle trasmesse si aggiorna
@@ -144,96 +160,74 @@ function SstvBody({ solo }: { solo: boolean }) {
     lastDial.current = dialHz;
     if (before > 0 && dialHz > 0 && before !== dialHz && tuneHz !== 0) void sstvTune(0).then(refresh, refresh);
   }, [dialHz, tuneHz, refresh]);
-  // «Ricezione in corso» solo se arriva davvero un segnale: con la radio spenta il livello e' al minimo (silenzio digitale, -100 dB) e il bollino verde
-  // diceva il falso; in quel caso resta «in ascolto»
-  const silentInput = (rx?.level_db ?? 0) <= SILENT_LEVEL_DB;
-  const badge = sending ? 'sending' : rx?.receiving && !silentInput ? 'receiving' : rx?.receiving || rx?.listening ? 'listening' : 'off';
+  const freqPicker = (
+    <FreqPicker
+      bands={visibleBands(chosenBands, dialHz > 0 ? bandOf(dialHz) : null)}
+      dialHz={dialHz}
+      mode="SSTV"
+      khz
+      rows={data && familyOf(data) === 'digital' ? bandPlanRows('DSSTV').map((r) => ({ ...r, mode: 'SSTV' })) : bandPlanRows('SSTV')}
+      locked={sending}
+      onPick={(hz) => void postFrequency(hz).catch(() => undefined)}
+    />
+  );
+
+  const top = (
+    <>
+        <select
+          className="sstv-modesel"
+          value="sstv"
+          aria-label={t('digi.menu.mode')}
+          onChange={(e) => {
+            if (e.target.value === 'wefax') window.location.hash = '#/wefax';
+            else void gotoTextMode(e.target.value as Parameters<typeof gotoTextMode>[0]);
+          }}
+        >
+          {TEXT_MODES.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      {solo ? null : <DetachButton item="sstv" />}
+    </>
+  );
 
   return (
     <div className={`sstv-page${solo ? ' sstv-page--solo' : ''}`}>
-      <header className="sstv-head">
-        {/* il modo si cambia da qui: un modo testuale apre la loro pagina */}
-        <select className="sstv-modesel" value="sstv" aria-label={t('digi.menu.mode')} onChange={(e) => {
-          if (e.target.value === 'wefax') window.location.hash = '#/wefax';
-          else void gotoTextMode(e.target.value as 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty');
-        }}>
-          <option value="psk31">PSK31</option>
-          <option value="psk63">PSK63</option>
-          <option value="qpsk31">QPSK31</option>
-          <option value="throb">Throb</option>
-          <option value="mt63">MT63</option>
-          <option value="jtty">JTTY</option>
-          <option value="amtor">Amtor</option>
-          <option value="rtty">RTTY</option>
-          <option value="cw">CW</option>
-          <option value="olivia">Olivia</option>
-          <option value="contestia">Contestia</option>
-          <option value="ssb">SSB</option>
-          <option value="sstv">SSTV</option>
-          <option value="wefax">WEFAX</option>
-        </select>
-        <h1>
-          {t('sstv.title')}
-        </h1>
-        {/* «In ascolto» non serve (l'ascolto e' sempre acceso con la pagina aperta): l'etichetta compare solo negli altri stati */}
-        {badge !== 'listening' ? (
-          <span className={`sstv-badge sstv-badge--${badge}`} role="status">
-            <span className="sstv-dot" aria-hidden="true" />
-            {t(`sstv.state.${badge}`)}
-          </span>
-        ) : null}
-        {/* banda e frequenze SSTV dal piano di banda IARU */}
-        <FreqPicker bands={visibleBands(chosenBands, dialHz > 0 ? bandOf(dialHz) : null)} dialHz={dialHz} mode="SSTV" rows={data && familyOf(data) === 'digital' ? bandPlanRows('DSSTV').map((r) => ({ ...r, mode: 'SSTV' })) : bandPlanRows('SSTV')} locked={sending} onPick={(hz) => void postFrequency(hz).catch(() => undefined)} />
-        {data ? <FamilySwitch snap={data} onChanged={refresh} disabled={sending} /> : null}
-        <div className="sstv-views" role="tablist">
-          <button type="button" role="tab" aria-selected={view === 'rx'} className={view === 'rx' ? 'on' : ''} onClick={() => setView('rx')}>
-            {t('sstv.view.rx')}
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'tx'} className={view === 'tx' ? 'on' : ''} onClick={() => setView('tx')}>
-            {t('sstv.view.tx')}
-          </button>
-        </div>
-        {/* la rotella di sempre: apre le Impostazioni sulle schede dell'SSTV (finestra a parte, cosi' la pagina e l'ascolto restano) */}
-        {REMOTE_HOST ? null : (
-          <button type="button" className="solo-btn sstv-gear" title={t('sstv.set.title')} onClick={() => openSettingsWindow('sstv')}>
-            <Icon name="gear" />
-            <span>{t('sstv.set.title')}</span>
-          </button>
-        )}
-        {solo ? null : <DetachButton item="sstv" />}
-      </header>
-      {armed ? null : <ListenGate onListen={() => setArmed(true)} />}
+      <h1 className="sstv-title-sr">{t('sstv.title')}</h1>
 
       {snap.isError ? <p className="notice">{t('set.loadError')}</p> : null}
-      {data ? (
-        <div className="sstv-body">
-          <div className="sstv-main">
-          <div hidden={view !== 'rx'}>
-            {/* sotto il visore il riquadro di sintonia, largo quanto la scheda; a destra della scheda del modo il log del QSO */}
-            <ReceiveView
-              snap={data}
-              onChanged={refresh}
-              onSaved={refreshImages}
-              onTransmit={() => {
-                setView('tx');
-                setSendRequest((n) => n + 1);
-              }}
-              onListen={onListen}
-              tuning={familyOf(data) === 'digital' ? <DigitalRxPanel snap={data} onChanged={refresh} /> : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
-              log={<SstvLogCard dialHz={dialHz} />}
-            />
+      <div className="sstv-layout">
+        <SstvMenu snap={data} view={view} onView={setView} onChanged={refresh} sending={sending} freq={freqPicker} setModeSlot={setModeSlot} setViewSlot={setViewSlot} setTxSlot={setTxSlot} setEditSlot={setEditSlot} top={top} />
+        {data ? (
+          <div className="sstv-body">
+            <div className="sstv-main">
+              <div hidden={view !== 'rx'}>
+                {/* sotto il visore il riquadro di sintonia, largo quanto la scheda; a destra della scheda del modo il log del QSO */}
+                <ReceiveView
+                  snap={data}
+                  onChanged={refresh}
+                  onSaved={refreshImages}
+                  onListen={onListen}
+                  modeSlot={view === 'rx' ? modeSlot : null}
+                  viewSlot={view === 'rx' ? viewSlot : null}
+                  tuning={familyOf(data) === 'digital' ? <DigitalRxPanel snap={data} onChanged={refresh} /> : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
+                  log={<SstvLogCard dialHz={dialHz} />}
+                />
+              </div>
+              {/* il compositore resta montato: il lavoro non si perde passando a Ricevi */}
+              <div hidden={view !== 'tx'}>
+                <Composer barSlots={{ mode: modeSlot, tx: txSlot, edit: editSlot }} barActive={view === 'tx'} snap={data} incoming={incoming} onChanged={refresh} lastReceived={lastReceived} loadReceived={loadReceived} />
+              </div>
+            </div>
+            {/* le immagini ricevute e trasmesse stanno sotto: tutto resta in una pagina; le impostazioni sono nel menu laterale (rotella) */}
+            <aside className="sstv-side-col">
+              <History images={images.data ?? []} modes={data.modes} onChanged={refreshImages} onReuse={reuse} onReplyPicture={replyWithPicture} />
+            </aside>
           </div>
-          {/* il compositore resta montato: il lavoro non si perde passando a Ricevi */}
-          <div hidden={view !== 'tx'}>
-            <Composer snap={data} incoming={incoming} onChanged={refresh} sendRequest={sendRequest} lastReceived={lastReceived} loadReceived={loadReceived} />
-          </div>
-          </div>
-          {/* le immagini ricevute e trasmesse stanno sotto: tutto resta in una pagina; le impostazioni sono nelle Impostazioni (rotella) */}
-          <aside className="sstv-side-col">
-            <History images={images.data ?? []} modes={data.modes} onChanged={refreshImages} onReuse={reuse} onReplyPicture={replyWithPicture} />
-          </aside>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

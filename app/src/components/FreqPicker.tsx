@@ -17,16 +17,22 @@ interface Props {
   onHop?(): void;
   /** Righe proprie al posto della tabella del motore (piano di banda dei modi testuali e dell'SSTV). */
   rows?: readonly FrequencyEntry[];
+  /** Le frequenze in kHz (14230) invece che in MHz (14,230): menu laterale dell'SSTV. */
+  khz?: boolean;
 }
 
 /** Frequenza in MHz con tre decimali (quattro solo per le frequenze a centinaia di Hz: 7,0475; la manopola che segna 14,2290 per qualche hertz di scarto si legge 14,229). */
 const mhz = (hz: number) => (hz / 1e6).toFixed(hz % 100 === 0 && hz % 1000 !== 0 ? 4 : 3);
 
+/** Frequenza in kHz (un decimale solo se serve: 7047,5). */
+const kHz = (hz: number) => String(Math.round(hz / 100) / 10);
+
 /**
  * Come in WSJT-X, tutte le frequenze del modo in uso dalla tabella delle Frequenze: un pulsante con la frequenza attuale apre un pannello
  * con una riga per banda; la frequenza standard e' piena, le alternative (anche DXpedition) piu' tenui.
  */
-export function FreqPicker({ dialHz, mode, onPick, locked = false, bands: shown, onHop, rows: own }: Props) {
+export function FreqPicker({ dialHz, mode, onPick, locked = false, bands: shown, onHop, rows: own, khz = false }: Props) {
+  const fmt = khz ? kHz : mhz;
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -82,7 +88,8 @@ export function FreqPicker({ dialHz, mode, onPick, locked = false, bands: shown,
         }}
       >
         {current ? <span className="freq-picker-btn-band">{current}</span> : null}
-        <span className="freq-picker-btn-mhz">{dialHz > 0 ? mhz(dialHz) : '—'}</span>
+        <span className="freq-picker-btn-mhz">{dialHz > 0 ? fmt(dialHz) : '—'}</span>
+        {khz ? <span className="freq-picker-btn-unit">kHz</span> : null}
         <span className="mode-switch-caret" aria-hidden="true">
           ▾
         </span>
@@ -132,7 +139,7 @@ export function FreqPicker({ dialHz, mode, onPick, locked = false, bands: shown,
                         if (!locked && r.hz !== dialHz) onPick(r.hz);
                       }}
                     >
-                      {mhz(r.hz)}
+                      {fmt(r.hz)}
                       {r.region !== 'ALL' ? <sup>{r.region}</sup> : null}
                     </button>
                   ))}
