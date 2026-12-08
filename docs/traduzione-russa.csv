@@ -6832,7 +6832,7 @@ lor.d.decodes,Decodes,Декодирования
 lor.d.legend,"From Aurora's log: W worked, C confirmed.","Из журнала Aurora: W — была связь, C — подтверждена."
 lor.d.noDecodes,No decodes in the last 7 days,Нет декодирований за последние 7 дней
 lor.set.panels,Panels,Панели
-tip.lor.set.panels,"One to four side-by-side lists in the window, each with its own content.","От одного до четырёх списков рядом в окне, у каждого своё содержимое."
+tip.lor.set.panels,"One to four lists, stacked in the column floating over the view, each with its own content.","От одного до четырёх списков, один под другим в колонке поверх вида, у каждого своё содержимое."
 lor.set.panel,Panel,Панель
 lor.set.lists,Lists,Списки
 tip.lor.set.lists,Callsigns separated by spaces or commas. Wanted #1 is Aurora's wishlist.,Позывные через пробелы или запятые. Разыскиваемые №1 — список пожеланий Aurora.
@@ -6874,7 +6874,7 @@ lor.set.muteAurora,"With Lorenzo open, silence Aurora’s sounds","Когда Lo
 tip.lor.set.muteAurora,"While the Lorenzo window is open, Aurora stays silent for the news Lorenzo already reports (DXCC, zone, grid, prefix, callsign, wanted): Lorenzo’s rules decide. CQ, calls to you, transmission, logged QSOs and the other sounds remain. Once the window is closed (or 15 seconds after it hangs), everything is as before.","Пока окно Lorenzo открыто, Aurora молчит о новостях, о которых Lorenzo уже сообщает (DXCC, зона, квадрат, префикс, позывной, желаемые): решают правила Lorenzo. CQ, вызовы вам, передача, записанные QSO и прочие звуки остаются. Когда окно закрыто (или через 15 секунд после зависания), всё как прежде."
 lor.set.intro,"Aurora’s alert window, opened separately, even on a second screen. It shows the stations not to miss (new DXCC, zone, grid, state, prefix, POTA, SOTA, wanted) on a world map, a radar and a dashboard, and alerts you with sounds, voice, a small window and your phone. From its card you can call a station, ignore it or add it to the wanted list. It is optional and off by default, and it never transmits by itself. All its settings are below.","окно оповещений Aurora, открывается отдельно, в том числе на втором экране. Показывает на карте мира, радаре и панели станции, которые нельзя пропустить (новый DXCC, зона, квадрат, штат, префикс, POTA, SOTA, желаемые), и оповещает звуками, голосом, маленьким окном и через телефон. Из карточки можно вызвать станцию, игнорировать её или добавить в желаемые. Необязательно, по умолчанию выключено и никогда не передаёт само. Ниже — все настройки."
 lor.set.guide,Guide,Руководство
-lor.set.kindSound,Sound,Звук
+lor.set.kindSound,Which sound,Какой звук
 lor.set.soundDefault,Default,По умолчанию
 lor.set.uiSize,Interface size,Размер интерфейса
 tip.lor.set.uiSize,"Scales the text, bars, buttons and margins of the Lorenzo window together. Small: dense, for a small or second screen.","Масштабирует вместе текст, панели, кнопки и поля окна Lorenzo. Маленький: плотный, для небольшого или второго экрана."

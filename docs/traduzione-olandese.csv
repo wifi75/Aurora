@@ -6832,7 +6832,7 @@ lor.d.decodes,Decodes,Decodes
 lor.d.legend,"From Aurora's log: W worked, C confirmed.","Uit het log van Aurora: W gewerkt, C bevestigd."
 lor.d.noDecodes,No decodes in the last 7 days,Geen decodes in de laatste 7 dagen
 lor.set.panels,Panels,Panelen
-tip.lor.set.panels,"One to four side-by-side lists in the window, each with its own content.","Eén tot vier lijsten naast elkaar in het venster, elk met een eigen inhoud."
+tip.lor.set.panels,"One to four lists, stacked in the column floating over the view, each with its own content.","Eén tot vier lijsten, onder elkaar in de kolom die boven de weergave zweeft, elk met een eigen inhoud."
 lor.set.panel,Panel,Paneel
 lor.set.lists,Lists,Lijsten
 tip.lor.set.lists,Callsigns separated by spaces or commas. Wanted #1 is Aurora's wishlist.,Roepletters gescheiden door spaties of komma’s. Gezocht #1 is de verlanglijst van Aurora.
@@ -6874,7 +6874,7 @@ lor.set.muteAurora,"With Lorenzo open, silence Aurora’s sounds",Met Lorenzo op
 tip.lor.set.muteAurora,"While the Lorenzo window is open, Aurora stays silent for the news Lorenzo already reports (DXCC, zone, grid, prefix, callsign, wanted): Lorenzo’s rules decide. CQ, calls to you, transmission, logged QSOs and the other sounds remain. Once the window is closed (or 15 seconds after it hangs), everything is as before.","Zolang het Lorenzo-venster open is, zwijgt Aurora bij het nieuws dat Lorenzo al meldt (DXCC, zone, locatorvak, prefix, roepletters, gezocht): de regels van Lorenzo beslissen. CQ, oproepen naar jou, zenden, gelogde QSO's en de andere geluiden blijven. Is het venster dicht (of 15 seconden nadat het vastloopt), dan is alles weer als voorheen."
 lor.set.intro,"Aurora’s alert window, opened separately, even on a second screen. It shows the stations not to miss (new DXCC, zone, grid, state, prefix, POTA, SOTA, wanted) on a world map, a radar and a dashboard, and alerts you with sounds, voice, a small window and your phone. From its card you can call a station, ignore it or add it to the wanted list. It is optional and off by default, and it never transmits by itself. All its settings are below.","het meldingenvenster van Aurora, apart te openen, ook op een tweede scherm. Het toont op een wereldkaart, een radar en een dashboard de stations die je niet mag missen (nieuw DXCC, zone, locatorvak, staat, prefix, POTA, SOTA, gezocht) en waarschuwt je met geluiden, stem, een klein venster en je telefoon. Vanuit de kaart kun je een station aanroepen, negeren of aan de gezochte toevoegen. Het is optioneel, staat standaard uit en zendt nooit vanzelf. Hieronder vind je alle instellingen."
 lor.set.guide,Guide,Handleiding
-lor.set.kindSound,Sound,Geluid
+lor.set.kindSound,Which sound,Welk geluid
 lor.set.soundDefault,Default,Standaard
 lor.set.uiSize,Interface size,Grootte van de interface
 tip.lor.set.uiSize,"Scales the text, bars, buttons and margins of the Lorenzo window together. Small: dense, for a small or second screen.","Schaalt tekst, balken, knoppen en marges van het Lorenzo-venster samen. Klein: compact, voor een klein of tweede scherm."
