@@ -266,12 +266,31 @@ pub fn rows_parallel(img: &RgbImage, limit: usize, y0: usize, y1: usize, order: 
     let step = (y1 - y0).div_ceil(bands);
     let cuts: Vec<(usize, usize)> = (0..bands).map(|k| (y0 + k * step, (y0 + (k + 1) * step).min(y1))).filter(|(a, b)| a < b).collect();
     let parts: Vec<Vec<u8>> = std::thread::scope(|s| {
-        let handles: Vec<_> = cuts.iter().map(|&(a, b)| s.spawn(move || denoise_rows(img, limit, a, b, order, smooth, stats))).collect();
+        let handles: Vec<_> = cuts
+            .iter()
+            .map(|&(a, b)| {
+                s.spawn(move || {
+                    lower_priority();
+                    denoise_rows(img, limit, a, b, order, smooth, stats)
+                })
+            })
+            .collect();
         // un thread che non torna (non dovrebbe succedere): quella fascia si rifa' qui
         handles.into_iter().zip(&cuts).map(|(hd, &(a, b))| hd.join().unwrap_or_else(|_| denoise_rows(img, limit, a, b, order, smooth, stats))).collect()
     });
     parts.concat()
 }
+
+/// La pulizia lascia sempre il passo alla ricezione, all'audio e agli altri modi: i suoi thread girano a priorita' sotto la normale.
+#[cfg(windows)]
+pub fn lower_priority() {
+    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+    // SAFETY: GetCurrentThread e' una pseudo-maniglia del thread corrente, sempre valida
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+}
+
+#[cfg(not(windows))]
+pub fn lower_priority() {}
 
 /// Le righe `[y0, y1)` pulite (RGB, 3 byte per punto), guardando l'immagine solo fino alla riga `limit` (la parte gia' ricevuta) e solo
 /// le righe di contesto attorno: il risultato e' lo stesso che si avrebbe pulendo le prime `limit` righe in una volta con le stesse misure.

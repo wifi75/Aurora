@@ -68,7 +68,7 @@ impl LiveClean {
     }
 
     /// L'immagine in arrivo con `rows` righe ricevute; `dirty_from`: la prima riga cambiata dalla volta prima (quelle sopra sono uguali).
-    /// Restituisce le righe pulite cambiate (prima riga, quante), da mandare all'interfaccia.
+    /// Restituisce le righe pulite cambiate (prima riga, quante), da mandare all'interfaccia; `None` se nessuna e' cambiata.
     pub fn update(&mut self, img: &RgbImage, rows: usize, dirty_from: usize, threads: usize) -> Option<(usize, usize)> {
         self.fit(img);
         let rows = rows.min(img.height as usize);
@@ -101,10 +101,16 @@ impl LiveClean {
         }
         let data = denoise::rows_parallel(img, rows, first, rows, self.order, self.smooth, &stats, threads);
         let w3 = img.width as usize * 3;
-        self.out[first * w3..first * w3 + data.len()].copy_from_slice(&data);
+        let old = &mut self.out[first * w3..first * w3 + data.len()];
+        // all'interfaccia vanno solo le righe che sono cambiate davvero (di solito le nuove e poche sopra), non tutto il tratto ricalcolato
+        let changed: Vec<usize> = data.chunks(w3).zip(old.chunks(w3)).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+        old.copy_from_slice(&data);
         // le righe piu' su del contesto non cambiano piu', qualunque cosa arrivi sotto
         self.frozen = self.frozen.max(rows.saturating_sub(c));
-        Some((first, rows - first))
+        match (changed.first(), changed.last()) {
+            (Some(&a), Some(&b)) => Some((first + a, b + 1 - a)),
+            _ => None,
+        }
     }
 
     /// Tutta la parte ricevuta da capo, con le misure prese da capo (fine ricezione, sintonia, regolazioni nuove): con l'immagine finita
@@ -251,6 +257,7 @@ fn clean_event(live: &LiveClean, mode: Option<String>, first: usize, count: usiz
 
 /// Il thread della pulizia: aspetta le righe, le pulisce, manda `rx_clean_rows`. Non torna mai.
 pub fn run(hub: &CleanHub, emit: &dyn Fn(SstvEvent)) {
+    denoise::lower_priority();
     let mut live: Option<LiveClean> = None;
     loop {
         let Some((job, (order, smooth))) = hub.take() else { continue };
@@ -327,9 +334,12 @@ mod tests {
             let first = rows;
             rows = (rows + 3).min(128);
             rx.data[first * w3..rows * w3].copy_from_slice(&full.data[first * w3..rows * w3]);
-            let (a, n) = live.update(&rx, rows, first, 1).expect("righe pulite");
-            assert_eq!(a + n, rows, "si consegna fino all'ultima riga arrivata");
-            assert!(a + denoise::context_rows(denoise::DEFAULT_ORDER) + 3 >= rows, "si rifanno solo le ultime righe");
+            if let Some((a, n)) = live.update(&rx, rows, first, 1) {
+                assert!(a + n <= rows, "niente oltre l'ultima riga arrivata");
+                assert!(a + denoise::context_rows(denoise::DEFAULT_ORDER) + 3 >= rows, "si rifanno solo le ultime righe");
+            }
+            // la pulita copre sempre tutte le righe arrivate: quelle nuove non sono piu' nere
+            assert!(live.out[(rows - 1) * w3..rows * w3].iter().any(|&v| v != 0), "riga {} non pulita", rows - 1);
         }
         assert_eq!(live.full(&rx, 128, 2), Some((0, 128)));
         assert_eq!(live.image(), expected, "la pulita finale deve essere quella della passata unica");
