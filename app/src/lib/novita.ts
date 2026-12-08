@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'changed',
     title: [
       "SSTV: vista «Pulita» in diretta e sintonia analogica più reattiva",
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'fixed',
     title: [
       "SSTV: ricezione chiusa subito a fine segnale e «Salva» della foto pulita",
@@ -94,7 +94,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'changed',
     title: [
       "SSTV: riquadri a griglia e menu laterale più largo",
@@ -115,7 +115,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'new',
     title: [
       "CAT: modo FM e FM dati scritti nella radio",
@@ -136,7 +136,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'changed',
     title: [
       "Avviso «nessuna radio collegata» una volta sola",
@@ -157,7 +157,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'fixed',
     title: [
       "Cluster: menu a tendina dei filtri di nuovo visibili",
@@ -178,7 +178,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'changed',
     title: [
       "HamDRM: segnale in uscita più forte di 1,5 dB",
@@ -199,7 +199,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.5.9',
-    released: '2026-12-08T18:00:00Z',
+    released: '2026-12-08T16:19:28Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
