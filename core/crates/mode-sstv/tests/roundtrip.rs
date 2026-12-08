@@ -409,10 +409,11 @@ fn rows_between(img: &RgbImage, from: f64, to: f64) -> RgbImage {
     RgbImage { width: img.width, height: b - a, data: img.data[a as usize * w..b as usize * w].to_vec() }
 }
 
-/// ON7KEC (#93): con un'interruzione piu' lunga di 6 secondi (evanescenza) l'immagine ripartiva dall'alto del visore. Ora l'immagine resta una
-/// sola: le righe dell'interruzione sono nere e quelle dopo sono al loro posto, come in MMSSTV.
+/// Un'interruzione lunga (14 s senza segnale) chiude subito l'immagine, come MixW quando la stazione smette: la parte ricevuta si salva
+/// senza righe di fruscio in coda e, quando il segnale torna, la ricezione riparte da sola dal periodo delle righe. (Fino alla 1.5.8
+/// l'immagine restava aperta 30 s e le righe dopo andavano al loro posto, #93: il proprietario ha scelto la chiusura subito.)
 #[test]
-fn a_long_dropout_keeps_the_picture_and_the_lines_in_their_place() {
+fn a_long_dropout_closes_the_picture_and_the_signal_back_starts_a_new_one() {
     let m1 = SstvMode::Martin1.spec();
     let img = test_image(m1.width, m1.height);
     let mut audio = vec![0.0f32; RATE as usize / 2];
@@ -426,15 +427,18 @@ fn a_long_dropout_keeps_the_picture_and_the_lines_in_their_place() {
     }
     add_noise(&mut audio, 0.03, 23);
     let events = events_of(&audio, DecoderConfig::default());
-    assert_eq!(starts_of(&events), [SstvMode::Martin1], "una sola immagine: {:?}", starts_of(&events));
-    let done = last_image(&events).expect("immagine");
-    assert_eq!(done.mode, SstvMode::Martin1);
-    // le righe prima dell'interruzione e quelle dopo sono al loro posto
-    assert!(psnr(&rows_between(&img, 0.0, 0.28), &rows_between(&done.image, 0.0, 0.28)) > 20.0, "righe iniziali");
-    assert!(psnr(&rows_between(&img, 0.62, 1.0), &rows_between(&done.image, 0.62, 1.0)) > 20.0, "righe finali al loro posto");
+    let first = events.iter().find_map(|e| if let DecoderEvent::Finished(d) = e { Some(d.clone()) } else { None }).expect("prima immagine");
+    assert_eq!(first.mode, SstvMode::Martin1);
+    assert!(!first.complete);
+    let h = f64::from(first.image.height) / f64::from(m1.height);
+    assert!((0.28..=0.35).contains(&h), "parte salvata {h:.2}: fino all'interruzione, senza righe di fruscio");
+    assert!(psnr(&rows_between(&img, 0.0, 0.28), &rows_between(&first.image, 0.0, 0.28)) > 20.0, "righe iniziali");
+    // il segnale tornato riparte senza VIS
+    let by_sync = events.iter().any(|e| matches!(e, DecoderEvent::Started { mode: SstvMode::Martin1, by_sync: true, .. }));
+    assert!(by_sync, "{:?}", starts_of(&events));
 }
 
-/// Un segnale che finisce a meta' immagine: l'interruzione tollerata (30 s) non allunga l'immagine salvata con righe nere mai ricevute.
+/// Un segnale che finisce a meta' immagine: la chiusura non allunga l'immagine salvata con righe nere mai ricevute.
 #[test]
 fn a_signal_that_stops_halfway_is_saved_without_the_black_tail() {
     let m1 = SstvMode::Martin1.spec();

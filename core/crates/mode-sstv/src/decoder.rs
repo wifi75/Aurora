@@ -102,6 +102,9 @@ struct Rx {
     /// Primo gruppo letto sul ritmo di riga senza sincronismo da piu' righe (#145): diventa buono quando il sincronismo ricompare; se
     /// non ricompare (fine della trasmissione) le righe da qui in poi non entrano nell'immagine salvata.
     guess_from: Option<u32>,
+    /// Gruppi di fila senza sincronismo e senza segnale SSTV (fruscio o silenzio): non si disegnano e a [`END_QUIET_GROUPS`] la
+    /// ricezione si chiude, come MixW quando la stazione smette di trasmettere.
+    quiet: u32,
     phase_known: bool,
     /// Partita dal periodo delle righe, senza VIS: finche' i sincronismi trovati sono pochi puo' essere rumore.
     auto_sync: bool,
@@ -109,7 +112,8 @@ struct Rx {
 
 /// Quanti secondi di fila senza sincronismo chiudono la ricezione. Un'interruzione piu' breve (evanescenza, disturbo, un VFO girato) non chiude
 /// l'immagine: le righe di quel tratto restano nere e quelle dopo vanno al loro posto, come in MMSSTV (prima bastavano 6 secondi e al ritorno
-/// del segnale l'immagine ripartiva dall'alto del visore, segnalazione di ON7KEC, #93).
+/// del segnale l'immagine ripartiva dall'alto del visore, segnalazione di ON7KEC, #93). Vale per le righe che hanno ancora un segnale SSTV:
+/// senza segnale (fruscio o silenzio) la ricezione si chiude dopo [`END_QUIET_GROUPS`] gruppi.
 const MAX_LOST_S: f64 = 30.0;
 /// ...ma negli ultimi tratti dell'immagine (dal 90 %) bastano 6 secondi: il segnale e' quasi certamente finito (la trasmissione e' stata presa a
 /// meta' o si e' fermata prima della fine) e l'immagine si chiude e si salva subito, come prima.
@@ -364,6 +368,7 @@ impl Decoder {
             image: RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] },
             missed: 0,
             guess_from: None,
+            quiet: 0,
             phase_known: !forced,
             auto_sync: false,
         }
@@ -529,6 +534,18 @@ impl Decoder {
             if rx.missed == 0 {
                 rx.guess_from = None;
             }
+            // senza sincronismo e senza segnale SSTV (la stazione ha smesso, resta il fruscio alzato dal CAG o il silenzio) la riga non si
+            // disegna; dopo qualche gruppo cosi' la ricezione si chiude. Solo dopo il primo sincronismo buono: una partenza a mano aspetta
+            // il segnale. Un buco di una o due righe (evanescenza) non chiude: le righe restano nere e il conteggio riparte col segnale
+            if rx.missed > 0 && rx.sync_mag > 0.0 && !has_sstv_content(rx, g) {
+                rx.quiet += 1;
+                rx.next_group += 1;
+                if rx.quiet_ended() {
+                    break;
+                }
+                continue;
+            }
+            rx.quiet = 0;
             // senza sincronismo da qualche riga la riga si legge comunque dove la mette il ritmo di riga (retta dei sincronismi buoni, con la
             // deriva misurata), se nella riga c'e' segnale: un impulso coperto da evanescenza o disturbo non lascia la riga nera (#145). Senza
             // segnale (silenzio) la riga resta nera; la posizione avanza comunque con l'orologio, cosi' al ritorno le righe vanno al loro posto
@@ -558,7 +575,7 @@ impl Decoder {
         if let Some(first) = first_row {
             events.push(DecoderEvent::Rows { first, count: last_row - first });
         }
-        let lost = rx.lost_for(rx.max_lost_s());
+        let lost = rx.lost_for(rx.max_lost_s()) || rx.quiet_ended();
         if (rx.next_group >= groups || lost)
             && let Some(ev) = self.finish(true) {
                 events.push(ev);
@@ -620,6 +637,11 @@ impl Rx {
         if self.next_group * 10 >= self.spec.groups() * 9 { MAX_LOST_END_S } else { MAX_LOST_S }
     }
 
+    /// Abbastanza gruppi di fila senza sincronismo e senza segnale SSTV: la trasmissione e' finita.
+    fn quiet_ended(&self) -> bool {
+        self.quiet >= END_QUIET_GROUPS && f64::from(self.quiet) * self.spec.group_seconds() >= END_QUIET_S
+    }
+
     /// L'immagine e' senza sincronismo da almeno `seconds` secondi.
     fn lost_for(&self, seconds: f64) -> bool {
         self.missed >= 4 && f64::from(self.missed) * self.spec.group_seconds() >= seconds
@@ -640,6 +662,44 @@ fn has_signal(rx: &Rx, g: u32) -> bool {
     }
     let mag = rx.buf[start..end].iter().map(|p| p[0].hypot(p[1])).sum::<f32>() / (end - start) as f32;
     mag >= 0.1 * rx.sync_mag
+}
+
+/// Campioni di ogni blocco della misura dell'inviluppo (10 ms: l'evanescenza e il CAG sono piu' lenti).
+const ENVELOPE_BLOCK: usize = 120;
+/// Sotto questa costanza dell'inviluppo il tratto e' fruscio, non un segnale SSTV. Misure sulle prove (Martin 1, Scottie 1, PD 120,
+/// Robot 36): segnale pulito 1,00, con rumore a 22 dB 0,99, debole a 10 dB 0,87-0,90; solo fruscio 0,50-0,58 a qualunque volume,
+/// silenzio 0.
+const MIN_ENVELOPE: f32 = 0.7;
+/// Gruppi di fila senza sincronismo e senza segnale SSTV che chiudono la ricezione (la stazione ha smesso)...
+const END_QUIET_GROUPS: u32 = 4;
+/// ...e almeno questi secondi: nei modi veloci (righe da 150 ms) un buco di evanescenza di qualche riga non chiude l'immagine.
+const END_QUIET_S: f64 = 1.0;
+
+/// Costanza dell'inviluppo (0-1) dei prodotti del discriminatore, media sui blocchi da 10 ms: (Σ|p|)² / (n·Σ|p|²). Un segnale SSTV
+/// e' modulato in frequenza, ad ampiezza costante (1); il fruscio filtrato ha l'inviluppo di Rayleigh (circa 0,5). Non dipende dal
+/// volume: quando la stazione smette il CAG della radio alza il fruscio fino al livello del segnale, ma non lo rende costante.
+fn envelope_steadiness(buf: &[[f32; 2]]) -> f32 {
+    let (mut acc, mut total) = (0.0f32, 0u32);
+    for block in buf.as_chunks::<ENVELOPE_BLOCK>().0 {
+        let (s1, s2) = block.iter().fold((0.0f32, 0.0f32), |(a, b), p| {
+            let m = p[0].hypot(p[1]);
+            (a + m, b + m * m)
+        });
+        total += 1;
+        if s2 > 0.0 && s2.is_finite() {
+            acc += s1 * s1 / (s2 * block.len() as f32);
+        }
+    }
+    if total == 0 { 0.0 } else { acc / total as f32 }
+}
+
+/// Nel tratto del gruppo `g` (posizione prevista dalla retta) c'e' un segnale SSTV: inviluppo costante come quello di una portante
+/// modulata in frequenza. Il fruscio (anche forte) e il silenzio no.
+fn has_sstv_content(rx: &Rx, g: u32) -> bool {
+    let (a, b) = rx.fit;
+    let start = (a + b * f64::from(g) - rx.spec.sync_offset() * f64::from(RATE)).max(0.0) as usize;
+    let end = ((start as f64 + b) as usize).min(rx.buf.len());
+    end > start && envelope_steadiness(&rx.buf[start..end]) >= MIN_ENVELOPE
 }
 
 /// Cerca il sincronismo del gruppo `g` vicino alla posizione prevista e aggiorna la retta.
