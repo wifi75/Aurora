@@ -67,6 +67,25 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
   {
     kind: 'new',
     title: [
+      'Lorenzo: stati USA, province canadesi e telefono a finestra chiusa',
+      'Lorenzo: US states, Canadian provinces and phone with the window closed',
+      'Lorenzo: US-Staaten, kanadische Provinzen und Telefon bei geschlossenem Fenster',
+      'Lorenzo : États américains, provinces canadiennes et téléphone fenêtre fermée',
+      'Lorenzo: estados de EE. UU., provincias canadienses y teléfono con la ventana cerrada',
+      'Lorenzo: estados dos EUA, províncias canadianas e telefone com a janela fechada',
+    ],
+    text: [
+      'Il programma conosce lo stato USA o la provincia canadese di chi trasmette (dal log, da Alaska/Hawaii e dal prefisso canadese): avvisi «nuovo stato» anche per banda, anelli WAS e province nella plancia, riga dello stato nella scheda. Le notifiche sul telefono possono partire dal programma anche con la finestra chiusa (scelta spenta di fabbrica). Con tre o quattro pannelli la vista va in alto a tutta larghezza.',
+      'The program knows the US state or Canadian province of the station (from the log, Alaska/Hawaii and the Canadian prefix): “new state” alerts also per band, WAS and province rings on the dashboard, state row in the card. Phone notifications can be sent by the program even with the window closed (option off by default). With three or four panels the view moves to the top at full width.',
+      'Das Programm kennt den US-Staat oder die kanadische Provinz der Station (aus dem Log, Alaska/Hawaii und dem kanadischen Präfix): Hinweise „neuer Staat“ auch pro Band, Ringe WAS und Provinzen in der Übersicht, Zeile des Staates in der Karte. Telefonbenachrichtigungen kann das Programm auch bei geschlossenem Fenster senden (werkseitig aus). Mit drei oder vier Bereichen steht die Ansicht oben in voller Breite.',
+      'Le programme connaît l’État américain ou la province canadienne de la station (depuis le log, l’Alaska/Hawaï et le préfixe canadien) : alertes « nouvel État » aussi par bande, anneaux WAS et provinces dans le tableau, ligne de l’État dans la fiche. Les notifications sur le téléphone peuvent partir du programme même fenêtre fermée (option désactivée d’usine). Avec trois ou quatre panneaux la vue passe en haut sur toute la largeur.',
+      'El programa conoce el estado de EE. UU. o la provincia canadiense de la estación (del registro, de Alaska/Hawái y del prefijo canadiense): avisos «nuevo estado» también por banda, anillos WAS y provincias en el panel, fila del estado en la ficha. Las notificaciones en el teléfono las puede enviar el programa aunque la ventana esté cerrada (opción apagada de fábrica). Con tres o cuatro paneles la vista pasa arriba a todo el ancho.',
+      'O programa conhece o estado dos EUA ou a província canadiana da estação (do registo, do Alasca/Havai e do prefixo canadiano): alertas «novo estado» também por banda, anéis WAS e províncias no painel, linha do estado na ficha. As notificações no telefone podem ser enviadas pelo programa mesmo com a janela fechada (opção desligada de fábrica). Com três ou quatro painéis a vista passa para cima em toda a largura.',
+    ],
+  },
+  {
+    kind: 'new',
+    title: [
       'CAT: FM dati da solo sulle frequenze FM',
       'CAT: data FM by itself on FM frequencies',
       'CAT: FM-Daten automatisch auf FM-Frequenzen',
