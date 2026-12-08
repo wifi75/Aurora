@@ -784,9 +784,10 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
   .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; }
   .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: visible; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: static; }
-  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabbody { overflow: visible; }
+  /* il pannello di destra non allunga la pagina: ha l'altezza della colonna a sinistra e, se serve, scorre solo il corpo della scheda (Corrispondente e schede restano fissi in alto) */
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: hidden; min-height: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: absolute; inset: 0; }
+  .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabbody { flex: 1 1 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 }
 
 /* ===== riquadri dell'immagine e della sintonia spostabili e ridimensionabili a mano (solo schermo grande); l'immagine tiene sempre il suo rapporto ===== */
