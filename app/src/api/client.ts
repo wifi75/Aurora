@@ -2148,6 +2148,12 @@ export function sstvImageCleanUrl(id: string, order: number, smooth: number): st
   return `${BASE}/sstv/images/${encodeURIComponent(id)}/clean?order=${order}&smooth=${smooth}`;
 }
 
+/** Salva una foto dell'archivio con la finestra «Salva con nome» del programma Windows: il motore scrive i byte dell'immagine (pulita con `order` e `smooth`, o l'originale). Solo dal PC: altrove risponde 403/404 e si ripiega sul collegamento. */
+export async function saveSstvImage(id: string, clean: { order: number; smooth: number } | null): Promise<{ cancelled: boolean; path?: string }> {
+  const body = clean ? { clean: true, order: clean.order, smooth: clean.smooth } : { clean: false };
+  return (await (await request(`/sstv/images/${encodeURIComponent(id)}/save`, jsonInit(body))).json()) as { cancelled: boolean; path?: string };
+}
+
 export async function getSstvImageCleanBlob(id: string, order: number, smooth: number): Promise<Blob> {
   return (await request(`/sstv/images/${encodeURIComponent(id)}/clean?order=${order}&smooth=${smooth}`)).blob();
 }

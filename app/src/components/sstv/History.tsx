@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { deleteSstvImage, deleteSstvImages, sstvImageCleanUrl, sstvImageUrl, SSTV_DIGITAL_MODE, type SstvImageEntry, type SstvModeInfo } from '../../api/client';
+import { deleteSstvImage, deleteSstvImages, saveSstvImage, sstvImageCleanUrl, sstvImageUrl, SSTV_DIGITAL_MODE, type SstvImageEntry, type SstvModeInfo } from '../../api/client';
 import { useT } from '../../i18n';
 import { SSTV_DRAG_TYPE } from '../../lib/sstv';
 import { askConfirm } from '../ConfirmHost';
@@ -264,9 +264,16 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
     return () => window.removeEventListener('keydown', key);
   }, [onClose, onPrev, onNext]);
 
-  // il salvataggio e' un collegamento normale all'immagine (come «Scarica PNG» del WEFAX): il programma Windows lo scarica con la sua finestra,
-  // mentre un indirizzo blob creato al volo spesso non partiva
-  const save = () => {
+  // «Salva» scrive quello che si vede: dal programma Windows il motore apre «Salva con nome» e scrive i byte dell'immagine (pulita con i
+  // valori dei cursori, o l'originale); altrove (telefono, rete, browser) resta il collegamento di scaricamento, come «Scarica PNG» del WEFAX
+  const save = async () => {
+    const wanted = clean ? { order: applied.order, smooth: applied.level } : null;
+    try {
+      await saveSstvImage(entry.id, wanted);
+      return;
+    } catch {
+      // non dal PC (403) o fuori dal programma Windows (404): si ripiega sul collegamento di scaricamento
+    }
     const a = document.createElement('a');
     a.href = clean ? sstvImageCleanUrl(entry.id, applied.order, applied.level) : sstvImageUrl(entry.id);
     a.download = clean ? entry.file.replace(/(\.[^.]*)?$/, '-pulita$1') : entry.file;
@@ -335,7 +342,7 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
                 {t('sstv.img.replyPic')}
               </button>
             ) : null}
-            <button type="button" className="glass sstv-btn" onClick={save}>
+            <button type="button" className="glass sstv-btn" onClick={() => void save()}>
               {t('sstv.img.save')}
             </button>
             <button type="button" className="glass sstv-btn sstv-btn--danger" onClick={() => void remove()}>
