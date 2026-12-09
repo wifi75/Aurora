@@ -695,7 +695,14 @@ impl Sequencer {
         let translated = self.contest_view(decode);
         let decode = &translated;
         self.cur_slot = self.cur_slot.max(slot);
-        let (call, grid, directed) = match parse(&decode.text) {
+        // «DE <nominativo> 73» di un'altra stazione (la firma di chiusura dei modi JT con nominativo composto): il doppio clic la chiama come
+        // da un CQ, Tx1 o Tx2 con «Salta Tx1» (WSJT-X 3.3.0-beta13, «start a call when selecting DE signoff messages»). Quella del DX in corso
+        // resta com'era.
+        let parsed = match de_signoff_call(&decode.text) {
+            Some(call) if !same_station(&call, &self.his_call) => Message::Cq { modifier: None, call, grid: None },
+            _ => parse(&decode.text),
+        };
+        let (call, grid, directed) = match parsed {
             Message::Cq { call, grid, .. } => (call, grid, None),
             Message::Directed { to, from, body } => {
                 let to_me = same_station(&to, &self.my.call);
@@ -1942,6 +1949,18 @@ pub fn is_autoseq_73(text: &str) -> bool {
 }
 
 /// La prima parola di un messaggio se e' un nominativo (`DecodedText::call`), con il testo normalizzato.
+/// Il nominativo di una firma di chiusura «DE <nominativo> 73» (tre parole esatte), se e' un nominativo valido.
+fn de_signoff_call(text: &str) -> Option<String> {
+    let w: Vec<String> = text.split_whitespace().map(str::to_ascii_uppercase).collect();
+    match w.as_slice() {
+        [de, call, bye] if de == "DE" && bye == "73" => {
+            let call = call.trim_start_matches('<').trim_end_matches('>');
+            is_valid_call(call).then(|| call.to_string())
+        }
+        _ => None,
+    }
+}
+
 fn first_word_call(text: &str) -> (String, String) {
     let w = words(text);
     let first = w.first().cloned().unwrap_or_default();

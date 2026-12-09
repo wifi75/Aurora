@@ -1552,6 +1552,24 @@ fn follow_dx_frequency_option() {
     assert_eq!(b.tx_at(2, 0.4).map(|t| t.freq_hz), Some(1500));
 }
 
+/// Doppio clic su «DE <nominativo> 73» di un'altra stazione (WSJT-X 3.3.0-beta13): parte la chiamata a quel nominativo, Tx1 o Tx2 con «Salta Tx1».
+#[test]
+fn double_click_on_a_de_signoff_starts_a_call() {
+    for skip_tx1 in [false, true] {
+        let mut b = Bench::ft8(Options { skip_tx1, ..opts() });
+        let s = b.slot(1);
+        b.seq.reply_to(s, &Decoded::new("DE G0XYZ/W4 73", -10, 1500)).expect("la firma DE avvia la chiamata");
+        assert_eq!(b.seq.dx(), Some("G0XYZ/W4"));
+        assert_eq!(b.seq.ntx(), if skip_tx1 { 2 } else { 1 });
+        assert!(b.seq.is_enabled());
+    }
+    // altre forme con DE restano come prima
+    let mut b = Bench::ft8(opts());
+    let s = b.slot(1);
+    assert!(b.seq.reply_to(s, &Decoded::new("DE G0XYZ/W4 TNX", -10, 1500)).is_err());
+    assert!(b.seq.reply_to(s, &Decoded::new("DE 73", -10, 1500)).is_err());
+}
+
 // ---------------------------------------------------------------------------------------
 // Comandi, AutoSeq spento, eventi, errori
 // ---------------------------------------------------------------------------------------
