@@ -8,7 +8,7 @@ import { VOICE_ID, playAlert } from '../lib/voice';
 import { kindHex, kindLabel, panelLabel } from '../lorenzo/LorenzoWindow';
 import { ALERT_KINDS, CARD_SIZES, kindSound, UI_SIZES, DEFAULT_KEYS, HOT_ACTIONS, KIND_TAG, PANEL_KINDS, expandMacro, validFreeText, VIEWS, openLorenzoWindow, LORENZO_FULL_NAME, parseList, useLorenzoPrefs, type AlertKind, type CardSize, type UiSize, type KindRule, type LorenzoPrefs, type PanelKind } from '../lorenzo/model';
 import { Check } from './common';
-import { Actions, Cell, Group, Page } from './layout';
+import { Cell, Group, Page } from './layout';
 
 const BOOL_COLS = ['show', 'sound', 'voice', 'popup', 'phone', 'onlyCq', 'only73'] as const;
 const colLabel = (c: (typeof BOOL_COLS)[number] | 'minSnr'): Key => `lor.r.${c}` as Key;
@@ -81,11 +81,6 @@ export function LorenzoTab() {
           <b>{LORENZO_FULL_NAME}</b> — {t('lor.set.intro')}
         </p>
         <span className="lor-set-intro-btns">
-          {on ? (
-            <button type="button" className="glass" onClick={openLorenzoWindow}>
-              {t('lor.open')}
-            </button>
-          ) : null}
           <a className="glass" href={`${location.origin}/#/guida/s-lorenzo`} target="_blank" rel="noreferrer">
             {t('lor.set.guide')}
           </a>
@@ -138,11 +133,6 @@ export function LorenzoTab() {
             <Cell label={t('lor.set.keep')}>
               <input type="number" min={1} max={120} value={p.keepMin} onChange={(e) => set({ keepMin: Math.min(120, Math.max(1, Number(e.target.value) || 15)) })} />
             </Cell>
-            <Actions>
-              <button type="button" className="glass" onClick={openLorenzoWindow}>
-                {t('lor.open')}
-              </button>
-            </Actions>
           </>
         ) : null}
       </Group>
