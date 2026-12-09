@@ -526,6 +526,34 @@ impl CatService {
         self.cw_active.load(Ordering::SeqCst)
     }
 
+    /// «Passando a un modo digitale, metti la radio in USB dati» (richiesta #173, spenta di fabbrica): da chiamare SOLO quando Aurora ha appena
+    /// cambiato modo verso `aurora_mode` (non all'avvio, non alla chiusura, non al cambio di banda). Con Hamlib e TCI; con gli altri collegamenti
+    /// (OmniRig non riporta il modo, FT-991(A) Link, Cat4OM, HRD) per ora niente. Mai in trasmissione; gli errori del CAT finiscono nel registro
+    /// e non fermano il cambio di modo.
+    pub fn switch_to_data_mode(&self, aurora_mode: &str) {
+        if !self.config().data_mode_on_digital || self.transmitting() {
+            return;
+        }
+        match self.backend() {
+            Backend::Hamlib => {
+                if let Some(rig) = self.current() {
+                    match rig.switch_to_data_mode(aurora_mode) {
+                        Some(mode) => tracing::debug!("modo {aurora_mode}: radio in {mode}"),
+                        None => tracing::debug!("modo {aurora_mode}: modo della radio non cambiato"),
+                    }
+                }
+            }
+            Backend::Tci => {
+                if let Some(rig) = self.tci_rig()
+                    && let Err(e) = rig.switch_to_data_mode(aurora_mode)
+                {
+                    tracing::warn!("modo {aurora_mode}: USB dati non scritto via TCI: {e}");
+                }
+            }
+            other => tracing::debug!("modo {aurora_mode}: USB dati automatico non disponibile con {other:?}"),
+        }
+    }
+
     fn forward_cw_active(&self, on: bool) {
         if let Some(rig) = self.current() {
             rig.set_cw_active(on);

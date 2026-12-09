@@ -183,6 +183,27 @@ pub fn effective_cat_mode(digital: CatMode, cw: CatMode, cw_active: bool, fm_aut
     }
 }
 
+/// I modi di Aurora che sulla radio vogliono USB dati (richiesta #173): i modi del motore (FT8, FT4, JT65, JT9, JT4, Q65, MSK144, FST4,
+/// FST4W, WSPR) e i modi testuali in banda laterale (PSK, Olivia, Contestia, MFSK, Thor, Domino, FSQ, JS8). Non lo vogliono CW e RTTY
+/// (hanno il loro modo sulla radio), SSTV, DRM e WEFAX (si usano anche in FM o in USB/LSB scelti dall'operatore) e tutto il resto.
+pub fn aurora_mode_wants_data(mode: &str) -> bool {
+    let m = mode.trim().to_uppercase();
+    if crate::modes::button_id(&m).is_some() {
+        return true;
+    }
+    ["PSK", "BPSK", "QPSK", "OLIVIA", "CONTESTIA", "MFSK", "THOR", "DOMINO", "FSQ", "JS8"].iter().any(|p| m.starts_with(p))
+}
+
+/// «Passando a un modo digitale, metti la radio in USB dati» (richiesta #173): il modo da scrivere al cambio di modo di Aurora, oppure `None`
+/// (opzione spenta, modo di Aurora che non vuole USB dati, oppure «Modo» gia' scelto: allora Aurora scrive gia' quello a ogni cambio di
+/// frequenza e non lo si contraddice). Sulle frequenze FM con l'FM automatico (#180) vale la sua scelta (FM dati o FM).
+pub fn data_mode_target(enabled: bool, chosen: CatMode, aurora_mode: &str, dial_hz: Option<u64>, fm_auto: bool, has_data_fm: bool) -> Option<CatMode> {
+    if !enabled || chosen != CatMode::None || !aurora_mode_wants_data(aurora_mode) {
+        return None;
+    }
+    Some(auto_fm_cat_mode(CatMode::Data, dial_hz, fm_auto, has_data_fm))
+}
+
 /// Tutto cio' che serve per collegare una radio.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -216,6 +237,10 @@ pub struct RigConfig {
     /// «Sulle frequenze FM scrivi FM dati invece di USB dati» (richiesta #180): spento di fabbrica; acceso, dove il modo scelto si scrive gia'
     /// (cambio di frequenza, collegamento, CW) sulle frequenze FM del piano di banda va FM dati (o FM), vedi [`auto_fm_cat_mode`].
     pub fm_auto: bool,
+    /// «Passando a un modo digitale, metti la radio in USB dati» (richiesta #173): spento di fabbrica (Aurora non scrive il modo da sola); acceso,
+    /// con «Modo» su «Non cambiare», al cambio di modo di Aurora verso un modo digitale la radio passa a USB dati se non c'e' gia', vedi
+    /// [`data_mode_target`]. Mai all'avvio, alla chiusura o al cambio di banda, mai in trasmissione.
+    pub data_mode_on_digital: bool,
     /// Indirizzo CI-V delle Icom; 0 = quello del modello.
     pub civ_address: u8,
     /// Intervallo di lettura (s); per le seriali non scende sotto 2.
@@ -311,6 +336,7 @@ impl Default for RigConfig {
             cat_mode: CatMode::None,
             cw_mode: CatMode::None,
             fm_auto: false,
+            data_mode_on_digital: false,
             civ_address: 0,
             poll_secs: 2,
             auto_connect: false,
@@ -1157,6 +1183,27 @@ mod tests {
         // file vecchi senza la chiave: spenta
         let old: RigConfig = serde_json::from_str(r#"{"model":1036,"cat_mode":"data"}"#).expect("file vecchio");
         assert!(!old.fm_auto && !RigConfig::default().fm_auto);
+    }
+
+    #[test]
+    fn data_mode_on_digital_is_off_and_only_for_sideband_data_modes() {
+        // #173: file vecchi senza la chiave e valori di fabbrica: spenta
+        let old: RigConfig = serde_json::from_str(r#"{"model":1036}"#).expect("file vecchio");
+        assert!(!old.data_mode_on_digital && !RigConfig::default().data_mode_on_digital);
+        for m in ["FT8", "ft4", "JT65", "JT9", "JT4", "Q65", "Q65-30A", "MSK144", "FST4", "FST4W-120", "WSPR", "PSK31", "BPSK63", "OLIVIA", "JS8"] {
+            assert!(aurora_mode_wants_data(m), "{m}");
+        }
+        for m in ["CW", "RTTY", "SSTV", "DRM", "WEFAX", "SSB", "FM", "AM", ""] {
+            assert!(!aurora_mode_wants_data(m), "{m}");
+        }
+        // spenta, Aurora in CW o con un «Modo» gia' scelto (lo scrive gia' lui): niente
+        assert_eq!(data_mode_target(false, CatMode::None, "FT8", Some(14_074_000), false, true), None);
+        assert_eq!(data_mode_target(true, CatMode::None, "CW", Some(14_074_000), false, true), None);
+        assert_eq!(data_mode_target(true, CatMode::Usb, "FT8", Some(14_074_000), false, true), None);
+        // accesa: USB dati, FM dati sulle frequenze FM con l'FM automatico
+        assert_eq!(data_mode_target(true, CatMode::None, "FT8", Some(14_074_000), false, true), Some(CatMode::Data));
+        assert_eq!(data_mode_target(true, CatMode::None, "FT8", Some(145_500_000), true, true), Some(CatMode::DataFm));
+        assert_eq!(data_mode_target(true, CatMode::None, "FT8", Some(145_500_000), true, false), Some(CatMode::Fm));
     }
 
     #[test]

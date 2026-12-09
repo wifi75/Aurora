@@ -673,7 +673,12 @@ impl Inner {
     /// Il nome per Hamlib del modo da scrivere adesso, con i ripieghi gia' scoperti (`PKTUSB` -> `USB`, `PKTLSB` -> `LSB`); `None` = non si
     /// tocca (scelta «Non cambiare», oppure un modo che la radio ha gia' rifiutato in questa sessione).
     fn wanted_cat_mode(&self, dial_hz: Option<u64>) -> Option<&'static str> {
-        match self.active_cat_mode(dial_hz) {
+        self.resolve_cat_mode(self.active_cat_mode(dial_hz))
+    }
+
+    /// Il nome per Hamlib di `mode` con i ripieghi gia' scoperti in questa sessione (vedi [`Inner::wanted_cat_mode`]).
+    fn resolve_cat_mode(&self, mode: CatMode) -> Option<&'static str> {
+        match mode {
             CatMode::DataFm if self.config.fm_auto && self.pktfm_fallback.load(Ordering::SeqCst) => Some("FM"),
             CatMode::Data if self.pktusb_fallback.load(Ordering::SeqCst) => Some("USB"),
             CatMode::DataLsb if self.pktlsb_fallback.load(Ordering::SeqCst) => Some("LSB"),
@@ -692,6 +697,11 @@ impl Inner {
     /// gli altri modi rifiutati non si scrivono piu' (la radio resta com'e') e l'avviso esce una volta sola.
     fn set_cat_mode(&self, link: &Link, dial_hz: Option<u64>) -> Option<String> {
         let wanted = self.wanted_cat_mode(dial_hz)?;
+        self.write_cat_mode(link, wanted)
+    }
+
+    /// Scrive `wanted` (nome Hamlib) se la radio non e' gia' li', con i ripieghi di [`Inner::set_cat_mode`].
+    fn write_cat_mode(&self, link: &Link, wanted: &'static str) -> Option<String> {
         let current = link.client().mode().map(|m| m.0).ok();
         if current.as_deref().is_some_and(|c| mode_satisfies(wanted, c)) {
             return Some(wanted.to_string());
@@ -1771,6 +1781,26 @@ impl HamlibRig {
         inner.queue_quick_reads();
     }
 
+    /// «Passando a un modo digitale, metti la radio in USB dati» (#173): Aurora e' appena passata al modo digitale `aurora_mode`; con l'opzione
+    /// accesa e «Modo» su «Non cambiare» la radio va in USB dati (o FM dati sulle frequenze FM con l'FM automatico) se non c'e' gia', con gli
+    /// stessi ripieghi del modo scelto (PKTUSB rifiutato -> USB, radio gia' in USB non riscritta). Mai in trasmissione; errori solo nel registro.
+    /// Restituisce il modo scritto o trovato gia' a posto (`None` = niente da fare o non riuscito).
+    pub fn switch_to_data_mode(&self, aurora_mode: &str) -> Option<String> {
+        let inner = &self.inner;
+        let cfg = &inner.config;
+        let dial = inner.known_dial();
+        let target = crate::cat_config::data_mode_target(cfg.data_mode_on_digital, cfg.cat_mode, aurora_mode, dial, cfg.fm_auto, true)?;
+        if inner.transmitting() {
+            return None;
+        }
+        let link = inner.connected_link().ok()?;
+        let wanted = inner.resolve_cat_mode(target)?;
+        inner.epoch.fetch_add(1, Ordering::SeqCst);
+        let done = inner.write_cat_mode(&link, wanted);
+        inner.queue_quick_reads();
+        done
+    }
+
     pub fn set_radio_mode(&self, mode: &str) -> Result<(), RigError> {
         let link = self.inner.connected_link()?;
         self.inner.epoch.fetch_add(1, Ordering::SeqCst);
@@ -2794,6 +2824,44 @@ mod tests {
         assert!(!fake.commands().iter().any(|c| c.starts_with("M ")), "{:?}", fake.commands());
         rig.set_frequency(14_030_000).expect("QSY");
         assert_eq!(fake.mode(), "PKTUSB");
+    }
+
+    #[test]
+    fn switching_to_a_digital_mode_writes_data_usb_only_with_the_option() {
+        // #173: spenta (di fabbrica) nessun comando di modo
+        let fake = FakeRigctld::start(14_074_000);
+        fake.set_mode("CW");
+        let rig = start(&fake, RigConfig::default());
+        fake.clear_commands();
+        assert_eq!(rig.switch_to_data_mode("FT8"), None);
+        assert!(!fake.commands().iter().any(|c| c.starts_with("M ")), "{:?}", fake.commands());
+        assert_eq!(fake.mode(), "CW");
+        // accesa, radio in CW, «Modo» su «Non cambiare»: USB dati
+        let fake = FakeRigctld::start(14_074_000);
+        fake.set_mode("CW");
+        let rig = start(&fake, RigConfig { data_mode_on_digital: true, ..RigConfig::default() });
+        assert_eq!(fake.mode(), "CW", "al collegamento non si scrive niente");
+        assert_eq!(rig.switch_to_data_mode("FT4").as_deref(), Some("PKTUSB"));
+        assert_eq!(fake.mode(), "PKTUSB");
+        // accesa ma Aurora passa al CW: niente
+        fake.set_mode("LSB");
+        fake.clear_commands();
+        assert_eq!(rig.switch_to_data_mode("CW"), None);
+        assert!(!fake.commands().iter().any(|c| c.starts_with("M ")), "{:?}", fake.commands());
+        // accesa e radio gia' in USB dati (anche USB-D2): nessun comando
+        for already in ["PKTUSB", "USB-D2"] {
+            fake.set_mode(already);
+            fake.clear_commands();
+            assert!(rig.switch_to_data_mode("FT8").is_some());
+            assert!(!fake.commands().iter().any(|c| c.starts_with("M ")), "{already}: {:?}", fake.commands());
+        }
+        // PKTUSB rifiutato: USB, come per il modo scelto
+        let fake = FakeRigctld::start(14_074_000);
+        fake.set_mode("CW");
+        fake.refuse_mode("PKTUSB");
+        let rig = start(&fake, RigConfig { data_mode_on_digital: true, ..RigConfig::default() });
+        assert_eq!(rig.switch_to_data_mode("FT8").as_deref(), Some("USB"));
+        assert_eq!(fake.mode(), "USB");
     }
 
     #[test]

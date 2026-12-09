@@ -482,6 +482,8 @@ struct Inner {
     cw_active: AtomicBool,
     /// «FM dati sulle frequenze FM» (#180).
     fm_auto: bool,
+    /// «Passando a un modo digitale, metti la radio in USB dati» (#173).
+    data_mode_on_digital: bool,
     split: SplitMode,
     power_on: bool,
     power_off: bool,
@@ -965,6 +967,7 @@ impl TciRig {
             cat_mode: config.cat_mode,
             cw_mode: config.cw_mode,
             fm_auto: config.fm_auto,
+            data_mode_on_digital: config.data_mode_on_digital,
             cw_active: AtomicBool::new(false),
             split: config.split,
             power_on: config.power_on,
@@ -1043,6 +1046,26 @@ impl TciRig {
             inner.confirm(&cmd_modulation(inner.rx, name), MODE_ECHO, |s| s.mode_is(name))?;
         }
         Ok(())
+    }
+
+    /// «Passando a un modo digitale, metti la radio in USB dati» (#173): come [`crate::hamlib_rig::HamlibRig::switch_to_data_mode`] (TCI non ha
+    /// l'FM dati: sulle frequenze FM con l'FM automatico va l'FM). Mai in trasmissione; `Ok(false)` = niente da fare.
+    pub fn switch_to_data_mode(&self, aurora_mode: &str) -> Result<bool, RigError> {
+        let inner = &self.inner;
+        let Some(target) = crate::cat_config::data_mode_target(inner.data_mode_on_digital, inner.cat_mode, aurora_mode, inner.dial(), inner.fm_auto, false)
+        else {
+            return Ok(false);
+        };
+        inner.connected()?;
+        if self.transmitting() {
+            return Ok(false);
+        }
+        let Some(name) = tci_mode(target) else { return Ok(false) };
+        if inner.mode_is(name) {
+            return Ok(false);
+        }
+        inner.confirm(&cmd_modulation(inner.rx, name), MODE_ECHO, |s| s.mode_is(name))?;
+        Ok(true)
     }
 
     /// Aurora entra in CW o ne esce: se il modo da scrivere cambia lo si manda subito (mai in trasmissione).

@@ -1650,6 +1650,8 @@ pub async fn switch_mode(state: &AppState, mode: &str) -> Result<Option<u64>, St
         }
     }
     let status_dial = state.current_status().filter(|s| s.dial_hz > 0).map(|s| s.dial_hz);
+    let previous_mode = state.current_status().map(|s| s.mode);
+    let new_mode = mode.clone();
     let frequencies = std::sync::Arc::clone(&state.frequencies);
     let region = state.frequency_region();
     let work = move || -> Result<Option<u64>, rig_control::RigError> {
@@ -1679,11 +1681,20 @@ pub async fn switch_mode(state: &AppState, mode: &str) -> Result<Option<u64>, St
         }
         Ok(target)
     };
-    match tokio::task::spawn_blocking(work).await {
+    let result = match tokio::task::spawn_blocking(work).await {
         Ok(Ok(dial)) => Ok(dial),
         Ok(Err(e)) => Err(e.to_string()),
         Err(_) => Err("rig_task".to_string()),
+    };
+    // «Passando a un modo digitale, metti la radio in USB dati» (#173, spenta di fabbrica): solo se il modo di Aurora e' cambiato davvero, dopo
+    // lo spostamento (la frequenza nuova serve per l'FM automatico); il CAT decide se serve e non blocca mai il cambio di modo
+    if result.is_ok()
+        && previous_mode.is_none_or(|p| !p.eq_ignore_ascii_case(&new_mode))
+        && let Some(cat) = state.cat.clone()
+    {
+        let _ = tokio::task::spawn_blocking(move || cat.switch_to_data_mode(&new_mode)).await;
     }
+    result
 }
 
 #[derive(Deserialize)]
