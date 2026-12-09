@@ -83,6 +83,37 @@ describe('CallsignTip', () => {
     expect(screen.queryByTestId('calltip')).toBeNull();
   });
 
+  it('a list that scrolls by itself keeps the tip open while the call is still under the mouse (#184)', async () => {
+    vi.mocked(getCallsign).mockResolvedValue(info);
+    render(
+      <div>
+        <CallsignTip call="IU3ABC">IU3ABC</CallsignTip>
+        <span>altrove</span>
+      </div>,
+    );
+    const anchor = screen.getByText('IU3ABC');
+    const other = screen.getByText('altrove');
+    let under: Element = anchor;
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => under;
+    try {
+      fireEvent.mouseEnter(anchor, { clientX: 5, clientY: 5 });
+      await act(async () => {
+        vi.advanceTimersByTime(TIP_DELAY_MS + 10);
+      });
+      expect(screen.getByTestId('calltip')).toBeInTheDocument();
+      // nuove righe: l'elenco scorre, il nominativo resta sotto il mouse
+      fireEvent.scroll(window);
+      expect(screen.getByTestId('calltip')).toBeInTheDocument();
+      // lo scorrimento porta via il nominativo: si chiude
+      under = other;
+      fireEvent.scroll(window);
+      expect(screen.queryByTestId('calltip')).toBeNull();
+    } finally {
+      document.elementFromPoint = original;
+    }
+  });
+
   it('passing quickly does not look anything up', async () => {
     render(<CallsignTip call="K1ABC">K1ABC</CallsignTip>);
     const anchor = screen.getByText('K1ABC');

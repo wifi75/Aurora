@@ -124,13 +124,33 @@ export function prefetchCallsigns(calls: readonly string[]): void {
  * Chiude un riquadro aperto quando `mouseleave` non basta: la tabella si aggiorna sotto il mouse, il mouse esce dalla finestra o si cambia
  * finestra, si scorre, si preme Esc. Finche' e' aperto, ogni movimento fuori dall'ancora lo chiude (il riquadro non resta mai appeso).
  */
+/** Ultima posizione nota del puntatore: serve a capire, quando un elenco scorre da solo, se il mouse e' ancora sul nominativo. */
+let lastPointer: { x: number; y: number } | null = null;
+function notePointer(x: number, y: number): void {
+  lastPointer = { x, y };
+}
+
+/**
+ * Uno scorrimento chiude il riquadro solo se il nominativo non e' piu' sotto il mouse. Con molto traffico Attivita' di banda e il Cluster
+ * scorrono da soli a ogni decodifica o spot nuovo: il riquadro compariva e spariva subito anche col mouse fermo sul nominativo (#184).
+ */
+export function scrollLeavesAnchor(el: HTMLElement | null): boolean {
+  if (!el || !lastPointer) return true;
+  const under = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(lastPointer.x, lastPointer.y) : null;
+  return !(under && el.contains(under));
+}
+
 function useCloseTip(open: boolean, anchor: React.RefObject<HTMLElement | null>, close: () => void): void {
   useEffect(() => {
     if (!open) return;
     const onMove = (ev: PointerEvent) => {
+      notePointer(ev.clientX, ev.clientY);
       const el = anchor.current;
       const t = ev.target;
       if (el && t instanceof Node && !el.contains(t)) close();
+    };
+    const onScroll = () => {
+      if (scrollLeavesAnchor(anchor.current)) close();
     };
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') close();
@@ -141,7 +161,7 @@ function useCloseTip(open: boolean, anchor: React.RefObject<HTMLElement | null>,
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerdown', close, true);
     window.addEventListener('blur', close);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('mouseleave', close);
     document.addEventListener('visibilitychange', onHidden);
@@ -151,7 +171,7 @@ function useCloseTip(open: boolean, anchor: React.RefObject<HTMLElement | null>,
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerdown', close, true);
       window.removeEventListener('blur', close);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('keydown', onKey, true);
       document.removeEventListener('mouseleave', close);
       document.removeEventListener('visibilitychange', onHidden);
@@ -198,6 +218,7 @@ function CallsignTipInner({ call, lotwDate, grid, children }: { call: string; lo
     const box = getComputedStyle(e.currentTarget).display === 'contents' ? (e.currentTarget.firstElementChild ?? e.currentTarget) : e.currentTarget;
     const r = box.getBoundingClientRect();
     const target = { x: r.left, y: r.bottom + 4 };
+    notePointer(e.clientX, e.clientY);
     if (timer.current) clearTimeout(timer.current);
     // gia' precaricato: si mostra subito (e, se la risposta e' da rinfrescare, la nuova la sostituisce appena arriva)
     const key = call.toUpperCase();
@@ -352,6 +373,7 @@ export function TextTip({ text, children }: { text: string; children: ReactNode 
     // sempre, su tutta la cella: nelle tabelle la misura del testo tagliato non e' affidabile e il riquadro non compariva
     const box = e.currentTarget.closest('td') ?? e.currentTarget;
     const r = box.getBoundingClientRect();
+    notePointer(e.clientX, e.clientY);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setPos({ x: r.left, y: r.bottom + 4 }), TIP_DELAY_MS);
   };
