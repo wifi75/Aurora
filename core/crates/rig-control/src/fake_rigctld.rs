@@ -24,6 +24,7 @@ pub struct FakeState {
     fail_code: AtomicI32,
     /// Il `T 0` fallisce con un timeout.
     fail_ptt_off: AtomicBool,
+    fail_set_freq: AtomicBool,
     /// Chiude ogni connessione appena arriva un comando.
     hang_up: AtomicBool,
     /// `F` riporta il modo a USB (la radio che richiama il modo memorizzato per banda).
@@ -114,6 +115,7 @@ impl FakeRigctld {
             log: Mutex::new(Vec::new()),
             fail_code: AtomicI32::new(0),
             fail_ptt_off: AtomicBool::new(false),
+            fail_set_freq: AtomicBool::new(false),
             hang_up: AtomicBool::new(false),
             recall_mode: AtomicBool::new(false),
             stop: AtomicBool::new(false),
@@ -292,6 +294,11 @@ impl FakeRigctld {
     /// `G CPY` (copia A=B) accettato (`true`) o rifiutato con `RPRT -1` (`false`, predefinito).
     pub fn accept_vfo_copy(&self, on: bool) {
         self.state.cpy_ok.store(on, Ordering::SeqCst);
+    }
+
+    /// `F` (cambio di frequenza) risponde `RPRT -9` finche' acceso.
+    pub fn fail_set_frequency(&self, on: bool) {
+        self.state.fail_set_freq.store(on, Ordering::SeqCst);
     }
 
     pub fn fail_ptt_off(&self, on: bool) {
@@ -491,6 +498,7 @@ fn serve(stream: TcpStream, state: &FakeState) {
                     }
                     Err(_) => "RPRT -1\n".into(),
                 },
+                "F" if state.fail_set_freq.load(Ordering::SeqCst) => "RPRT -9\n".into(),
                 "F" => match arg.parse::<u64>() {
                     Ok(hz) => {
                         state.freq.store(hz, Ordering::SeqCst);

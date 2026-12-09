@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Split della radio (Fake It, Radio) e tono di trasmissione sempre d'accordo: passando il PTT da CAT a RTS/DTR/VOX senza riavviare, o con lo Split DX di uno spot acceso, il tono non resta spostato mentre la radio non si sposta; con «Fake It» (Hamlib e OmniRig), se la radio non accetta il cambio di frequenza la trasmissione non parte e si vede «spostamento della radio non riuscito», invece di uscire nel posto sbagliato.
 - Nuova opzione, spenta di fabbrica: «Se manca il locatore, stima direzione e distanza dal centro del paese» (Impostazioni › Aspetto, gruppo delle liste, accanto all'azimut). Per le stazioni senza locatore (CQ senza griglia o sentite solo a meta' QSO) km e gradi si stimano dal centro del paese del nominativo e si vedono in corsivo con «~» davanti, con il suggerimento «stima dal centro del paese»; appena la stazione manda il locatore si usa quello (richiesta #184).
 - Lorenzo nel programma Windows: togliere e rimettere la spunta (o chiudere e riaprire la finestra) e' immediato: dopo la prima apertura la finestra si nasconde invece di chiudersi e si rimostra davanti senza ricaricarsi; all'uscita del programma si chiude davvero.
 - TCI: con lo split vero la trasmissione parte solo se lo split sulla frequenza di trasmissione risulta confermato (se no lo si richiede, e senza conferma il PTT non parte con un errore chiaro); una richiesta di split interrotta dallo spegnimento della SDR si rifa' alla prima trasmissione dopo l'accensione (come WSJT-X 3.3.0 beta 13).

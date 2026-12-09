@@ -22,7 +22,7 @@ use serde::Serialize;
 use crate::{
     // `friendly_error` di `busy_port`: lascia intatta la diagnosi di una porta occupata (dice gia' quale programma la tiene)
     busy_port::friendly_error,
-    cat_config::{is_io_failure, is_serial_port, split_tx_dial_hz, CatMode, PttMethod, RigConfig, SplitMode},
+    cat_config::{is_io_failure, is_serial_port, split_tx_dial_hz, split_xit_hz, CatMode, PttMethod, RigConfig, SplitMode},
     hamlib::{Rigctld, RigctldClient},
     meters::{self, Level, LevelMemory, Meters, TX_LEVELS},
     Rig, RigError,
@@ -1579,7 +1579,7 @@ impl HamlibRig {
                 return Err(RigError(format!("PTT bloccato per altri {} s dopo il collegamento", left.as_secs_f32().ceil())));
             }
             if inner.config.split == SplitMode::Emulate {
-                self.emulate_begin(&link);
+                self.emulate_begin(&link)?;
             }
             inner.keyed_by_us.store(true, Ordering::SeqCst);
             inner.stray_resent.store(0, Ordering::SeqCst);
@@ -1628,22 +1628,26 @@ impl HamlibRig {
         Err(RigError(friendly_error(&e.0)))
     }
 
-    /// Split simulato: la radio resta in simplex e durante la trasmissione si sposta sulla frequenza di trasmissione.
-    fn emulate_begin(&self, link: &Link) {
+    /// Split simulato: la radio resta in simplex e durante la trasmissione si sposta sulla frequenza di trasmissione. Il tono e' gia' spostato
+    /// dell'XIT: se la radio non si sposta (frequenza di ricezione non nota o cambio rifiutato) il PTT non parte, invece di trasmettere nel
+    /// posto sbagliato. Con lo Split DX o senza XIT (Tx tra 1500 e 1999 Hz) non c'e' nulla da spostare.
+    fn emulate_begin(&self, link: &Link) -> Result<(), RigError> {
         if self.inner.dx_split.load(Ordering::SeqCst) {
-            return;
+            return Ok(());
         }
         let (audio, dial) = (self.inner.tx_audio_hz.load(Ordering::SeqCst), self.inner.rx_dial.load(Ordering::SeqCst));
-        if audio == 0 || dial == 0 {
-            return;
+        if audio == 0 || split_xit_hz(audio) == 0 {
+            return Ok(());
+        }
+        if dial == 0 {
+            return Err(RigError("spostamento della radio non riuscito: frequenza di ricezione non ancora letta".into()));
         }
         let tx = split_tx_dial_hz(dial, audio);
-        if tx != dial
-            && link.client().set_frequency(tx).is_ok()
-            && let Ok(mut slot) = self.inner.emulate_restore.lock()
-        {
+        link.client().set_frequency(tx).map_err(|e| RigError(format!("spostamento della radio non riuscito: {}", friendly_error(&e.0))))?;
+        if let Ok(mut slot) = self.inner.emulate_restore.lock() {
             *slot = Some(dial);
         }
+        Ok(())
     }
 
     fn emulate_end(&self, link: &Link) {
@@ -3198,6 +3202,26 @@ mod tests {
         rig.set_ptt(false).expect("PTT spento");
         assert_eq!(fake.frequency(), 14_074_000, "a fine trasmissione si torna alla ricezione");
         assert!(!fake.commands().iter().any(|c| c.starts_with("S ") || c.starts_with("I ")), "nessuno split vero");
+    }
+
+    #[test]
+    fn emulated_split_does_not_key_when_the_radio_cannot_be_moved() {
+        // tono spostato (2200 -> 1700) ma la radio rifiuta il cambio di frequenza: in aria uscirebbe a 14_074_000 + 1700 invece di + 2200
+        let fake = FakeRigctld::start(14_074_000);
+        let rig = start(&fake, RigConfig { split: SplitMode::Emulate, ..RigConfig::default() });
+        rig.set_tx_audio_frequency(2200).expect("frequenza audio");
+        std::thread::sleep(Duration::from_millis(300));
+        fake.fail_set_frequency(true);
+        let err = rig.set_ptt(true).expect_err("niente trasmissione con la radio non spostata");
+        assert!(err.0.contains("spostamento della radio non riuscito"), "{err:?}");
+        assert!(!fake.ptt(), "il PTT non deve partire");
+        assert!(!fake.commands().iter().any(|c| c.starts_with("T 1")), "{:?}", fake.commands());
+        // la radio torna a rispondere: la trasmissione successiva parte spostata come sempre
+        fake.fail_set_frequency(false);
+        rig.set_ptt(true).expect("PTT");
+        assert_eq!(fake.frequency(), 14_074_500);
+        rig.set_ptt(false).expect("PTT spento");
+        assert_eq!(fake.frequency(), 14_074_000);
     }
 
     /// Il CAT cade e si riprende da solo (la frequenza sparisce dal selettore e poi torna).

@@ -814,6 +814,7 @@ fn sequence_settings(r: &remote_api::engine_settings::Reports) -> engine_native:
     s.autolog = r.autolog;
     s.log_after_73 = r.log_after_73;
     s.clear_dx = r.clear_dx;
+    s.tx_until_73_min = r.tx_until_73_min;
     s
 }
 
@@ -2077,8 +2078,10 @@ impl tx_native::Ptt for OmniRigSplitPtt {
         if on && split {
             // una trasmissione libera azzera la frequenza audio di FT8: lo split simulato qui sotto non sposta la radio
             cat_tx_split(&self.cat, &self.controls, &self.free_tx);
+            // il tono e' gia' spostato dell'XIT: con la radio ferma il segnale uscirebbe nel posto sbagliato, quindi niente PTT
             if let Err(e) = rig_control::omnirig::emulate_begin() {
                 tracing::warn!("split simulato con OmniRig: radio non spostata sulla frequenza di trasmissione: {e}");
+                return Err(tx_native::TxError::Ptt(format!("spostamento della radio non riuscito: {e}")));
             }
         }
         let result = self.inner.set(on);
@@ -2433,6 +2436,23 @@ fn ptt_method_for(config: &Config, cat: &rig_control::cat::CatService) -> String
     }
 }
 
+/// Il controllo «split attivo» della catena appena costruita: con un PTT che non passa dal CAT (RTS, DTR, VOX) si toglie, altrimenti il tono
+/// resterebbe spostato dell'XIT dalla catena di prima mentre la radio al PTT non si sposta piu' (in aria dial + tono invece di dial + Tx).
+fn install_split_probe(controls: &engine_native::NativeControls, method: &str, probe: Arc<dyn Fn() -> bool + Send + Sync>) {
+    if method == "cat" || method == "omnirig" {
+        controls.set_split_probe(probe);
+    } else {
+        controls.clear_split_probe();
+    }
+}
+
+/// Il tono si sposta dell'XIT solo se al PTT la radio si sposta davvero: il PTT di adesso e' ancora quello della catena (`built`), lo split
+/// e' scelto con un CAT che lo sa fare e non c'e' lo Split DX di uno spot (con lo Split DX il VFO di trasmissione e' quello dello spot e
+/// nessun CAT lo sposta dell'XIT: il tono resta la frequenza Tx).
+fn tone_shift_allowed(built: &str, now: &str, split_ready: bool, dx_split: bool) -> bool {
+    (built == "cat" || built == "omnirig") && built == now && split_ready && !dx_split
+}
+
 fn build_transmitter(config: &Config, cat: &Arc<rig_control::cat::CatService>, controls: &Arc<engine_native::NativeControls>, free_tx: &FreeTx, interlock: &Arc<tx_native::TxInterlock>, sink: Box<dyn tx_native::AudioSink>) -> Option<Arc<tx_native::Transmitter>> {
     let port = config.ptt_port.clone().unwrap_or_default();
     let method = ptt_method_for(config, cat);
@@ -2443,10 +2463,9 @@ fn build_transmitter(config: &Config, cat: &Arc<rig_control::cat::CatService>, c
         abandoned_alerts.raise_alert(aurora_core::TxAlert { kind: aurora_core::TxAlertKind::PttAbandoned, detail: why, value: None, limit: None }, None);
     })));
     // lo split della radio vale solo con il PTT dal CAT (con un PTT su seriale o VOX la radio non riceve la frequenza di trasmissione)
-    if method == "cat" || method == "omnirig" {
-        let probe_cat = Arc::clone(cat);
-        controls.set_split_probe(Arc::new(move || cat_split_active(&probe_cat)));
-    }
+    // la configurazione puo' cambiare senza ricostruire la catena (PTT della radio, split, Split DX): si guarda a ogni trasmissione
+    let (probe_cat, probe_config, built) = (Arc::clone(cat), config.clone(), method.clone());
+    install_split_probe(controls, &method, Arc::new(move || tone_shift_allowed(&built, &ptt_method_for(&probe_config, &probe_cat), cat_split_active(&probe_cat), probe_cat.dx_split().is_some())));
     let ptt: Arc<dyn tx_native::Ptt> = match method.as_str() {
         "cat" => Arc::new(CatPtt { cat: Arc::clone(cat), target: std::sync::Mutex::new(cat_target(cat)), controls: Arc::clone(controls), free_tx: Arc::clone(free_tx), on: std::sync::atomic::AtomicBool::new(false) }),
         // nessun PTT da JTDX e nessuna radio ancora scelta all'avvio: si decide a ogni trasmissione
@@ -3988,6 +4007,35 @@ fn process_name(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tone_shift_follows_the_ptt_of_the_rebuilt_chain() {
+        // PTT dal CAT con lo split della radio: tono spostato dell'XIT (1200 -> 1700, la radio trasmette 500 Hz sotto)
+        let controls = engine_native::NativeControls::default();
+        install_split_probe(&controls, "cat", Arc::new(|| true));
+        assert_eq!(controls.tx_audio_hz(1200), 1700);
+        // catena ricostruita con il PTT su RTS (o DTR, VOX) senza riavviare: la radio non si sposta piu' al PTT, il tono non deve restare spostato
+        install_split_probe(&controls, "rts", Arc::new(|| true));
+        assert!(!controls.radio_split_active());
+        assert_eq!(controls.tx_audio_hz(1200), 1200);
+        install_split_probe(&controls, "omnirig", Arc::new(|| true));
+        assert_eq!(controls.tx_audio_hz(1200), 1700);
+        install_split_probe(&controls, "vox", Arc::new(|| true));
+        assert_eq!(controls.tx_audio_hz(1200), 1200);
+    }
+
+    #[test]
+    fn the_tone_is_shifted_only_when_the_radio_follows() {
+        assert!(tone_shift_allowed("cat", "cat", true, false));
+        assert!(tone_shift_allowed("omnirig", "omnirig", true, false));
+        // PTT della radio passato da CAT a RTS in Impostazioni senza ricostruire la catena
+        assert!(!tone_shift_allowed("cat", "rts", true, false));
+        // split «Nessuno» (Fake It spento) o CAT che non lo sa fare
+        assert!(!tone_shift_allowed("cat", "cat", false, false));
+        // Split DX di uno spot: il VFO di trasmissione e' quello dello spot, il tono resta la frequenza Tx
+        assert!(!tone_shift_allowed("cat", "cat", true, true));
+        assert!(!tone_shift_allowed("rts", "rts", true, false));
+    }
 
     #[test]
     fn the_manual_dial_counts_only_without_a_cat() {

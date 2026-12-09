@@ -502,6 +502,11 @@ impl NativeControls {
         *self.split_probe.lock().unwrap_or_else(|p| p.into_inner()) = Some(probe);
     }
 
+    /// Lo split della radio non sposta piu' la trasmissione (catena ricostruita con un PTT che non passa dal CAT): il tono torna `tx_hz`.
+    pub fn clear_split_probe(&self) {
+        *self.split_probe.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    }
+
     /// Lo split della radio e' attivo adesso.
     pub fn radio_split_active(&self) -> bool {
         self.split_probe.lock().unwrap_or_else(|p| p.into_inner()).as_ref().is_some_and(|probe| probe())
