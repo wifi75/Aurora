@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.3 - 2026-12-09
 
 - Sintonia dal display della frequenza in alto a destra (#173): un clic sulle cifre apre una casella per scrivere la frequenza (MHz o kHz, con punto o virgola; fino a 1500 si legge come MHz, `136k` per i kHz bassi), Invio la manda alla radio, Esc annulla; un valore fuori da 0,1-1500 MHz o scritto male resta nella casella con un messaggio chiaro. Nuova opzione, spenta di fabbrica: «Rotellina sul display della frequenza» (Impostazioni › Stazione › Radio, sotto lo stile del display): la rotellina del mouse sulla cifra sotto il puntatore (MHz, 100/10/1 kHz, 100/10 Hz) sale o scende di un passo; gli scatti si sommano e la radio riceve una sola frequenza dopo 0,3 s. Solo sul PC, con la radio che risponde e non in trasmissione; fuori dalle bande radioamatoriali il core non sposta la radio e lo dice.
 - Nuova opzione, spenta di fabbrica: «Passando a un modo digitale, metti la radio in USB dati» (Impostazioni › Stazione › Radio, sotto l'FM dati). Accesa, con «Modo per FT8/FT4 e gli altri modi digitali» su «Non toccare», quando Aurora passa a FT8, FT4, JT65, JT9, JT4, Q65, MSK144, FST4, FST4W o WSPR e la radio e' in un altro modo (per esempio rimasta in CW) la radio va in USB dati (PKTUSB/USB-D/DATA-U; USB se non ha il modo dati), come JTDX, WSJT-X e MSHV. Solo al cambio di modo, mai all'avvio, alla chiusura, al cambio di banda o in trasmissione; nessun comando se la radio e' gia' in USB dati; CW, RTTY, SSTV, DRM e WEFAX non si toccano. Con Hamlib e TCI (#173).

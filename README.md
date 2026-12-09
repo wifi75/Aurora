@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202492%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3104%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.2: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.3: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.3**: click the frequency digits at the top right to type a frequency, mouse wheel on the digit (option, off by default); option, off by default, to put the radio in data USB when switching to a digital mode, with Hamlib and TCI (#173).
 - **1.6.2**: RX window keeps its lines (#173); Lorenzo closes when you untick it and hides with the X, reopening at once; “not confirmed = new” pills in the Band activity filter (#183); Band activity no longer empties with split (#185); steady callsign card and optional bearing estimate from the country’s centre (#184); split and TCI verified before transmitting; Wait and Call stays armed after a QRM stop, “DE <call> 73” starts the call, directed QRZ, optional Tx until 73 for MSK144/Q65. Tested with automatic tests, not yet on the air.
 - **1.6.1**: Lorenzo opens as soon as you tick it, the Earth zooms out with the wheel, movable window, tidy bar, radar and dashboard in the free area, radar beam always turning; waterfall in compatibility mode (no graphics card) when WebGPU and WebGL2 do not work (#182).
 - **1.6.0**: Lorenzo – Ham Radio Alert, an optional alert window (off by default) with NASA Earth, beam radar and awards dashboard, wanted and ignored lists, sound/voice/popup/phone rules per alert type, US states and Canadian provinces, band activity and solar indices; data FM written automatically on FM frequencies (option, #180); the three Tx6 CQ buttons can be edited; the waterfall tries again by itself instead of staying off (#182). Tested with automatic tests, not yet on the air.
