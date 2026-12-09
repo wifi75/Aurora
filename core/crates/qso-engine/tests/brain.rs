@@ -431,6 +431,14 @@ fn a_directional_cq_is_answered_only_from_the_right_continent() {
 }
 
 #[test]
+fn a_directional_qrz_counts_like_a_directional_cq() {
+    let mut b = live_brain();
+    b.set_own_continent(Some("EU".into()));
+    assert_eq!(kind(&mut b, &directional(1, "QRZ NA K1ABC FN42", Some("NA")), T0), DecisionKind::Skipped, "QRZ NA e' per il Nord America");
+    assert_eq!(kind(&mut b, &directional(2, "QRZ EU W9XYZ EN37", Some("NA")), T0 + 100), DecisionKind::Reply);
+}
+
+#[test]
 fn cq_dx_is_skipped_from_the_own_continent_but_not_from_far_away() {
     let mut b = live_brain();
     b.set_own_continent(Some("EU".into()));

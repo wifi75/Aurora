@@ -1024,7 +1024,8 @@ fn cq_modifier(text: &str) -> Option<String> {
     let mut tokens = text.split_whitespace().map(str::to_uppercase);
     match tokens.next()?.as_str() {
         "CQDX" => Some("DX".to_string()),
-        "CQ" => tokens.next().filter(|t| (2..=4).contains(&t.len()) && t.chars().all(|c| c.is_ascii_uppercase())),
+        // «QRZ NA K1ABC» e' diretto come «CQ NA K1ABC» (WSJT-X 3.3.0-beta13, «recognize directional QRZ»)
+        "CQ" | "QRZ" => tokens.next().filter(|t| (2..=4).contains(&t.len()) && t.chars().all(|c| c.is_ascii_uppercase())),
         _ => None,
     }
 }

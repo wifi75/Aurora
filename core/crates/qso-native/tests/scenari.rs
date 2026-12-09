@@ -1570,6 +1570,16 @@ fn double_click_on_a_de_signoff_starts_a_call() {
     assert!(b.seq.reply_to(s, &Decoded::new("DE 73", -10, 1500)).is_err());
 }
 
+/// Doppio clic su un QRZ con direzione (WSJT-X 3.3.0-beta13): si chiama come da un CQ, con la sua frequenza Rx.
+#[test]
+fn double_click_on_a_directional_qrz_starts_a_call() {
+    let mut b = Bench::ft8(opts());
+    let s = b.slot(1);
+    b.seq.reply_to(s, &Decoded::new("QRZ DX K1ABC FN42", -10, 815)).expect("QRZ DX");
+    assert_eq!(b.seq.dx(), Some("K1ABC"));
+    assert_eq!(b.seq.ntx(), 1);
+}
+
 // ---------------------------------------------------------------------------------------
 // Comandi, AutoSeq spento, eventi, errori
 // ---------------------------------------------------------------------------------------

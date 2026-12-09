@@ -102,7 +102,8 @@ pub fn de_call_and_grid(text: &str) -> (String, String) {
     if grid == "R" {
         grid = w.get(3).cloned().unwrap_or_default();
     }
-    if word1 == "CQ" && (3..=4).contains(&call.len()) && !call.chars().any(|c| c.is_ascii_digit()) {
+    // «QRZ DX K1ABC»: la direzione dopo QRZ si salta come dopo CQ (WSJT-X 3.3.0-beta13)
+    if (word1 == "CQ" || word1 == "QRZ") && (3..=4).contains(&call.len()) && !call.chars().any(|c| c.is_ascii_digit()) {
         call = w.get(2).cloned().unwrap_or_default();
         grid = w.get(3).cloned().unwrap_or_default();
     }
@@ -366,6 +367,12 @@ mod tests {
         assert_eq!((c.std_type, c.status), (3, None), "un modificatore piu' lungo di due caratteri annulla il CQ: resta un messaggio fra altri");
         let c = rx("CQ 908 JA1AA PM95", "", Status::None);
         assert_eq!(c.tyyp, "JA");
+        // un QRZ con direzione vale come il CQ con direzione (WSJT-X 3.3.0-beta13)
+        let c = rx("QRZ DX K1ABC FN42", "", Status::None);
+        assert_eq!((c.std_type, c.status, c.check_call.as_str(), c.grid.as_str(), c.tyyp.as_str()), (1, Some(Status::Rcq), "K1ABC", "FN42", "DX"));
+        let c = rx("QRZ EU K1ABC JN45", "", Status::None);
+        assert_eq!((c.status, c.check_call.as_str(), c.tyyp.as_str()), (Some(Status::Rcq), "K1ABC", "EU"));
+        assert_eq!(de_call_and_grid("QRZ TEST K1ABC FN42"), ("K1ABC".to_string(), "FN42".to_string()));
     }
 
     #[test]

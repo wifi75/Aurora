@@ -152,7 +152,8 @@ fn wait_fields(text: &str) -> Option<WaitFields> {
     let text = text.replace(['<', '>'], "").to_uppercase();
     let words: Vec<&str> = text.split_whitespace().collect();
     let first = *words.first()?;
-    if first.starts_with("CQ") {
+    // anche «QRZ», con o senza direzione («QRZ DX HIS»), vale come CQ (WSJT-X 3.3.0-beta13, «recognize directional QRZ»)
+    if first.starts_with("CQ") || first == "QRZ" {
         // «CQ HIS grid», «CQ DX HIS grid», «CQ EU HIS»: il mittente e' la prima parola con una cifra (il nominativo; i qualificatori non l'hanno)
         let sender = words.iter().skip(1).find(|w| w.chars().any(|c| c.is_ascii_digit()))?;
         return Some(WaitFields { destination: "CQ".into(), sender: (*sender).into(), exchange: String::new(), cq: true });
@@ -534,6 +535,9 @@ mod tests {
         assert!(frees_the_dx("CQ DX K1ABC FN42", me, "K1ABC"));
         assert!(frees_the_dx("CQ EU K1ABC JN45", me, "K1ABC"), "ogni forma di CQ libera il DX");
         assert!(frees_the_dx("CQ TEST K1ABC FN42", me, "K1ABC"));
+        assert!(frees_the_dx("QRZ K1ABC FN42", me, "K1ABC"));
+        assert!(frees_the_dx("QRZ DX K1ABC FN42", me, "K1ABC"), "un QRZ direzionale libera il DX come un CQ");
+        assert!(!frees_the_dx("QRZ DX W9XYZ FN42", me, "K1ABC"));
         assert!(frees_the_dx("W9XYZ K1ABC RR73", me, "K1ABC"));
         assert!(frees_the_dx("W9XYZ <K1ABC> 73", me, "K1ABC"));
         assert!(frees_the_dx("W9XYZ K1ABC/P RRR", me, "K1ABC"), "il /P non conta");

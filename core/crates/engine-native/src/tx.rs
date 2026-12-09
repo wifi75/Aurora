@@ -1587,7 +1587,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let Some((text, snr, freq)) = decoded.iter().find(|(t, _, _)| crate::features::frees_the_dx(t, &my, &his)).cloned() else { return };
         // il pulsante si disarma (`SetNoWaitAndCall`): un nuovo Wait and Call va armato a mano
         self.controls.set_switch("wait_call", false);
-        let result = if text.starts_with("CQ ") {
+        let result = if text.starts_with("CQ ") || text.starts_with("QRZ ") {
             self.seq.reply_to_with(slot, &QDecoded::new(&text, snr, freq), true)
         } else {
             // il DX ha chiuso con un altro: lo si chiama dal primo messaggio, nel periodo opposto al suo
