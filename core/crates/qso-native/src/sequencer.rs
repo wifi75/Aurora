@@ -76,6 +76,8 @@ pub struct Sequencer {
     rr73_wait_slot: Option<Slot>,
     /// In questo periodo non si trasmette: si aspetta la risposta al nostro RR73.
     hold_slot: bool,
+    /// «Tx until 73» (MSK144/Q65): la stazione e il periodo del primo RR73 ripetuto, da cui si conta il tempo massimo.
+    rr73_repeat_from: Option<(String, Slot)>,
     mode: Mode,
     my: Station,
     my_base: String,
@@ -187,6 +189,7 @@ impl Sequencer {
             rr73_waits: 0,
             rr73_wait_slot: None,
             hold_slot: false,
+            rr73_repeat_from: None,
             mode,
             my_base: base_call(&my.call),
             my,
@@ -1199,6 +1202,8 @@ impl Sequencer {
                     counters = false;
                 }
             } else if matches!(st, Status::Rrr | Status::Rrr73 | Status::R73 | Status::Srr73 | Status::S73)
+                // «Tx until 73»: la ripetizione del nostro RR73 la ferma il tempo massimo, non il contatore
+                && !(st == Status::Srr73 && self.tx_until_73_limit_s().is_some())
                 && let logged = self.last_logged.as_ref().is_some_and(|(c, _)| *c == self.his_call)
                 // anche senza limite scelto, un QSO gia' a log non ripete la chiusura all'infinito: dopo 3 tentativi si pulisce tutto
                 // il nostro RRR e' gia' partito: il QSO e' valido anche se il suo 73 non arriva mai
@@ -1365,6 +1370,7 @@ impl Sequencer {
                         }
                     }
                 }
+                Status::Srr73 if self.tx_until_73_limit_s().is_some() => self.repeat_rr73_until_73(),
                 Status::Srr73 => {
                     // con «Registra solo dopo il 73» l'RR73 partito vale come chiusura anche se non e' ancora a log (si aspetta il suo 73)
                     let logged = self.last_logged.as_ref().is_some_and(|(c, _)| *c == self.his_call) || self.opts.log_after_73;
@@ -1780,6 +1786,39 @@ impl Sequencer {
     }
 
     /// Il Tx4 e' RRR: la casella RRR, oppure «Sh» in MSK144 (`Rr73Policy::tx4AllowsRr73` e' falso con i messaggi brevi, `Rr73Policy.cpp:10-11`).
+    /// «MSK144/Q65: Tx until 73 is received» (WSJT-X 3.3.0 beta 13): il tempo massimo in secondi se la ripetizione dell'RR73 vale adesso
+    /// (opzione accesa, MSK144 o Q65, Tx4 = RR73 e non RRR, fuori dal modo Hound).
+    fn tx_until_73_limit_s(&self) -> Option<f64> {
+        if !matches!(self.mode, Mode::Msk144 | Mode::Q65) || self.tx4_is_rrr() || self.opts.hound {
+            return None;
+        }
+        self.opts.tx_until_73_min.map(|m| f64::from(m.clamp(1, 60)) * 60.0)
+    }
+
+    /// Il nostro RR73 e' partito e dalla stazione non e' arrivato il 73: si ripete l'RR73 nel prossimo periodo, finche' il tempo dal primo RR73
+    /// resta sotto il massimo; poi la trasmissione si ferma comunque (mai una ripetizione senza fine).
+    fn repeat_rr73_until_73(&mut self) {
+        let Some(limit_s) = self.tx_until_73_limit_s() else {
+            return;
+        };
+        let first = match &self.rr73_repeat_from {
+            Some((call, slot)) if *call == self.his_call => *slot,
+            _ => {
+                let slot = self.last_tx.as_ref().filter(|(_, tx)| tx.n == 4).map_or(self.cur_slot, |(s, _)| *s);
+                self.rr73_repeat_from = Some((self.his_call.clone(), slot));
+                slot
+            }
+        };
+        // il prossimo RR73 partirebbe nel periodo dopo `cur_slot`: il suo inizio non deve andare oltre il massimo
+        let next_start_s = (self.cur_slot.0.saturating_sub(first.0) + 1) as f64 * self.mode.period_s();
+        if next_start_s >= limit_s {
+            self.rr73_repeat_from = None;
+            self.auto_stop_tx(StopReason::QsoFinished, false);
+        } else {
+            self.txb(4);
+        }
+    }
+
     fn tx4_is_rrr(&self) -> bool {
         self.opts.use_rrr || self.msk_short()
     }
@@ -1811,6 +1850,7 @@ impl Sequencer {
 
     /// `clearDX` senza evento: libera la stazione e rimette il messaggio CQ.
     fn clear_dx_inner(&mut self) {
+        self.rr73_repeat_from = None;
         self.tx_edits = Default::default();
         self.his_call.clear();
         self.his_grid.clear();

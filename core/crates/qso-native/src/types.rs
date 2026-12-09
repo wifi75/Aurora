@@ -174,6 +174,10 @@ pub struct Options {
     /// «Registra solo dopo il 73» (opzione di Aurora, spenta di fabbrica = come WSJT-X): se chiudiamo noi con l'RR73 il QSO si registra solo quando
     /// arriva il 73 dell'altro; se l'altro ha gia' chiuso (si risponde con il nostro 73) si registra come sempre.
     pub log_after_73: bool,
+    /// «MSK144/Q65: Tx until 73 is received» di WSJT-X (spenta di fabbrica = `None`): in MSK144 e Q65, dopo il nostro RR73 lo si ripete periodo
+    /// dopo periodo finche' arriva il 73 della stazione in QSO, per al massimo questi minuti (1-60) dal primo RR73. Il 73, lo stop, un QSO diverso
+    /// e il watchdog la fermano prima; il contatore «RR73/73» non conta durante questa ripetizione (vale il tempo). Il Tx5 73 non si ripete.
+    pub tx_until_73_min: Option<u32>,
     /// «Cancella i dati dopo aver loggato il QSO» (`ClearCallGrid`): a fine QSO (`autoStopTx`) il DX si libera anche senza registrazione automatica; senza
     /// AutoSeq ne AutoTX lo libera anche il timer di fine periodo dopo il log (`logClearDXTimer`).
     pub clear_dx: bool,
@@ -229,6 +233,7 @@ impl Default for Options {
             split_active: false,
             autolog: true,
             log_after_73: false,
+            tx_until_73_min: None,
             clear_dx: false,
             tx_even: true,
             tx_freq_hz: 1500,

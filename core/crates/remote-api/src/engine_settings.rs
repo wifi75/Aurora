@@ -172,6 +172,9 @@ pub const EXTRA_KEYS: &[&str] = &[
     "newGridUnconfirmed",
     // modalita' «PC lento» (voce di Aurora): `auto`, `always`, `never` (vedi `aurora_core::idle`)
     "SlowPcMode",
+    // «MSK144/Q65: Tx until 73 is received» di WSJT-X 3.3.0 beta 13 e il suo tempo massimo in minuti
+    "TxUntil73",
+    "TxUntil73Minutes",
 ];
 
 /// Le opzioni dei decodificatori di WSJT-X 3.3 che il motore proprio usa (riquadro «Decodifica» della scheda Filtri). I nomi sono quelli
@@ -442,6 +445,8 @@ pub fn support(key: &str) -> Support {
         "PromptToLog" => Support::Live(Apply::Now),
         // «Registra solo dopo il 73» (opzione di Aurora, spenta di fabbrica): vale dal prossimo QSO
         "LogAfter73" => Support::Live(Apply::Now),
+        // «MSK144/Q65: Tx until 73 is received» con il tempo massimo in minuti (WSJT-X 3.3.0 beta 13, spenta di fabbrica): vale subito
+        "TxUntil73" | "TxUntil73Minutes" => Support::Live(Apply::Now),
         // la registrazione a mano senza conferma resta da fare: il QSO si registra da solo o, con la conferma, dalla finestra
 
         "AutoQSOLogging" => Support::Hidden("log_auto"),
@@ -618,6 +623,9 @@ pub struct Reports {
     pub prompt_to_log: bool,
     /// «Registra solo dopo il 73» (`LogAfter73`, opzione di Aurora, spenta di fabbrica): se chiudiamo noi con l'RR73 il QSO si registra all'arrivo del 73 dell'altro.
     pub log_after_73: bool,
+    /// «MSK144/Q65: Tx until 73 is received» (`TxUntil73`, spenta di fabbrica) con il tempo massimo (`TxUntil73Minutes`, 1-60, di fabbrica 30):
+    /// `Some(minuti)` solo con la casella accesa.
+    pub tx_until_73_min: Option<u32>,
     /// «Messa a log automatica del QSO» (`AutoQSOLogging`): il QSO si registra da solo e a fine QSO la trasmissione si ferma. Senza questa e senza la
     /// conferma il QSO si registra solo dal pulsante «Registra QSO».
     pub autolog: bool,
@@ -777,6 +785,9 @@ pub fn defaults() -> BTreeMap<String, String> {
         ("PromptToLog", "false"),
         // di fabbrica come WSJT-X: il QSO si registra al primo 73/RR73 trasmesso
         ("LogAfter73", "false"),
+        // «MSK144/Q65: Tx until 73 is received» di WSJT-X: spenta, 30 minuti di massimo
+        ("TxUntil73", "false"),
+        ("TxUntil73Minutes", "30"),
         // Server TCP (JTDX: 127.0.0.1, porta 52001, spento)
         ("TCPServer", "127.0.0.1"),
         ("TCPServerPort", "52001"),
@@ -1156,6 +1167,8 @@ fn validate_wsjtx3(key: &str, value: &str) -> Option<Result<(), SettingsError>> 
         "PouncePolicy" => if matches!(value, "none" | "first" | "max_dist" | "max_db" | "min_db") { Some(Ok(())) } else { bad("none, first, max_dist, max_db o min_db") },
         "FT8DecoderStart" => if matches!(value, "early" | "normal" | "late") { Some(Ok(())) } else { bad("early, normal o late") },
         "SlowPcMode" => if matches!(value, "auto" | "always" | "never") { Some(Ok(())) } else { bad("auto, always o never") },
+        "TxUntil73" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "TxUntil73Minutes" => if value.parse::<u32>().is_ok_and(|n| (1..=60).contains(&n)) { Some(Ok(())) } else { bad("da 1 a 60") },
         "OTPUrl" if value.len() > 200 || !(value.starts_with("https://") || value.starts_with("http://")) || value.chars().any(|c| c.is_whitespace() || c.is_control()) => {
             bad("serve un indirizzo che comincia con http:// o https://")
         }
@@ -1283,6 +1296,7 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         max_distance: truthy(values.get("MaxDistance")),
         prompt_to_log: truthy(values.get("PromptToLog")),
         log_after_73: truthy(values.get("LogAfter73")),
+        tx_until_73_min: truthy(values.get("TxUntil73")).then(|| get("TxUntil73Minutes").parse().ok().filter(|n| (1..=60).contains(n)).unwrap_or(30)),
         // JTDX: `AutoQSOLogging` vale falso se manca; Aurora ha sempre registrato da sola, quindi senza la voce vale vero
         autolog: values.get("AutoQSOLogging").is_none_or(|v| v == "true"),
         to_rtty: truthy(values.get("toRTTY")),
@@ -2285,6 +2299,22 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
         store.update(&map(&[("TxWatchdogTimer", "9"), ("TxQSYAllowed", "false"), ("MonitorOFF", "true"), ("73RR73Marker", "false")])).unwrap();
         let r = store.reports();
         assert_eq!((r.watchdog_min, r.tx_qsy_allowed, r.monitor_off_at_start, r.rr73_marker), (9, false, true, false));
+    }
+
+    /// «MSK144/Q65: Tx until 73 is received»: spenta di fabbrica; accesa vale il tempo scelto, fuori da 1-60 si rifiuta.
+    #[test]
+    fn tx_until_73_is_off_by_default_and_bounded() {
+        let store = EngineSettingsStore::open(&temp("until73"), defaults);
+        assert_eq!(store.reports().tx_until_73_min, None);
+        store.update(&map(&[("TxUntil73", "true")])).unwrap();
+        assert_eq!(store.reports().tx_until_73_min, Some(30));
+        store.update(&map(&[("TxUntil73Minutes", "12")])).unwrap();
+        assert_eq!(store.reports().tx_until_73_min, Some(12));
+        assert!(store.update(&map(&[("TxUntil73Minutes", "0")])).is_err());
+        assert!(store.update(&map(&[("TxUntil73Minutes", "61")])).is_err());
+        assert_eq!(store.reports().tx_until_73_min, Some(12));
+        store.update(&map(&[("TxUntil73", "false")])).unwrap();
+        assert_eq!(store.reports().tx_until_73_min, None);
     }
 
     #[test]

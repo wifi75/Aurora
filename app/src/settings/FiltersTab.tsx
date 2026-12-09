@@ -4,6 +4,7 @@ import { CONTINENTS, CQ_TAG_LIST, useFilters, type OnlyMode } from '../lib/filte
 import { useBandFilter } from '../lib/bandFilter';
 import { usePrefs } from '../lib/prefs';
 import { Check, Help } from './common';
+import { VhfTxOptions } from './DecoderOptions';
 import { EngineValues } from './EngineValues';
 import { NativeDecodeOptions } from './JtdxTabs';
 import { useIsNative } from './NativeSettings';
@@ -58,6 +59,7 @@ export function FiltersTab({ part = 'all' }: { part?: FiltersPart } = {}) {
     return (
       <Page>
         {native ? <NativeDecodeOptions part={DECODE_OF[part]} /> : null}
+        {native && part === 'vhfdecode' ? <VhfTxOptions /> : null}
         {/* con il motore di JTDX le opzioni avanzate di decodifica sono un elenco solo: stanno nella pagina FT8 · FT4 */}
         {native === false && part === 'ft8decode' ? (
           <Group title={t('fil.decode')} span={2}>

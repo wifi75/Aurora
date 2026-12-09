@@ -1,7 +1,8 @@
 import type { EngineSettings } from '../api/schemas';
 import { useT, type Key } from '../i18n';
 import type { SettingRow } from '../lib/engineSettingsLayout';
-import { SettingField, type Draft } from './NativeSettings';
+import { ApplyBar, SettingField, useDraft, useSettings, type Draft } from './NativeSettings';
+import { Cells, Group } from './layout';
 
 /** «Fast/Normal/Deep» del menu Decode di WSJT-X (`NDepth & 7`). */
 const DEPTH_OPTIONS: SettingRow['options'] = [
@@ -60,5 +61,30 @@ export function DecoderOptionFields({ doc, draft, part = 'all' }: { doc: EngineS
         <SettingField key={row.key} row={row} label={t(label)} doc={doc} draft={draft} />
       ))}
     </>
+  );
+}
+
+/** «MSK144/Q65: Tx until 73 is received» di WSJT-X 3.3.0 beta 13 con il tempo massimo accanto (spenta di fabbrica, 30 minuti). */
+export const VHF_TX_ROWS: readonly { row: SettingRow; label: Key }[] = [
+  { row: { key: 'TxUntil73', kind: 'bool' }, label: 'dec.txUntil73' },
+  { row: { key: 'TxUntil73Minutes', kind: 'num', min: 1, max: 60 }, label: 'dec.txUntil73Minutes' },
+];
+
+/** Il riquadro «Trasmissione MSK144 · Q65» della pagina Modi › VHF · EME, con la sua bozza e il suo Applica. */
+export function VhfTxOptions() {
+  const t = useT();
+  const settings = useSettings();
+  const draft = useDraft();
+  if (settings.isError || !settings.data) return null;
+  const doc = settings.data;
+  return (
+    <Group title={t('dec.txGroup')}>
+      <Cells min={15}>
+        {VHF_TX_ROWS.map(({ row, label }) => (
+          <SettingField key={row.key} row={row} label={t(label)} doc={doc} draft={draft} />
+        ))}
+      </Cells>
+      <ApplyBar draft={draft} doc={doc} />
+    </Group>
   );
 }

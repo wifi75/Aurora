@@ -145,6 +145,8 @@ pub struct SequenceSettings {
     pub log_after_73: bool,
     /// «Cancella i dati dopo aver loggato il QSO» (`ClearCallGrid`).
     pub clear_dx: bool,
+    /// «MSK144/Q65: Tx until 73 is received» (`TxUntil73` + `TxUntil73Minutes`, spenta di fabbrica): minuti massimi di ripetizione dell'RR73.
+    pub tx_until_73_min: Option<u32>,
 }
 
 impl SequenceSettings {
@@ -152,7 +154,7 @@ impl SequenceSettings {
     /// `counters` sono, nell'ordine, «risposta al CQ», «chiamata CQ e risposta», «rapporto R» e «RR73/73».
     pub fn new(counters: [Option<u32>; 4], halt_on_reply_other: bool, strict_directional_cq: bool, watchdog_min: u32, tx_qsy_allowed: bool) -> SequenceSettings {
         let [answer_cq, answer_in_call, sent_r_report, closing] = counters;
-        SequenceSettings { limits: qso_native::RepeatLimits { answer_cq, answer_in_call, sent_r_report, closing }, halt_on_reply_other, strict_directional_cq, watchdog_min, tx_qsy_allowed, rr73_marker: true, call_prio_cq: false, max_distance: false, autolog: true, log_after_73: false, clear_dx: false }
+        SequenceSettings { limits: qso_native::RepeatLimits { answer_cq, answer_in_call, sent_r_report, closing }, halt_on_reply_other, strict_directional_cq, watchdog_min, tx_qsy_allowed, rr73_marker: true, call_prio_cq: false, max_distance: false, autolog: true, log_after_73: false, clear_dx: false, tx_until_73_min: None }
     }
 
     /// Le opzioni della sequenza con queste impostazioni.
@@ -167,6 +169,7 @@ impl SequenceSettings {
         opts.autolog = self.autolog;
         opts.log_after_73 = self.log_after_73;
         opts.clear_dx = self.clear_dx;
+        opts.tx_until_73_min = self.tx_until_73_min;
     }
 }
 
@@ -4304,6 +4307,7 @@ mod tests {
             autolog: false,
             log_after_73: true,
             clear_dx: true,
+            tx_until_73_min: Some(12),
         };
         // all'avvio
         let controls = Arc::new(NativeControls::default());
@@ -4315,6 +4319,7 @@ mod tests {
         assert_eq!(d.opts.watchdog_min, 9);
         assert!(!d.tx_qsy_allowed && !d.opts.rr73_marker && d.opts.call_prio_cq && d.opts.max_distance);
         assert!(!d.opts.autolog && d.opts.clear_dx);
+        assert_eq!(d.opts.tx_until_73_min, Some(12));
         // a caldo
         let mut d = TxDriver::new("IU3ABC", "IO91", Arc::clone(&port), Arc::new(NativeControls::default())).expect("pilota");
         assert!(d.opts.abandon_if_dx_answers_other && d.tx_qsy_allowed, "di fabbrica come JTDX: acceso");
@@ -4322,6 +4327,7 @@ mod tests {
         assert_eq!(d.opts.limits, settings.limits);
         assert!(!d.opts.abandon_if_dx_answers_other && d.opts.strict_directional_cq);
         assert_eq!(d.opts.watchdog_min, 9);
+        assert_eq!(d.opts.tx_until_73_min, Some(12));
     }
 
     /// Pannello Comandi come WSJT-X 3.3: DX scritto a mano, rapporto scelto a mano, Log QSO a mano e «Hold Tx Freq».

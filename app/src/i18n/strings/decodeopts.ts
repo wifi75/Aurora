@@ -14,6 +14,10 @@ export const decodeOptStrings = {
   'dec.ftolJt9': ['F Tol JT9', 'F Tol JT9', 'F Tol JT9', 'F Tol JT9', 'F Tol JT9', 'F Tol JT9'],
   'dec.ftolMsk144': ['F Tol MSK144', 'F Tol MSK144', 'F Tol MSK144', 'F Tol MSK144', 'F Tol MSK144', 'F Tol MSK144'],
   'dec.ftolQ65': ['F Tol Q65', 'F Tol Q65', 'F Tol Q65', 'F Tol Q65', 'F Tol Q65', 'F Tol Q65'],
+  // «MSK144/Q65: Tx until 73 is received» di WSJT-X 3.3.0 beta 13 (`TxUntil73`, `TxUntil73Minutes`): riquadro della pagina Modi › VHF · EME
+  'dec.txGroup': ['Trasmissione MSK144 · Q65', 'MSK144 · Q65 transmission', 'MSK144 · Q65 Senden', 'Émission MSK144 · Q65', 'Transmisión MSK144 · Q65', 'Transmissão MSK144 · Q65'],
+  'dec.txUntil73': ['MSK144/Q65: Tx fino al 73 ricevuto', 'MSK144/Q65: Tx until 73 is received', 'MSK144/Q65: Tx bis 73 empfangen', 'MSK144/Q65 : Tx jusqu’au 73 reçu', 'MSK144/Q65: Tx hasta recibir el 73', 'MSK144/Q65: Tx até receber o 73'],
+  'dec.txUntil73Minutes': ['Tempo massimo (minuti)', 'Time limit (minutes)', 'Zeitlimit (Minuten)', 'Durée maximale (minutes)', 'Tiempo máximo (minutos)', 'Tempo máximo (minutos)'],
   // modalita' «PC lento» (porta dei servizi di contorno, `aurora_core::idle`)
   'dec.slowPc': ['PC lento', 'Slow PC', 'Langsamer PC', 'PC lent', 'PC lento', 'PC lento'],
   'dec.slowPc.auto': ['Automatico', 'Automatic', 'Automatisch', 'Automatique', 'Automático', 'Automático'],
@@ -122,6 +126,22 @@ export const decodeOptStrings = {
     'MSK144 : jusqu’où autour de Rx on cherche les pings (de 20 à 500 Hz). Comme «F Tol» de WSJT-X ; par défaut 50 Hz.',
     'MSK144: hasta qué distancia de Rx se buscan los pings (de 20 a 500 Hz). Como «F Tol» de WSJT-X; de serie 50 Hz.',
     'MSK144: até que distância de Rx se procuram os pings (de 20 a 500 Hz). Como «F Tol» do WSJT-X; de origem 50 Hz.',
+  ],
+  'jxh.TxUntil73': [
+    'Spenta di fabbrica (come WSJT-X). Accesa, in MSK144 e Q65 dopo il tuo RR73 lo stesso RR73 si ripete periodo dopo periodo finché arriva il 73 della stazione in QSO, poi la trasmissione si ferma. Si ferma comunque allo scadere del tempo massimo, con il tuo Stop, se cambi QSO o allo scadere del controllo della trasmissione (watchdog). Con RRR al posto di RR73 non vale.',
+    'Off by default (like WSJT-X). On, in MSK144 and Q65 after your RR73 the same RR73 is repeated period after period until the 73 of the station in QSO arrives, then transmission stops. It stops anyway when the time limit runs out, when you press Stop, when you change QSO or when the Tx watchdog expires. It does not apply when you use RRR instead of RR73.',
+    'Standardmäßig aus (wie WSJT-X). Ein: In MSK144 und Q65 wird nach deinem RR73 dasselbe RR73 Durchgang für Durchgang wiederholt, bis die 73 der Station im QSO eintrifft; dann hört das Senden auf. Es hört auf jeden Fall auf, wenn das Zeitlimit abläuft, du Stop drückst, das QSO wechselst oder der Tx-Watchdog abläuft. Mit RRR statt RR73 gilt es nicht.',
+    'Désactivée par défaut (comme WSJT-X). Activée, en MSK144 et Q65 après votre RR73 le même RR73 est répété période après période jusqu’à l’arrivée du 73 de la station en QSO, puis l’émission s’arrête. Elle s’arrête de toute façon à la fin de la durée maximale, avec votre Stop, si vous changez de QSO ou à l’expiration du contrôle d’émission (watchdog). Avec RRR au lieu de RR73 elle ne s’applique pas.',
+    'Apagada de serie (como WSJT-X). Encendida, en MSK144 y Q65 tras tu RR73 el mismo RR73 se repite periodo tras periodo hasta que llega el 73 de la estación en QSO, y entonces la transmisión se detiene. Se detiene de todos modos al acabar el tiempo máximo, con tu Stop, si cambias de QSO o al vencer el control de transmisión (watchdog). Con RRR en lugar de RR73 no se aplica.',
+    'Desligada de origem (como o WSJT-X). Ligada, em MSK144 e Q65 depois do teu RR73 o mesmo RR73 repete-se período após período até chegar o 73 da estação em QSO, e então a transmissão para. Para de qualquer modo quando acaba o tempo máximo, com o teu Stop, se mudares de QSO ou quando expira o controlo da transmissão (watchdog). Com RRR em vez de RR73 não se aplica.',
+  ],
+  'jxh.TxUntil73Minutes': [
+    'Per quanti minuti al massimo, dal primo RR73, si ripete l’RR73 aspettando il 73 (da 1 a 60, di fabbrica 30). Non dipende dalla durata del periodo.',
+    'For how many minutes at most, from the first RR73, the RR73 is repeated while waiting for the 73 (1 to 60, default 30). It does not depend on the period length.',
+    'Wie viele Minuten höchstens, ab dem ersten RR73, das RR73 beim Warten auf die 73 wiederholt wird (1 bis 60, Standard 30). Hängt nicht von der Durchgangslänge ab.',
+    'Pendant combien de minutes au plus, depuis le premier RR73, le RR73 est répété en attendant le 73 (de 1 à 60, par défaut 30). Ne dépend pas de la durée de la période.',
+    'Durante cuántos minutos como máximo, desde el primer RR73, se repite el RR73 esperando el 73 (de 1 a 60, de serie 30). No depende de la duración del periodo.',
+    'Durante quantos minutos no máximo, desde o primeiro RR73, se repete o RR73 à espera do 73 (de 1 a 60, de origem 30). Não depende da duração do período.',
   ],
   'jxh.Ftol_Q65': [
     'Q65: la finestra attorno a Rx dove si prova sempre il segnale migliore, la lista del QSO e la media. Come «F Tol» di WSJT-X; di fabbrica 50 Hz.',

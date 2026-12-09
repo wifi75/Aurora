@@ -22,7 +22,7 @@ import * as api from '../api/client';
 import type { EngineSettings } from '../api/schemas';
 import { STRINGS, translate } from '../i18n';
 import { DecodeToggles } from '../components/DecodeToggles';
-import { DECODER_ROWS, FTOL_MSK144_VALUES, FTOL_VALUES } from './DecoderOptions';
+import { DECODER_ROWS, FTOL_MSK144_VALUES, FTOL_VALUES, VhfTxOptions } from './DecoderOptions';
 import { NativeDecodeOptions } from './JtdxTabs';
 
 const it_ = (key: Parameters<typeof translate>[1]) => translate('it', key);
@@ -42,6 +42,8 @@ const WSJTX: Record<string, string> = {
   Ftol_MSK144: '50',
   Ftol_Q65: '50',
   NoDecodeWithoutRadio: 'false',
+  TxUntil73: 'false',
+  TxUntil73Minutes: '30',
 };
 
 function doc(values: Record<string, string> = {}): EngineSettings {
@@ -116,5 +118,17 @@ describe('quick decode toggles (next to the mode, like the WSJT-X Decode menu)',
     const ap = await screen.findByRole('button', { name: it_('dec.short.JT65AP') });
     expect(ap).toBeDisabled();
     expect(screen.getByRole('button', { name: it_('dec.short.IncludeCorrelation') })).toBeDisabled();
+  });
+});
+
+describe('MSK144/Q65 «Tx until 73» (Modes › VHF · EME)', () => {
+  it('is off by default with a 1-60 minute limit set to 30, and every row has its translated hint', async () => {
+    render(<VhfTxOptions />);
+    expect(await screen.findByLabelText(it_('dec.txUntil73'))).not.toBeChecked();
+    const minutes = screen.getByLabelText(it_('dec.txUntil73Minutes'));
+    expect(minutes).toHaveValue(30);
+    expect(minutes).toHaveAttribute('min', '1');
+    expect(minutes).toHaveAttribute('max', '60');
+    for (const k of ['jxh.TxUntil73', 'jxh.TxUntil73Minutes', 'dec.txGroup']) expect(k in STRINGS).toBe(true);
   });
 });

@@ -1860,3 +1860,64 @@ fn early_start_is_unchanged_before_the_closing() {
     b.idle(2);
     assert_eq!(b.early(4).as_deref(), Some("LZ2KSQ IU3ABC -12"), "il rapporto ripetuto parte subito");
 }
+
+/// «MSK144/Q65: Tx until 73 is received» (WSJT-X 3.3.0 beta 13): QSO fino al nostro RR73 in MSK144 (periodo di 15 s).
+fn msk144_until_rr73(tx_until_73_min: Option<u32>) -> Bench {
+    let mut b = Bench::new(Mode::Msk144, Options { autolog: true, tx_until_73_min, limits: RepeatLimits { closing: Some(1), ..RepeatLimits::default() }, ..opts() });
+    b.seq.call_cq(None).expect("cq");
+    b.tx(0);
+    b.rx(1, &[("IU3ABC LZ2KSQ KN23", -12)]);
+    b.tx(2);
+    b.rx(3, &[("IU3ABC LZ2KSQ R-10", -12)]);
+    assert_eq!(b.tx(4).as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    b
+}
+
+/// Opzione spenta (di fabbrica): l'RR73 non si ripete e il contatore «RR73/73» resta quello di sempre.
+#[test]
+fn tx_until_73_off_does_not_repeat_the_rr73() {
+    let mut b = msk144_until_rr73(None);
+    for slot in [6, 8] {
+        b.idle(slot - 1);
+        assert_ne!(b.tx(slot).as_deref(), Some("LZ2KSQ IU3ABC RR73"), "periodo {slot}: l'RR73 non si ripete");
+    }
+}
+
+/// Opzione accesa: l'RR73 si ripete (il contatore «RR73/73» non conta) finche' arriva il 73, poi la trasmissione si ferma.
+#[test]
+fn tx_until_73_repeats_the_rr73_until_the_73_arrives() {
+    let mut b = msk144_until_rr73(Some(30));
+    for slot in [6, 8, 10] {
+        b.idle(slot - 1);
+        assert_eq!(b.tx(slot).as_deref(), Some("LZ2KSQ IU3ABC RR73"), "periodo {slot}");
+    }
+    b.rx(11, &[("IU3ABC LZ2KSQ 73", -12)]);
+    assert_eq!(b.tx(12), None, "arrivato il 73 non si trasmette piu'");
+    assert_eq!(b.records().len(), 1, "il QSO si registra una volta sola");
+}
+
+/// Il tempo massimo ferma comunque la ripetizione: con 1 minuto e periodi di 15 s non parte un RR73 che comincerebbe a 60 s dal primo.
+#[test]
+fn tx_until_73_stops_at_the_time_limit() {
+    let mut b = msk144_until_rr73(Some(1));
+    for slot in [6] {
+        b.idle(slot - 1);
+        assert_eq!(b.tx(slot).as_deref(), Some("LZ2KSQ IU3ABC RR73"), "periodo {slot}");
+    }
+    b.idle(7);
+    assert_eq!(b.tx(8), None, "tempo massimo raggiunto");
+    assert!(b.stops().contains(&StopReason::QsoFinished));
+    assert!(!b.seq.is_enabled());
+}
+
+/// Lo stop dell'operatore ferma la ripetizione.
+#[test]
+fn tx_until_73_stops_when_the_operator_halts() {
+    let mut b = msk144_until_rr73(Some(30));
+    b.idle(5);
+    assert_eq!(b.tx(6).as_deref(), Some("LZ2KSQ IU3ABC RR73"));
+    b.seq.halt();
+    b.idle(7);
+    assert_eq!(b.tx(8), None);
+    assert!(b.stops().contains(&StopReason::Halt));
+}
