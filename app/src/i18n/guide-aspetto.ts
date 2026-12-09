@@ -1089,12 +1089,20 @@ export const GUIDE_ASPETTO: readonly GuideSection[] = [
     ],
     steps: [
       [
-        'Accendila in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] con «[[lor.set.enable]]»; poi nel menu «[[nav.pages]]» scegli «[[lor.open]]». Tutte le sue impostazioni stanno in quella pagina.',
-        'Turn it on in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] with “[[lor.set.enable]]”; then choose “[[lor.open]]” in the “[[nav.pages]]” menu. All its settings are on that page.',
-        'Schalte es unter [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] mit „[[lor.set.enable]]“ ein; dann im Menü „[[nav.pages]]“ „[[lor.open]]“ wählen. Alle Einstellungen stehen auf dieser Seite.',
-        'Active-la dans [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] avec « [[lor.set.enable]] » ; puis choisis « [[lor.open]] » dans le menu « [[nav.pages]] ». Tous ses réglages sont sur cette page.',
-        'Enciéndela en [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] con «[[lor.set.enable]]»; luego en el menú «[[nav.pages]]» elige «[[lor.open]]». Todos sus ajustes están en esa página.',
-        'Liga-a em [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] com «[[lor.set.enable]]»; depois no menu «[[nav.pages]]» escolhe «[[lor.open]]». Todas as definições estão nessa página.',
+        'Accendila in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] con «[[lor.set.enable]]»: la finestra si apre subito. Se la chiudi, la riapri dal menu «[[nav.pages]]» con «[[lor.open]]». Tutte le sue impostazioni stanno in quella pagina.',
+        'Turn it on in [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] with “[[lor.set.enable]]”: the window opens at once. If you close it, reopen it from the “[[nav.pages]]” menu with “[[lor.open]]”. All its settings are on that page.',
+        'Schalte es unter [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] mit „[[lor.set.enable]]“ ein: Das Fenster öffnet sich sofort. Hast du es geschlossen, öffnest du es im Menü „[[nav.pages]]“ mit „[[lor.open]]“ wieder. Alle Einstellungen stehen auf dieser Seite.',
+        'Active-la dans [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] avec « [[lor.set.enable]] » : la fenêtre s’ouvre tout de suite. Si tu la fermes, rouvre-la depuis le menu « [[nav.pages]] » avec « [[lor.open]] ». Tous ses réglages sont sur cette page.',
+        'Enciéndela en [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] con «[[lor.set.enable]]»: la ventana se abre enseguida. Si la cierras, la vuelves a abrir desde el menú «[[nav.pages]]» con «[[lor.open]]». Todos sus ajustes están en esa página.',
+        'Liga-a em [[nav.settings]] › [[sw.sec.look]] › [[lor.title]] com «[[lor.set.enable]]»: a janela abre-se logo. Se a fechares, reabre-a no menu «[[nav.pages]]» com «[[lor.open]]». Todas as definições estão nessa página.',
+      ],
+      [
+        'La finestra si sposta trascinando la maniglia ⠿ o una qualunque scritta della barra in alto; radar e plancia stanno nell’area libera fra la barra, la colonna delle stazioni e la barra di stato. Sulla Terra la rotellina ingrandisce e rimpicciolisce, fino a vedere il mondo intero più piccolo della finestra.',
+        'The window moves by dragging the ⠿ handle or any label of the top bar; radar and dashboard sit in the free area between the bar, the station column and the status bar. On the Earth the mouse wheel zooms in and out, until the whole world is smaller than the window.',
+        'Das Fenster verschiebst du am Griff ⠿ oder an einer beliebigen Beschriftung der oberen Leiste; Radar und Übersicht liegen im freien Bereich zwischen Leiste, Stationsspalte und Statusleiste. Auf der Erde vergrößert und verkleinert das Mausrad, bis die ganze Welt kleiner als das Fenster ist.',
+        'La fenêtre se déplace en faisant glisser la poignée ⠿ ou n’importe quel libellé de la barre du haut ; radar et tableau occupent la zone libre entre la barre, la colonne des stations et la barre d’état. Sur la Terre la molette zoome et dézoome, jusqu’à voir le monde entier plus petit que la fenêtre.',
+        'La ventana se mueve arrastrando el asa ⠿ o cualquier texto de la barra superior; radar y panel ocupan el área libre entre la barra, la columna de estaciones y la barra de estado. En la Tierra la rueda del ratón acerca y aleja, hasta ver el mundo entero más pequeño que la ventana.',
+        'A janela move-se arrastando a pega ⠿ ou qualquer texto da barra de cima; radar e painel ocupam a área livre entre a barra, a coluna das estações e a barra de estado. Na Terra a roda do rato aproxima e afasta, até ver o mundo inteiro mais pequeno do que a janela.',
       ],
       [
         'In alto scegli la vista: «[[lor.view.earth]]» (foto NASA con la linea giorno/notte, impulsi sulle stazioni rare e archi dalla tua stazione), «[[lor.view.radar]]» (azimut e distanza dalla tua stazione: dove puntare l’antenna) o «[[lor.view.board]]» (premi DXCC, WAZ e ITU dal log, DXCC per banda e contatori della sessione).',

@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.1 - 2026-12-09
+
 - **Lorenzo, finestra spostabile, barra in ordine, radar e plancia nell'area libera, fascio che gira**: la finestra (senza cornice) si sposta dalla maniglia ⠿ e da ogni scritta della barra (prima solo dai pochi pixel vuoti); radar e plancia non finiscono piu' sotto la barra, sopra la barra di stato o sotto la colonna delle stazioni e si adattano alla misura della finestra; la barra ha titolo e «Ham Radio Alert» su due righe, e nelle finestre strette la seconda riga parte da sinistra; i riquadri «Riepilogo avvisi» e «Tipi di avviso» sono pieni, restano dentro la finestra e non si sovrappongono al testo sotto; le animazioni (fascio del radar, aureole) dipendono dall'opzione «Animazioni» di Lorenzo e non piu' dal «riduci movimento» del sistema, che spesso e' attivo senza saperlo (desktop remoto, VPN) e le fermava del tutto.
 - **Lorenzo, si apre appena lo accendi e la mappa si rimpicciolisce**: mettendo la spunta in Impostazioni > Aspetto e avvisi > Lorenzo la finestra si apre subito (senza passare dal menu Pagine, che resta per riaprirla). Nella vista Terra la rotellina ora zooma anche indietro, fino a vedere il mondo piu' piccolo del riquadro (fondo scuro sopra e sotto), oltre che avanti.
 - **Cascata anche senza scheda grafica (#182, EA3CUU)**: se WebGPU e WebGL2 non partono, o il driver perde il contesto grafico di continuo (schede vecchie, processo grafico bloccato da Windows), la cascata non sparisce piu' con «Questo browser non supporta la grafica accelerata»: passa a un disegno senza scheda grafica (Canvas 2D) con lo stesso aspetto, segnalato da una piccola nota «Cascata in modalita' compatibile», e ogni minuto riprova la scheda grafica. L'avviso resta solo se non parte nemmeno questo.
