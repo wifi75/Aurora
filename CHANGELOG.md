@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato
+
+- Con «Split: Radio», se la radio non accetta lo split (VFO di trasmissione non spostato o split non acceso) Aurora non trasmette in quel periodo invece di emettere sulla frequenza sbagliata: errore nel registro e avviso a schermo «Trasmissione annullata»; il periodo dopo si riprova normalmente. Nulla cambia con «Simulato», «Nessuno» o senza CAT.
+
 ## 1.6.3 - 2026-12-09
 
 - Sintonia dal display della frequenza in alto a destra (#173): un clic sulle cifre apre una casella per scrivere la frequenza (MHz o kHz, con punto o virgola; fino a 1500 si legge come MHz, `136k` per i kHz bassi), Invio la manda alla radio, Esc annulla; un valore fuori da 0,1-1500 MHz o scritto male resta nella casella con un messaggio chiaro. Nuova opzione, spenta di fabbrica: «Rotellina sul display della frequenza» (Impostazioni › Stazione › Radio, sotto lo stile del display): la rotellina del mouse sulla cifra sotto il puntatore (MHz, 100/10/1 kHz, 100/10 Hz) sale o scende di un passo; gli scatti si sommano e la radio riceve una sola frequenza dopo 0,3 s. Solo sul PC, con la radio che risponde e non in trasmissione; fuori dalle bande radioamatoriali il core non sposta la radio e lo dice.
