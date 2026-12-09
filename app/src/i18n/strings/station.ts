@@ -792,6 +792,14 @@ export const stationStrings = {
     'Este navegador no admite gráficos acelerados (WebGPU o WebGL2): no se puede mostrar la cascada.',
     'Este navegador não suporta gráficos acelerados (WebGPU ou WebGL2): a cascata não pode ser mostrada.',
   ],
+  'wf.compat': [
+    'Cascata in modalità compatibile (senza scheda grafica)',
+    'Waterfall in compatibility mode (no graphics card)',
+    'Wasserfall im Kompatibilitätsmodus (ohne Grafikkarte)',
+    'Cascade en mode compatible (sans carte graphique)',
+    'Cascada en modo compatible (sin tarjeta gráfica)',
+    'Cascata em modo compatível (sem placa gráfica)',
+  ],
   'alert.button': ['Avvisi sonori', 'Sound alerts', 'Tonsignale', 'Alertes sonores', 'Avisos sonoros', 'Avisos sonoros'],
   'alert.volume': ['Volume degli avvisi', 'Alert volume', 'Lautstärke der Signale', 'Volume des alertes', 'Volumen de los avisos', 'Volume dos avisos'],
   'tip.alert': [

@@ -81,6 +81,21 @@ button {
   border-top: 1px solid var(--border);
 }
 
+/* ripiego Canvas 2D in uso: una nota piccola in un angolo, non copre la cascata */
+.waterfall-compat {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  margin: 0;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--panel-glass);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
 .waterfall-note {
   position: absolute;
   inset: 0;

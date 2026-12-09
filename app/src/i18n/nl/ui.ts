@@ -6743,6 +6743,7 @@ export const NL_UI: Record<string, string> = {
   "wefax.view.zoomIn": "Inzoomen",
   "wefax.view.zoomOut": "Uitzoomen",
   "wf.aria": "Waterval van het audiospectrum",
+  "wf.compat": "Waterval in compatibele modus (zonder grafische kaart)",
   "wf.gain": "Versterking",
   "wf.specHeight": "Sleep om de hoogte van het spectrum te wijzigen",
   "wf.spot": "{call} · gespot door {spotter} op {freq} kHz: klik om de ontvangstfrequentie hierheen te verplaatsen",

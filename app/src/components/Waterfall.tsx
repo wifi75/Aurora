@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { createBackend, type WaterfallBackend } from '../render/backend';
+import { type BackendKind, createBackend, type WaterfallBackend } from '../render/backend';
 import { jtdxPaletteLut } from '../render/colormap';
 import { PeriodAverage, RowPacer, cumulativeCurve, fitWidth, liftCurve, processRow, spectrumCurve } from '../render/jtdxRow';
 import { drawSpectrum } from '../render/spectrumPlot';
@@ -27,6 +27,13 @@ interface Props {
 const MAX_SPECTRUM_SHARE = 85;
 /** Oltre questi contesti grafici persi in un minuto non si riprova piu' (driver che li perde di continuo). */
 const MAX_LOST_PER_MINUTE = 5;
+/** Con il ripiego 2D in uso si riprova la scheda grafica ogni tanto: se fallisce si torna al 2D. */
+const GPU_RETRY_MS = 60_000;
+/** `?wf=2d` nell'indirizzo impone il ripiego Canvas 2D (prova della cascata senza scheda grafica); niente ritorni alla GPU. */
+const FORCE_2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wf') === '2d';
+const START: BackendKind | undefined = FORCE_2D ? 'canvas2d' : undefined;
+/** Il renderer da provare dopo uno che non e' partito: WebGPU, WebGL2, Canvas 2D, poi nessuno. */
+const NEXT: Record<BackendKind | 'auto', BackendKind | null> = { auto: 'webgl2', webgpu: 'webgl2', webgl2: 'canvas2d', canvas2d: null };
 
 type Phase = 'loading' | 'ready' | 'unsupported';
 
@@ -38,8 +45,8 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
   const t = useT();
   const [phase, setPhase] = useState<Phase>('loading');
   const [kind, setKind] = useState('');
-  // WebGPU puo' aver gia' preso il canvas: per ripiegare su WebGL2 serve un canvas nuovo
-  const [attempt, setAttempt] = useState<{ forced?: 'webgl2'; key: number }>({ key: 0 });
+  // WebGPU puo' aver gia' preso il canvas: per ripiegare su WebGL2 (e poi sul 2D) serve un canvas nuovo
+  const [attempt, setAttempt] = useState<{ forced?: BackendKind; key: number }>({ forced: START, key: 0 });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLCanvasElement>(null);
@@ -131,10 +138,20 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
     const timer = window.setTimeout(() => {
       lostAt.current = [];
       setPhase('loading');
-      setAttempt((a) => ({ forced: undefined, key: a.key + 1 }));
+      setAttempt((a) => ({ forced: START, key: a.key + 1 }));
     }, 15_000);
     return () => window.clearTimeout(timer);
   }, [phase]);
+
+  // ripiego 2D in uso (#182): ogni minuto si riprova la scheda grafica, che torna se il driver si e' ripreso
+  useEffect(() => {
+    if (phase !== 'ready' || kind !== 'canvas2d' || FORCE_2D) return;
+    const timer = window.setTimeout(() => {
+      lostAt.current = [];
+      setAttempt((a) => ({ forced: undefined, key: a.key + 1 }));
+    }, GPU_RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, kind, attempt.key]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -151,7 +168,8 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
           return;
         }
         if (!b) {
-          if (!attempt.forced) setAttempt({ forced: 'webgl2', key: attempt.key + 1 });
+          const next = NEXT[attempt.forced ?? 'auto'];
+          if (next) setAttempt({ forced: next, key: attempt.key + 1 });
           else setPhase('unsupported');
           return;
         }
@@ -169,7 +187,8 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
           lostAt.current = [...lostAt.current.filter((at) => now - at < 60_000), now];
           console.error(`Cascata: contesto grafico perso (${reason}), renderer ricreato (${lostAt.current.length} nell'ultimo minuto)`);
           if (lostAt.current.length > MAX_LOST_PER_MINUTE) {
-            setPhase('unsupported');
+            // il driver perde la GPU di continuo (processo grafico in lista nera): si passa al disegno senza scheda grafica
+            setAttempt((a) => ({ forced: 'canvas2d', key: a.key + 1 }));
             return;
           }
           setAttempt((a) => ({ forced: a.forced, key: a.key + 1 }));
@@ -331,6 +350,7 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
       />
       <canvas ref={stampsRef} className="wf-stamps" aria-hidden="true" />
       {phase === 'unsupported' && <p className="waterfall-note">{t('wf.unsupported')}</p>}
+      {phase === 'ready' && kind === 'canvas2d' && <p className="waterfall-compat">{t('wf.compat')}</p>}
       {bare ? null : (
         <div className="wf-controls">
           {quick('gain')}

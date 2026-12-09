@@ -1,4 +1,5 @@
-export type BackendKind = 'webgpu' | 'webgl2';
+/** `canvas2d` e' il ripiego senza scheda grafica (#182): si usa solo se WebGPU e WebGL2 non partono o si perdono di continuo. */
+export type BackendKind = 'webgpu' | 'webgl2' | 'canvas2d';
 
 export interface WaterfallBackend {
   readonly kind: BackendKind;
@@ -29,6 +30,7 @@ export interface BackendEnv {
 
 /** Sceglie il renderer: WebGPU se c'e', altrimenti WebGL2; un'imposizione vale solo se disponibile. */
 export function chooseBackend(env: BackendEnv): BackendKind | 'none' {
+  if (env.forced === 'canvas2d') return 'canvas2d';
   const available = (k: BackendKind) => (k === 'webgpu' ? env.hasWebGPU : env.hasWebGL2);
   if (env.forced && available(env.forced)) return env.forced;
   if (env.hasWebGPU) return 'webgpu';
@@ -55,12 +57,14 @@ async function detect(): Promise<{ hasWebGPU: boolean; hasWebGL2: boolean }> {
 
 async function instantiate(kind: BackendKind): Promise<WaterfallBackend> {
   if (kind === 'webgpu') return new (await import('./webgpu')).WebGpuWaterfall();
+  if (kind === 'canvas2d') return new (await import('./canvas2d')).Canvas2dWaterfall();
   return new (await import('./webgl2')).WebGl2Waterfall();
 }
 
-/** Crea e inizializza il miglior renderer disponibile; ripiega su WebGL2 se WebGPU fallisce. */
+/** Crea e inizializza il miglior renderer disponibile (o quello imposto); `null` se non parte. */
 export async function createBackend(canvas: HTMLCanvasElement, forced?: BackendKind): Promise<WaterfallBackend | null> {
-  const env = { ...(await detect()), forced };
+  // il ripiego 2D non chiede nulla alla scheda grafica (nemmeno il contesto di prova)
+  const env = forced === 'canvas2d' ? { hasWebGPU: false, hasWebGL2: false, forced } : { ...(await detect()), forced };
   const first = chooseBackend(env);
   if (first === 'none') return null;
   try {
@@ -69,7 +73,7 @@ export async function createBackend(canvas: HTMLCanvasElement, forced?: BackendK
     return backend;
   } catch (error) {
     // un canvas che ha preso un contesto non puo' prenderne un altro: il ripiego
-    // su WebGL2 spetta a chi chiama, con un canvas nuovo e `forced: 'webgl2'`
+    // su WebGL2 e poi su Canvas 2D spetta a chi chiama, con un canvas nuovo e `forced: 'webgl2'` / `'canvas2d'`
     console.warn(`Renderer ${first} non disponibile`, error);
     return null;
   }

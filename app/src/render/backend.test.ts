@@ -20,3 +20,10 @@ describe('chooseBackend', () => {
     expect(chooseBackend({ hasWebGPU: true, hasWebGL2: false, forced: 'webgl2' })).toBe('webgpu');
   });
 });
+
+describe('chooseBackend canvas2d', () => {
+  it('always grants the forced 2D fallback, even without any GPU', () => {
+    expect(chooseBackend({ hasWebGPU: false, hasWebGL2: false, forced: 'canvas2d' })).toBe('canvas2d');
+    expect(chooseBackend({ hasWebGPU: true, hasWebGL2: true, forced: 'canvas2d' })).toBe('canvas2d');
+  });
+});

@@ -478,6 +478,7 @@ tip.size,"Large, small or hidden. You can also resize it by hand from the bottom
 wf.gain,Gain,Усиление
 wf.aria,Audio spectrum waterfall,Водопад звукового спектра
 wf.unsupported,This browser does not support accelerated graphics (WebGPU or WebGL2): the waterfall cannot be shown.,Этот браузер не поддерживает аппаратную графику (WebGPU или WebGL2): водопад не показать.
+wf.compat,Waterfall in compatibility mode (no graphics card),Водопад в режиме совместимости (без видеокарты)
 alert.button,Sound alerts,Звуковые оповещения
 alert.volume,Alert volume,Громкость оповещений
 tip.alert,"A sound for new ones: three notes for a new country, one for the others. Off at start; the browser allows it after a tap.","Звук для новых: три ноты для новой страны, одна для остальных. В начале выключен; браузер разрешает его после касания."

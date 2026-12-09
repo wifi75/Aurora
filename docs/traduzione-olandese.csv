@@ -478,6 +478,7 @@ tip.size,"Large, small or hidden. You can also resize it by hand from the bottom
 wf.gain,Gain,Versterking
 wf.aria,Audio spectrum waterfall,Waterval van het audiospectrum
 wf.unsupported,This browser does not support accelerated graphics (WebGPU or WebGL2): the waterfall cannot be shown.,Deze browser ondersteunt geen versnelde graphics (WebGPU of WebGL2): de waterval kan niet worden getoond.
+wf.compat,Waterfall in compatibility mode (no graphics card),Waterval in compatibele modus (zonder grafische kaart)
 alert.button,Sound alerts,Geluidsmeldingen
 alert.volume,Alert volume,Volume van meldingen
 tip.alert,"A sound for new ones: three notes for a new country, one for the others. Off at start; the browser allows it after a tap.","Een geluid voor nieuwe: drie tonen voor een nieuw land, één voor de andere. Bij het starten uit; de browser staat het toe na een tik."

@@ -7,11 +7,14 @@ const pushRow = vi.fn();
 const created = vi.fn();
 const destroyed = vi.fn();
 let lost: ((reason: string) => void) | null = null;
+/** I renderer che non partono (null), per provare la sequenza WebGPU, WebGL2, Canvas 2D. */
+let failing = new Set<string>();
 vi.mock('../render/backend', () => ({
-  createBackend: () => {
-    created();
+  createBackend: (_canvas: unknown, forced?: string) => {
+    created(forced);
+    if (failing.has(forced ?? 'auto')) return Promise.resolve(null);
     return Promise.resolve({
-      kind: 'prova',
+      kind: forced ?? 'prova',
       setPalette: () => {},
       setTone: () => {},
       resize: () => {},
@@ -49,6 +52,7 @@ beforeEach(() => {
   created.mockClear();
   destroyed.mockClear();
   lost = null;
+  failing = new Set();
   observed = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -129,14 +133,13 @@ describe('Waterfall', () => {
     error.mockRestore();
   });
 
-  it('retries by itself after the graphics were given up (#182: waterfall gone until Aurora was restarted)', async () => {
+  it('switches to the 2D renderer when the GPU keeps losing the context, and tries the GPU again later (#182)', async () => {
     vi.useFakeTimers();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { container } = render(<Waterfall register={() => () => {}} mode="FT8" />);
     await act(async () => {
       await Promise.resolve();
     });
-    // troppe perdite in un minuto: la cascata si arrende e mostra l'avviso
     for (let i = 0; i < 6; i++) {
       await act(async () => {
         lost!('webgl2: context lost');
@@ -144,15 +147,63 @@ describe('Waterfall', () => {
         await Promise.resolve();
       });
     }
+    // niente «non supportato»: la cascata resta, disegnata senza scheda grafica, con la nota discreta
+    expect(created).toHaveBeenLastCalledWith('canvas2d');
+    expect(container.querySelector('.waterfall-note')).toBeNull();
+    expect(container.querySelector('.waterfall-compat')).not.toBeNull();
+    expect(container.querySelector('.waterfall')?.getAttribute('data-backend')).toBe('canvas2d');
+    // dopo un minuto riprova la GPU; se riparte la nota sparisce
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_100);
+    });
+    expect(created).toHaveBeenLastCalledWith(undefined);
+    expect(container.querySelector('.waterfall-compat')).toBeNull();
+    error.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('falls back WebGPU, WebGL2, then Canvas 2D, and back to 2D when the GPU retry fails', async () => {
+    vi.useFakeTimers();
+    failing = new Set(['auto', 'webgl2']);
+    const { container } = render(<Waterfall register={() => () => {}} mode="FT8" />);
+    for (let i = 0; i < 4; i++) {
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+    expect(created.mock.calls.map((c) => c[0])).toEqual([undefined, 'webgl2', 'canvas2d']);
+    expect(container.querySelector('.waterfall-compat')).not.toBeNull();
+    created.mockClear();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_100);
+    });
+    for (let i = 0; i < 4; i++) {
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+    expect(created.mock.calls.map((c) => c[0])).toEqual([undefined, 'webgl2', 'canvas2d']);
+    expect(container.querySelector('.waterfall-compat')).not.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('shows the unsupported note only when even the 2D renderer fails, and retries by itself (#182)', async () => {
+    vi.useFakeTimers();
+    failing = new Set(['auto', 'webgl2', 'canvas2d']);
+    const { container } = render(<Waterfall register={() => () => {}} mode="FT8" />);
+    for (let i = 0; i < 4; i++) {
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
     expect(container.querySelector('.waterfall-note')).not.toBeNull();
+    failing = new Set();
     const before = created.mock.calls.length;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_100);
     });
-    // dopo 15 s riprova da sola con un renderer nuovo e l'avviso sparisce
     expect(created.mock.calls.length).toBeGreaterThan(before);
     expect(container.querySelector('.waterfall-note')).toBeNull();
-    error.mockRestore();
     vi.useRealTimers();
   });
 });

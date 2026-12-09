@@ -6743,6 +6743,7 @@ export const RU_UI: Record<string, string> = {
   "wefax.view.zoomIn": "Увеличить",
   "wefax.view.zoomOut": "Уменьшить",
   "wf.aria": "Водопад звукового спектра",
+  "wf.compat": "Водопад в режиме совместимости (без видеокарты)",
   "wf.gain": "Усиление",
   "wf.specHeight": "Перетащите, чтобы изменить высоту спектра",
   "wf.spot": "{call} · спот от {spotter} на {freq} кГц: нажмите, чтобы переместить сюда частоту приёма",
