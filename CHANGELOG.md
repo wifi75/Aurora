@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Nuova opzione, spenta di fabbrica: «Se manca il locatore, stima direzione e distanza dal centro del paese» (Impostazioni › Aspetto, gruppo delle liste, accanto all'azimut). Per le stazioni senza locatore (CQ senza griglia o sentite solo a meta' QSO) km e gradi si stimano dal centro del paese del nominativo e si vedono in corsivo con «~» davanti, con il suggerimento «stima dal centro del paese»; appena la stazione manda il locatore si usa quello (richiesta #184).
 - Lorenzo nel programma Windows: togliere e rimettere la spunta (o chiudere e riaprire la finestra) e' immediato: dopo la prima apertura la finestra si nasconde invece di chiudersi e si rimostra davanti senza ricaricarsi; all'uscita del programma si chiude davvero.
 - TCI: con lo split vero la trasmissione parte solo se lo split sulla frequenza di trasmissione risulta confermato (se no lo si richiede, e senza conferma il PTT non parte con un errore chiaro); una richiesta di split interrotta dallo spegnimento della SDR si rifa' alla prima trasmissione dopo l'accensione (come WSJT-X 3.3.0 beta 13).
 - Lorenzo: il pannello laterale (Avvisi) e' quasi opaco (95%, senza sfocatura): la mappa vista sfocata attraverso il vetro sembrava una striscia strana.

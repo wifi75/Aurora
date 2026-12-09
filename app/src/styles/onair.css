@@ -8158,3 +8158,8 @@ html[data-theme='light'] .freq-picker-menu.glass {
   align-items: center;
   gap: 0.35rem;
 }
+
+/* stima dal centro del paese (#184): km e gradi in corsivo, oltre al «~» */
+.decode-where .w-km.w-km--est {
+  font-style: italic;
+}

@@ -11,7 +11,7 @@ import { usePotaSpots } from '../lib/potaSpots';
 // il paese chiesto al core per i nominativi senza paese (le Fox nelle righe DXpedition): qui risponde solo per 3X4U
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
-  getDxcc: vi.fn((call: string) => (call === '3X4U' ? Promise.resolve({ country: 'Guinea' }) : Promise.reject(new Error('offline')))),
+  getDxcc: vi.fn((call: string) => (call === '3X4U' ? Promise.resolve({ country: 'Guinea' }) : call === 'VK2XYZ' || call === 'VK3XYZ' ? Promise.resolve({ country: 'Australia', lat: -25, lon: 135 }) : Promise.reject(new Error('offline')))),
 }));
 
 const decode = (over: Partial<DecodedMessage> = {}): DecodedMessage => ({
@@ -844,5 +844,35 @@ describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di ban
     expect(marks[0]).toHaveTextContent('2024');
     expect((marks[0] as HTMLElement).getAttribute('title')).toContain('2024-06-30');
     useFilters.setState({ filters: defaultFilters() });
+  });
+});
+
+// richiesta #184: senza locatore, km e gradi stimati dal centro del paese (opzione spenta di fabbrica)
+describe('DecodeList country estimate', () => {
+  afterEach(() => usePrefs.getState().reset());
+
+  it('shows nothing without a locator when the option is off', async () => {
+    usePrefs.getState().set({ showAzimuth: true });
+    const { container } = render(<DecodeList decodes={[decode({ id: 1, country: 'Australia', text: 'CQ VK2XYZ' })]} myGrid="IO91wm" onReply={() => {}} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.querySelector('.w-km')?.textContent).toBe('');
+  });
+
+  it('estimates km and degrees from the country centre with «~» when the option is on', async () => {
+    usePrefs.getState().set({ showAzimuth: true, estimateFromCountry: true });
+    const { container } = render(<DecodeList decodes={[decode({ id: 1, country: 'Australia', text: 'CQ VK3XYZ' })]} myGrid="IO91wm" onReply={() => {}} />);
+    await vi.waitFor(() => expect(container.querySelector('.w-km')?.textContent).toMatch(/^~\d+ km ~\d+°$/));
+    const cell = container.querySelector('.w-km');
+    expect(cell).toHaveClass('w-km--est');
+    expect(cell?.getAttribute('title')).toBeTruthy();
+  });
+
+  it('uses the locator, not the estimate, when the message has one', async () => {
+    usePrefs.getState().set({ showAzimuth: true, estimateFromCountry: true });
+    const { container } = render(<DecodeList decodes={[decode({ id: 1, country: 'Australia', text: 'CQ VK2XYZ QF56' })]} myGrid="IO91wm" onReply={() => {}} />);
+    await new Promise((r) => setTimeout(r, 0));
+    const cell = container.querySelector('.w-km');
+    expect(cell?.textContent).toMatch(/^\d+ km \d+°$/);
+    expect(cell).not.toHaveClass('w-km--est');
   });
 });

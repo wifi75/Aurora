@@ -159,6 +159,19 @@ export function gridOfSender(text: string): string | null {
   return call ? (KNOWN_GRIDS.get(call.toUpperCase()) ?? null) : null;
 }
 
+/**
+ * Il centro di ogni paese (da cty.dat, per nome del paese), per stimare km e gradi delle stazioni senza locatore (#184, opzione spenta di
+ * fabbrica). Si chiede al motore una volta per paese, non per riga.
+ */
+const COUNTRY_CENTER = new Map<string, { lat: number; lon: number }>();
+const CENTER_ASKED = new Set<string>();
+
+export function rememberCountryCenter(country: string | null | undefined, lat: number | undefined, lon: number | undefined): void {
+  if (!country || typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  if (lat === 0 && lon === 0) return;
+  COUNTRY_CENTER.set(country, { lat, lon });
+}
+
 function distanceOf(mine: { lat: number; lon: number }, text: string): number | null {
   const grid = gridOfSender(text);
   const theirs = grid ? gridCenter(grid) : null;
@@ -453,12 +466,41 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     for (const call of missing) {
       DXCC_ASKED.add(call);
       getDxcc(call)
-        .then((r) => setLookedUp((old) => ({ ...old, [call]: r.country })))
+        .then((r) => {
+          rememberCountryCenter(r.country, r.lat, r.lon);
+          setLookedUp((old) => ({ ...old, [call]: r.country }));
+        })
         .catch(() => undefined);
     }
   }, [missing.join(' ')]);
   for (const [c, country] of Object.entries(lookedUp)) if (!countryOfCall.has(c)) countryOfCall.set(c, country);
   const mine = myGrid ? gridCenter(myGrid) : null;
+  // stima dal centro del paese (#184): per ogni paese senza centro noto si chiede una volta il nominativo di una sua stazione senza locatore
+  const estimate = prefs.estimateFromCountry && !noDistance && mine !== null && (prefs.showDistance || prefs.showAzimuth);
+  const [, setCenters] = useState(0);
+  const centerAsk = new Map<string, string>();
+  if (estimate) {
+    for (const d of decodes) {
+      const own = d.id < 0;
+      const call = own ? (d.text.split(/\s+/)[0] ?? '').replace(/[<>]/g, '').toUpperCase() : (senderOf(d.text)?.call.toUpperCase() ?? '');
+      const country = own ? countryOfCall.get(call) : d.country;
+      if (!call || !country || COUNTRY_CENTER.has(country) || CENTER_ASKED.has(country) || centerAsk.has(country)) continue;
+      const grid = own ? (KNOWN_GRIDS.get(call) ?? null) : gridOfSender(d.text);
+      if (!grid) centerAsk.set(country, call);
+    }
+  }
+  const centerKey = [...centerAsk.keys()].join('|');
+  useEffect(() => {
+    for (const [country, call] of centerAsk) {
+      CENTER_ASKED.add(country);
+      getDxcc(call)
+        .then((r) => {
+          rememberCountryCenter(country, r.lat, r.lon);
+          setCenters((n) => n + 1);
+        })
+        .catch(() => undefined);
+    }
+  }, [centerKey]);
   // un clic seleziona la riga; trasmettere richiede il doppio clic (come nel motore)
   const [selected, setSelected] = useState<number | null>(null);
   // il menu del tasto destro su un nominativo
@@ -653,8 +695,15 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
         // riga di una Fox: paese e bandiera sono quelli della Fox (il nominativo tra < >), come per il mittente delle altre righe
         const country = own ? (countryOfCall.get(target) ?? null) : (d.country ?? (foxCall ? (countryOfCall.get(foxCall) ?? null) : null));
         const theirs = own ? (targetGrid ? gridCenter(targetGrid) : null) : null;
-        const km = !noDistance && prefs.showDistance && mine ? (own ? (theirs ? distanceKm(mine, theirs) : null) : distanceOf(mine, d.text)) : null;
-        const azimuth = !noDistance && prefs.showAzimuth && mine ? (own ? (theirs ? Math.round(bearingDeg(mine, theirs)) % 360 : null) : bearingOf(mine, d.text)) : null;
+        let km = !noDistance && prefs.showDistance && mine ? (own ? (theirs ? distanceKm(mine, theirs) : null) : distanceOf(mine, d.text)) : null;
+        let azimuth = !noDistance && prefs.showAzimuth && mine ? (own ? (theirs ? Math.round(bearingDeg(mine, theirs)) % 360 : null) : bearingOf(mine, d.text)) : null;
+        // senza locatore (ne' nel messaggio ne' ricordato) e con l'opzione accesa: km e gradi dal centro del paese, segnati come stima
+        const center = estimate && mine && country && !(own ? theirs : gridOfSender(d.text)) ? (COUNTRY_CENTER.get(country) ?? null) : null;
+        const estimated = center !== null;
+        if (center && mine) {
+          if (prefs.showDistance) km = distanceKm(mine, center);
+          if (prefs.showAzimuth) azimuth = Math.round(bearingDeg(mine, center)) % 360;
+        }
         const code = prefs.showFlag ? flagCode(country) : null;
         // con un ordine per paese, dB, Hz... le righe dello stesso periodo non sono vicine: le intestazioni di periodo comparivano a ogni
         // riga, mescolate (08:50:45, 08:50:15, 08:50:45...; #150 di F1DSZ). Restano con l'ordine di arrivo o per ora
@@ -726,9 +775,9 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
             <span className="w-country">
               {prefs.showCountry && country ? <span className="decode-country" title={forceFlag ? country : undefined}>{country}</span> : null}
             </span>
-            <span className="w-km num muted">
-              {km !== null ? formatDistance(km, prefs.distanceUnit) : ''}
-              {azimuth !== null ? `${km !== null ? ' ' : ''}${azimuth}°` : ''}
+            <span className={`w-km num muted${estimated ? ' w-km--est' : ''}`} title={estimated ? t('tip.row.countryEstimate') : undefined}>
+              {km !== null ? `${estimated ? '~' : ''}${formatDistance(km, prefs.distanceUnit)}` : ''}
+              {azimuth !== null ? `${km !== null ? ' ' : ''}${estimated ? '~' : ''}${azimuth}°` : ''}
             </span>
           </span>
         );

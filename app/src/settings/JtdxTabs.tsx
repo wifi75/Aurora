@@ -61,7 +61,7 @@ function EngineBox({ k, label, doc, draft, locked = false }: { k: string; label:
 }
 
 /** Una preferenza dello schermo (del browser, vale subito). */
-export function PrefCheck({ k, label }: { k: keyof Prefs & ('insertBlank' | 'showTx' | 'showAzimuth' | 'showCountry' | 'showDistance'); label: string }) {
+export function PrefCheck({ k, label }: { k: keyof Prefs & ('insertBlank' | 'showTx' | 'showAzimuth' | 'estimateFromCountry' | 'showCountry' | 'showDistance'); label: string }) {
   const t = useT();
   const prefs = usePrefs((s) => s.prefs);
   return <Check label={label} hint={t(`tip.pref.${k}` as Key)} checked={prefs[k]} onChange={(v) => usePrefs.getState().set({ [k]: v })} />;
@@ -358,6 +358,7 @@ export function NativeGeneral() {
           <PrefCheck k="showCountry" label={t('gen.showCountry')} />
           <PrefCheck k="showDistance" label={t('gen.showDistance')} />
           <PrefCheck k="showAzimuth" label={t('gen2.azimuth')} />
+          <PrefCheck k="estimateFromCountry" label={t('gen2.countryEstimate')} />
           <ScreenExtras />
         </Cells>
       </Group>

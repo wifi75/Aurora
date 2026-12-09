@@ -195,6 +195,7 @@ export function AppearanceTab() {
           <PrefCheck k="showCountry" label={t('gen.showCountry')} />
           <PrefCheck k="showDistance" label={t('gen.showDistance')} />
           <PrefCheck k="showAzimuth" label={t('gen2.azimuth')} />
+          <PrefCheck k="estimateFromCountry" label={t('gen2.countryEstimate')} />
           <ListDisplayExtras />
         </Cells>
       </Group>
