@@ -470,7 +470,9 @@ const NO_DRIVE: u32 = u32::MAX;
 /// Messaggi dello stato (tradotti dall'interfaccia, `coreText`).
 const RX2_WAIT: &str = "Accensione del ricevitore RX2";
 const RX2_FAILED: &str = "La SDR non ha acceso il ricevitore RX2 (rx_enable): controlla che la SDR sia accesa e che abbia RX2, poi ricollega";
-const DRIVE_UNKNOWN: &str = "La SDR non ha ancora detto la potenza (drive): cambiala una volta dalla SDR";
+const SPLIT_SDR_OFF: &str = "La SDR e' spenta: lo split si richiede alla prossima trasmissione dopo l'accensione";
+const SPLIT_NOT_KEYED: &str = "Trasmissione non avviata: la radio TCI non ha confermato lo split sulla frequenza di trasmissione";
+const DRIVE_UNKNOWN: &str ="La SDR non ha ancora detto la potenza (drive): cambiala una volta dalla SDR";
 
 struct Inner {
     address: String,
@@ -519,6 +521,11 @@ struct Inner {
     split_sent: AtomicU8,
     /// Lo split vero acceso da Aurora: si spegne alla chiusura, come `do_stop` di WSJT-X.
     split_by_us: AtomicBool,
+    /// La frequenza del VFO B chiesta per lo split di FT8 e confermata con `split_enable` (0 = niente di confermato): prima del PTT si
+    /// controlla che sia ancora quella voluta (WSJT-X 3.3.0 beta 13, «verify before keying»).
+    split_tx_confirmed: AtomicU64,
+    /// La SDR ha detto `stop;` (spenta) e non ancora `start;`: una richiesta di split interrotta si rimanda al PTT dopo l'accensione.
+    sdr_off: AtomicBool,
     /// Split DX acceso (doppio clic su uno spot del cluster con «UP 5», «QSX ...»): il VFO B l'ha scelto l'operatore e lo split di FT8 non
     /// lo sposta finche' resta acceso.
     dx_split: AtomicBool,
@@ -708,7 +715,13 @@ impl Inner {
                 TciEvent::AudioStart { rx } if rx == self.rx => self.audio_on.store(true, Ordering::SeqCst),
                 TciEvent::AudioStop { rx } if rx == self.rx => self.audio_on.store(false, Ordering::SeqCst),
                 TciEvent::AudioSampleRate(rate) => tracing::info!("TCI: audio a {rate} Hz"),
-                TciEvent::Stop => self.update(|s| s.ptt = false),
+                TciEvent::Stop => {
+                    // SDR spenta: lo split confermato non vale piu' e si richiede (confermato) prima del prossimo PTT
+                    self.sdr_off.store(true, Ordering::SeqCst);
+                    self.split_tx_confirmed.store(0, Ordering::SeqCst);
+                    self.update(|s| s.ptt = false);
+                }
+                TciEvent::Start => self.sdr_off.store(false, Ordering::SeqCst),
                 TciEvent::Ready => self.on_ready(),
                 _ => {}
             }
@@ -810,8 +823,13 @@ impl Inner {
         let before = self.split_serial.load(Ordering::SeqCst);
         for attempt in 1..=SEND_ATTEMPTS {
             self.send_split(on, true);
-            if self.wait_until(SPLIT_ECHO, |s| s.split_serial.load(Ordering::SeqCst) > before && s.split_on.load(Ordering::SeqCst) == on) {
+            let confirmed = |s: &Inner| s.split_serial.load(Ordering::SeqCst) > before && s.split_on.load(Ordering::SeqCst) == on;
+            if self.wait_until(SPLIT_ECHO, |s| confirmed(s) || s.sdr_off.load(Ordering::SeqCst)) && confirmed(self) {
                 return Ok(());
+            }
+            // SDR spenta durante l'attesa: niente altri tentativi, la richiesta si rimanda (beta 13)
+            if self.sdr_off.load(Ordering::SeqCst) {
+                return Err(RigError(SPLIT_SDR_OFF.into()));
             }
             // collegamento caduto durante l'attesa: errore netto, non «nessuna eco»
             if !self.ready.load(Ordering::SeqCst) {
@@ -830,6 +848,7 @@ impl Inner {
         }
         self.ensure_split(false)?;
         self.split_by_us.store(false, Ordering::SeqCst);
+        self.split_tx_confirmed.store(0, Ordering::SeqCst);
         Ok(())
     }
 
@@ -844,12 +863,30 @@ impl Inner {
     /// Split vero con le conferme: VFO B (1 s) e poi `split_enable` (0,5 s), ognuno solo se diverso da quanto detto dal server.
     fn apply_split_confirmed(&self) -> Result<(), RigError> {
         let Some(tx) = self.split_target() else { return Ok(()) };
+        self.split_tx_confirmed.store(0, Ordering::SeqCst);
+        // SDR spenta: la richiesta non si perde, si rifa' (confermata) al primo PTT dopo l'accensione
+        if self.sdr_off.load(Ordering::SeqCst) {
+            return Err(RigError(SPLIT_SDR_OFF.into()));
+        }
         if self.vfo1_hz.load(Ordering::SeqCst) != tx {
             self.confirm_vfo(1, tx)?;
         }
         self.ensure_split(true)?;
         self.split_by_us.store(true, Ordering::SeqCst);
+        self.split_tx_confirmed.store(tx, Ordering::SeqCst);
         Ok(())
+    }
+
+    /// Prima del PTT con lo split vero di FT8 (WSJT-X 3.3.0 beta 13, «verify before keying»): se lo split non risulta confermato sulla
+    /// frequenza di trasmissione voluta (conferma lenta fallita, SDR spenta e riaccesa, split tolto dalla SDR) lo si richiede con le
+    /// conferme; se non conferma la trasmissione non parte. Nulla da fare se tutto era gia' confermato.
+    fn verify_split_before_keying(&self) -> Result<(), RigError> {
+        let Some(tx) = self.split_target() else { return Ok(()) };
+        if self.split_tx_confirmed.load(Ordering::SeqCst) == tx && self.split_on.load(Ordering::SeqCst) && !self.sdr_off.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        tracing::warn!("TCI: split non confermato sulla trasmissione ({tx} Hz): lo richiedo prima del PTT");
+        self.apply_split_confirmed().map_err(|e| RigError(format!("{SPLIT_NOT_KEYED}: {}", e.0)))
     }
 
     /// Alla chiusura (una volta per collegamento): portante di accordo e PTT spenti, split tolto e RX2 rispento se li aveva accesi Aurora
@@ -967,6 +1004,8 @@ impl TciRig {
             split_serial: AtomicU64::new(0),
             split_sent: AtomicU8::new(0),
             split_by_us: AtomicBool::new(false),
+            split_tx_confirmed: AtomicU64::new(0),
+            sdr_off: AtomicBool::new(false),
             dx_split: AtomicBool::new(false),
             drive: AtomicU32::new(NO_DRIVE),
             drive_with_rx: AtomicBool::new(true),
@@ -1032,6 +1071,10 @@ impl TciRig {
     pub fn set_ptt(&self, on: bool) -> Result<(), RigError> {
         let inner = &self.inner;
         inner.connected()?;
+        // split vero: niente PTT finche' lo split sulla frequenza di trasmissione non risulta confermato (beta 13)
+        if on && inner.split == SplitMode::Rig && !inner.ptt() {
+            inner.verify_split_before_keying()?;
+        }
         // split simulato: in trasmissione il VFO di ricezione va sulla frequenza di trasmissione (confermata), poi torna
         if on && inner.split == SplitMode::Emulate && !inner.dx_split.load(Ordering::SeqCst) {
             let audio = inner.tx_audio_hz.load(Ordering::SeqCst);
@@ -1297,6 +1340,8 @@ fn reset_link(inner: &Inner) {
     inner.audio_on.store(false, Ordering::SeqCst);
     inner.split_on.store(false, Ordering::SeqCst);
     inner.split_sent.store(0, Ordering::SeqCst);
+    inner.split_tx_confirmed.store(0, Ordering::SeqCst);
+    inner.sdr_off.store(false, Ordering::SeqCst);
     inner.tune_on.store(false, Ordering::SeqCst);
     inner.rx2_on.store(false, Ordering::SeqCst);
     if let Ok(mut p) = inner.rx2_pending.lock() {
@@ -2068,6 +2113,49 @@ mod tests {
         assert!(wait(|| rig.status().state == LinkState::Connected));
         assert!(rig.set_tx_audio_frequency(1500).is_ok(), "tono Tx accettato");
         assert!(wait(|| text.lock().unwrap().iter().any(|t| t == "audio_start:0;")), "audio avviato: {:?}", text.lock().unwrap());
+        rig.shutdown();
+    }
+
+    #[test]
+    fn the_split_is_verified_before_keying_and_deferred_while_the_sdr_is_off() {
+        let (address, text, _) = fake_audio_server("protocol:ExpertSDR3,1.9;vfo:0,0,14074000;trx:0,false;ready;");
+        let rig = TciRig::from_config(&RigConfig { tci_address: address, split: SplitMode::Rig, ..RigConfig::default() });
+        assert!(wait(|| rig.status().state == LinkState::Connected));
+        let cmds = || text.lock().unwrap().iter().filter(|c| !c.contains("sensors")).cloned().collect::<Vec<_>>();
+        rig.set_tx_audio_frequency(2200).expect("split");
+        // tutto confermato: il PTT non manda altro
+        rig.set_ptt(true).expect("PTT");
+        rig.set_ptt(false).expect("PTT");
+        assert!(wait(|| cmds().len() >= 4));
+        assert_eq!(cmds(), vec!["vfo:0,1,14074500;", "split_enable:0,true;", "trx:0,true;", "trx:0,false;"]);
+        // la SDR toglie lo split: prima del PTT lo si richiede e conferma
+        rig.inner.handle_text("split_enable:0,false;");
+        rig.set_ptt(true).expect("PTT");
+        rig.set_ptt(false).expect("PTT");
+        assert!(wait(|| cmds().len() >= 7));
+        assert_eq!(cmds()[4..], ["split_enable:0,true;", "trx:0,true;", "trx:0,false;"]);
+        // SDR spenta: la richiesta di split si rimanda e la trasmissione non parte
+        rig.inner.handle_text("stop;");
+        let err = rig.set_tx_audio_frequency(1500).expect_err("SDR spenta");
+        assert_eq!(err.0, SPLIT_SDR_OFF);
+        let err = rig.set_ptt(true).expect_err("niente PTT con lo split non confermato");
+        assert!(err.0.starts_with(SPLIT_NOT_KEYED), "{err:?}");
+        assert!(!rig.transmitting());
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(cmds().len(), 7, "nessun comando con la SDR spenta: {:?}", cmds());
+        // riaccesa: lo split rimandato (VFO B per i 1500 Hz) si rifa' confermato prima del PTT; il server dice lo split ancora acceso
+        rig.inner.handle_text("start;");
+        rig.set_ptt(true).expect("PTT dopo l'accensione");
+        assert!(wait(|| cmds().len() >= 9));
+        assert_eq!(cmds()[7..], ["vfo:0,1,14074000;", "trx:0,true;"]);
+        assert_eq!(rig.inner.split_tx_confirmed.load(Ordering::SeqCst), rig.inner.split_target().unwrap_or(0));
+        // dopo una riaccensione che ha perso lo split la SDR lo dice spento: si richiede prima del PTT
+        rig.set_ptt(false).expect("PTT");
+        rig.inner.handle_text("stop;");
+        rig.inner.handle_text("split_enable:0,false;start;");
+        rig.set_ptt(true).expect("PTT");
+        assert!(wait(|| cmds().len() >= 12));
+        assert_eq!(cmds()[9..],["trx:0,false;", "split_enable:0,true;", "trx:0,true;"]);
         rig.shutdown();
     }
 
