@@ -748,6 +748,9 @@ fn run_job(inner: &Arc<Inner>, job: &Job) {
             let lower = why.to_lowercase();
             if lower.contains("radio non collegata") || lower.contains("nessuna radio collegata") {
                 aurora_core::notice::notice("no_cat", "");
+            } else if lower.contains("split non applicato") {
+                // «Split: Radio» non applicato (`SPLIT_NOT_APPLIED` di rig-control): PTT non acceso per non emettere sulla frequenza sbagliata
+                aurora_core::notice::notice("split_failed", why.clone());
             } else if lower.contains("ptt") && !stuck {
                 // il PTT non e' partito (o non si e' spento): lo schermo dice perche', invece di lasciarlo solo nel log
                 aurora_core::notice::notice("ptt_failed", why.clone());

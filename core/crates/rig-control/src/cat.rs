@@ -187,6 +187,10 @@ pub struct DxSplit {
 /// Distanza massima fra ricezione e trasmissione dello Split DX: oltre non e' uno split di pile-up ma un errore (o un'altra banda).
 pub const DX_SPLIT_MAX_HZ: u64 = 500_000;
 
+/// Inizio dell'errore di [`CatService::prepare_tx_split`] con «Split: Radio»: il PTT non si accende. Il programma lo riconosce da qui
+/// (avviso `split_failed`, vedi `tx-native` `scheduler.rs`): non cambiarlo senza cambiare anche quello.
+pub const SPLIT_NOT_APPLIED: &str = "split non applicato, trasmissione annullata";
+
 pub struct CatService {
     store: RadioStore,
     parts: CatParts,
@@ -1099,6 +1103,40 @@ impl CatService {
         }
     }
 
+    /// Prima del PTT di una trasmissione del motore: la frequenza audio dell'onda al CAT (con «Split: Radio» sposta il VFO di trasmissione,
+    /// con «Simulato» la ricorda per il PTT). Con «Split: Radio» un errore vuol dire che il VFO di trasmissione non e' dove deve essere: il
+    /// tono e' gia' spostato dell'XIT e la radio emetterebbe sulla frequenza sbagliata, quindi chi chiama non deve accendere il PTT. Con
+    /// Hamlib si controlla anche che la radio risulti davvero in split (senza frequenza di ricezione letta `apply_split` non fa nulla). Con
+    /// «Simulato» o «Nessuno» l'esito resta quello di prima: un errore e' solo un avviso nel registro, `Ok`.
+    pub fn prepare_tx_split(&self, audio_hz: u32) -> Result<(), RigError> {
+        if audio_hz == 0 {
+            return Ok(());
+        }
+        let result = match self.backend() {
+            Backend::Hamlib => self.hamlib().and_then(|r| {
+                r.set_tx_audio_frequency(audio_hz)?;
+                if self.config().split == crate::cat_config::SplitMode::Rig && self.dx_split().is_none() && r.status().split != Some(true) {
+                    return Err(RigError("la radio non risulta in split: frequenza di ricezione non ancora letta".into()));
+                }
+                Ok(())
+            }),
+            Backend::Tci => self.tci().and_then(|r| r.set_tx_audio_frequency(audio_hz)),
+            Backend::Ft991link => self.ft991().and_then(|r| r.set_tx_audio_frequency(audio_hz)),
+            Backend::Cat4om => self.cat4om().and_then(|r| r.set_tx_audio_frequency(audio_hz)),
+            Backend::Hrd => self.hrd().and_then(|r| r.set_tx_audio_frequency(audio_hz)),
+            Backend::Omnirig => crate::omnirig::set_tx_audio_frequency(audio_hz),
+            Backend::None => Ok(()),
+        };
+        match result {
+            Err(e) if self.config().split == crate::cat_config::SplitMode::Rig => Err(RigError(format!("{SPLIT_NOT_APPLIED}: {}", e.0))),
+            Err(e) => {
+                tracing::warn!("split: frequenza di trasmissione non passata alla radio: {e}");
+                Ok(())
+            }
+            Ok(()) => Ok(()),
+        }
+    }
+
     /// Il sistema CAT ha ancora lo Split DX acceso (o non e' riuscito a spegnerlo).
     fn backend_dx_split_active(&self) -> bool {
         match self.backend() {
@@ -1463,6 +1501,65 @@ mod tests {
         t.fake.fail_split_with(-11);
         assert!(t.service.split_on(1500).is_err(), "la radio rifiuta lo split");
         assert!(!t.fake.split());
+    }
+
+    /// Come il PTT del CAT di Aurora (`CatPtt` in `aurora/src/lib.rs`): split per la trasmissione, poi il PTT solo se lo split e' a posto.
+    fn key_like_aurora(service: &CatService, audio_hz: u32) -> Result<(), RigError> {
+        service.prepare_tx_split(audio_hz)?;
+        // il PTT resta bloccato per un attimo dopo il collegamento: qui interessa solo lo split
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            match service.hamlib()?.set_ptt(true) {
+                Err(e) if e.0.contains("bloccato") && std::time::Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
+                other => return other,
+            }
+        }
+    }
+
+    /// «Split: Radio» e la radio che rifiuta lo split: il PTT non parte e l'errore lo dice; con lo split riuscito parte.
+    #[test]
+    fn with_split_rig_a_refused_split_keeps_the_ptt_off() {
+        let t = service("split-ptt", Some("rigctld.exe".into()));
+        t.service.apply_config(RigConfig { split: crate::cat_config::SplitMode::Rig, ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        assert!(wait_dial(&t.service), "frequenza di ricezione letta");
+        t.fake.fail_split_with(-9);
+        let e = key_like_aurora(&t.service, 1500).expect_err("split rifiutato");
+        assert!(e.0.starts_with(SPLIT_NOT_APPLIED), "{}", e.0);
+        assert!(!t.fake.ptt(), "nessun PTT sulla frequenza sbagliata");
+        assert!(!t.fake.commands().iter().any(|c| c == "T 1"), "il PTT non e' stato chiesto");
+        // il periodo dopo si riprova: radio a posto, il PTT parte
+        t.fake.fail_split_with(0);
+        key_like_aurora(&t.service, 1500).expect("split riuscito");
+        assert!(t.fake.split() && t.fake.ptt());
+        t.service.hamlib().and_then(|r| r.set_ptt(false)).expect("PTT spento");
+    }
+
+    /// Senza split sulla radio («Nessuno», «Simulato») nulla cambia: anche con la radio che rifiuta lo split il PTT parte.
+    #[test]
+    fn without_split_rig_the_ptt_is_keyed_as_before() {
+        for mode in [crate::cat_config::SplitMode::None, crate::cat_config::SplitMode::Emulate] {
+            let t = service("split-none", Some("rigctld.exe".into()));
+            t.service.apply_config(RigConfig { split: mode, ..ft2000() }).expect("salva");
+            t.service.connect().expect("collega");
+            wait_state(&t.service, LinkState::Connected);
+            t.fake.fail_split_with(-9);
+            key_like_aurora(&t.service, 1500).expect("PTT come prima");
+            assert!(t.fake.ptt() && !t.fake.split(), "{mode:?}");
+            t.service.hamlib().and_then(|r| r.set_ptt(false)).expect("PTT spento");
+        }
+    }
+
+    fn wait_dial(service: &CatService) -> bool {
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < until {
+            if service.status().rig.and_then(|r| r.frequency_hz).is_some_and(|f| f > 0) {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        false
     }
 
     /// Un collegamento finto che va in panic le prime `panics` volte (`u32::MAX`: sempre), poi parla con il finto rigctld.

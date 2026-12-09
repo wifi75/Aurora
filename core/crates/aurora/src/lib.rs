@@ -1448,7 +1448,10 @@ fn wire_erase_and_split(controls: &Arc<engine_native::NativeControls>, bus: &Bus
             loop {
                 while worker.1.swap(false, Ordering::SeqCst) {
                     let Some(controls) = weak.upgrade() else { break };
-                    cat_tx_audio(&cat, &controls);
+                    // durante la trasmissione (XIT cambiato) l'errore resta nel registro: il PTT e' gia' acceso, lo ferma solo l'operatore
+                    if let Err(e) = cat_tx_audio(&cat, &controls) {
+                        tracing::warn!("split non seguito durante la trasmissione: {e}");
+                    }
                 }
                 worker.0.store(false, Ordering::SeqCst);
                 // un cambio arrivato mentre si chiudeva: si riprende, se nessun altro l'ha gia' fatto
@@ -1936,7 +1939,7 @@ impl tx_native::Ptt for CatPtt {
     fn set(&self, on: bool) -> Result<(), tx_native::TxError> {
         adopt_radio(&self.target, self.is_on(), &cat_target(&self.cat))?;
         if on {
-            cat_tx_split(&self.cat, &self.controls, &self.free_tx);
+            cat_tx_split(&self.cat, &self.controls, &self.free_tx)?;
         }
         cat_ptt(&self.cat, on)?;
         self.on.store(on, std::sync::atomic::Ordering::SeqCst);
@@ -2017,34 +2020,23 @@ fn cat_recover_off(cat: &rig_control::cat::CatService) -> Result<(), tx_native::
 
 /// Prima del PTT: lo split per la trasmissione che parte. Del motore: la frequenza audio dell'onda al CAT ([`cat_tx_audio`]). Libera (modi
 /// testuali, SSTV): lo split di FT8 si toglie, la radio trasmette in simplex (o con lo Split DX dello spot, se l'operatore l'ha acceso).
-fn cat_tx_split(cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls, free_tx: &FreeTx) {
+/// Con «Split: Radio» lo split non applicato e' un errore: il PTT di questo periodo non parte (il tono e' gia' spostato dell'XIT e la radio
+/// emetterebbe sulla frequenza sbagliata); il periodo dopo si riprova da capo.
+fn cat_tx_split(cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls, free_tx: &FreeTx) -> Result<(), tx_native::TxError> {
     if !free_tx.load(std::sync::atomic::Ordering::SeqCst) {
-        return cat_tx_audio(cat, controls);
+        return cat_tx_audio(cat, controls).inspect_err(|e| tracing::error!("PTT non acceso: {e}"));
     }
     if let Err(e) = cat.release_tx_split() {
         tracing::warn!("split di FT8 non tolto prima della trasmissione libera: {e}");
     }
+    Ok(())
 }
 
 /// Prima del PTT: la frequenza audio dell'onda al CAT. Con «Split: Rig» sposta il VFO di trasmissione, con «Fake It» la radio durante la trasmissione
-/// (`setXIT` di WSJT-X). Prima non arrivava mai al CAT e lo split, vero o simulato, non si attivava.
-fn cat_tx_audio(cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls) {
+/// (`setXIT` di WSJT-X). Con «Split: Rig» un errore annulla il PTT ([`rig_control::cat::CatService::prepare_tx_split`]).
+fn cat_tx_audio(cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls) -> Result<(), tx_native::TxError> {
     let hz = controls.tx_audio_planned.load(std::sync::atomic::Ordering::Relaxed);
-    if hz == 0 {
-        return;
-    }
-    let result = match cat.backend() {
-        rig_control::cat_config::Backend::Hamlib => cat.hamlib().and_then(|r| r.set_tx_audio_frequency(hz)),
-        rig_control::cat_config::Backend::Tci => cat.tci().and_then(|r| r.set_tx_audio_frequency(hz)),
-        rig_control::cat_config::Backend::Ft991link => cat.ft991().and_then(|r| r.set_tx_audio_frequency(hz)),
-        rig_control::cat_config::Backend::Cat4om => cat.cat4om().and_then(|r| r.set_tx_audio_frequency(hz)),
-        rig_control::cat_config::Backend::Hrd => cat.hrd().and_then(|r| r.set_tx_audio_frequency(hz)),
-        rig_control::cat_config::Backend::Omnirig => rig_control::omnirig::set_tx_audio_frequency(hz),
-        _ => Ok(()),
-    };
-    if let Err(e) = result {
-        tracing::warn!("split: frequenza di trasmissione non passata alla radio: {e}");
-    }
+    cat.prepare_tx_split(hz).map_err(|e| tx_native::TxError::Ptt(e.to_string()))
 }
 
 /// Lo split della radio e' attivo: scelto nelle Impostazioni (Rig o Fake It) con un CAT che lo sa fare (Hamlib, TCI, FT-991 Link, Cat4OM, OmniRig
@@ -2077,7 +2069,7 @@ impl tx_native::Ptt for OmniRigSplitPtt {
         let split = cat_split_active(&self.cat) && self.cat.backend() == rig_control::cat_config::Backend::Omnirig;
         if on && split {
             // una trasmissione libera azzera la frequenza audio di FT8: lo split simulato qui sotto non sposta la radio
-            cat_tx_split(&self.cat, &self.controls, &self.free_tx);
+            cat_tx_split(&self.cat, &self.controls, &self.free_tx)?;
             // il tono e' gia' spostato dell'XIT: con la radio ferma il segnale uscirebbe nel posto sbagliato, quindi niente PTT
             if let Err(e) = rig_control::omnirig::emulate_begin() {
                 tracing::warn!("split simulato con OmniRig: radio non spostata sulla frequenza di trasmissione: {e}");
