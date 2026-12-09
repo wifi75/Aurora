@@ -146,6 +146,18 @@ describe('CatTab', () => {
     expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ cat_mode: 'data', cw_mode: 'cw_r' });
   });
 
+  it('offers "data USB on digital modes" off by default and saves it (#173)', async () => {
+    vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 1029, rig_name: 'Yaesu FT-2000', port: 'COM3' } });
+    render(<CatTab />);
+    await screen.findByText('Non collegata');
+    const box = screen.getByLabelText('Passando a un modo digitale, metti la radio in USB dati') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(await screen.findByRole('button', { name: 'Applica' }));
+    await waitFor(() => expect(putCat).toHaveBeenCalled());
+    expect(vi.mocked(putCat).mock.calls[0]![0]).toMatchObject({ data_mode_on_digital: true, cat_mode: 'none' });
+  });
+
   it('uses a rigctld that is already running: NET rigctl, the local address, sharing off', async () => {
     vi.mocked(getCat).mockResolvedValue({ ...idle, config: { ...DEFAULT_CAT, model: 3073, port: 'COM3', share_enabled: true } });
     render(<CatTab />);

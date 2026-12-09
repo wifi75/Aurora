@@ -871,6 +871,7 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
           </Field>
           {/* #180: sulle frequenze FM del piano di banda USB dati diventa FM dati (o FM); spento di fabbrica */}
           {config.backend !== 'none' ? <Check label={t('cat.fmAuto')} hint={t('tip.cat.fmAuto')} checked={config.fm_auto === true} onChange={(v) => set({ fm_auto: v })} /> : null}
+          {config.backend !== 'none' ? <Check label={t('cat.dataOnDigital')} hint={t('tip.cat.dataOnDigital')} checked={config.data_mode_on_digital === true} onChange={(v) => set({ data_mode_on_digital: v })} /> : null}
           {fields.poll ? (
             <Field label={t('cat.poll')} hint={t('tip.cat.poll')}>
               <input type="number" min={1} max={99} value={config.poll_secs} onChange={(e) => set({ poll_secs: Number(e.target.value) })} />

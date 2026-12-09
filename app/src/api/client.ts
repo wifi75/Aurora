@@ -872,6 +872,8 @@ export interface CatConfig {
   cw_mode?: CatMode;
   /** «FM dati sulle frequenze FM» (#180): spento di fabbrica. */
   fm_auto?: boolean;
+  /** «Passando a un modo digitale, metti la radio in USB dati» (#173): spento di fabbrica. */
+  data_mode_on_digital?: boolean;
   civ_address: number;
   poll_secs: number;
   auto_connect: boolean;
