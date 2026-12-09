@@ -18,7 +18,10 @@ mod window_state;
 use std::{
     error::Error,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -100,7 +103,16 @@ pub fn run() {
             });
             match event {
             // come una normale applicazione: la X chiude la finestra e con lei tutto (il core si ferma all'uscita)
-            WindowEvent::CloseRequested { .. } => {
+            WindowEvent::CloseRequested { api, .. } => {
+                // la finestra di Lorenzo non si distrugge: si nasconde e la volta dopo si rimostra subito (ricrearla costava una WebView2
+                // nuova a ogni spunta). All'uscita del programma invece si chiude davvero.
+                if hides_instead_of_close(window.label()) && !APP_EXITING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    if let Some(window) = window.app_handle().get_webview_window(window.label()) {
+                        hide_solo_window(&window);
+                    }
+                    return;
+                }
                 // la posizione non si legge ne' si scrive dentro il gestore degli eventi (is_maximized, outer_position... spediscono messaggi alla
                 // finestra: tao va in panic «event handler is re-entrant»): la principale la salva l'uscita, le altre un thread a parte
                 if window.label() != "main" {
@@ -132,9 +144,11 @@ pub fn run() {
     match built {
         Ok(app) => app.run(|handle, event| {
             if matches!(event, RunEvent::ExitRequested { .. }) {
+                APP_EXITING.store(true, Ordering::SeqCst);
                 crate::crash::exiting();
             }
             if let RunEvent::Exit = event {
+                APP_EXITING.store(true, Ordering::SeqCst);
                 crate::crash::exiting();
                 // la principale e le finestre a parte: ognuna si ricorda dove stava
                 for window in handle.webview_windows().values() {
@@ -409,9 +423,12 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
     crash::activity("apertura di una finestra a parte");
     let label = format!("finestra-{page}");
     if let Some(window) = app.get_webview_window(&label) {
+        // anche la finestra di Lorenzo nascosta: si rimostra davanti senza ricaricarla
+        set_kept_hidden(&label, false);
         bring_to_front(&window);
         return;
     }
+    set_kept_hidden(&label, false);
     // il titolo vero lo mette la pagina (gli elementi che contiene)
     let title = "Aurora";
     // finestre a parte senza cornice: si vede solo il blocco staccato (si sposta dalla sua barretta); la dashboard a blocchi resta una
@@ -441,7 +458,8 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
         // la finestra si mostra a pagina caricata: mostrarla subito faceva vedere un lampo vuoto prima del contenuto
         .on_page_load(|window, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
-                if !window.is_visible().unwrap_or(true) {
+                // la finestra di Lorenzo nascosta apposta resta nascosta anche se la pagina si ricarica
+                if !window.is_visible().unwrap_or(true) && !kept_hidden(window.label()) {
                     let _ = window.show();
                     let _ = window.set_focus();
                 }
@@ -463,7 +481,11 @@ fn open_solo_window(app: &AppHandle, page: &str, url: tauri::Url) {
                 let label = label.clone();
                 let _ = app.run_on_main_thread(move || {
                     if let Some(window) = app2.get_webview_window(&label) {
-                        let _ = window.close();
+                        if hides_instead_of_close(&label) {
+                            hide_solo_window(&window);
+                        } else {
+                            let _ = window.close();
+                        }
                     }
                 });
                 false
@@ -520,9 +542,41 @@ fn reveal_if_not_loaded(window: &WebviewWindow) {
     let window = window.clone();
     let _ = std::thread::Builder::new().name("aurora-mostra-finestra".into()).spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(4));
-        if !window.is_visible().unwrap_or(true) {
+        if !window.is_visible().unwrap_or(true) && !kept_hidden(window.label()) {
             let _ = window.show();
             let _ = window.set_focus();
+        }
+    });
+}
+
+/// Vero dall'uscita in poi: da li' anche la finestra di Lorenzo si chiude davvero (non deve tenere vivo il programma).
+static APP_EXITING: AtomicBool = AtomicBool::new(false);
+/// La finestra di Lorenzo e' nascosta apposta: un ricaricamento della pagina non deve rimostrarla.
+static LORENZO_KEPT_HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Le finestre a parte che alla chiusura si nascondono invece di distruggersi: solo quella di Lorenzo (non la finestrella `lorenzopop`).
+fn hides_instead_of_close(label: &str) -> bool {
+    label == "finestra-lorenzo"
+}
+
+fn kept_hidden(label: &str) -> bool {
+    hides_instead_of_close(label) && LORENZO_KEPT_HIDDEN.load(Ordering::SeqCst)
+}
+
+fn set_kept_hidden(label: &str, hidden: bool) {
+    if hides_instead_of_close(label) {
+        LORENZO_KEPT_HIDDEN.store(hidden, Ordering::SeqCst);
+    }
+}
+
+/// Nasconde la finestra di Lorenzo dopo averne ricordato posizione e misura; da un thread a parte, mai dentro il gestore degli eventi.
+fn hide_solo_window(window: &WebviewWindow) {
+    set_kept_hidden(window.label(), true);
+    let window = window.clone();
+    let _ = std::thread::Builder::new().name("aurora-nascondi-finestra".into()).spawn(move || {
+        remember_window(&window.as_ref().window());
+        if kept_hidden(window.label()) {
+            let _ = window.hide();
         }
     });
 }
@@ -677,4 +731,28 @@ pub(crate) fn set_agent_autostart(enabled: bool) {
     }
     #[cfg(not(windows))]
     let _ = enabled;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solo_lorenzo_si_nasconde_invece_di_chiudersi() {
+        assert!(hides_instead_of_close("finestra-lorenzo"));
+        assert!(!hides_instead_of_close("finestra-lorenzopop"));
+        assert!(!hides_instead_of_close("finestra-impostazioni"));
+        assert!(!hides_instead_of_close("main"));
+    }
+
+    #[test]
+    fn nascosta_apposta_solo_per_lorenzo() {
+        set_kept_hidden("finestra-lorenzopop", true);
+        assert!(!kept_hidden("finestra-lorenzopop"));
+        set_kept_hidden("finestra-lorenzo", true);
+        assert!(kept_hidden("finestra-lorenzo"));
+        assert!(!kept_hidden("finestra-mappa"));
+        set_kept_hidden("finestra-lorenzo", false);
+        assert!(!kept_hidden("finestra-lorenzo"));
+    }
 }

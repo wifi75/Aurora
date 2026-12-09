@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Lorenzo nel programma Windows: togliere e rimettere la spunta (o chiudere e riaprire la finestra) e' immediato: dopo la prima apertura la finestra si nasconde invece di chiudersi e si rimostra davanti senza ricaricarsi; all'uscita del programma si chiude davvero.
 - TCI: con lo split vero la trasmissione parte solo se lo split sulla frequenza di trasmissione risulta confermato (se no lo si richiede, e senza conferma il PTT non parte con un errore chiaro); una richiesta di split interrotta dallo spegnimento della SDR si rifa' alla prima trasmissione dopo l'accensione (come WSJT-X 3.3.0 beta 13).
 - Lorenzo: il pannello laterale (Avvisi) e' quasi opaco (95%, senza sfocatura): la mappa vista sfocata attraverso il vetro sembrava una striscia strana.
 - Scheda del nominativo (Attivita' di banda e Cluster): con molto traffico non si chiude piu' a ogni riga nuova; lo scorrimento automatico dell'elenco la chiude solo se il nominativo non e' piu' sotto il mouse (#184).
