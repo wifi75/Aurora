@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato
+
+- Sintonia dal display della frequenza in alto a destra (#173): un clic sulle cifre apre una casella per scrivere la frequenza (MHz o kHz, con punto o virgola; fino a 1500 si legge come MHz, `136k` per i kHz bassi), Invio la manda alla radio, Esc annulla; un valore fuori da 0,1-1500 MHz o scritto male resta nella casella con un messaggio chiaro. Nuova opzione, spenta di fabbrica: «Rotellina sul display della frequenza» (Impostazioni › Stazione › Radio, sotto lo stile del display): la rotellina del mouse sulla cifra sotto il puntatore (MHz, 100/10/1 kHz, 100/10 Hz) sale o scende di un passo; gli scatti si sommano e la radio riceve una sola frequenza dopo 0,3 s. Solo sul PC, con la radio che risponde e non in trasmissione; fuori dalle bande radioamatoriali il core non sposta la radio e lo dice.
+
 ## 1.6.2 - 2026-12-09
 
 - Split della radio (Fake It, Radio) e tono di trasmissione sempre d'accordo: passando il PTT da CAT a RTS/DTR/VOX senza riavviare, o con lo Split DX di uno spot acceso, il tono non resta spostato mentre la radio non si sposta; con «Fake It» (Hamlib e OmniRig), se la radio non accetta il cambio di frequenza la trasmissione non parte e si vede «spostamento della radio non riuscito», invece di uscire nel posto sbagliato.
