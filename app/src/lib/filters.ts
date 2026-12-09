@@ -46,6 +46,12 @@ export interface Filters {
   hideToMe: boolean;
   /** Solo chi manda il locatore (eccezione «Ha locatore» del filtro di Attivita' di banda). */
   hasGrid: boolean;
+  /**
+   * «Paese / griglia lavorati ma non confermati = nuovi» (issue #183): lo stato vero e' nelle impostazioni del motore
+   * (`newDXCCUnconfirmed`, `newGridUnconfirmed`); qui servono solo per ricordarlo nei preset. Spenti di fabbrica.
+   */
+  unconfirmedDxcc: boolean;
+  unconfirmedGrid: boolean;
 }
 
 const KEY = 'aurora-filters';
@@ -55,7 +61,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultFilters(): Filters {
-  return { hideContinents: [], hideCountries: [], hideCalls: [], only: 'all', hideNonStandard: false, hideOwnContinent: false, hideWorked: false, hideWorkedAll: false, hideWorkedRecent: false, showLastQsoYear: false, showOnlyCalls: [], alwaysShowCalls: [], highlightCalls: [], highlightCountries: [], bypass: false, tags: [], minSnr: null, minKm: null, maxKm: null, bands: [], hideToMe: false, hasGrid: false };
+  return { hideContinents: [], hideCountries: [], hideCalls: [], only: 'all', hideNonStandard: false, hideOwnContinent: false, hideWorked: false, hideWorkedAll: false, hideWorkedRecent: false, showLastQsoYear: false, showOnlyCalls: [], alwaysShowCalls: [], highlightCalls: [], highlightCountries: [], bypass: false, tags: [], minSnr: null, minKm: null, maxKm: null, bands: [], hideToMe: false, hasGrid: false, unconfirmedDxcc: false, unconfirmedGrid: false };
 }
 
 const isCallToken = (token: string) =>
@@ -240,6 +246,8 @@ export function readFilters(storage: ReadableStorage): Filters {
     filters.bands = strings(parsed.bands);
     filters.hideToMe = parsed.hideToMe === true;
     filters.hasGrid = parsed.hasGrid === true;
+    filters.unconfirmedDxcc = parsed.unconfirmedDxcc === true;
+    filters.unconfirmedGrid = parsed.unconfirmedGrid === true;
   } catch {
     return defaultFilters();
   }

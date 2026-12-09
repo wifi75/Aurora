@@ -1,7 +1,10 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getEngineSettings, putEngineSettings } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { CONTINENTS, CQ_TAG_LIST, STATE_TAG_LIST, useFilters } from '../lib/filters';
 import { ensureHighlightFor } from '../lib/highlightFor';
-import { PRESET_COUNT, usePresets } from '../lib/filterPresets';
+import { PRESET_COUNT, UNCONFIRMED_KEYS, presetEngineChanges, unconfirmedFromEngine, usePresets } from '../lib/filterPresets';
+import { REMOTE_HOST } from '../lib/phone';
 
 /**
  * Fila di pillole del pulsantino «Filtro» di Attività di banda (come GridTracker): si sceglie quali novità vedere,
@@ -19,10 +22,33 @@ export function ActivityTagPills() {
   };
   const toggleCont = (code: string) =>
     set({ hideContinents: f.hideContinents.includes(code) ? f.hideContinents.filter((c) => c !== code) : [...f.hideContinents, code] });
+  // «paese/griglia non confermati = nuovi» (issue #183): sono le scelte del motore (le stesse di Impostazioni > Notifiche), qui a portata di mano
+  const client = useQueryClient();
+  const engine = useQuery({ queryKey: ['engine-settings'], queryFn: getEngineSettings, retry: false });
+  const doc = engine.data;
+  const sendEngine = async (changes: Record<string, string>) => {
+    if (REMOTE_HOST) return; // dal telefono le impostazioni del motore non si cambiano
+    try {
+      client.setQueryData(['engine-settings'], await putEngineSettings(changes));
+    } catch {
+      await client.invalidateQueries({ queryKey: ['engine-settings'] });
+    }
+  };
   const slots = usePresets((s) => s.slots);
   const applyPreset = (i: number) => {
     const p = usePresets.getState().apply(i);
     p?.tags.forEach((tag) => void ensureHighlightFor(tag));
+    if (p && doc?.items[UNCONFIRMED_KEYS.unconfirmedDxcc]?.state === 'live') void sendEngine(presetEngineChanges(p));
+  };
+  const savePreset = (i: number) => usePresets.getState().save(i, doc ? unconfirmedFromEngine(doc.values) : undefined);
+  const unconfirmedPill = (key: string, label: Key, hint: Key) => {
+    const live = doc?.items[key]?.state === 'live';
+    const on = live && doc?.values[key] === 'true';
+    return (
+      <button type="button" className={on ? 'bfl-pill bfl-pill--on' : 'bfl-pill'} aria-pressed={on} data-setting={key} title={t(hint)} disabled={!live || !!REMOTE_HOST} onClick={() => void sendEngine({ [key]: on ? 'false' : 'true' })}>
+        {t(label)}
+      </button>
+    );
   };
   const list = (text: string, upper: boolean) => text.split(',').map((x) => (upper ? x.trim().toUpperCase() : x.trim())).filter(Boolean);
   return (
@@ -35,6 +61,8 @@ export function ActivityTagPills() {
           {t(`kind.${tag}` as Key)}
         </button>
       ))}
+      {unconfirmedPill(UNCONFIRMED_KEYS.unconfirmedDxcc, 'not2.unconfirmed', 'jxh.newDXCCUnconfirmed')}
+      {unconfirmedPill(UNCONFIRMED_KEYS.unconfirmedGrid, 'not2.unconfirmedGrid', 'jxh.newGridUnconfirmed')}
       <span className="bfl-sep" aria-hidden="true" />
       <span className="bfl-group">{t('bfl.except')}</span>
       {/* le «eccezioni» come in GridTracker (richiesta di ON7KEC): restringono quello che resta */}
@@ -68,7 +96,7 @@ export function ActivityTagPills() {
           <button type="button" className="bfl-pill" disabled={!slots[i]} title={slots[i] ? t('tip.bfl.presetApply') : t('tip.bfl.presetEmpty')} onClick={() => applyPreset(i)}>
             {t('bfl.preset')} {i + 1}
           </button>
-          <button type="button" className="bfl-pill" title={t('tip.bfl.presetSave')} onClick={() => usePresets.getState().save(i)}>
+          <button type="button" className="bfl-pill" title={t('tip.bfl.presetSave')} onClick={() => savePreset(i)}>
             {t('bfl.presetSave')}
           </button>
         </span>

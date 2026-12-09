@@ -11,6 +11,21 @@ export type PresetSlots = (Filters | null)[];
 type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
+/** Le due scelte del motore che i preset ricordano (issue #183): «paese/griglia non confermati = nuovi». */
+export const UNCONFIRMED_KEYS = { unconfirmedDxcc: 'newDXCCUnconfirmed', unconfirmedGrid: 'newGridUnconfirmed' } as const;
+
+/** Lo stato attuale delle due scelte, letto dai valori delle impostazioni del motore. */
+export const unconfirmedFromEngine = (values: Record<string, string> | undefined): Pick<Filters, 'unconfirmedDxcc' | 'unconfirmedGrid'> => ({
+  unconfirmedDxcc: values?.[UNCONFIRMED_KEYS.unconfirmedDxcc] === 'true',
+  unconfirmedGrid: values?.[UNCONFIRMED_KEYS.unconfirmedGrid] === 'true',
+});
+
+/** Le modifiche da mandare al motore per applicare un preset (un preset vecchio, senza le due voci, le spegne). */
+export const presetEngineChanges = (preset: Filters): Record<string, string> => ({
+  [UNCONFIRMED_KEYS.unconfirmedDxcc]: preset.unconfirmedDxcc ? 'true' : 'false',
+  [UNCONFIRMED_KEYS.unconfirmedGrid]: preset.unconfirmedGrid ? 'true' : 'false',
+});
+
 const empty = (): PresetSlots => Array.from({ length: PRESET_COUNT }, () => null);
 
 /** Rilegge un filtro salvato con le stesse regole dei filtri normali (valori sconosciuti scartati). */
@@ -43,8 +58,8 @@ export function savePresets(storage: WritableStorage, slots: PresetSlots): void 
 
 interface PresetsState {
   slots: PresetSlots;
-  /** Salva i filtri attuali nel posto `index`. */
-  save(index: number): void;
+  /** Salva i filtri attuali nel posto `index`, con lo stato delle due scelte del motore se noto. */
+  save(index: number, engine?: Pick<Filters, 'unconfirmedDxcc' | 'unconfirmedGrid'>): void;
   /** Applica il preset `index` ai filtri; ritorna i filtri applicati, o null se il posto e' vuoto. */
   apply(index: number): Filters | null;
   clear(index: number): void;
@@ -52,10 +67,10 @@ interface PresetsState {
 
 export const usePresets = create<PresetsState>((set, get) => ({
   slots: readPresets(browserStorage()),
-  save(index) {
+  save(index, engine) {
     if (index < 0 || index >= PRESET_COUNT) return;
     const slots = [...get().slots];
-    slots[index] = { ...useFilters.getState().filters, bypass: false };
+    slots[index] = { ...useFilters.getState().filters, ...engine, bypass: false };
     savePresets(browserStorage(), slots);
     set({ slots });
   },
