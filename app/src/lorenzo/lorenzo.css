@@ -1031,6 +1031,11 @@
   border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   box-shadow: 0 0.3rem 1.2rem color-mix(in srgb, var(--lor-night) 30%, transparent);
 }
+.lor-side.lor-glass {
+  /* il pannello laterale quasi opaco: la mappa sfocata sotto sembrava una striscia strana */
+  background: color-mix(in srgb, var(--panel) 95%, transparent);
+  backdrop-filter: none;
+}
 .lor--float .lor-head {
   position: absolute;
   top: var(--lor-gap);

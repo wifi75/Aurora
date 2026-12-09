@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Lorenzo: il pannello laterale (Avvisi) e' quasi opaco (95%, senza sfocatura): la mappa vista sfocata attraverso il vetro sembrava una striscia strana.
 - Scheda del nominativo (Attivita' di banda e Cluster): con molto traffico non si chiude piu' a ogni riga nuova; lo scorrimento automatico dell'elenco la chiude solo se il nominativo non e' piu' sotto il mouse (#184).
 
 - Attivita' di banda non si svuota piu' a ogni trasmissione con lo split («Fake It» o «Rig»): lo spostamento della radio durante il Tx non conta piu' come cambio di frequenza (#185).
