@@ -78,7 +78,7 @@ import { applyCqPrefs, useCqPrefs } from '../lib/cqPrefs';
 import { useStation, useStatusPick } from '../state/station';
 import { toast, useToasts } from '../lib/toast';
 import { txAudioWarning } from '../lib/txAudio';
-import { rxWindowRows } from '../lib/rxWindowRows';
+import { stickyRxWindowRows } from '../lib/rxWindowRows';
 import { useNotifyView } from '../lib/notifyView';
 import { afterMark, markNow, NO_MARK, type ClearMark } from '../lib/windowClear';
 
@@ -185,6 +185,9 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   // «Pulisci» di Attivita' di banda e della Finestra RX: ognuna ricorda da sola fin dove e' stata pulita (Cancella svuota tutto e azzera i segni)
   const [bandMark, setBandMark] = useState<ClearMark>(NO_MARK);
   const [rxMark, setRxMark] = useState<ClearMark>(NO_MARK);
+  // le righe gia' entrate nella Finestra RX restano anche se la barretta Rx si sposta, come in WSJT-X (#173)
+  const rxKept = useRef<Set<number>>(new Set());
+  if (decodes.length === 0) rxKept.current.clear();
   useEffect(() => {
     if (decodes.length === 0 && txLog.length === 0) {
       setBandMark(NO_MARK);
@@ -565,7 +568,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     return (
       <div className="log-rx">
         <DecodeList
-          decodes={afterMark(withOwnTx(rxWindowRows(decodes, { rxHz, windowHz: rxWindowHz(status?.mode), myCall: me, dxCall: status?.dx_call, allOfDx: notifyView.qsoAllMessages }), txLog), rxMark)}
+          decodes={afterMark(withOwnTx(stickyRxWindowRows(decodes, { rxHz, windowHz: rxWindowHz(status?.mode), myCall: me, dxCall: status?.dx_call, allOfDx: notifyView.qsoAllMessages }, rxKept.current), txLog), rxMark)}
           myGrid={status?.de_grid}
           myCall={status?.de_call}
           dxCall={status?.dx_call}
