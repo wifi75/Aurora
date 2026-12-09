@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Scheda del nominativo (Attivita' di banda e Cluster): con molto traffico non si chiude piu' a ogni riga nuova; lo scorrimento automatico dell'elenco la chiude solo se il nominativo non e' piu' sotto il mouse (#184).
+
 - Attivita' di banda non si svuota piu' a ogni trasmissione con lo split («Fake It» o «Rig»): lo spostamento della radio durante il Tx non conta piu' come cambio di frequenza (#185).
 - Attivita' di banda, tasto Filtro: due pillole «Paese lavorato ma non confermato = DXCC nuovo» e «Griglia lavorata ma non confermata = griglia nuova» (spente di fabbrica, le stesse di Impostazioni > Notifiche), ricordate anche nei preset del filtro (#183).
 - Lorenzo: spegnendo la spunta nelle Impostazioni la finestra (e la finestrella degli avvisi) si chiude da sola; prima restava aperta.
