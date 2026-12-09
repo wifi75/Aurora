@@ -52,7 +52,7 @@ export function decodeSlowOften(r: HealthResources | null | undefined): boolean 
 
 const GROUPS: Record<'audio' | 'cat' | 'clock', readonly IssueId[]> = {
   audio: ['audio', 'quiet', 'audio_loss', 'audio_missing', 'audio_out_missing'],
-  cat: ['no_radio', 'no_cat', 'ptt_failed', 'omnirig', 'port_busy'],
+  cat: ['no_radio', 'no_cat', 'ptt_failed', 'split_failed', 'omnirig', 'port_busy'],
   clock: ['clock'],
 };
 

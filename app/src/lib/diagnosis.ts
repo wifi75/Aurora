@@ -3,7 +3,7 @@ import { bandOf } from './format';
 import { modeBase } from './period';
 
 export type Severity = 'problem' | 'warning' | 'info';
-export type IssueId = 'clock' | 'callsign' | 'audio' | 'quiet' | 'audio_loss' | 'no_radio' | 'no_cat' | 'ptt_failed' | 'power_knob' | 'omnirig' | 'port_busy' | 'slow_pc' | 'audio_missing' | 'audio_out_missing' | 'contest';
+export type IssueId = 'clock' | 'callsign' | 'audio' | 'quiet' | 'audio_loss' | 'no_radio' | 'no_cat' | 'ptt_failed' | 'split_failed' | 'power_knob' | 'omnirig' | 'port_busy' | 'slow_pc' | 'audio_missing' | 'audio_out_missing' | 'contest';
 
 /** Quanto resta sullo schermo un avviso arrivato dal motore. */
 export const NOTICE_MS = 10 * 60_000;
@@ -15,6 +15,8 @@ const NOTICES: Record<string, { id: IssueId; severity: Severity; href?: string }
   no_radio: { id: 'no_radio', severity: 'warning', href: '#/impostazioni/radio' },
   no_cat: { id: 'no_cat', severity: 'warning', href: '#/impostazioni/radio' },
   ptt_failed: { id: 'ptt_failed', severity: 'problem', href: '#/impostazioni/radio' },
+  // «Split: Radio» non applicato prima del PTT: quel periodo non si trasmette (core: rig-control `prepare_tx_split`)
+  split_failed: { id: 'split_failed', severity: 'problem', href: '#/impostazioni/radio' },
   power_knob: { id: 'power_knob', severity: 'info' },
   omnirig: { id: 'omnirig', severity: 'problem', href: '#/impostazioni/radio' },
   port_busy: { id: 'port_busy', severity: 'problem', href: '#/impostazioni/radio' },

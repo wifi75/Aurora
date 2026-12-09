@@ -1568,6 +1568,7 @@ export const NL_UI: Record<string, string> = {
   "diag.port_busy": "De radio maakt geen verbinding: {detail}",
   "diag.power_knob": "De radio startte met een vermogen van {detail}% en neemt het gekozen vermogen niet over: stel het bij deze radio in met de RF PWR-knop.",
   "diag.ptt_failed": "De radio ging niet op zenden: {detail}. Controleer in Instellingen › Station › Radio of de PTT-methode dezelfde is als in WSJT-X (CAT, of RTS/DTR op dezelfde poort) en probeer “PTT testen” onderaan in Instellingen.",
+  "diag.split_failed": "Uitzending geannuleerd: de radio accepteerde split (Split: Rig) niet en zou op de verkeerde frequentie hebben uitgezonden. Aurora probeert het de volgende periode opnieuw; gebeurt het weer, controleer dan de radio en CAT in Instellingen › Station › Radio.",
   "diag.quiet": "Al {min} minuten geen bericht gedecodeerd: de band is misschien gesloten of de ontvangst ligt stil (controleer Monitor en de audio).",
   "diag.slow_pc": "De pc decodeert te langzaam ({detail} s per periode): zwakke signalen gaan verloren. Zet Multithread aan, zet SWL en a7/a8 uit en sluit zware programma’s. Gebeurt het vaak, dan voldoet de pc niet aan de aanbevolen eisen (4 kernen en 8 GB, zie de Handleiding).",
   "diag.slow_pc.deep": "De pc heeft moeite om op tijd te decoderen ({detail} s per periode): zet de diepte op Normaal.",

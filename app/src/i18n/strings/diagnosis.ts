@@ -110,6 +110,14 @@ export const diagnosisStrings = {
     "La radio no pasó a transmitir: {detail}. En Ajustes › Estación › Radio comprueba que el método PTT sea el mismo que en WSJT-X (CAT, o RTS/DTR en el mismo puerto) y prueba «Probar PTT» al final de los Ajustes.",
     "O rádio não passou a transmitir: {detail}. Em Definições › Estação › Rádio confirma que o método PTT é o mesmo do WSJT-X (CAT, ou RTS/DTR na mesma porta) e experimenta «Testar PTT» no fim das Definições.",
   ],
+  'diag.split_failed': [
+    "Trasmissione annullata: la radio non ha accettato lo split (Split: Radio) e avrebbe trasmesso sulla frequenza sbagliata. Al prossimo periodo Aurora riprova; se succede ancora, controlla la radio e il CAT in Impostazioni › Stazione › Radio.",
+    "Transmission cancelled: the radio did not accept split (Split: Rig) and would have transmitted on the wrong frequency. Aurora tries again next period; if it keeps happening, check the radio and CAT in Settings › Station › Radio.",
+    "Sendung abgebrochen: Das Funkgerät hat Split (Split: Rig) nicht angenommen und hätte auf der falschen Frequenz gesendet. Aurora versucht es im nächsten Durchgang erneut; passiert es wieder, prüfe Funkgerät und CAT unter Einstellungen › Station › Funkgerät.",
+    "Émission annulée : la radio n’a pas accepté le split (Split : Rig) et aurait émis sur la mauvaise fréquence. Aurora réessaie à la période suivante ; si cela se répète, vérifie la radio et le CAT dans Réglages › Station › Radio.",
+    "Transmisión cancelada: la radio no aceptó el split (Split: Rig) y habría transmitido en la frecuencia equivocada. Aurora lo intenta de nuevo en el siguiente periodo; si se repite, revisa la radio y el CAT en Ajustes › Estación › Radio.",
+    "Transmissão cancelada: o rádio não aceitou o split (Split: Rig) e teria transmitido na frequência errada. O Aurora tenta de novo no período seguinte; se voltar a acontecer, verifica o rádio e o CAT em Definições › Estação › Rádio.",
+  ],
   'diag.no_radio': [
     'Stai trasmettendo senza una radio collegata: il PTT non viene comandato (va bene solo con il VOX). Scegli la radio in Impostazioni › Stazione › Radio.',
     'You are transmitting without a connected radio: PTT is not keyed (fine only with VOX). Choose the radio in Settings › Station › Radio.',
