@@ -32,7 +32,7 @@ export function AmberDisplay({ model, noRadio, ariaLabel }: StyleProps) {
       ) : (
         <Label x={34} y={36} text={noRadio} fill={SOFT} size={11} weight={600} />
       )}
-      <SevenSegment text={formatRadioFrequency(model.dialHz)} x={44} y={46} w={36} h={64} t={6} gap={9} skew={0} on={AMBER} glow="#ff9a00" />
+      <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={44} y={46} w={36} h={64} t={6} gap={9} skew={0} on={AMBER} glow="#ff9a00" />
       <g aria-hidden="true">
         {Array.from({ length: TICKS }, (_, i) => {
           const a = 150 - i * 5.6;

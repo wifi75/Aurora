@@ -1,3 +1,4 @@
+import { TuneDigits } from './TuneDigits';
 import '../../styles/modern-displays.css';
 import type { ReactNode } from 'react';
 import type { CatExtraItem } from '../../api/client';
@@ -122,7 +123,7 @@ export function IcBlueSquare({ model, noRadio, ariaLabel, data, onAction, waitin
       <div className="md-row md-q1-chips"><TuneChip data={data} onAction={onAction} waiting={waiting} /></div>
       <div className="md-row"><span className="md-tag md-tag--on">{model.mode || '—'}</span>{model.transmitting ? <span className="md-tag md-tag--tx">TX</span> : null}{s.vfoB ? <span className="md-soft md-push">B {freq(s.x.vfo_b_hz ?? 0)}</span> : null}</div>
       <div className="md-q1-main">
-        <span className="md-freq md-freq--big">{freq(model.dialHz)}</span>
+        <span className="md-freq md-freq--big"><TuneDigits text={freq(model.dialHz)} /></span>
       </div>
       <Bars model={model} cls="md-bars--blue md-q1-bars" />
       <NoRadio model={model} noRadio={noRadio} />
@@ -138,7 +139,7 @@ export function IcBlackSquare({ model, noRadio, ariaLabel, data, onAction, waiti
       <div className="md-body">
         <div className="md-row">{model.transmitting ? <span className="md-tag md-tag--tx">TX</span> : null}</div>
         <Needle model={model} height={56} />
-        <div className="md-row md-base"><span className="md-tag md-tag--on">{model.mode || '—'}</span><span className="md-freq">{freq(model.dialHz)}</span></div>
+        <div className="md-row md-base"><span className="md-tag md-tag--on">{model.mode || '—'}</span><span className="md-freq"><TuneDigits text={freq(model.dialHz)} /></span></div>
       </div>
       <NoRadio model={model} noRadio={noRadio} />
     </Frame>
@@ -151,7 +152,7 @@ export function YaesuSquare({ model, noRadio, ariaLabel, data, onAction, waiting
   return (
     <Frame cls="md-q md-yaesu" ariaLabel={ariaLabel}>
       <div className="md-row md-wrap"><span className="md-amber">MAIN · {model.mode || '—'}</span>{model.transmitting ? <span className="md-tag md-tag--tx">TX</span> : null}<TuneChip data={data} onAction={onAction} waiting={waiting} /></div>
-      <div className="md-row md-base"><span className="md-freq md-freq--big md-mono">{formatRadioFrequency(model.dialHz)}</span>{s.vfoB ? <span className="md-freq md-freq--sub md-mono md-blue md-push">{formatRadioFrequency(s.x.vfo_b_hz ?? 0)}</span> : null}</div>
+      <div className="md-row md-base"><span className="md-freq md-freq--big md-mono"><TuneDigits text={formatRadioFrequency(model.dialHz)} /></span>{s.vfoB ? <span className="md-freq md-freq--sub md-mono md-blue md-push">{formatRadioFrequency(s.x.vfo_b_hz ?? 0)}</span> : null}</div>
       <Bars model={model} cls="md-bars--yaesu" />
       <NoRadio model={model} noRadio={noRadio} />
     </Frame>

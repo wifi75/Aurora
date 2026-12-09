@@ -20,6 +20,8 @@ import { SetupCta } from '../SetupCta';
 import { RigSwitch } from './RigSwitch';
 import { Cat4omRadioSwitch } from './Cat4omRadioSwitch';
 import { useTuning } from './RadioExtras';
+import { useFrequencyTuning } from './useFrequencyTuning';
+import { TUNE_ROOT_ATTR } from '../../lib/frequencyTuning';
 
 /**
  * Il display in testata: piccolo; passandoci sopra col mouse si apre una copia identica ingrandita 2 volte (lente) con gli stessi
@@ -64,6 +66,10 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
     document.body.style.setProperty('--rd-off-chars', String(Math.max(8, t('rd.off').length)));
     return () => document.body.classList.remove('rd-radio-off');
   }, [radioOff, t]);
+  // sintonia dal display (#173): rotellina sulle cifre (opzione) e frequenza scritta con il clic; solo sul PC, con la radio che risponde
+  // (niente CAT o radio spenta: non parte niente), mai in trasmissione e non dal segnaposto del display staccato
+  const canTune = !phone && !radioOff && !!cat.data && cat.data.config.backend !== 'none' && raw.dialHz > 0 && !raw.transmitting && !tuning && !(detached && !solo);
+  const tuneUi = useFrequencyTuning({ wheel: pref.wheel, canTune, currentHz: raw.dialHz });
   if (pref.hidden) return null;
   // con la radio in split niente lente (richiesta del proprietario): resta solo l'indicazione SPLIT
   const inSplit = cat.data?.status.rig?.split === true;
@@ -73,7 +79,7 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
   const tciTune = cat.data?.config.backend === 'tci' && cat.data?.status.rig?.extras?.tuner === true;
   // radio spenta o che non risponde (CAT non collegato): niente frequenza, S-meter e TX rimasti dall'ultima lettura o presi dall'audio; il
   // display mostra «radio spenta» (prima restavano la frequenza vecchia e lo S-meter che si muoveva con il rumore: proprietario, 2026-11-13)
-  const live = { ...raw, meters, transmitting: raw.transmitting || tuning || tciTune };
+  const live = { ...raw, dialHz: tuneUi.shownHz, meters, transmitting: raw.transmitting || tuning || tciTune };
   const model = radioOff ? { ...live, dialHz: 0, meters: null, transmitting: false } : live;
   // radio mai configurata: un solo riquadro che porta alla configurazione. Radio configurata ma spenta o che non risponde: resta il display,
   // spento, con la scritta «Radio non risponde» (il CAT riprova da solo; il riquadro «configura» qui era fuorviante)
@@ -88,7 +94,14 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
   }
 
   // schermo stretto: il display grande non entra in testata, resta una riga con frequenza, potenza, ROS e TUNE (scelta forzata)
-  if (narrow && !solo && !phone) return <CompactRadioDisplay model={model} />;
+  if (narrow && !solo && !phone) {
+    return (
+      <div className="rd-tune-root" {...{ [TUNE_ROOT_ATTR]: '' }}>
+        <CompactRadioDisplay model={model} />
+        {tuneUi.editor}
+      </div>
+    );
+  }
 
   if (phone) {
     return (
@@ -103,9 +116,10 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
 
   // il riquadro PWR + SPLIT sta accanto al display, uguale in ogni stile (fuori dalla lente e dal pulsantino di stacco)
   const withBox = (display: ReactNode, split = true) => (
-    <div className="rd-face-row">
+    <div className="rd-face-row" {...{ [TUNE_ROOT_ATTR]: '' }}>
       {display}
       {split ? <SplitButton variant="display" className="rd-split--row" /> : null}
+      {tuneUi.editor}
     </div>
   );
 
@@ -227,7 +241,7 @@ function ModernHeader({ model, style, solo = false }: { model: DisplayModel; sty
   if (square && solo) return <div className="rd-square-preview">{view}</div>;
   if (square)
     return createPortal(
-      <div className="rd-square-slot rd-detachable">
+      <div className="rd-square-slot rd-detachable" {...{ [TUNE_ROOT_ATTR]: '' }}>
         {view}
         <span className="rd-detach-corner">
           <DetachButton item="display" className="dock-detach" />

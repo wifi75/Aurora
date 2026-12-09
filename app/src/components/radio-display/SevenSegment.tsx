@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { digitSteps, TUNE_STEP_ATTR } from '../../lib/frequencyTuning';
 
 /** Cifre a sette segmenti disegnate in SVG: i segmenti spenti restano appena visibili, come su un display vero. */
 
@@ -101,10 +102,14 @@ interface Props extends DigitStyle {
   glow?: string;
   /** Opacita' dei segmenti spenti. */
   offOpacity?: number;
+  /** Frequenza del VFO principale: ogni cifra riceve il suo passo per la rotellina del mouse (#173; funziona solo in testata). */
+  tune?: boolean;
 }
 
-export function SevenSegment({ text, x, y, w, h, t, gap, skew, on, glow, offOpacity = 0.13 }: Props) {
+export function SevenSegment({ text, x, y, w, h, t, gap, skew, on, glow, offOpacity = 0.13, tune = false }: Props) {
   const nodes: ReactNode[] = [];
+  const hits: ReactNode[] = [];
+  const steps = tune ? digitSteps(text) : [];
   let cx = x;
   [...text].forEach((c, i) => {
     if (c === '.' || c === ',') {
@@ -119,7 +124,10 @@ export function SevenSegment({ text, x, y, w, h, t, gap, skew, on, glow, offOpac
       if (isOn && glow) nodes.push(<polygon key={`${i}${name}g`} points={segmentPoints(name, { ...m, t: t * 1.9 })} fill={glow} opacity={0.16} />);
       nodes.push(<polygon key={`${i}${name}`} points={segmentPoints(name, m)} fill={on} opacity={isOn ? 1 : offOpacity} />);
     }
+    const step = steps[i];
+    // zona trasparente sopra la cifra: la rotellina e il clic la trovano anche tra un segmento e l'altro
+    if (step) hits.push(<rect key={`h${i}`} x={cx - gap / 2} y={y} width={w + gap} height={h} fill="transparent" className="rd-tune-digit" {...{ [TUNE_STEP_ATTR]: step }} />);
     cx += w + gap;
   });
-  return <g aria-hidden="true">{nodes}</g>;
+  return <g aria-hidden="true">{nodes}{hits}</g>;
 }

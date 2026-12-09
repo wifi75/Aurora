@@ -22,7 +22,7 @@ beforeEach(() => {
   // jsdom parte con 1024 px: sotto la soglia dello schermo stretto, dove la testata mostra la riga compatta invece del display
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1600 });
   localStorage.clear();
-  useRadioDisplay.setState({ pref: { style: 'fluorescent', hidden: false, layout: 'single' } });
+  useRadioDisplay.setState({ pref: { style: 'fluorescent', hidden: false, layout: 'single', wheel: false } });
   useStation.getState().reset();
 });
 
@@ -106,15 +106,15 @@ describe('RadioDisplayPicker', () => {
     expect(screen.getByRole('radio', { name: 'Fluorescente Yaesu' })).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'LCD ambra Kenwood' }));
     expect(useRadioDisplay.getState().pref.style).toBe('amber');
-    expect(JSON.parse(localStorage.getItem('aurora-radio-display') ?? '{}')).toEqual({ style: 'amber', hidden: false, layout: 'single' });
+    expect(JSON.parse(localStorage.getItem('aurora-radio-display') ?? '{}')).toEqual({ style: 'amber', hidden: false, layout: 'single', wheel: false });
   });
 
   it('hides the display and remembers the style', () => {
     render(<RadioDisplayPicker />, { wrapper });
     fireEvent.click(screen.getByRole('radio', { name: 'LED rosso' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Nascondi il display' }));
-    expect(useRadioDisplay.getState().pref).toEqual({ style: 'led', hidden: true, layout: 'single' });
-    expect(JSON.parse(localStorage.getItem('aurora-radio-display') ?? '{}')).toEqual({ style: 'led', hidden: true, layout: 'single' });
+    expect(useRadioDisplay.getState().pref).toEqual({ style: 'led', hidden: true, layout: 'single', wheel: false });
+    expect(JSON.parse(localStorage.getItem('aurora-radio-display') ?? '{}')).toEqual({ style: 'led', hidden: true, layout: 'single', wheel: false });
   });
 });
 

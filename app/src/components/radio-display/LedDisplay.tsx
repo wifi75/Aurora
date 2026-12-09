@@ -19,7 +19,7 @@ export function LedDisplay({ model, noRadio, ariaLabel }: StyleProps) {
     .join('  ');
   return (
     <DisplayFrame width={680} height={150} screen="#0b0505" ariaLabel={ariaLabel}>
-      <SevenSegment text={formatRadioFrequency(model.dialHz)} x={40} y={24} w={40} h={70} t={6.2} gap={10} skew={0.1} on={RED} glow="#ff2a10" />
+      <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={40} y={24} w={40} h={70} t={6.2} gap={10} skew={0.1} on={RED} glow="#ff2a10" />
       {known ? <Label x={430} y={50} text={model.mode || '—'} fill="#ff7a5a" size={16} weight={600} /> : <Label x={430} y={50} text={noRadio} fill="#ff7a5a" size={11} weight={600} />}
       <Chip x={500} y={30} w={40} h={20} text="RX" bg="#3fd13a" fg="#032200" fontSize={11} rx={4} dim={!link.rx} />
       <Chip x={550} y={30} w={40} h={20} text="TX" bg="#ff3a22" fg="#2a0500" fontSize={11} rx={4} dim={!link.tx} />

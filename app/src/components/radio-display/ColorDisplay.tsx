@@ -31,7 +31,7 @@ export function ColorDisplay({ model, noRadio, ariaLabel }: StyleProps) {
       ) : (
         <Label x={30} y={32} text={noRadio} fill="#ffd34a" size={11} weight={600} />
       )}
-      <SevenSegment text={formatRadioFrequency(model.dialHz, 'hz')} x={40} y={46} w={34} h={60} t={5.4} gap={9} skew={0.12} on={CYAN} glow="#1fb4d6" />
+      <SevenSegment tune text={formatRadioFrequency(model.dialHz, 'hz')} x={40} y={46} w={34} h={60} t={5.4} gap={9} skew={0.12} on={CYAN} glow="#1fb4d6" />
       <Label x={470} y={62} text="Id" fill={INK} size={11} />
       <Label x={470} y={82} text={byKey('Id') ?? '—'} fill={byKey('Id') ? CYAN : '#4a6a8a'} size={14} weight={600} />
       <Label x={570} y={62} text="Vdd" fill={INK} size={11} />

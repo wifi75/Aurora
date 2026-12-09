@@ -64,11 +64,11 @@ export function MiniDisplay({ model, ariaLabel, style, vfoB = null }: StyleProps
       {/* con il VFO B noto la frequenza principale e' piu' bassa e sotto resta una riga piccola con il VFO B */}
       {vfoB ? (
         <>
-          <SevenSegment text={formatRadioFrequency(model.dialHz)} x={11} y={8} w={11} h={21} t={2.3} gap={3} skew={p.skew} on={p.digits} glow={p.glow} offOpacity={0.14} />
+          <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={11} y={8} w={11} h={21} t={2.3} gap={3} skew={p.skew} on={p.digits} glow={p.glow} offOpacity={0.14} />
           <Label x={11} y={44} text={`VFOB ${vfoB}`} fill={p.ink} size={9} weight={600} />
         </>
       ) : (
-        <SevenSegment text={formatRadioFrequency(model.dialHz)} x={11} y={13} w={13} h={26} t={2.8} gap={3.5} skew={p.skew} on={p.digits} glow={p.glow} offOpacity={0.14} />
+        <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={11} y={13} w={13} h={26} t={2.8} gap={3.5} skew={p.skew} on={p.digits} glow={p.glow} offOpacity={0.14} />
       )}
       {/* TUNE e' un pulsante vero sopra il disegno (vedi RadioDisplayHeader), tra la frequenza e RX, sulla riga della barra in basso */}
       <Chip x={MX} y={5.5} w={24} h={11} text="RX" bg={p.rx} fg={p.rxInk} fontSize={9} rx={3} dim={!link.rx} />

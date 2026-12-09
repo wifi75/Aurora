@@ -19,7 +19,7 @@ export function FluorescentDisplay({ model, noRadio, ariaLabel }: StyleProps) {
       <Chip x={150} y={18} w={38} text="MONI" bg="#ff5a1f" fg="#1a0600" dim />
       <Chip x={196} y={18} w={38} text="BK-IN" bg="#ff5a1f" fg="#1a0600" dim />
       <Chip x={242} y={18} w={48} text="TUNER" bg="#ff5a1f" fg="#1a0600" dim />
-      <SevenSegment text={formatRadioFrequency(model.dialHz)} x={96} y={40} w={34} h={66} t={6} gap={9} skew={0.08} on={WHITE} glow={BLUE} />
+      <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={96} y={40} w={34} h={66} t={6} gap={9} skew={0.08} on={WHITE} glow={BLUE} />
       <Label x={30} y={34} text="VFO-A" fill={BLUE} />
       <Chip x={26} y={112} w={70} h={20} text="BUSY" bg="#cfe85a" fg="#1a2300" fontSize={12} rx={3} dim={!link.busy} />
       <rect x={540} y={24} width={112} height={44} rx={4} fill="none" stroke="#cfd7e0" strokeWidth={1.2} />

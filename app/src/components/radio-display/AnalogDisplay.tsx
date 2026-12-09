@@ -120,7 +120,7 @@ export function AnalogDisplay({ model, noRadio, ariaLabel }: StyleProps) {
           />
         ) : null}
       </g>
-      <SevenSegment text={formatRadioFrequency(model.dialHz)} x={452} y={30} w={21} h={38} t={3.6} gap={6} skew={0.08} on="#7be3ff" glow="#3fa0c8" />
+      <SevenSegment tune text={formatRadioFrequency(model.dialHz)} x={452} y={30} w={21} h={38} t={3.6} gap={6} skew={0.08} on="#7be3ff" glow="#3fa0c8" />
       {known ? <Label x={456} y={90} text={model.mode || '—'} fill="#7be3ff" size={13} weight={600} /> : <Label x={456} y={90} text={noRadio} fill="#7be3ff" size={11} />}
       {readouts.length > 0 ? <Label x={520} y={90} text={readouts.map((r) => `${r.key} ${r.text}`).join('  ')} fill="#7be3ff" size={10} /> : null}
       <Chip x={456} y={104} w={34} h={18} text="RX" bg="#1f7a2a" fg="#d4ffd9" fontSize={11} rx={4} dim={!link.rx} />

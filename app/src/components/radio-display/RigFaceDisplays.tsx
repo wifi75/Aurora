@@ -226,6 +226,7 @@ export function Ft2000Display({
         {/* VFO A */}
         <Label x={FREQ_X + 1} y={12} text="VFO-A" fill={FT.cyan} size={9} weight={700} />
         <SevenSegment
+          tune
           text={formatRadioFrequency(model.dialHz)}
           x={FREQ_X}
           y={FREQ_Y}

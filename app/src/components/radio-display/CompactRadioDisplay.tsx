@@ -1,5 +1,6 @@
 import { useT } from '../../i18n';
 import { formatRadioFrequency, hasFrequency, mainMeter, meterReadouts, type DisplayModel } from '../../lib/radioDisplay';
+import { TuneDigits } from './TuneDigits';
 import { SplitButton, useCatExtras, useTuneButton } from './RadioExtras';
 
 /**
@@ -22,7 +23,7 @@ export function CompactRadioDisplay({ model, noTune = false }: { model: DisplayM
   return (
     <div className={`rd-compact${model.transmitting ? ' rd-compact--tx' : ''}`} role="group" aria-label={t('rd.compactLabel')}>
       <span className="rd-compact-freq data" title={t('rd.compactFreq')}>
-        {freq}
+        <TuneDigits text={freq} />
       </span>
       <span className="rd-compact-mode">{model.mode}</span>
       <span className="rd-compact-read" title={main.kind === 'S' ? 'S-meter' : 'PO'}>
