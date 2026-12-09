@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centerOf, coverWorld, fitWorld, fromScreen, LAT_BOT, LAT_TOP, moonPosition, nightMask, nightShade, project, terminatorLine, toScreen } from './geometry';
+import { centerOf, coverWorld, fitWorld, fromScreen, LAT_BOT, LAT_TOP, ZOOM_OUT_MIN_FACTOR, moonPosition, nightMask, nightShade, project, terminatorLine, toScreen } from './geometry';
 import { sunPosition } from '../lib/terminator';
 
 describe('alertMap', () => {
@@ -92,5 +92,18 @@ describe('alertMap', () => {
     expect(Math.abs(m.lat)).toBeLessThan(29);
     expect(m.lon).toBeGreaterThanOrEqual(-180);
     expect(m.lon).toBeLessThanOrEqual(180);
+  });
+
+  it('coverWorld permette di rimpicciolire: mappa più bassa del riquadro, centrata, mai sotto il minimo', () => {
+    const fill = coverWorld(1000, 500, 1);
+    const small = coverWorld(1000, 500, 0.5);
+    expect(small.h).toBeCloseTo(fill.h * 0.5, 5);
+    // più bassa del riquadro: sta al centro, con spazio sopra e sotto
+    const top = small.y + ((90 - LAT_TOP) / 180) * small.h;
+    const bottom = 500 - (small.y + ((90 - LAT_BOT) / 180) * small.h);
+    expect(top).toBeGreaterThan(0);
+    expect(Math.abs(top - bottom)).toBeLessThan(1);
+    // oltre il minimo non scende
+    expect(coverWorld(1000, 500, 0.01).h).toBeCloseTo(fill.h * ZOOM_OUT_MIN_FACTOR, 5);
   });
 });

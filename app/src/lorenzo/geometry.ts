@@ -88,14 +88,19 @@ export interface World {
  * La mappa che RIEMPIE il riquadro (nessuna banda vuota): la fascia utile copre almeno l'altezza, la larghezza si ripete in orizzontale;
  * `zoom` ≥ 1 ingrandisce attorno al centro (`cLon`, `cLat`). La latitudine si ferma in modo che non escano mai i bordi della foto.
  */
+/** Quanto si puo' rimpicciolire la mappa rispetto a quella che riempie il riquadro (1 = riempie). */
+export const ZOOM_OUT_MIN_FACTOR = 0.35;
+const ZOOM_OUT_MIN_FACTOR_MAX = 64;
+
 export function coverWorld(boxW: number, boxH: number, zoom = 1, cLon = 0, cLat = (LAT_TOP + LAT_BOT) / 2): World {
   const span = (LAT_TOP - LAT_BOT) / 180;
-  const h = Math.max(boxH / span, boxW / 2) * Math.max(1, zoom);
+  const h = Math.max(boxH / span, boxW / 2) * Math.min(ZOOM_OUT_MIN_FACTOR_MAX, Math.max(ZOOM_OUT_MIN_FACTOR, zoom));
   const w = 2 * h;
   let y = boxH / 2 - ((90 - cLat) / 180) * h;
   const yMax = -((90 - LAT_TOP) / 180) * h;
   const yMin = boxH - ((90 - LAT_BOT) / 180) * h;
-  y = Math.min(yMax, Math.max(yMin, y));
+  // mappa piu' bassa del riquadro (zoom indietro): resta al centro, con il fondo scuro sopra e sotto
+  y = yMin > yMax ? (yMin + yMax) / 2 : Math.min(yMax, Math.max(yMin, y));
   let x = boxW / 2 - ((cLon + 180) / 360) * w;
   x = (((x % w) + w) % w) - w;
   if (x <= -w) x += w;

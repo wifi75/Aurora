@@ -1,5 +1,9 @@
 # Changelog
 
+## Non rilasciato
+
+- **Lorenzo, si apre appena lo accendi e la mappa si rimpicciolisce**: mettendo la spunta in Impostazioni > Aspetto e avvisi > Lorenzo la finestra si apre subito (senza passare dal menu Pagine, che resta per riaprirla). Nella vista Terra la rotellina ora zooma anche indietro, fino a vedere il mondo piu' piccolo del riquadro (fondo scuro sopra e sotto), oltre che avanti.
+
 ## 1.6.0 - 2026-12-09
 
 - **Cascata, non resta piu' spenta (#182, EA3CUU, FT8)**: se il contesto grafico veniva perso troppe volte la cascata mostrava «Questo browser non supporta la grafica accelerata» e non tornava piu' fino al riavvio di Aurora. Ora riprova da sola ogni 15 secondi, e il controllo iniziale della grafica rilascia il contesto di prova (ogni tentativo ne lasciava uno vivo, e al limite del browser i piu' vecchi, cascata compresa, venivano persi).

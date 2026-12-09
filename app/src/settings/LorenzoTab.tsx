@@ -92,7 +92,11 @@ export function LorenzoTab() {
         </span>
       </div>
       <Group title={t('lor.set.group')}>
-        <Check label={t('lor.set.enable')} hint={t('tip.lor.set.enable')} checked={on} onChange={(v) => usePrefs.getState().set({ lorenzo: v })} />
+        <Check label={t('lor.set.enable')} hint={t('tip.lor.set.enable')} checked={on} onChange={(v) => {
+          usePrefs.getState().set({ lorenzo: v });
+          // acceso: la finestra si apre subito (il clic sulla casella e' il gesto che il browser vuole per aprire una finestra)
+          if (v) openLorenzoWindow();
+        }} />
         {on ? (
           <>
             <Cell label={t('lor.set.view')}>

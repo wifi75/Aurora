@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AlertItem, AlertKind } from './model';
-import { centerOf, coverWorld, fromScreen, moonPosition, nightMask, project, terminatorLine, toScreen, LAT_BOT, LAT_TOP, type World } from './geometry';
+import { centerOf, coverWorld, fromScreen, moonPosition, nightMask, project, terminatorLine, toScreen, LAT_BOT, LAT_TOP, ZOOM_OUT_MIN_FACTOR, type World } from './geometry';
 import { sunPosition } from '../lib/terminator';
 import { greatCircle, type Point } from '../lib/geo';
 import { terraUrls } from '../lib/satMapChoice';
@@ -146,9 +146,11 @@ export function EarthView({ items, fresh, where, home, selected, colors, animate
     n.height = bh;
     const nctx = n.getContext('2d');
     if (!ctx || !nctx) return;
-    // la mappa si ripete in orizzontale: due copie coprono sempre il riquadro
+    // la mappa si ripete in orizzontale: le copie che servono a coprire il riquadro (due, o piu' se la mappa e' rimpicciolita)
+    const offsets: number[] = [];
+    for (let k = 0; world.x + k * world.w < size.w + world.w && k < 12; k++) offsets.push(k * world.w);
     const wrapped = (g: CanvasRenderingContext2D, img: CanvasImageSource) => {
-      for (const ox of [0, world.w]) g.drawImage(img, (world.x + ox) * dpr, world.y * dpr, world.w * dpr, world.h * dpr);
+      for (const ox of offsets) g.drawImage(img, (world.x + ox) * dpr, world.y * dpr, world.w * dpr, world.h * dpr);
     };
     ctx.imageSmoothingEnabled = true;
     ctx.filter = 'saturate(1.3) brightness(1.06)';
@@ -190,7 +192,7 @@ export function EarthView({ items, fresh, where, home, selected, colors, animate
       ctx.lineWidth = 0.8;
       for (let lon = -180; lon < 180; lon += 30) {
         const x = toScreen(world, 0, lon).x;
-        for (const xx of [x, x - world.w]) {
+        for (const xx of offsets.map((o) => x + o - world.w)) {
           if (xx < 0 || xx > size.w) continue;
           ctx.beginPath();
           ctx.moveTo(xx, 0);
@@ -209,7 +211,7 @@ export function EarthView({ items, fresh, where, home, selected, colors, animate
       ctx.globalAlpha = alpha;
       ctx.shadowColor = glow;
       ctx.shadowBlur = blur;
-      for (const ox of [0, world.w]) {
+      for (const ox of offsets) {
         ctx.beginPath();
         line.forEach((p, k) => {
           const q = project(p.lat, p.lon, world.w, world.h);
@@ -406,13 +408,13 @@ export function EarthView({ items, fresh, where, home, selected, colors, animate
   const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     const { x, y } = local(e);
     const at = fromScreen(world, x, y);
-    const zoom = Math.min(ZOOM_MAX, Math.max(1, view.zoom * (e.deltaY < 0 ? 1.25 : 0.8)));
+    const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_OUT_MIN_FACTOR, view.zoom * (e.deltaY < 0 ? 1.25 : 0.8)));
     const next = coverWorld(size.w, size.h, zoom, 0, 0);
     const lon = at.lon - ((x - size.w / 2) / next.w) * 360;
     const lat = at.lat + ((y - size.h / 2) / next.h) * 180;
     const fixed = centerOf(coverWorld(size.w, size.h, zoom, lon, lat), size.w, size.h);
     setView({ zoom, lon: fixed.lon, lat: fixed.lat });
-    setTouched(zoom > 1);
+    setTouched(zoom !== 1);
   };
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const { x, y } = local(e);
