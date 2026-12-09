@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.4 - 2026-12-09
 
 - Con «Split: Radio», se la radio non accetta lo split (VFO di trasmissione non spostato o split non acceso) Aurora non trasmette in quel periodo invece di emettere sulla frequenza sbagliata: errore nel registro e avviso a schermo «Trasmissione annullata»; il periodo dopo si riprova normalmente. Nulla cambia con «Simulato», «Nessuno» o senza CAT.
 

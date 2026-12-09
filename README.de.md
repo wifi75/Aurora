@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3104%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3106%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.3: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.4: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.4**: Mit „Split: Rig“ sendet Aurora in diesem Durchgang nicht, wenn das Funkgerät den Split nicht annimmt (Hinweis „Sendung abgebrochen: Split nicht übernommen“), und versucht es im nächsten erneut; mit Hamlib wird auch geprüft, ob das Funkgerät wirklich im Split ist.
 - **1.6.3**: Klick auf die Frequenzziffern oben rechts zum Eintippen der Frequenz, Mausrad auf der Ziffer (Option, ab Werk aus); Option, ab Werk aus, die das Funkgerät beim Wechsel zu einem Digitalmodus auf USB-Daten stellt, mit Hamlib und TCI (#173).
 - **1.6.2**: Das RX-Fenster behält seine Zeilen (#173); Lorenzo schließt sich beim Abhaken und wird mit dem X nur ausgeblendet, sofort wieder offen; Schalter „nicht bestätigt = neu“ im Filter der Bandaktivität (#183); die Bandaktivität leert sich mit Split nicht mehr (#185); stabile Rufzeichenkarte und optionale Richtungsschätzung aus der Landesmitte (#184); Split und TCI vor dem Senden geprüft; Wait and Call bleibt nach einem QRM-Stopp gespannt, „DE <Call> 73“ startet den Anruf, QRZ mit Richtung, optional Tx bis 73 für MSK144/Q65. Mit automatischen Tests geprüft, noch nicht in der Luft.
 - **1.6.1**: Lorenzo öffnet sich beim Anhaken, die Erde lässt sich mit dem Mausrad verkleinern, verschiebbares Fenster, aufgeräumte Leiste, Radar und Übersicht im freien Bereich, Radarstrahl dreht sich immer; Wasserfall im Kompatibilitätsmodus (ohne Grafikkarte), wenn WebGPU und WebGL2 nicht gehen (#182).

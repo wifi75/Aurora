@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3104%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3106%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.3 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.4 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.4** : avec « Split : Rig », si la radio n’accepte pas le split, Aurora n’émet pas pendant cette période (avis « Émission annulée : split non appliqué ») et réessaie à la suivante ; avec Hamlib, il vérifie aussi que la radio est vraiment en split.
 - **1.6.3** : clic sur les chiffres de la fréquence en haut à droite pour la taper, molette de la souris sur le chiffre (option désactivée d’usine) ; option, désactivée d’usine, qui met la radio en USB données au passage à un mode numérique, avec Hamlib et TCI (#173).
 - **1.6.2** : la fenêtre RX garde ses lignes (#173) ; Lorenzo se ferme en décochant la case et se masque avec le X, se rouvrant aussitôt ; pastilles « non confirmé = nouveau » dans le Filtre de l’Activité de bande (#183) ; l’Activité de bande ne se vide plus avec le split (#185) ; fiche de l’indicatif stable et estimation facultative de l’azimut depuis le centre du pays (#184) ; split et TCI vérifiés avant d’émettre ; Wait and Call reste armé après un arrêt dû au QRM, « DE <indicatif> 73 » lance l’appel, QRZ dirigé, Tx jusqu’au 73 facultatif en MSK144/Q65. Testé avec les tests automatiques, pas encore sur l’air.
 - **1.6.1** : Lorenzo s’ouvre dès qu’on coche la case, la Terre se dézoome à la molette, fenêtre déplaçable, barre en ordre, radar et tableau dans la zone libre, faisceau du radar qui tourne toujours ; cascade en mode compatible (sans carte graphique) quand WebGPU et WebGL2 ne marchent pas (#182).
