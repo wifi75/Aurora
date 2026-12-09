@@ -150,6 +150,8 @@ type Cleared = { decodes: DecodedMessage[]; txLog: DecodedMessage[] } & Partial<
 /** Il cambio di banda svuota attivita' di banda, CQ e novita' (le stesse decodifiche), il registro dei nostri messaggi e la Stazione DX;
  *  lo storico dei 30 giorni non si tocca. Il cambio di solo modo svuota le liste solo con l'opzione «svuota al cambio». */
 function clearedOnChange(s: { clearedBand: string | null }, before: StationStatus | null | undefined, after: StationStatus | null | undefined): Cleared | Record<string, never> {
+  // prima di tutto: aggiorna la frequenza di ricezione ricordata anche al cambio di banda
+  const dialMoved = rxDialMoved(before, after);
   if (bandChanged(before, after) && s.clearedBand !== bandOfStatus(after)) {
     const call = before?.dx_call?.toUpperCase() ?? '';
     return { ...clearedForBand(bandOfStatus(after)), clearedDx: call ? { call, until: Date.now() + STALE_DX_MS } : null };
@@ -157,7 +159,7 @@ function clearedOnChange(s: { clearedBand: string | null }, before: StationStatu
   // cambio di frequenza nella stessa banda (per esempio 14.074 -> 14.090): i messaggi della frequenza di prima non servono piu', si svuota sempre
   // (un cambio di banda gia' svuotato, per esempio dall'avviso band_changed del motore, non svuota di nuovo: lo stato che lo conferma
   // non deve cancellare i primi messaggi della banda nuova)
-  if (dialChanged(before, after) && !bandChanged(before, after)) {
+  if (dialMoved && !bandChanged(before, after)) {
     dropPending();
     return { decodes: [], txLog: [] };
   }
@@ -169,6 +171,29 @@ export function dialChanged(before: StationStatus | null | undefined, after: Sta
   const b = before?.dial_hz ?? 0;
   const a = after?.dial_hz ?? 0;
   return b > 0 && a > 0 && Math.abs(a - b) >= 1_000;
+}
+
+/** Frequenza della radio all'ultimo stato in ricezione (0 = non ancora nota). */
+let rxDialHz = 0;
+/** Quando e' finita l'ultima trasmissione (ms). */
+let txEndedAt = 0;
+/** Dopo la trasmissione la radio torna alla frequenza di ricezione con qualche lettura di ritardo. */
+const TX_SETTLE_MS = 4_000;
+
+/**
+ * La frequenza di ricezione e' cambiata di almeno 1 kHz. Si confronta solo fra stati in ricezione: con lo split «Fake It» o «Rig»
+ * la radio in trasmissione si sposta di 1 kHz o piu' (per tenere l'audio Tx fra 1500 e 2000 Hz) e poi torna indietro; contarlo come
+ * cambio di frequenza svuotava Attivita' di banda a ogni trasmissione (#185). Durante la trasmissione e per poco dopo non si confronta.
+ */
+function rxDialMoved(before: StationStatus | null | undefined, after: StationStatus | null | undefined): boolean {
+  if (!after || after.dial_hz <= 0) return false;
+  const now = Date.now();
+  if (after.transmitting) return false;
+  if (before?.transmitting) txEndedAt = now;
+  if (txEndedAt > 0 && now - txEndedAt < TX_SETTLE_MS) return false;
+  const base = rxDialHz > 0 ? rxDialHz : before && !before.transmitting ? before.dial_hz : 0;
+  rxDialHz = after.dial_hz;
+  return base > 0 && Math.abs(after.dial_hz - base) >= 1_000;
 }
 
 function dropPending(): void {
@@ -409,6 +434,8 @@ export const useStation = create<StationState>((set) => ({
     set({ connection });
   },
   reset() {
+    rxDialHz = 0;
+    txEndedAt = 0;
     set({ status: null, decodes: [], txLog: [], pendingDx: null, pendingSince: 0, connection: 'connecting', pending: {}, pendingAt: 0, pendingBand: null, wanted: [], wantedBanner: null, updateNotice: null, audioLevel: null, audioLevelAt: 0, lastDecodeAt: null, sessionStartAt: null, clearedBand: null, clearedDx: null, highlights: {} });
   },
 }));

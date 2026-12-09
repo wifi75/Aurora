@@ -176,6 +176,25 @@ describe('useStation', () => {
     expect(useStation.getState().decodes).toHaveLength(0);
   });
 
+  it('keeps the band activity when the split moves the dial during TX (#185)', () => {
+    vi.useFakeTimers();
+    const { apply } = useStation.getState();
+    apply({ type: 'status', ...status });
+    apply({ type: 'decode', ...decode(1) }); flushDecodes();
+    // «Fake It»: in trasmissione la radio va 1 kHz sotto, poi torna (anche con una lettura in ricezione ancora spostata)
+    apply({ type: 'status', ...status, dial_hz: 14_073_000, transmitting: true, tx_message: 'IU3ABC K1ABC FN42', tx_df: 786 });
+    expect(useStation.getState().decodes).toHaveLength(1);
+    apply({ type: 'status', ...status, dial_hz: 14_073_000 });
+    apply({ type: 'status', ...status });
+    vi.advanceTimersByTime(5_000);
+    apply({ type: 'status', ...status });
+    expect(useStation.getState().decodes).toHaveLength(1);
+    expect(useStation.getState().txLog).toHaveLength(1);
+    // un vero cambio di frequenza in ricezione svuota ancora
+    apply({ type: 'status', ...status, dial_hz: 14_090_000 });
+    expect(useStation.getState().decodes).toHaveLength(0);
+  });
+
   it('clears at once when the change is commanded from Aurora, and only once', () => {
     const { apply, patchStatus } = useStation.getState();
     apply({ type: 'status', ...status });
