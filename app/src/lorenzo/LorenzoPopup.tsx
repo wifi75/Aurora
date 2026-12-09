@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flagCode } from '../lib/flags';
 import { useT } from '../i18n';
+import { usePrefs } from '../lib/prefs';
 import { colorsOf, kindLabel } from './LorenzoWindow';
 import { LORENZO_POPUP_KEY, closeLorenzoWindow, requestReply, useLorenzoPrefs, type PopupAlert } from './model';
 
@@ -20,6 +21,13 @@ function readPopups(): PopupAlert[] {
 export function LorenzoPopup() {
   const t = useT();
   const prefs = useLorenzoPrefs((s) => s.prefs);
+  // spegnendo Lorenzo nelle Impostazioni anche la finestrella si chiude
+  const on = usePrefs((s) => s.prefs.lorenzo);
+  const wasOn = useRef(on);
+  useEffect(() => {
+    if (wasOn.current && !on) closeLorenzoWindow();
+    wasOn.current = on;
+  }, [on]);
   const colors = colorsOf(prefs);
   const [list, setList] = useState<PopupAlert[]>(readPopups);
   useEffect(() => {
