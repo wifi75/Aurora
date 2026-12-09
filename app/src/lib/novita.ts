@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.4',
-    released: '2026-12-09T21:30:00Z',
+    released: '2026-12-09T22:37:20Z',
     kind: 'fixed',
     title: [
       "Split Radio non applicato: niente trasmissione sbagliata",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.4',
-    released: '2026-12-09T21:30:00Z',
+    released: '2026-12-09T22:37:20Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",

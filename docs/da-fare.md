@@ -3,6 +3,7 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
+- [ ] 1.6.4 pubblicata: provare con una radio vera e «Split: Radio» che, se lo split non viene applicato, Aurora non trasmette in quel periodo (avviso «Trasmissione annullata: split non applicato») e riprova al periodo dopo
 - [ ] Lorenzo (finestra degli avvisi, pubblicata nella 1.6.0): provarla nel programma Windows (seconda finestra del guscio) e con la radio; dopo: regole per banda/modo, avvisi dagli spot del cluster, stato USA anche per stazioni mai collegate (archivio nominativo->stato), nuovo continente per banda e dal programma, CQ verso un paese, attivita' per banda mondiale (serve una sorgente), interruttore «fissa» della finestrella dalla pagina (dettagli in `docs/analisi-avvisi.md`)
 - [ ] 1.5.3 pubblicata: collaudo del proprietario della pagina «Messaggi agli utenti» (chiave .pem, prova su questo PC, 20 grafiche), della cartolina nel tray (icona, centro, «Non mostrare piu'») e del log SSTV senza CAT; la cartolina delle donazioni la inserisce il proprietario
 - [ ] 1.4.0 pubblicata: provare in onda #170 (niente secondo RR73 dopo il 73), la cascata #166 dopo un lampo della finestra, il Doppler in secondo piano con Vladimir (#165), LoTW ogni 30 minuti e il motivo della foto QRZ con account veri; installatore su una cartella non adatta
