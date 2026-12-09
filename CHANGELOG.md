@@ -4,6 +4,7 @@
 
 - Lorenzo: il pannello laterale (Avvisi) e' quasi opaco (95%, senza sfocatura): la mappa vista sfocata attraverso il vetro sembrava una striscia strana.
 - Scheda del nominativo (Attivita' di banda e Cluster): con molto traffico non si chiude piu' a ogni riga nuova; lo scorrimento automatico dell'elenco la chiude solo se il nominativo non e' piu' sotto il mouse (#184).
+- Wait and Call (come WSJT-X 3.3.0 beta 13): se la chiamata scattata si ferma perche' il DX risponde a un altro vicino alla nostra frequenza, il pulsante resta armato con le chiamate non usate (tre per armamento) e il DX si richiama alla prossima apertura; uno STOP dell'operatore ora disarma Wait and Call.
 
 - Attivita' di banda non si svuota piu' a ogni trasmissione con lo split («Fake It» o «Rig»): lo spostamento della radio durante il Tx non conta piu' come cambio di frequenza (#185).
 - Attivita' di banda, tasto Filtro: due pillole «Paese lavorato ma non confermato = DXCC nuovo» e «Griglia lavorata ma non confermata = griglia nuova» (spente di fabbrica, le stesse di Impostazioni > Notifiche), ricordate anche nei preset del filtro (#183).

@@ -355,6 +355,9 @@ pub const HOUND_MAX_TX_HZ: u32 = 2999;
 /// Per quanti periodi Wait and Call continua a chiamare dopo che il DX si e' liberato (`StartWaitCallTimer`, 6,2 periodi: fino a tre chiamate).
 pub const WAIT_CALL_PERIODS: f64 = 6.2;
 
+/// Quante chiamate fa Wait and Call per ogni armamento, anche divise fra piu' aperture dopo uno stop per QRM (WSJT-X 3.3.0-beta13).
+pub const WAIT_CALL_MAX_TX: u32 = 3;
+
 /// Il periodo in cui si trasmette si segna qui (dall'ora dei blocchi di audio): senza «Full duplex» quel periodo non si decodifica (WSJT-X spegne
 /// il monitor in trasmissione, `transmitDisplay`: `if (m_monitoring && !actionFull_Duplex_Mode) monitor (false)`).
 #[derive(Debug, Default)]

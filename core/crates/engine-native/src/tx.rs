@@ -358,6 +358,9 @@ pub struct TxDriver<P: TxPort + ?Sized> {
     swap_on_air: bool,
     /// Wait and Call scattato: fino a quando (secondi UTC) si continua a chiamare il DX se non risponde.
     wait_call_until: Option<f64>,
+    /// Le chiamate di Wait and Call gia' trasmesse con questo armamento (`None`: nessuna). Dopo uno stop per QRM (il DX risponde a un altro vicino
+    /// alla nostra frequenza) il pulsante resta armato con le chiamate non usate (WSJT-X 3.3.0-beta13, «keep Wait and Call armed after a QRM stop»).
+    wait_call_used: Option<u32>,
     /// Gli scambi di contest ricevuti di recente (`(nominativo, scambio)`), per il record del QSO (`exch_rcvd`).
     exchanges: VecDeque<(String, String)>,
     /// Hound scelto a mano per questo DX (`Some(dx)`, vuoto se nessun DX): finche' il DX non cambia l'automatico non lo tocca.
@@ -423,7 +426,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let auto_tx = controls.switch_on("auto_tx");
         let rrr_user = opts.use_rrr;
         let rx_published = controls.rx_df.load(Ordering::Relaxed);
-        let mut driver = TxDriver { tx_qsy_allowed: controls.sequence().is_none_or(|s| s.tx_qsy_allowed), seq, opts, port, controls, recent: VecDeque::new(), queue: VecDeque::new(), queue_gate: None, my_call: call.to_string(), rrr_user, logged: Vec::new(), cur_band: String::new(), free_text: None, prepared: None, hashes: CallHashes::default(), mode, last_planned: None, auto_tx, cq_by_user: false, notes: Vec::new(), rx_published, free_tx: None, heard: VecDeque::new(), free_for: None, free_moved_at: 0, clear_dx_due: None, hound_r_count: 0, hound_calling_hz: None, last_dial_hz: 0, on_air_tx: None, decode_now_s: 0.0, swap_on_air: false, wait_call_until: None, exchanges: VecDeque::new(), hound_manual: None, hound_auto_for: None, foxes: Vec::new(), not_foxes: VecDeque::new(), fox: crate::fox::Fox::new(call, grid), fox_logged: 0, fox_last_tx: Vec::new(), fox_log: VecDeque::new(), fox_guard: None, contest_limits: None, contest_warned: None };
+        let mut driver = TxDriver { tx_qsy_allowed: controls.sequence().is_none_or(|s| s.tx_qsy_allowed), seq, opts, port, controls, recent: VecDeque::new(), queue: VecDeque::new(), queue_gate: None, my_call: call.to_string(), rrr_user, logged: Vec::new(), cur_band: String::new(), free_text: None, prepared: None, hashes: CallHashes::default(), mode, last_planned: None, auto_tx, cq_by_user: false, notes: Vec::new(), rx_published, free_tx: None, heard: VecDeque::new(), free_for: None, free_moved_at: 0, clear_dx_due: None, hound_r_count: 0, hound_calling_hz: None, last_dial_hz: 0, on_air_tx: None, decode_now_s: 0.0, swap_on_air: false, wait_call_until: None, wait_call_used: None, exchanges: VecDeque::new(), hound_manual: None, hound_auto_for: None, foxes: Vec::new(), not_foxes: VecDeque::new(), fox: crate::fox::Fox::new(call, grid), fox_logged: 0, fox_last_tx: Vec::new(), fox_log: VecDeque::new(), fox_guard: None, contest_limits: None, contest_warned: None };
         driver.seq.set_rx_freq(rx_published);
         if let Some(setup) = driver.controls.contest() {
             driver.seq.set_contest(Some(contest_seq(&setup)));
@@ -840,6 +843,12 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             }
             TxCommand::Halt => {
                 self.halt_tx();
+                // uno STOP dell'operatore disarma Wait and Call (in WSJT-X 3.3.0-beta13 Stop Tx e Halt cancellano anche l'armamento rimasto dopo uno stop per QRM)
+                if self.controls.switch_on("wait_call") || self.wait_call_used.is_some() {
+                    self.controls.set_switch("wait_call", false);
+                    self.wait_call_used = None;
+                    log.push("Wait and Call disarmato: STOP dell'operatore".to_string());
+                }
                 self.seq.halt();
                 self.free_text = None;
                 // dopo uno STOP non deve ripartire niente da sola
@@ -1487,6 +1496,18 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                             aurora_core::TxAlert { kind: aurora_core::TxAlertKind::TxStopped, detail: format!("{slug}|{call}"), value: None, limit: None },
                             Some(STOP_ALERT_TTL),
                         );
+                        // stop per QRM durante una chiamata di Wait and Call: il pulsante resta armato con le chiamate non usate (WSJT-X 3.3.0-beta13)
+                        if matches!(reason, StopReason::ReplyOther) && self.wait_call_until.is_some() {
+                            if let Some(used) = self.wait_call_used {
+                                self.wait_call_until = None;
+                                if used < crate::features::WAIT_CALL_MAX_TX {
+                                    self.controls.set_switch("wait_call", true);
+                                    log.push(format!("Wait and Call resta armato dopo lo stop per QRM ({} chiamate rimaste)", crate::features::WAIT_CALL_MAX_TX - used));
+                                } else {
+                                    self.wait_call_used = None;
+                                }
+                            }
+                        }
                         if self.let_started_tx_finish(reason) {
                             // l'ultimo messaggio del DX e' stato decodificato dopo l'inizio del periodo e la nostra trasmissione era gia' partita: si
                             // lascia finire (nessun'altra partira': Abilita Tx e' spento). Fermarla subito faceva scattare il PTT e lo spegneva
@@ -1515,6 +1536,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             && now_s >= until
         {
             self.wait_call_until = None;
+            self.wait_call_used = None;
             // con «Salta Tx1» la chiamata e' Tx2: si confronta con il primo messaggio vero, non con Tx1 (prima con Salta Tx1 non si spegneva mai)
             if self.seq.is_enabled() && self.seq.is_calling() {
                 self.seq.set_enabled(false);
@@ -1556,6 +1578,10 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             return;
         }
         if !self.controls.switch_on("wait_call") || !self.opts.auto_seq {
+            // disarmato e senza chiamata in corso: le chiamate ripartono da zero al prossimo armamento
+            if !self.controls.switch_on("wait_call") && self.wait_call_until.is_none() {
+                self.wait_call_used = None;
+            }
             return;
         }
         let Some((text, snr, freq)) = decoded.iter().find(|(t, _, _)| crate::features::frees_the_dx(t, &my, &his)).cloned() else { return };
@@ -1573,7 +1599,10 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         match result {
             Ok(()) => {
                 let period = self.mode.period_ms() as f64 / 1000.0;
-                self.wait_call_until = Some(now_s + crate::features::WAIT_CALL_PERIODS * period);
+                // la finestra copre le chiamate rimaste: 6,2 periodi con tre, 4,2 con due, 2,2 con una (WSJT-X 3.3.0-beta13)
+                let used = *self.wait_call_used.get_or_insert(0);
+                let left = crate::features::WAIT_CALL_MAX_TX.saturating_sub(used);
+                self.wait_call_until = Some(now_s + (2.0 * f64::from(left) + 0.2) * period);
                 log.push(format!("Wait and Call: {his} e' libero («{text}»), lo chiamo"));
             }
             Err(e) => log.push(format!("Wait and Call non possibile: {e:?}")),
@@ -1987,6 +2016,12 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                         }
                         self.notes.push(TxNote { retransmit: false, ..note });
                         self.on_air_tx = Some(keep);
+                        // le chiamate di Wait and Call si contano quando partono
+                        if self.wait_call_until.is_some()
+                            && let Some(used) = self.wait_call_used.as_mut()
+                        {
+                            *used += 1;
+                        }
                         log.push(format!("trasmetto (Tx{n}) {} a {freq} Hz: {sent}", self.mode.name()))
                     }
                     Err(e) => log.push(format!("trasmissione non partita: {e}")),
@@ -2763,6 +2798,38 @@ mod tests {
         // nessuna risposta per piu' di 6,2 periodi: la trasmissione si spegne
         let (_, log) = d.after_slot(next + 120_000, &[], BASE + 44.2 + 120.0, 14_074_000, "20m");
         assert!(!d.seq.is_enabled(), "{log:?}");
+    }
+
+    /// Wait and Call dopo uno stop per QRM (WSJT-X 3.3.0-beta13): il DX chiamato risponde a un altro vicino alla nostra frequenza, la trasmissione si
+    /// ferma ma il pulsante resta armato con le chiamate non usate; alla prossima apertura lo si richiama. Uno STOP dell'operatore lo disarma.
+    #[test]
+    fn wait_and_call_stays_armed_after_a_qrm_stop_and_the_operator_stop_disarms_it() {
+        let (mut d, port, controls) = driver();
+        controls.wait_features.store(true, Ordering::Relaxed);
+        d.handle(TxCommand::SetDx { call: Some("K1ABC".into()), grid: None, generate: true }, BASE + 1.0);
+        controls.set_switch("wait_call", true);
+        let (_, log) = d.after_slot(SLOT_MS, &[("W9XYZ K1ABC RR73".to_string(), -8, 900)], BASE + 14.2, 14_074_000, "20m");
+        assert!(d.seq.is_enabled(), "{log:?}");
+        assert!(!controls.switch_on("wait_call"), "scattato, il pulsante si disarma: {log:?}");
+        assert!(!port.requests.lock().expect("richieste").is_empty(), "la chiamata parte: {log:?}");
+        // il DX risponde a un altro proprio sulla nostra frequenza: stop per QRM, ma Wait and Call resta armato
+        let tx_hz = controls.tx_df.load(Ordering::Relaxed);
+        let next = SLOT_MS + 30_000;
+        let (_, log) = d.after_slot(next, &[("W8AAA K1ABC -10".to_string(), -8, tx_hz)], BASE + 44.2, 14_074_000, "20m");
+        assert!(!d.seq.is_enabled(), "stop per QRM: {log:?}");
+        assert!(controls.switch_on("wait_call"), "Wait and Call resta armato: {log:?}");
+        assert!(log.iter().any(|l| l.contains("resta armato")), "{log:?}");
+        // il DX torna libero: lo si richiama
+        let (_, log) = d.after_slot(next + 30_000, &[("CQ K1ABC FN42".to_string(), -8, 900)], BASE + 74.2, 14_074_000, "20m");
+        assert!(d.seq.is_enabled(), "nuova chiamata: {log:?}");
+        assert!(!controls.switch_on("wait_call"), "{log:?}");
+        // un armamento rimasto dopo lo stop per QRM si cancella con lo STOP dell'operatore
+        let (_, log) = d.after_slot(next + 60_000, &[("W8AAA K1ABC R-10".to_string(), -8, tx_hz)], BASE + 104.2, 14_074_000, "20m");
+        assert!(controls.switch_on("wait_call"), "{log:?}");
+        let log = d.handle(TxCommand::Halt, BASE + 105.0);
+        assert!(!controls.switch_on("wait_call"), "lo STOP disarma: {log:?}");
+        let (_, log) = d.after_slot(next + 90_000, &[("CQ K1ABC FN42".to_string(), -8, 900)], BASE + 134.2, 14_074_000, "20m");
+        assert!(!d.seq.is_enabled(), "dopo lo STOP nessuna chiamata: {log:?}");
     }
 
     /// Per `ALL.TXT`: una trasmissione consegnata alla catena si annuncia con il suo periodo e il testo davvero modulato, esce una volta sola quando
