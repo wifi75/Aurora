@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'fixed',
     title: [
       "Finestra RX: le righe restano",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'changed',
     title: [
       "Lorenzo: più rapida e più semplice",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'fixed',
     title: [
       "Attività di banda: filtro, split e scheda del nominativo",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'fixed',
     title: [
       "Split e TCI più sicuri",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'changed',
     title: [
       "Wait and Call, «DE … 73», QRZ con direzione e Tx fino al 73",
@@ -134,7 +134,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.2',
-    released: '2026-12-09T20:00:00Z',
+    released: '2026-12-09T19:18:18Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
