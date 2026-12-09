@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     featured: true,
     title: [
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'Lorenzo: nuova disposizione a tutta finestra, suoni per tipo e silenzio dei suoni doppi',
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'Lorenzo: elenchi dei desiderati, ignorati, pannelli e tabella per banda',
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'Lorenzo: stati USA, province canadesi e telefono a finestra chiusa',
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'Lorenzo: attività per banda, indici solari, DT, finestrella degli avvisi e tasti rapidi',
@@ -135,7 +135,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'CAT: FM dati da solo sulle frequenze FM',
@@ -156,7 +156,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'new',
     title: [
       'Tx6: i tre tastini del CQ sono modificabili',
@@ -177,7 +177,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'fixed',
     title: [
       'Cascata: non resta più spenta',
@@ -198,7 +198,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.0',
-    released: '2026-12-09T12:00:00Z',
+    released: '2026-12-09T11:08:05Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
