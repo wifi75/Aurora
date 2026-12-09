@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202346%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202470%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.5.9: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.0: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.0**: Lorenzo – Ham Radio Alert, janela de avisos opcional (desligada de origem) com Terra da NASA, radar do feixe e painel de diplomas, listas de desejados e ignorados, regras por tipo para som, voz, popup e telefone, estados dos EUA e províncias canadianas, atividade por banda e índices solares; FM dados escrito automaticamente nas frequências FM (opção, #180); os três botões de CQ do Tx6 podem ser editados; a cascata volta a tentar sozinha em vez de ficar desligada (#182). Testado com testes automáticos, ainda não no ar.
 - **1.5.9**: o separador Transmitir do SSTV mostra o espetro e a cascata do sinal que sai; vista «Limpa» em direto na receção e gráfico de sintonia analógico mais reativo; a receção fecha logo no fim do sinal; «Guardar» da foto limpa corrigido; quadros SSTV em grelha e menu lateral mais largo; modos FM e FM dados escritos no rádio (#180); aviso «nenhum rádio ligado» uma só vez (#179); menus dos filtros do cluster outra vez visíveis; saída HamDRM 1,5 dB mais forte. Testado com testes automáticos, ainda não no ar.
 - **1.5.8**: autospot POTA opcional para os ativadores; na caça POTA pode-se voltar a chamar quem mudou de parque; cores dos indicativos do JTAlert e pedidos UDP mais tolerantes. Testado com testes automáticos, ainda não no terreno.
 - **1.5.7**: quadro de sintonia para SSTV digital (HamDRM) com espectro, cascata e marcas dos pilotos; menu e conteúdo SSTV centrados com a janela larga; vista «Limpa» corrigida; faixas de miniaturas com pequenas setas; interruptores ligados mais visíveis; AUTO do nível de entrada sobe também com volume muito baixo.

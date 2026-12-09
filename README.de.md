@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202346%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202470%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.5.9: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.0: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.0**: Lorenzo – Ham Radio Alert, optionales Hinweisfenster (ab Werk aus) mit NASA-Erde, Strahlradar und Diplom-Übersicht, Gesucht- und Ignorierlisten, Regeln je Hinweisart für Ton, Sprache, Popup und Telefon, US-Staaten und kanadische Provinzen, Bandaktivität und Sonnenindizes; FM-Daten automatisch auf FM-Frequenzen (Option, #180); die drei CQ-Tasten von Tx6 sind änderbar; der Wasserfall versucht es von selbst erneut, statt aus zu bleiben (#182). Mit automatischen Tests geprüft, noch nicht im Funkbetrieb.
 - **1.5.9**: Die Sendekarte des SSTV zeigt Spektrum und Wasserfall des gesendeten Signals; Ansicht „Gereinigt“ live beim Empfang und reaktionsschnelleres analoges Abstimmdiagramm; der Empfang endet sofort mit dem Signal; „Speichern“ des gereinigten Bildes korrigiert; SSTV-Felder am Raster und breiteres Seitenmenü; FM und FM-Daten ins Funkgerät schreiben (#180); Hinweis „kein Funkgerät verbunden“ nur einmal (#179); Filtermenüs des Clusters wieder sichtbar; HamDRM-Ausgang 1,5 dB stärker. Mit automatischen Tests geprüft, noch nicht auf Sendung.
 - **1.5.8**: optionaler POTA-Selbstspot für Aktivierer; bei der POTA-Jagd kann eine Station, die den Park gewechselt hat, erneut gerufen werden; Rufzeichenfarben von JTAlert und tolerantere UDP-Anfragen. Mit automatischen Tests geprüft, noch nicht im Feld.
 - **1.5.7**: Abstimmanzeige für digitales SSTV (HamDRM) mit Spektrum, Wasserfall und Pilotmarkierungen; SSTV-Menü und Inhalt bei breitem Fenster zentriert; Ansicht «Sauber» korrigiert; Miniaturleisten mit kleinen Pfeilen; eingeschaltete Schalter besser sichtbar; AUTO des Eingangspegels steigt auch bei sehr geringer Lautstärke.

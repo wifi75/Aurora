@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.0 - 2026-12-09
 
 - **Cascata, non resta piu' spenta (#182, EA3CUU, FT8)**: se il contesto grafico veniva perso troppe volte la cascata mostrava «Questo browser non supporta la grafica accelerata» e non tornava piu' fino al riavvio di Aurora. Ora riprova da sola ogni 15 secondi, e il controllo iniziale della grafica rilascia il contesto di prova (ogni tentativo ne lasciava uno vivo, e al limite del browser i piu' vecchi, cascata compresa, venivano persi).
 - **Lorenzo, nuova disposizione, suoni per tipo e silenzio dei suoni doppi**: la vista riempie tutta la finestra con barra sottile traslucida in alto (menu «Riepilogo avvisi» e «Tipi di avviso»), colonna delle stazioni traslucida a destra o a sinistra («Lato dei pannelli»), barra di stato in basso, tasto H per nascondere i pannelli e scheda in finestrella accanto alla tessera; schede compatte di fabbrica e «Dimensione dell'interfaccia» piccola/media/grande; sulla Terra zoom con rotellina, trascinamento, «Adatta», notte scura con luci delle città, Sole, Luna e griglia ogni 30°; nella tabella delle regole la colonna «Suono» per tipo di avviso con prova ▶ e la categoria di suoni «Messaggistica» (13 suoni); «Con Lorenzo aperto, zittisci i suoni di Aurora» (acceso di fabbrica: tacciono i suoni per le novità che Lorenzo già copre, battito ogni 5 s, dopo 15 s senza battito Aurora torna a suonare); presentazione in cima alle Impostazioni di Lorenzo con «Apri Lorenzo» e il collegamento alla Guida.

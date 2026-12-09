@@ -24,8 +24,12 @@ export const NOVITA_MAX = 40;
  * Voci gia' scritte per la PROSSIMA versione (non ancora pubblicata): non si mostrano. Al rilascio (passi di TASK.md) si spostano in cima a
  * `NOVITA` con versione e data, poi questo elenco torna vuoto. I dizionari olandese e russo le traducono gia' (per impronta del testo inglese).
  */
-export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [
+export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = [];
+
+export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     featured: true,
     title: [
@@ -46,6 +50,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     title: [
       'Lorenzo: nuova disposizione a tutta finestra, suoni per tipo e silenzio dei suoni doppi',
@@ -65,6 +71,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     title: [
       'Lorenzo: elenchi dei desiderati, ignorati, pannelli e tabella per banda',
@@ -84,6 +92,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     title: [
       'Lorenzo: stati USA, province canadesi e telefono a finestra chiusa',
@@ -103,6 +113,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     title: [
       'Lorenzo: attività per banda, indici solari, DT, finestrella degli avvisi e tasti rapidi',
@@ -122,6 +134,8 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
     ],
   },
   {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
     kind: 'new',
     title: [
       'CAT: FM dati da solo sulle frequenze FM',
@@ -140,9 +154,69 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
       'Nova caixa em Definições › Estação › Rádio (CAT e PTT), desligada de origem: «Nas frequências FM escrever FM dados em vez de USB dados». Ligada, nos segmentos FM do plano de banda (10 m, 6 m, 2 m e 70 cm, por exemplo 145,500) a Aurora escreve DATA-FM/PKTFM em vez de DATA-USB, e FM em vez de USB, como o QSSTV; noutros sítios fica o modo escolhido. Com TCI, OmniRig e rádios sem FM dados escreve-se FM (#180).',
     ],
   },
-];
-
-export const NOVITA: readonly Novita[] = [
+  {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
+    kind: 'new',
+    title: [
+      'Tx6: i tre tastini del CQ sono modificabili',
+      'Tx6: the three CQ buttons can be edited',
+      'Tx6: die drei CQ-Tasten sind änderbar',
+      'Tx6 : les trois boutons de CQ sont modifiables',
+      'Tx6: los tres botones de CQ se pueden editar',
+      'Tx6: os três botões de CQ podem ser editados',
+    ],
+    text: [
+      'Doppio clic o clic destro su un tastino del CQ (di fabbrica POTA, DX, SOTA) per cambiare l’etichetta (fino a 8 caratteri) e il testo che va in onda dopo «CQ». Il tastino acceso ora si vede bene e un secondo clic torna al CQ normale; il campo di testo in più accanto ai tastini non c’è più.',
+      'Double-click or right-click a CQ button (POTA, DX, SOTA by default) to change its label (up to 8 characters) and the text sent after “CQ”. The lit button now stands out clearly and a second click goes back to the normal CQ; the extra text field next to the buttons is gone.',
+      'Doppel- oder Rechtsklick auf eine CQ-Taste (werkseitig POTA, DX, SOTA), um die Beschriftung (bis zu 8 Zeichen) und den nach „CQ“ gesendeten Text zu ändern. Die eingeschaltete Taste ist jetzt gut zu sehen, ein zweiter Klick stellt den normalen CQ wieder her; das zusätzliche Textfeld neben den Tasten gibt es nicht mehr.',
+      'Double clic ou clic droit sur un bouton de CQ (par défaut POTA, DX, SOTA) pour changer son étiquette (jusqu’à 8 caractères) et le texte émis après « CQ ». Le bouton allumé se voit maintenant bien et un second clic revient au CQ normal ; le champ de texte en plus à côté des boutons n’existe plus.',
+      'Doble clic o clic derecho en un botón de CQ (de fábrica POTA, DX, SOTA) para cambiar su etiqueta (hasta 8 caracteres) y el texto que se transmite tras «CQ». El botón encendido ahora se ve bien y un segundo clic vuelve al CQ normal; el campo de texto extra junto a los botones ya no está.',
+      'Duplo clique ou clique direito num botão de CQ (de fábrica POTA, DX, SOTA) para mudar a etiqueta (até 8 caracteres) e o texto transmitido depois de «CQ». O botão aceso agora vê-se bem e um segundo clique volta ao CQ normal; o campo de texto extra ao lado dos botões deixou de existir.',
+    ],
+  },
+  {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
+    kind: 'fixed',
+    title: [
+      'Cascata: non resta più spenta',
+      'Waterfall: no longer stays off',
+      'Wasserfall: bleibt nicht mehr aus',
+      'Cascade : ne reste plus éteinte',
+      'Cascada: ya no se queda apagada',
+      'Cascata: já não fica desligada',
+    ],
+    text: [
+      'Se il contesto grafico veniva perso troppe volte, la cascata mostrava «Questo browser non supporta la grafica accelerata» fino al riavvio di Aurora. Ora riprova da sola ogni 15 secondi, e il controllo iniziale della grafica non lascia più aperto un contesto di prova a ogni tentativo.',
+      'If the graphics context was lost too many times, the waterfall showed “This browser does not support accelerated graphics” until Aurora was restarted. Now it tries again by itself every 15 seconds, and the initial graphics check no longer leaves a test context open at every attempt.',
+      'Ging der Grafikkontext zu oft verloren, zeigte der Wasserfall „Dieser Browser unterstützt keine beschleunigte Grafik“ bis zum Neustart von Aurora. Jetzt versucht er es alle 15 Sekunden von selbst erneut, und die erste Grafikprüfung lässt nicht mehr bei jedem Versuch einen Testkontext offen.',
+      'Si le contexte graphique était perdu trop de fois, la cascade affichait « Ce navigateur ne prend pas en charge les graphiques accélérés » jusqu’au redémarrage d’Aurora. Maintenant elle réessaie toute seule toutes les 15 secondes, et le contrôle graphique initial ne laisse plus un contexte d’essai ouvert à chaque tentative.',
+      'Si el contexto gráfico se perdía demasiadas veces, la cascada mostraba «Este navegador no admite gráficos acelerados» hasta reiniciar Aurora. Ahora vuelve a intentarlo sola cada 15 segundos, y la comprobación gráfica inicial ya no deja abierto un contexto de prueba en cada intento.',
+      'Se o contexto gráfico se perdia vezes demais, a cascata mostrava «Este navegador não suporta gráficos acelerados» até reiniciar o Aurora. Agora volta a tentar sozinha a cada 15 segundos, e a verificação gráfica inicial já não deixa aberto um contexto de teste em cada tentativa.',
+    ],
+  },
+  {
+    version: '1.6.0',
+    released: '2026-12-09T12:00:00Z',
+    kind: 'fixed',
+    title: [
+      "Correzioni di bug minori e piccoli miglioramenti",
+      "Minor bug fixes and small improvements",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
+      "Corrections de bugs mineurs et petites améliorations",
+      "Correcciones de errores menores y pequeñas mejoras",
+      "Correções de erros menores e pequenas melhorias",
+    ],
+    text: [
+      "Correzioni di bug minori e piccoli miglioramenti.",
+      "Minor bug fixes and small improvements.",
+      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Corrections de bugs mineurs et petites améliorations.",
+      "Correcciones de errores menores y pequeñas mejoras.",
+      "Correções de erros menores e pequenas melhorias.",
+    ],
+  },
   {
     version: '1.5.9',
     released: '2026-12-08T16:19:28Z',
@@ -797,196 +871,6 @@ export const NOVITA: readonly Novita[] = [
       'Avec une photo riche en détails, le nettoyage bavait sur les textes et les couleurs. Désormais le bruit est estimé dans les zones lisses et chaque point bouge peu : une bonne image reste telle quelle, une image bruitée est toujours nettoyée.',
       'Con una foto llena de detalle la limpieza emborronaba textos y colores. Ahora el ruido se estima en las zonas lisas y cada punto se mueve poco: una imagen buena queda como estaba y una con ruido se sigue limpiando.',
       'Com uma foto rica em detalhe a limpeza borrava textos e cores. Agora o ruído estima-se nas zonas lisas e cada ponto mexe-se pouco: uma imagem boa fica como estava, uma com ruído continua a ser limpa.',
-    ],
-  },
-  {
-    version: '1.5.5',
-    released: '2026-12-08T09:36:00Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.5.4',
-    released: '2026-12-08T06:45:16Z',
-    kind: 'fixed',
-    title: [
-      'Cartolina dell’aggiornamento: niente più «connessione non privata»',
-      'Update card: no more “connection is not private”',
-      'Update-Karte: kein „Verbindung nicht privat“ mehr',
-      'Carte de mise à jour : plus de « connexion non privée »',
-      'Tarjeta de actualización: ya no aparece «la conexión no es privada»',
-      'Cartão de atualização: acabou o «a ligação não é privada»',
-    ],
-    text: [
-      'In alcune reti aziendali i pulsanti della cartolina dell’aggiornamento (Aggiorna ora, Chiudi) aprivano una pagina di errore del certificato. Ora restano dentro Aurora e non passano mai dalla rete.',
-      'On some company networks the buttons of the update card (Update now, Close) opened a certificate error page. Now they stay inside Aurora and never go through the network.',
-      'In manchen Firmennetzen öffneten die Schaltflächen der Update-Karte (Jetzt aktualisieren, Schließen) eine Zertifikatsfehlerseite. Jetzt bleiben sie in Aurora und gehen nie über das Netz.',
-      'Sur certains réseaux d’entreprise, les boutons de la carte de mise à jour (Mettre à jour, Fermer) ouvraient une page d’erreur de certificat. Désormais ils restent dans Aurora et ne passent jamais par le réseau.',
-      'En algunas redes de empresa los botones de la tarjeta de actualización (Actualizar ahora, Cerrar) abrían una página de error del certificado. Ahora se quedan dentro de Aurora y nunca pasan por la red.',
-      'Em algumas redes de empresa os botões do cartão de atualização (Atualizar agora, Fechar) abriam uma página de erro do certificado. Agora ficam dentro do Aurora e nunca passam pela rede.',
-    ],
-  },
-  {
-    version: '1.5.4',
-    released: '2026-12-08T06:45:16Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'new',
-    featured: true,
-    title: [
-      'Messaggi dell’autore più belli e più sicuri',
-      'Nicer and safer messages from the author',
-      'Schönere und sicherere Nachrichten des Autors',
-      'Des messages de l’auteur plus beaux et plus sûrs',
-      'Mensajes del autor más bonitos y más seguros',
-      'Mensagens do autor mais bonitas e mais seguras',
-    ],
-    text: [
-      'Le cartoline dell’autore possono avere un’icona, nuovi temi, più pulsanti, una misura più grande e comparire al centro dello schermo, anche nell’agente del tray. Ogni messaggio è firmato dall’autore e Aurora lo mostra solo se la firma è giusta. «Non mostrare più» nasconde per sempre i messaggi della stessa serie.',
-      'The author’s cards can have an icon, new themes, more buttons, a larger size and can appear in the middle of the screen, in the tray agent too. Every message is signed by the author and Aurora shows it only if the signature is right. “Don’t show again” hides the messages of the same series for good.',
-      'Die Karten des Autors können ein Symbol, neue Themen, mehr Schaltflächen und eine größere Größe haben und in der Bildschirmmitte erscheinen, auch im Tray-Agenten. Jede Nachricht ist vom Autor signiert und Aurora zeigt sie nur, wenn die Signatur stimmt. „Nicht mehr zeigen“ blendet die Nachrichten derselben Serie dauerhaft aus.',
-      'Les cartes de l’auteur peuvent avoir une icône, de nouveaux thèmes, plus de boutons, une taille plus grande et apparaître au centre de l’écran, aussi dans l’agent de la barre des tâches. Chaque message est signé par l’auteur et Aurora ne l’affiche que si la signature est correcte. « Ne plus afficher » masque pour toujours les messages de la même série.',
-      'Las tarjetas del autor pueden tener un icono, temas nuevos, más botones, un tamaño mayor y aparecer en el centro de la pantalla, también en el agente de la bandeja. Cada mensaje está firmado por el autor y Aurora solo lo muestra si la firma es correcta. «No mostrar más» oculta para siempre los mensajes de la misma serie.',
-      'Os cartões do autor podem ter um ícone, temas novos, mais botões, um tamanho maior e aparecer no centro do ecrã, também no agente da bandeja. Cada mensagem é assinada pelo autor e o Aurora só a mostra se a assinatura estiver certa. «Não mostrar mais» esconde para sempre as mensagens da mesma série.',
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'fixed',
-    title: [
-      'Log SSTV: frequenza giusta e banda anche senza CAT',
-      'SSTV log: right frequency and band even without CAT',
-      'SSTV-Log: richtige Frequenz und Band auch ohne CAT',
-      'Journal SSTV : bonne fréquence et bande même sans CAT',
-      'Log SSTV: frecuencia correcta y banda también sin CAT',
-      'Log SSTV: frequência certa e banda mesmo sem CAT',
-    ],
-    text: [
-      'Il QSO SSTV prende frequenza e ora di quando arriva il nominativo, non di quando premi «Metti a log». Senza CAT (frequenza 0) la scheda chiede la banda, invece di salvare il QSO senza banda.',
-      'The SSTV QSO takes the frequency and time of when the callsign arrives, not of when you press “Log QSO”. Without CAT (frequency 0) the box asks for the band, instead of saving the QSO without a band.',
-      'Das SSTV-QSO übernimmt Frequenz und Uhrzeit vom Eintreffen des Rufzeichens, nicht vom Drücken auf „Ins Log“. Ohne CAT (Frequenz 0) fragt das Feld nach dem Band, statt das QSO ohne Band zu speichern.',
-      'Le QSO SSTV prend la fréquence et l’heure de l’arrivée de l’indicatif, pas du moment où vous appuyez sur « Enregistrer ». Sans CAT (fréquence 0) la fiche demande la bande, au lieu d’enregistrer le QSO sans bande.',
-      'El QSO SSTV toma la frecuencia y la hora de cuando llega el indicativo, no de cuando pulsas «Guardar en el log». Sin CAT (frecuencia 0) la ficha pide la banda, en lugar de guardar el QSO sin banda.',
-      'O QSO SSTV fica com a frequência e a hora de quando chega o indicativo, não de quando carrega em «Gravar no log». Sem CAT (frequência 0) a ficha pede a banda, em vez de guardar o QSO sem banda.',
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'fixed',
-    title: [
-      'Avviso «PC lento»: chiuso resta chiuso',
-      '“Slow PC” notice: once closed it stays closed',
-      'Hinweis „Langsamer PC“: geschlossen bleibt geschlossen',
-      'Avis « PC lent » : fermé, il reste fermé',
-      'Aviso «PC lento»: cerrado sigue cerrado',
-      'Aviso «PC lento»: fechado continua fechado',
-    ],
-    text: [
-      'Chi è già alla profondità Veloce vedeva la scheda gialla «il PC decodifica lentamente» a ogni avvio. Ora, chiusa, non torna per una settimana alla stessa profondità, anche dopo il riavvio (#174).',
-      'If you were already at the Fast depth, the yellow “the PC decodes slowly” box came back at every start. Now, once closed, it does not return for a week at the same depth, even after a restart (#174).',
-      'Wer schon auf der Tiefe Schnell war, sah das gelbe Feld „Der PC dekodiert langsam“ bei jedem Start. Jetzt kommt es nach dem Schließen eine Woche lang bei derselben Tiefe nicht wieder, auch nach einem Neustart (#174).',
-      'Si vous étiez déjà à la profondeur Rapide, la fiche jaune « le PC décode lentement » revenait à chaque démarrage. Désormais, une fois fermée, elle ne revient pas pendant une semaine à la même profondeur, même après un redémarrage (#174).',
-      'Quien ya estaba en la profundidad Rápida veía la ficha amarilla «el PC decodifica lento» en cada inicio. Ahora, una vez cerrada, no vuelve durante una semana con la misma profundidad, ni siquiera tras reiniciar (#174).',
-      'Quem já estava na profundidade Rápida via a ficha amarela «o PC descodifica devagar» a cada arranque. Agora, depois de fechada, não volta durante uma semana na mesma profundidade, mesmo depois de reiniciar (#174).',
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'changed',
-    title: [
-      'Pagina SSTV centrata, sintonia più larga',
-      'SSTV page centred, wider tuning',
-      'SSTV-Seite zentriert, breitere Abstimmung',
-      'Page SSTV centrée, accord plus large',
-      'Página SSTV centrada, sintonía más ancha',
-      'Página SSTV centrada, sintonia mais larga',
-    ],
-    text: [
-      'Ricezione e composizione stanno al centro della finestra e l’indicatore «Sintonia» è largo come l’immagine, con uno storico più alto. Proposta di Luc, ON7KEC (#171).',
-      'Reception and composing sit in the middle of the window and the “Tuning” indicator is as wide as the image, with a taller history. Suggested by Luc, ON7KEC (#171).',
-      'Empfang und Gestaltung stehen in der Fenstermitte und die Anzeige „Abstimmung“ ist so breit wie das Bild, mit höherem Verlauf. Vorschlag von Luc, ON7KEC (#171).',
-      'Réception et composition sont au centre de la fenêtre et l’indicateur « Accord » est aussi large que l’image, avec un historique plus haut. Proposition de Luc, ON7KEC (#171).',
-      'Recepción y composición quedan en el centro de la ventana y el indicador «Sintonía» es tan ancho como la imagen, con un historial más alto. Propuesta de Luc, ON7KEC (#171).',
-      'Receção e composição ficam no centro da janela e o indicador «Sintonia» é tão largo como a imagem, com um histórico mais alto. Proposta de Luc, ON7KEC (#171).',
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'new',
-    title: [
-      "Modo della radio dallo spot anche con Cat4OM, TCI e OmniRig",
-      "Radio mode from the spot also with Cat4OM, TCI and OmniRig",
-      "Funkmodus vom Spot auch mit Cat4OM, TCI und OmniRig",
-      "Mode de la radio depuis le spot aussi avec Cat4OM, TCI et OmniRig",
-      "Modo de la radio desde el spot también con Cat4OM, TCI y OmniRig",
-      "Modo do rádio a partir do spot também com Cat4OM, TCI e OmniRig",
-    ],
-    text: [
-      "L’opzione che porta la radio sul modo dello spot (SSB, CW, FM, AM) quando clicchi nel DX Cluster ora funziona anche con Cat4OM, TCI e OmniRig, non solo con Hamlib. Resta spenta di fabbrica (#175).",
-      "The option that puts the radio on the spot’s mode (SSB, CW, FM, AM) when you click in the DX Cluster now works with Cat4OM, TCI and OmniRig too, not only with Hamlib. It stays off by default (#175).",
-      "Die Option, die das Funkgerät beim Klick im DX-Cluster auf den Modus des Spots stellt (SSB, CW, FM, AM), funktioniert jetzt auch mit Cat4OM, TCI und OmniRig, nicht nur mit Hamlib. Sie bleibt ab Werk aus (#175).",
-      "L’option qui met la radio sur le mode du spot (SSB, CW, FM, AM) quand vous cliquez dans le DX Cluster fonctionne maintenant aussi avec Cat4OM, TCI et OmniRig, pas seulement avec Hamlib. Elle reste désactivée d’usine (#175).",
-      "La opción que pone la radio en el modo del spot (SSB, CW, FM, AM) al hacer clic en el DX Cluster ahora funciona también con Cat4OM, TCI y OmniRig, no solo con Hamlib. Sigue apagada de fábrica (#175).",
-      "A opção que põe o rádio no modo do spot (SSB, CW, FM, AM) quando clicas no DX Cluster agora funciona também com Cat4OM, TCI e OmniRig, não só com Hamlib. Continua desligada de fábrica (#175).",
-    ],
-  },
-  {
-    version: '1.5.3',
-    released: '2026-12-07T20:45:14Z',
-    kind: 'fixed',
-    title: [
-      "WSPR e FST4W: Attività di banda di nuovo piena",
-      "WSPR and FST4W: Band activity full again",
-      "WSPR und FST4W: Bandaktivität wieder gefüllt",
-      "WSPR et FST4W : Activité de bande de nouveau remplie",
-      "WSPR y FST4W: Actividad de banda llena de nuevo",
-      "WSPR e FST4W: Atividade da banda de novo cheia",
-    ],
-    text: [
-      "Con filtri pensati per i QSO («solo CQ», «nascondi non standard», «ha locatore») la lista dei beacon WSPR e FST4W restava vuota. In questi modi quei filtri ora si ignorano; gli altri restano (#172).",
-      "With filters meant for QSOs (“only CQ”, “hide non-standard”, “has locator”) the list of WSPR and FST4W beacons stayed empty. In these modes those filters are now ignored; the others stay (#172).",
-      "Mit Filtern für QSOs („nur CQ“, „Nicht-Standard ausblenden“, „hat Locator“) blieb die Liste der WSPR- und FST4W-Baken leer. In diesen Modi werden diese Filter jetzt ignoriert; die anderen bleiben (#172).",
-      "Avec des filtres pensés pour les QSO (« seulement CQ », « masquer non standard », « a un locator ») la liste des balises WSPR et FST4W restait vide. Dans ces modes ces filtres sont maintenant ignorés ; les autres restent (#172).",
-      "Con filtros pensados para los QSO («solo CQ», «ocultar no estándar», «tiene locator») la lista de balizas WSPR y FST4W se quedaba vacía. En estos modos esos filtros ahora se ignoran; los demás se mantienen (#172).",
-      "Com filtros pensados para os QSO («só CQ», «esconder não padrão», «tem locator») a lista de balizas WSPR e FST4W ficava vazia. Nestes modos esses filtros agora são ignorados; os outros mantêm-se (#172).",
     ],
   },
 ];
