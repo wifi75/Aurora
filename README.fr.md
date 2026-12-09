@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202479%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3102%20Rust%20%C2%B7%202492%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.1 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.2 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.2** : la fenêtre RX garde ses lignes (#173) ; Lorenzo se ferme en décochant la case et se masque avec le X, se rouvrant aussitôt ; pastilles « non confirmé = nouveau » dans le Filtre de l’Activité de bande (#183) ; l’Activité de bande ne se vide plus avec le split (#185) ; fiche de l’indicatif stable et estimation facultative de l’azimut depuis le centre du pays (#184) ; split et TCI vérifiés avant d’émettre ; Wait and Call reste armé après un arrêt dû au QRM, « DE <indicatif> 73 » lance l’appel, QRZ dirigé, Tx jusqu’au 73 facultatif en MSK144/Q65. Testé avec les tests automatiques, pas encore sur l’air.
 - **1.6.1** : Lorenzo s’ouvre dès qu’on coche la case, la Terre se dézoome à la molette, fenêtre déplaçable, barre en ordre, radar et tableau dans la zone libre, faisceau du radar qui tourne toujours ; cascade en mode compatible (sans carte graphique) quand WebGPU et WebGL2 ne marchent pas (#182).
 - **1.6.0** : Lorenzo – Ham Radio Alert, fenêtre d’alertes facultative (désactivée d’usine) avec Terre NASA, radar du faisceau et tableau des diplômes, listes de recherchés et d’ignorés, règles par type pour son, voix, popup et téléphone, États américains et provinces canadiennes, activité par bande et indices solaires ; FM données écrit automatiquement sur les fréquences FM (option, #180) ; les trois boutons de CQ du Tx6 sont modifiables ; la cascade réessaie toute seule au lieu de rester éteinte (#182). Testé avec des tests automatiques, pas encore en onde.
 - **1.5.9** : l’onglet Émettre du SSTV montre le spectre et la cascade du signal émis ; vue « Nettoyée » en direct à la réception et graphique d’accord analogique plus réactif ; la réception se ferme dès la fin du signal ; « Enregistrer » de l’image nettoyée corrigé ; cadres SSTV sur grille et menu latéral plus large ; modes FM et FM données écrits dans la radio (#180) ; avis « aucune radio connectée » une seule fois (#179) ; menus des filtres du cluster de nouveau visibles ; sortie HamDRM plus forte de 1,5 dB. Vérifié par des tests automatiques, pas encore en direct.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.2 - 2026-12-09
 
 - Split della radio (Fake It, Radio) e tono di trasmissione sempre d'accordo: passando il PTT da CAT a RTS/DTR/VOX senza riavviare, o con lo Split DX di uno spot acceso, il tono non resta spostato mentre la radio non si sposta; con «Fake It» (Hamlib e OmniRig), se la radio non accetta il cambio di frequenza la trasmissione non parte e si vede «spostamento della radio non riuscito», invece di uscire nel posto sbagliato.
 - Nuova opzione di WSJT-X 3.3.0 beta 13, spenta di fabbrica: «MSK144/Q65: Tx fino al 73 ricevuto» con il tempo massimo in minuti accanto (1-60, di fabbrica 30), in Impostazioni › Modi › VHF · EME, riquadro «Trasmissione MSK144 · Q65». Accesa, in MSK144 e Q65 dopo il proprio RR73 lo si ripete periodo dopo periodo finche' arriva il 73 della stazione in QSO; il tempo massimo (contato dal primo RR73), lo Stop, un QSO diverso e il controllo della trasmissione (watchdog) la fermano comunque. Durante la ripetizione il contatore «RR73/73» non conta; con RRR o «Sh» non vale e il 73 (Tx5) non si ripete.
@@ -12,7 +12,6 @@
 - Wait and Call (come WSJT-X 3.3.0 beta 13): se la chiamata scattata si ferma perche' il DX risponde a un altro vicino alla nostra frequenza, il pulsante resta armato con le chiamate non usate (tre per armamento) e il DX si richiama alla prossima apertura; uno STOP dell'operatore ora disarma Wait and Call.
 - Doppio clic su una firma di chiusura «DE <nominativo> 73» di un'altra stazione: parte la chiamata a quel nominativo (Tx1, o Tx2 con «Salta Tx1»), come WSJT-X 3.3.0 beta 13; prima non succedeva niente.
 - QRZ con direzione («QRZ DX K1ABC», «QRZ NA K1ABC»): vale come il CQ con direzione anche per Wait and Call e Wait and Pounce e per la regola delle Automazioni che rispetta la direzione del CQ (come WSJT-X 3.3.0 beta 13).
-
 - Attivita' di banda non si svuota piu' a ogni trasmissione con lo split («Fake It» o «Rig»): lo spostamento della radio durante il Tx non conta piu' come cambio di frequenza (#185).
 - Attivita' di banda, tasto Filtro: due pillole «Paese lavorato ma non confermato = DXCC nuovo» e «Griglia lavorata ma non confermata = griglia nuova» (spente di fabbrica, le stesse di Impostazioni > Notifiche), ricordate anche nei preset del filtro (#183).
 - Lorenzo: spegnendo la spunta nelle Impostazioni la finestra (e la finestrella degli avvisi) si chiude da sola; prima restava aperta.
