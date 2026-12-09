@@ -26,6 +26,22 @@
   gap: 0.9rem;
   flex-wrap: wrap;
 }
+/* la maniglia per spostare la finestra (senza cornice): sempre visibile in testa alla barra, con colore del tema in chiaro e in scuro */
+.lor-grip {
+  cursor: grab;
+  user-select: none;
+  padding: 0 0.15rem;
+  line-height: 1;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+.lor-grip:hover {
+  color: var(--text);
+}
+.lor-head[data-tauri-drag-region],
+.lor-head [data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
 .lor-logo {
   width: 1.6rem;
   height: 1.6rem;
@@ -460,7 +476,7 @@
 }
 
 /* animazioni: solo con «Animazioni» acceso, finestra visibile e senza «riduci movimento» del sistema */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .lor--anim .lor-card--new {
     animation: lor-slide 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both, lor-flash 1.6s ease-out 0.2s 2;
   }
@@ -805,7 +821,7 @@
   cursor: pointer;
 }
 /* ATNO (nuovo DXCC): la scheda respira piano; ferma con «riduci movimento» o con le animazioni spente */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .lor--anim .lor-card--atno {
     animation: lor-atno 3.2s ease-in-out infinite;
   }
@@ -1035,15 +1051,16 @@
 }
 .lor-brand {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
   white-space: nowrap;
 }
 .lor--float .lor-title {
   font-size: 0.95rem;
 }
 .lor-sub {
-  font-size: 0.72rem;
+  font-size: 0.62rem;
   color: var(--text-muted);
 }
 .lor--float .lor-stat {
@@ -1105,6 +1122,8 @@
   border-color: var(--accent);
 }
 .lor-drop-body {
+  /* pieno e non trasparente: sopra le tessere e il radar il testo non deve confondersi */
+  background: var(--panel);
   position: absolute;
   top: calc(100% + 0.3rem);
   left: 0;
@@ -1278,4 +1297,32 @@
   color: var(--text);
   text-decoration: none;
   padding: 0.2rem 0.6rem;
+}
+
+/* radar e plancia stanno nell'area libera: sotto la barra in alto, sopra la barra di stato e accanto alla colonna delle stazioni
+   (la Terra invece riempie tutta la finestra, i pannelli le galleggiano sopra) */
+.lor--float .lor-scope,
+.lor--float .lor-board {
+  top: calc(var(--lor-gap) * 2 + var(--lor-head-h, 2.6rem));
+  bottom: calc(var(--lor-gap) * 2 + var(--lor-foot-h, 2rem));
+}
+.lor--float.lor--side-right .lor-scope,
+.lor--float.lor--side-right .lor-board {
+  left: var(--lor-gap);
+  right: calc(var(--lor-gap) * 2 + clamp(12.5rem, 30vw, 46rem));
+}
+.lor--float.lor--side-left .lor-scope,
+.lor--float.lor--side-left .lor-board {
+  right: var(--lor-gap);
+  left: calc(var(--lor-gap) * 2 + clamp(12.5rem, 30vw, 46rem));
+}
+/* barra su finestre strette: la seconda riga parte da sinistra, non scivola a destra scollegata dalla prima */
+@media (max-width: 1100px) {
+  .lor-head-end {
+    margin-left: 0;
+  }
+  .lor--float .lor-head .lor-search {
+    flex: 1 1 8rem;
+    min-width: 6rem;
+  }
 }

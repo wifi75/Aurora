@@ -105,6 +105,17 @@ export function reducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Il riquadro che si apre sotto un pulsante della barra resta dentro la finestra: se uscirebbe a destra si sposta a sinistra quanto serve. */
+function clampDrop(e: React.SyntheticEvent<HTMLDetailsElement>): void {
+  const d = e.currentTarget;
+  const body = d.querySelector<HTMLElement>('.lor-drop-body');
+  if (!body) return;
+  body.style.transform = '';
+  if (!d.open) return;
+  const over = body.getBoundingClientRect().right - (window.innerWidth - 8);
+  if (over > 0) body.style.transform = `translateX(${-Math.min(over, body.getBoundingClientRect().left - 8)}px)`;
+}
+
 export function useVisible(): boolean {
   const [v, setV] = useState(() => typeof document === 'undefined' || !document.hidden);
   useEffect(() => {
@@ -328,7 +339,9 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     return c;
   }, [items]);
   const anim = prefs.anim && visible;
-  const canvasAnim = anim && !reducedMotion();
+  // governa l'opzione «Animazioni» di Lorenzo: il «riduci movimento» del sistema spesso e' attivo senza saperlo (desktop remoto, VPN, risparmio
+  // energetico) e fermava il fascio del radar e tutto il resto
+  const canvasAnim = anim;
   const sel = selected ? (items.get(selected) ?? null) : null;
 
   const addWanted = async (call: string) => {
@@ -527,16 +540,21 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
     <div className={`lor lor--float lor--side-${prefs.side}${prefs.overlays ? '' : ' lor--bare'}${anim ? ' lor--anim' : ''}`} style={{ '--lor-head-h': `${bars.head}px`, '--lor-foot-h': `${bars.foot}px` } as React.CSSProperties} onClick={() => setMenu(null)}>
       <section className="lor-stage">{view}</section>
       <header ref={headRef} className="lor-head lor-glass" data-tauri-drag-region>
-        <span className="lor-logo" aria-hidden="true" />
+        {/* la finestra non ha cornice: si sposta da questa maniglia e da ogni scritta della barra (in Tauri l'aggancio vale solo sull'elemento
+            che ha l'attributo, non sui suoi figli: ogni pezzo lo porta) */}
+        <span className="lor-grip" aria-hidden="true" data-tauri-drag-region title={t('win.dragWindow')}>
+          ⠿
+        </span>
+        <span className="lor-logo" aria-hidden="true" data-tauri-drag-region />
         <span className="lor-brand" data-tauri-drag-region>
-          <h1 className="lor-title">{t('lor.title')}</h1>
-          <span className="lor-sub">— Ham Radio Alert</span>
+          <h1 className="lor-title" data-tauri-drag-region>{t('lor.title')}</h1>
+          <span className="lor-sub" data-tauri-drag-region>Ham Radio Alert</span>
         </span>
-        <span className="lor-stat">
-          <b>{[...items.values()].filter((a) => a.kinds.length > 0).length}</b> {t('lor.stations')}
+        <span className="lor-stat" data-tauri-drag-region>
+          <b data-tauri-drag-region>{[...items.values()].filter((a) => a.kinds.length > 0).length}</b> {t('lor.stations')}
         </span>
-        <span className="lor-stat lor-stat--dx">
-          <b>{(session.get('dxcc') ?? 0) + (session.get('dxccBand') ?? 0)}</b> {t('lor.newDxcc')}
+        <span className="lor-stat lor-stat--dx" data-tauri-drag-region>
+          <b data-tauri-drag-region>{(session.get('dxcc') ?? 0) + (session.get('dxccBand') ?? 0)}</b> {t('lor.newDxcc')}
         </span>
         <nav className="lor-views" aria-label={t('lor.views')}>
           {VIEWS.map((v) => (
@@ -547,7 +565,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
         </nav>
         {prefs.overlays ? (
           <>
-            <details className="lor-drop lor-summary">
+            <details className="lor-drop lor-summary" onToggle={clampDrop}>
               <summary title={t('tip.lor.summary')}>
                 {t('lor.summary')} {summaryKinds.length > 0 ? <span className="lor-count">{summaryKinds.reduce((n, k) => n + (session.get(k) ?? 0), 0)}</span> : null}
               </summary>
@@ -568,7 +586,7 @@ export function LorenzoWindow({ demo }: { demo?: LorenzoDemoData } = {}) {
                 ))}
               </div>
             </details>
-            <details className="lor-drop lor-types">
+            <details className="lor-drop lor-types" onToggle={clampDrop}>
               <summary>{t('lor.types')}</summary>
               <div className="lor-drop-body lor-glass lor-chips" role="group">
                 {ALERT_KINDS.map((k) => (
