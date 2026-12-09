@@ -45,7 +45,11 @@ async function detect(): Promise<{ hasWebGPU: boolean; hasWebGL2: boolean }> {
   }
   // canvas temporaneo: un canvas che ha preso un contesto non puo' cambiarlo
   const probe = document.createElement('canvas');
-  const hasWebGL2 = !!probe.getContext('webgl2');
+  const probeGl = probe.getContext('webgl2');
+  const hasWebGL2 = !!probeGl;
+  // il contesto di prova va rilasciato subito: ogni tentativo ne lasciava uno vivo e al limite del browser (circa 16) i piu' vecchi,
+  // cascata compresa, venivano persi
+  probeGl?.getExtension('WEBGL_lose_context')?.loseContext();
   return { hasWebGPU, hasWebGL2 };
 }
 

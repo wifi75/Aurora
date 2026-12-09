@@ -128,4 +128,31 @@ describe('Waterfall', () => {
     expect(pushRow.mock.calls.length).toBeGreaterThan(0);
     error.mockRestore();
   });
+
+  it('retries by itself after the graphics were given up (#182: waterfall gone until Aurora was restarted)', async () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<Waterfall register={() => () => {}} mode="FT8" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // troppe perdite in un minuto: la cascata si arrende e mostra l'avviso
+    for (let i = 0; i < 6; i++) {
+      await act(async () => {
+        lost!('webgl2: context lost');
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    }
+    expect(container.querySelector('.waterfall-note')).not.toBeNull();
+    const before = created.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_100);
+    });
+    // dopo 15 s riprova da sola con un renderer nuovo e l'avviso sparisce
+    expect(created.mock.calls.length).toBeGreaterThan(before);
+    expect(container.querySelector('.waterfall-note')).toBeNull();
+    error.mockRestore();
+    vi.useRealTimers();
+  });
 });

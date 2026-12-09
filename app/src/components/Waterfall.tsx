@@ -124,6 +124,18 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
     drawSpectrum(canvas, curveRef.current, live.current.from, live.current.to);
   };
 
+  // «grafica non supportata» non e' definitivo: un contesto perso o un driver che ha avuto un momento di crisi si riprendono, quindi
+  // si riprova da soli ogni 15 s (era: restava cosi' fino al riavvio di Aurora)
+  useEffect(() => {
+    if (phase !== 'unsupported') return;
+    const timer = window.setTimeout(() => {
+      lostAt.current = [];
+      setPhase('loading');
+      setAttempt((a) => ({ forced: undefined, key: a.key + 1 }));
+    }, 15_000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
