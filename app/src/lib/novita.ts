@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.1',
-    released: '2026-12-09T18:00:00Z',
+    released: '2026-12-09T13:24:03Z',
     kind: 'changed',
     title: [
       "Lorenzo: si apre alla spunta e la Terra si rimpicciolisce",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.1',
-    released: '2026-12-09T18:00:00Z',
+    released: '2026-12-09T13:24:03Z',
     kind: 'fixed',
     title: [
       "Lorenzo: finestra spostabile e barra in ordine",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.1',
-    released: '2026-12-09T18:00:00Z',
+    released: '2026-12-09T13:24:03Z',
     kind: 'fixed',
     title: [
       "Cascata anche senza scheda grafica",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.1',
-    released: '2026-12-09T18:00:00Z',
+    released: '2026-12-09T13:24:03Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
