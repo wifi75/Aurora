@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- Finestra RX: le righe gia' entrate restano anche quando la frequenza Rx si sposta (per esempio chiamando il DX), come «Rx Frequency» di WSJT-X e JTDX; prima la lista si ricalcolava sulla frequenza Rx del momento e le righe del DX con altre stazioni sparivano (#173).
+
 ## 1.6.1 - 2026-12-09
 
 - **Lorenzo, finestra spostabile, barra in ordine, radar e plancia nell'area libera, fascio che gira**: la finestra (senza cornice) si sposta dalla maniglia ⠿ e da ogni scritta della barra (prima solo dai pochi pixel vuoti); radar e plancia non finiscono piu' sotto la barra, sopra la barra di stato o sotto la colonna delle stazioni e si adattano alla misura della finestra; la barra ha titolo e «Ham Radio Alert» su due righe, e nelle finestre strette la seconda riga parte da sinistra; i riquadri «Riepilogo avvisi» e «Tipi di avviso» sono pieni, restano dentro la finestra e non si sovrappongono al testo sotto; le animazioni (fascio del radar, aureole) dipendono dall'opzione «Animazioni» di Lorenzo e non piu' dal «riduci movimento» del sistema, che spesso e' attivo senza saperlo (desktop remoto, VPN) e le fermava del tutto.
