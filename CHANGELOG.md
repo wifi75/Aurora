@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+- Attivita' di banda, tasto Filtro: due pillole «Paese lavorato ma non confermato = DXCC nuovo» e «Griglia lavorata ma non confermata = griglia nuova» (spente di fabbrica, le stesse di Impostazioni > Notifiche), ricordate anche nei preset del filtro (#183).
 - Lorenzo: spegnendo la spunta nelle Impostazioni la finestra (e la finestrella degli avvisi) si chiude da sola; prima restava aperta.
 - Finestra RX: le righe gia' entrate restano anche quando la frequenza Rx si sposta (per esempio chiamando il DX), come «Rx Frequency» di WSJT-X e JTDX; prima la lista si ricalcolava sulla frequenza Rx del momento e le righe del DX con altre stazioni sparivano (#173).
 
