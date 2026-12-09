@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.3',
-    released: '2026-12-09T22:00:00Z',
+    released: '2026-12-09T20:33:19Z',
     kind: 'new',
     title: [
       "Frequenza dal display: clic e rotellina",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.3',
-    released: '2026-12-09T22:00:00Z',
+    released: '2026-12-09T20:33:19Z',
     kind: 'new',
     title: [
       "Radio in USB dati passando a un modo digitale",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.3',
-    released: '2026-12-09T22:00:00Z',
+    released: '2026-12-09T20:33:19Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
