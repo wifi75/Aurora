@@ -1,5 +1,10 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+- Finestra RX: le righe della stazione chiamata dirette ad altri non spariscono piu' alla trasmissione successiva (la nostra riga Tx diventava la riga ferma del QSO e nascondeva i suoi messaggi non rivolti a noi) (#173).
+
 ## 1.6.5 - 2026-12-10
 
 ### Aggiunto
