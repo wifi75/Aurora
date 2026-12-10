@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.6',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T13:43:36Z',
     kind: 'fixed',
     title: [
       "Finestra RX: le righe del DX dirette ad altri restano",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.6',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T13:43:36Z',
     kind: 'fixed',
     title: [
       "Finestra Trasmissione: segno LoTW del DX più preciso",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.6',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T13:43:36Z',
     kind: 'fixed',
     title: [
       "FM dati anche sulle chiamate SSTV",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.6',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T13:43:36Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
