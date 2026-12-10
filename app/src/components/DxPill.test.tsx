@@ -11,7 +11,12 @@ vi.mock('../api/client', async (importOriginal) => ({
   getDxcc: vi.fn(() => Promise.resolve({ country: '' })),
   getLogQsos: vi.fn(),
 }));
-import { getLogQsos, type LogQso } from '../api/client';
+vi.mock('./CallsignTip', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./CallsignTip')>()),
+  knownCallsign: vi.fn(() => undefined),
+}));
+import { getLogQsos, type CallsignInfo, type LogQso } from '../api/client';
+import { knownCallsign } from './CallsignTip';
 import { DxPill } from './DxPill';
 
 function render(ui: ReactElement) {
@@ -77,6 +82,35 @@ describe('DxPill: LoTW and confirmations of the DX (#187)', () => {
     render(<DxPill status={on20} />);
     expect(await screen.findByTestId('dx-lotw')).toHaveTextContent('LoTW');
     expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
+  });
+
+  it('does not give the DX the LoTW date of the station that called him (only the sender of a message counts)', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    // UA9XYZ trasmette ed e' su LoTW; BB2BB e' solo il destinatario
+    useStation.setState({ decodes: [{ ...lotwDecode, text: 'BB2BB UA9XYZ -10' }, { ...lotwDecode, id: 6, text: 'CQ <BB2BB> UA9XYZ LO87' }] });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 0, qsos: [], save_dialog: false });
+    render(<DxPill status={on20} />);
+    await waitFor(() => expect(getLogQsos).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('dx-lotw')).toBeNull();
+  });
+
+  it('does not trust the «accepts LoTW» flag of QRZ.com without the ARRL list (or with an old upload)', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    const person = { fname: '', name: '', city: '', country: '', lotw: true, source: 'QRZ.com' };
+    const info: CallsignInfo = { call: 'BB2BB', dxcc: null, person, lookup: 'found', subscriber: null, message: null, lotw_last_upload: null };
+    vi.mocked(knownCallsign).mockReturnValue(info);
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 0, qsos: [], save_dialog: false });
+    const { unmount } = render(<DxPill status={on20} />);
+    await waitFor(() => expect(getLogQsos).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('dx-lotw')).toBeNull();
+    unmount();
+    vi.mocked(knownCallsign).mockReturnValue({ ...info, lotw_last_upload: '2019-03-01' });
+    render(<DxPill status={on20} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('dx-lotw')).toBeNull();
+    vi.mocked(knownCallsign).mockReturnValue(undefined);
   });
 
   it('says worked or confirmed (with the services) on this band and mode only', async () => {

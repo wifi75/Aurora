@@ -9,6 +9,7 @@ import { bandOf } from '../lib/format';
 import { dxQslStatus, type DxQslService } from '../lib/logStatus';
 import { lotwDateToShow, useLotwView } from '../lib/lotw';
 import { usePrefs } from '../lib/prefs';
+import { senderOf } from '../lib/wishlist';
 import { useStation } from '../state/station';
 import { knownCallsign, readyListeners } from './CallsignTip';
 
@@ -65,11 +66,14 @@ function DxQslMarks({ call, status }: { call: string; status: StationStatus | nu
       readyListeners.delete(f);
     };
   }, []);
-  const fromDecode = decodes.find((d) => d.id >= 0 && d.lotw_last_upload && d.text.toUpperCase().split(/\s+/).map((w) => w.replace(/[<>]/g, '')).includes(key));
+  // la data LoTW di un messaggio e' quella di chi lo TRASMETTE (core: `lotw_of` sul mittente): il DX nominato come destinatario
+  // non la eredita (#187: «R3DIH UA9XYZ -10» con UA9XYZ su LoTW segnava LoTW anche su R3DIH)
+  const fromDecode = decodes.find((d) => d.id >= 0 && d.lotw_last_upload && senderOf(d.text.replace(/[<>]/g, ''))?.call === key);
   const known = knownCallsign(key);
+  // solo l'elenco ARRL con l'ultimo invio entro i mesi scelti, come Attivita' di banda e la scheda del nominativo: il «lotw: Y» di
+  // QRZ.com dice solo che l'operatore dichiara di accettare LoTW, non che sia iscritto o attivo (#187)
   const lotw =
     lotwDateToShow(fromDecode?.lotw_last_upload, lotwView, new Date()) !== null ||
-    known?.person?.lotw === true ||
     lotwDateToShow(known?.lotw_last_upload ?? null, lotwView, new Date()) !== null;
   const band = status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null;
   const mode = status?.mode ?? '';
