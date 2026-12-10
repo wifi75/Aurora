@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StationStatus } from '../api/schemas';
 import { getDxcc, getLogQsos } from '../api/client';
 import { useT } from '../i18n';
@@ -77,7 +77,18 @@ function DxQslMarks({ call, status }: { call: string; status: StationStatus | nu
     lotwDateToShow(known?.lotw_last_upload ?? null, lotwView, new Date()) !== null;
   const band = status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null;
   const mode = status?.mode ?? '';
-  const log = useQuery({ queryKey: ['log-qsos'], queryFn: getLogQsos, retry: false, refetchOnWindowFocus: false });
+  // il log si tiene per qualche minuto (niente riscaricamento a ogni cambio di DX) e si rilegge quando si registra un QSO o ne arriva
+  // uno da un altro log (avviso `log_in`), come la pagina del log: cosi' «Collegato/✔» si aggiorna appena il QSO va a log
+  const client = useQueryClient();
+  const log = useQuery({ queryKey: ['log-qsos'], queryFn: getLogQsos, retry: false, refetchOnWindowFocus: false, staleTime: 5 * 60_000 });
+  const loggedHere = useStation((s) => s.qsosLogged);
+  const loggedElsewhere = useStation((s) => s.notices.log_in?.at ?? 0);
+  const seen = useRef({ loggedHere, loggedElsewhere });
+  useEffect(() => {
+    if (seen.current.loggedHere === loggedHere && seen.current.loggedElsewhere === loggedElsewhere) return;
+    seen.current = { loggedHere, loggedElsewhere };
+    void client.invalidateQueries({ queryKey: ['log-qsos'] });
+  }, [client, loggedHere, loggedElsewhere]);
   const state = useMemo(() => (log.data ? dxQslStatus(log.data.qsos, key, band, mode) : null), [log.data, key, band, mode]);
   if (!lotw && !state) return null;
   const where = `${band ?? ''} ${mode}`.trim();

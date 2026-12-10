@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as plainRender, screen, waitFor } from '@testing-library/react';
+import { act, render as plainRender, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StationStatus } from '../api/schemas';
@@ -124,6 +124,20 @@ describe('DxPill: LoTW and confirmations of the DX (#187)', () => {
     const worked = await screen.findByTestId('dx-qsl-state');
     expect(worked).not.toHaveTextContent('✔');
     expect(worked.className).not.toContain('pill-dx-badge--ok');
+  });
+
+  it('reads the log again when a QSO is logged, so «worked» appears without reopening the window', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 0, qsos: [], save_dialog: false });
+    render(<DxPill status={on20} />);
+    await waitFor(() => expect(getLogQsos).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(getLogQsos).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('20m', 'FT8')], save_dialog: false });
+    act(() => useStation.setState((s) => ({ qsosLogged: s.qsosLogged + 1 })));
+    expect(await screen.findByTestId('dx-qsl-state')).toBeInTheDocument();
+    expect(getLogQsos).toHaveBeenCalledTimes(2);
   });
 
   it('shows nothing for a DX without data (no LoTW, not in the log on this band and mode)', async () => {
