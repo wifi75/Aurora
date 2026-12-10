@@ -28,6 +28,16 @@ describe('isCallToMe', () => {
   it('accepts a compound call addressed with its base call', () => {
     expect(isCallToMe('AA1AA/P BB2BB -10', 'AA1AA/P')).toBe(true);
   });
+
+  it('recognizes non-standard calls in brackets, comparing base calls on both sides', () => {
+    expect(isCallToMe('<EA8/IU3ABC> K1ABC -10', 'EA8/IU3ABC')).toBe(true);
+    expect(isCallToMe('<EA8/IU3ABC> K1ABC -10', 'IU3ABC')).toBe(true);
+    expect(isCallToMe('IU3ABC K1ABC -10', 'EA8/IU3ABC')).toBe(true);
+    expect(isCallToMe('<IU3ABC> TX5/BB2BB RR73', 'IU3ABC')).toBe(true);
+    expect(isCallToMe('<...> K1ABC -10', 'IU3ABC')).toBe(false);
+    expect(isCallToMe('TX5/BB2BB <IU3ABC> -10', 'IU3ABC')).toBe(false);
+    expect(isCallToMe('<EA8/IU3ABD> K1ABC -10', 'IU3ABC')).toBe(false);
+  });
 });
 
 describe('isClosingMessage', () => {

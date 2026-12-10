@@ -1,5 +1,10 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+- Messaggi rivolti a noi con nominativi non standard o composti: «<EA8/IU3ABC> K1ABC -10» o «<IU3ABC> TX5/BB2BB RR73» ora sono riconosciuti come diretti a noi (evidenza, riga ferma del QSO, suoni), confrontando il nominativo di base come il motore; un `<...>` non risolto non conta mai.
+
 ## 1.6.6 - 2026-12-10
 
 ### Corretto
