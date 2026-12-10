@@ -1,16 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import type { StationStatus } from '../api/schemas';
-import { getDxcc } from '../api/client';
+import { getDxcc, getLogQsos } from '../api/client';
 import { useT } from '../i18n';
 import { countryOfCall } from '../lib/dxCountry';
 import { flagCode } from '../lib/flags';
+import { bandOf } from '../lib/format';
+import { dxQslStatus, type DxQslService } from '../lib/logStatus';
+import { lotwDateToShow, useLotwView } from '../lib/lotw';
+import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
+import { knownCallsign, readyListeners } from './CallsignTip';
 
 /** La stazione DX attuale (nominativo, locatore, bandiera e paese) nell'etichetta gialla: sta nel riquadro Trasmissione. Senza stazione non mostra niente. */
 export function DxPill({ status }: { status: StationStatus | null }) {
   const t = useT();
   const decodes = useStation((s) => s.decodes);
   const pendingDx = useStation((s) => s.pendingDx);
+  const showQsl = usePrefs((s) => s.prefs.txDxQsl);
   // la stazione scelta col doppio clic compare subito, prima che il motore la riporti
   const dxCall = pendingDx || status?.dx_call || '';
   const heard = countryOfCall(decodes, dxCall);
@@ -19,16 +26,72 @@ export function DxPill({ status }: { status: StationStatus | null }) {
   const dxCountry = heard ?? looked.data?.country ?? null;
   const dxFlag = flagCode(dxCountry);
   if (!dxCall) return null;
+  const qsl = showQsl ? <DxQslMarks call={dxCall} status={status} /> : null;
   return (
     <span className="pill data pill--dx" title={t('tip.status.dx')}>
       <span className="pill-dx-main">
         <span className="pill-dx-label">DX</span> <strong>{dxCall}</strong>
         {status?.dx_grid && !pendingDx ? <span className="muted"> {status.dx_grid}</span> : null}
       </span>
-      {dxCountry ? (
+      {dxCountry || qsl ? (
         <span className="pill-dx-country">
           {dxFlag ? <span className={`fi fi-${dxFlag} pill-dx-flag`} aria-hidden="true" /> : null}
           {dxCountry}
+          {qsl}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+const SERVICE_LABEL: Record<DxQslService, string> = { lotw: 'LoTW', eqsl: 'eQSL', clublog: 'Club Log', qrz: 'QRZ' };
+
+/**
+ * Se il DX usa LoTW e cosa dice il log locale di lui su questa banda e questo modo (#187, opzione spenta di fabbrica): solo dati gia' in
+ * casa, nessuna ricerca nuova. LoTW dall'elenco dell'ARRL arrivato con i messaggi (come la barra in Attivita' di banda) o da una ricerca
+ * del nominativo gia' fatta; collegato e confermato dal log interno.
+ */
+function DxQslMarks({ call, status }: { call: string; status: StationStatus | null }) {
+  const t = useT();
+  const decodes = useStation((s) => s.decodes);
+  const lotwView = useLotwView((s) => s.view);
+  const key = call.toUpperCase();
+  // le ricerche del nominativo che arrivano dopo (riquadro, precaricamento) aggiornano il segno senza chiedere niente in piu'
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const f = () => setTick((n) => n + 1);
+    readyListeners.add(f);
+    return () => {
+      readyListeners.delete(f);
+    };
+  }, []);
+  const fromDecode = decodes.find((d) => d.id >= 0 && d.lotw_last_upload && d.text.toUpperCase().split(/\s+/).map((w) => w.replace(/[<>]/g, '')).includes(key));
+  const known = knownCallsign(key);
+  const lotw =
+    lotwDateToShow(fromDecode?.lotw_last_upload, lotwView, new Date()) !== null ||
+    known?.person?.lotw === true ||
+    lotwDateToShow(known?.lotw_last_upload ?? null, lotwView, new Date()) !== null;
+  const band = status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null;
+  const mode = status?.mode ?? '';
+  const log = useQuery({ queryKey: ['log-qsos'], queryFn: getLogQsos, retry: false, refetchOnWindowFocus: false });
+  const state = useMemo(() => (log.data ? dxQslStatus(log.data.qsos, key, band, mode) : null), [log.data, key, band, mode]);
+  if (!lotw && !state) return null;
+  const where = `${band ?? ''} ${mode}`.trim();
+  const via = state?.confirmedBy.map((s) => SERVICE_LABEL[s]).join(', ') ?? '';
+  return (
+    <span className="pill-dx-qsl">
+      {lotw ? (
+        <span className="pill-dx-badge" data-testid="dx-lotw" title={t('dxqsl.lotwTip')}>
+          LoTW
+        </span>
+      ) : null}
+      {state ? (
+        <span
+          className={`pill-dx-badge${via ? ' pill-dx-badge--ok' : ''}`}
+          data-testid="dx-qsl-state"
+          title={via ? t('dxqsl.confirmedTip', { where, via }) : t('dxqsl.workedTip', { where })}
+        >
+          {via ? `✔ ${via}` : t('dxqsl.worked')}
         </span>
       ) : null}
     </span>

@@ -88,3 +88,27 @@ export function contestStatus(marks: ReadonlyMap<string, ContestMark> | null, in
   if (band && done.has(slot(band, mode))) return null;
   return novelty(done, band, mode);
 }
+
+/** I servizi di conferma che la finestra Trasmissione nomina per il DX scelto (#187), nell'ordine in cui si mostrano. */
+const DX_QSL_SERVICES = ['lotw', 'eqsl', 'clublog', 'qrz'] as const;
+export type DxQslService = (typeof DX_QSL_SERVICES)[number];
+
+/**
+ * Cosa dice il log locale del DX scelto su questa banda e questo modo (#187): `null` se non e' mai stato collegato li', altrimenti i
+ * servizi (LoTW, eQSL, Club Log, QRZ.com) da cui e' arrivata la conferma (vuoto = collegato ma non confermato da questi).
+ */
+export function dxQslStatus(qsos: readonly Pick<LogQso, 'call' | 'band' | 'mode' | 'services'>[], call: string, band: string | null, mode: string): { confirmedBy: DxQslService[] } | null {
+  const key = call.trim().toUpperCase();
+  if (key === '' || !band || mode.trim() === '') return null;
+  const want = slot(band, mode);
+  let worked = false;
+  const got = new Set<DxQslService>();
+  for (const q of qsos) {
+    if (q.call.trim().toUpperCase() !== key || slot(q.band, q.mode) !== want) continue;
+    worked = true;
+    for (const s of q.services ?? []) {
+      if (s.rcvd === 'Y' && (DX_QSL_SERVICES as readonly string[]).includes(s.service)) got.add(s.service as DxQslService);
+    }
+  }
+  return worked ? { confirmedBy: DX_QSL_SERVICES.filter((s) => got.has(s)) } : null;
+}

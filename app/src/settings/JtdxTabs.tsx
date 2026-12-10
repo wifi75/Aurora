@@ -266,6 +266,7 @@ export function ListBehaviorChecks() {
       <Check label={t('gen.confirmList')} hint={t('tip.gen.confirmList')} checked={prefs.confirmListCall} onChange={(v) => set({ confirmListCall: v })} />
       <Check label={t('pref.cmdTune')} hint={t('tip.pref.cmdTune')} checked={prefs.cmdTune} onChange={(v) => set({ cmdTune: v })} />
       <Check label={t('pref.cmdLogQso')} hint={t('tip.pref.cmdLogQso')} checked={prefs.cmdLogQso} onChange={(v) => set({ cmdLogQso: v })} />
+      <Check label={t('pref.txDxQsl')} hint={t('tip.pref.txDxQsl')} checked={prefs.txDxQsl} onChange={(v) => set({ txDxQsl: v })} />
     </>
   );
 }

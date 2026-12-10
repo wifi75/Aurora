@@ -782,6 +782,28 @@
   border-radius: 2px;
 }
 
+/* #187: LoTW e conferme del DX sulla riga del paese, senza allungare l'etichetta; bordo e testo dal colore dell'etichetta (leggibile nei due temi) */
+.pill-dx-qsl {
+  display: inline-flex;
+  flex: none;
+  gap: 0.2rem;
+  margin-left: 0.15rem;
+}
+
+.pill-dx-badge {
+  padding: 0 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill-dx-badge--ok {
+  border-width: 2px;
+}
+
 /* orologio fuori tolleranza */
 /* testo scuro su giallo pieno: il giallo come testo spariva sul tema chiaro */
 .pill--warn {

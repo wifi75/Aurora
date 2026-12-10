@@ -1,9 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as plainRender, screen } from '@testing-library/react';
+import { render as plainRender, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StationStatus } from '../api/schemas';
 import { useStation } from '../state/station';
+import { defaultPrefs, usePrefs } from '../lib/prefs';
+
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  getDxcc: vi.fn(() => Promise.resolve({ country: '' })),
+  getLogQsos: vi.fn(),
+}));
+import { getLogQsos, type LogQso } from '../api/client';
 import { DxPill } from './DxPill';
 
 function render(ui: ReactElement) {
@@ -34,5 +42,63 @@ describe('DxPill', () => {
   it('shows nothing when nobody is being called', () => {
     const { container } = render(<DxPill status={base} />);
     expect(container.querySelector('.pill--dx')).toBeNull();
+  });
+});
+
+const qso = (band: string, mode: string, services: LogQso['services'] = []): LogQso => ({
+  id: 1, date: '2026-12-01', time: '10:00:00', call: 'BB2BB', band, mode, freq_hz: 14_074_000, rst_sent: '-10', rst_rcvd: '-12', grid: '', country: '', services,
+});
+const svc = (service: 'lotw' | 'eqsl' | 'clublog' | 'qrz', rcvd: 'Y' | 'N') => ({ service, sent: 'Y' as const, rcvd, sent_date: '', rcvd_date: '', sent_via: '', rcvd_via: '' });
+const on20 = { ...base, dial_hz: 14_074_000, dx_call: 'BB2BB' };
+const recent = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+const lotwDecode = { id: 5, time_ms: 0, snr: -5, delta_time: 0.1, freq_hz: 1000, text: 'CQ BB2BB KK00', tag: null, lotw_last_upload: recent };
+
+describe('DxPill: LoTW and confirmations of the DX (#187)', () => {
+  afterEach(() => {
+    usePrefs.setState({ prefs: defaultPrefs() });
+    useStation.setState({ decodes: [] });
+    vi.mocked(getLogQsos).mockReset();
+  });
+
+  it('shows nothing and reads no log with the option off (factory default)', async () => {
+    useStation.setState({ decodes: [lotwDecode] });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('20m', 'FT8')], save_dialog: false });
+    render(<DxPill status={on20} />);
+    await screen.findByText('BB2BB');
+    expect(screen.queryByTestId('dx-lotw')).toBeNull();
+    expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
+    expect(getLogQsos).not.toHaveBeenCalled();
+  });
+
+  it('shows the LoTW badge for a DX that uses LoTW', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    useStation.setState({ decodes: [lotwDecode] });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 0, qsos: [], save_dialog: false });
+    render(<DxPill status={on20} />);
+    expect(await screen.findByTestId('dx-lotw')).toHaveTextContent('LoTW');
+    expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
+  });
+
+  it('says worked or confirmed (with the services) on this band and mode only', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 2, qsos: [qso('20m', 'FT8', [svc('lotw', 'Y'), svc('eqsl', 'N'), svc('qrz', 'Y')]), qso('40m', 'FT8')], save_dialog: false });
+    const { unmount } = render(<DxPill status={on20} />);
+    expect(await screen.findByTestId('dx-qsl-state')).toHaveTextContent('✔ LoTW, QRZ');
+    unmount();
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('20m', 'FT8', [svc('lotw', 'N')])], save_dialog: false });
+    render(<DxPill status={on20} />);
+    const worked = await screen.findByTestId('dx-qsl-state');
+    expect(worked).not.toHaveTextContent('✔');
+    expect(worked.className).not.toContain('pill-dx-badge--ok');
+  });
+
+  it('shows nothing for a DX without data (no LoTW, not in the log on this band and mode)', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('40m', 'FT8', [svc('lotw', 'Y')])], save_dialog: false });
+    render(<DxPill status={on20} />);
+    await waitFor(() => expect(getLogQsos).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('dx-lotw')).toBeNull();
+    expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
   });
 });

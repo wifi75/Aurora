@@ -11,7 +11,7 @@ describe('display preferences', () => {
   beforeEach(() => localStorage.clear());
 
   it('start in kilometres with country, flag, distance and DT shown', () => {
-    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false });
+    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false });
     expect(readPrefs(memory())).toEqual(defaultPrefs());
     expect(readPrefs(null)).toEqual(defaultPrefs());
   });
@@ -50,5 +50,13 @@ describe('log4omCount', () => {
     expect(readPrefs(store(9999)).log4omCount).toBe(200);
     expect(readPrefs(store(0)).log4omCount).toBe(1);
     expect(readPrefs(store('x')).log4omCount).toBe(20);
+  });
+
+  it('keeps «LoTW and confirmations in the Transmit window» (#187), off by default', () => {
+    expect(defaultPrefs().txDxQsl).toBe(false);
+    const store = memory();
+    savePrefs(store, { ...defaultPrefs(), txDxQsl: true });
+    expect(readPrefs(store).txDxQsl).toBe(true);
+    expect(readPrefs(memory({ 'aurora-prefs': JSON.stringify({ txDxQsl: 'yes' }) })).txDxQsl).toBe(false);
   });
 });
