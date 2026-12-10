@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.7: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.8: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.8**: SSTV Transmit tab: "+ Received picture" always takes the latest picture received; larger composition preview on wide screens (#189); minor bug fixes.
 - **1.6.7**: RX window only keeps the DX's messages to others, Band activity and phone as in 1.6.5 (#173); messages to us with compound callsigns recognised; Transmit window: "Worked/✔" updated after each QSO, QSL card confirmations without Club Log, steadier LoTW badge (#187); Split Guide corrected; no false "crash" packages on Windows; minor bug fixes.
 - **1.6.6**: RX window: the called station's lines addressed to others no longer disappear at our next transmission (#173); Transmit window: the DX "LoTW" badge comes only from the ARRL list and only for the sender (#187); "FM data on FM frequencies": the SSTV calling frequencies 144.500 and 432.500 MHz count as FM (#188); minor bug fixes.
 - **1.6.5**: option, off by default, to see in the Transmit window whether the DX uses LoTW and whether it is already worked or confirmed (#187); option, off by default, to keep calling in a pile-up with the Tx/Rx Split switch alone (#182); no more false “crash” packages after an update; lighter on CPU and memory.

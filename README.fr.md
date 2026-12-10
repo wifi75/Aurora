@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.7 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.8 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.8** : SSTV, onglet Émettre : « + Photo reçue » prend toujours la dernière image arrivée ; aperçu de la composition plus grand sur écran large (#189) ; corrections mineures.
 - **1.6.7** : seule la fenêtre RX garde les messages du DX adressés à d’autres, Activité de bande et téléphone comme dans la 1.6.5 (#173) ; messages pour nous avec indicatifs composés reconnus ; fenêtre Émission : « Contacté/✔ » mis à jour après chaque QSO, confirmations par carte QSL sans Club Log, signe LoTW plus stable (#187) ; Guide du Split corrigé ; plus de faux paquets « crash » sous Windows ; corrections mineures.
 - **1.6.6** : fenêtre RX : les lignes de la station appelée adressées à d’autres ne disparaissent plus à notre émission suivante (#173) ; fenêtre Émission : le signe « LoTW » du DX vient uniquement de la liste ARRL et seulement pour l’expéditeur (#187) ; « FM données sur les fréquences FM » : les fréquences d’appel SSTV 144.500 et 432.500 MHz comptent comme FM (#188) ; corrections mineures.
 - **1.6.5** : option, désactivée par défaut, pour voir dans la fenêtre Émission si le DX utilise LoTW et s’il est déjà contacté ou confirmé (#187) ; option, désactivée par défaut, pour continuer d’appeler dans un pile-up avec le seul interrupteur Tx/Rx Split (#182) ; plus de faux paquets « crash » après une mise à jour ; plus léger en CPU et en mémoire.

@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.7: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.8: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.8**: SSTV, separador Transmitir: «+ Foto recebida» usa sempre a última imagem chegada; pré-visualização da composição maior em ecrã largo (#189); correções menores.
 - **1.6.7**: só a janela RX mantém as mensagens do DX a outros, Atividade de banda e telemóvel como na 1.6.5 (#173); reconhecidas as mensagens para nós com indicativos compostos; janela Transmissão: «Contactado/✔» atualizado após cada QSO, confirmações com cartão QSL sem Club Log, sinal LoTW mais estável (#187); Guia do Split corrigido; sem pacotes «crash» falsos no Windows; correções menores.
 - **1.6.6**: janela RX: as linhas da estação chamada dirigidas a outros já não desaparecem na nossa transmissão seguinte (#173); janela Transmissão: o sinal «LoTW» do DX vem só da lista ARRL e só para o remetente (#187); «FM dados nas frequências FM»: as frequências de chamada SSTV 144.500 e 432.500 MHz contam como FM (#188); correções menores.
 - **1.6.5**: opção, desligada de origem, para ver na janela Transmissão se o DX usa LoTW e se já está trabalhado ou confirmado (#187); opção, desligada de origem, para continuar a chamar num pile-up só com o interruptor Tx/Rx Split (#182); sem pacotes «crash» falsos depois de uma atualização; mais leve em CPU e memória.
