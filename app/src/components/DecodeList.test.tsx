@@ -698,6 +698,21 @@ describe('DecodeList a griglia (Finestra RX)', () => {
       expect(list.some((x) => /AA1AA BB2BB -10/.test(x))).toBe(false);
     });
 
+    // #173: chiamo il DX che lavora altri; alla mia trasmissione successiva la sua riga (diretta a un altro) non deve sparire
+    it('keeps the rows the station sends to others when my next transmission takes the fixed row (#173)', () => {
+      const rows = [
+        decode({ id: -2, time_ms: 45_045_000, snr: 0, text: 'BB2BB AA1AA JN54' }),
+        decode({ id: 7, time_ms: 45_030_000, text: 'DD4DD BB2BB RR73' }),
+        decode({ id: -1, time_ms: 45_015_000, snr: 0, text: 'BB2BB AA1AA JN54' }),
+        decode({ id: 6, time_ms: 45_000_000, text: 'EE5EE BB2BB -07' }),
+      ];
+      const { container } = render(<DecodeList decodes={rows} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
+      const list = texts(container);
+      expect(container.querySelector('.decode-row--pin')?.textContent).toMatch(/BB2BB AA1AA JN54/);
+      expect(list.some((x) => /DD4DD BB2BB RR73/.test(x))).toBe(true);
+      expect(list.some((x) => /EE5EE BB2BB -07/.test(x))).toBe(true);
+    });
+
     it('with the option on keeps every row of the station and of mine where it arrives, with the highlight on his latest row', () => {
       useNotifyView.getState().set({ qsoAllMessages: true });
       const { container } = render(<DecodeList decodes={qso} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);

@@ -549,7 +549,9 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // altrimenti quando l'ultimo messaggio e' il mio non si capisce piu' se e cosa ha risposto (richiesta del proprietario)
   // le mie trasmissioni del QSO restano invece tutte al loro posto, man mano che partono: prima comparivano solo a QSO finito, quando
   // il DX si liberava (segnalazione #42, 2026-11-13)
-  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0)) : decodes).filter((d) => !queued.includes(d));
+  // i suoi messaggi diretti ad altri (sta lavorando un'altra stazione) restano: prima sparivano appena la mia trasmissione diventava la
+  // riga ferma, e nella Finestra RX la riga del DX appena ricevuta si cancellava a ogni mia chiamata (segnalazione #173)
+  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0 || !isCallToMe(d.text, myCall))) : decodes).filter((d) => !queued.includes(d));
   // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
   const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
   const top = pin && !qsoAll ? [pin, ...queued] : queued;
