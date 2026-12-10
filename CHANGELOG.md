@@ -4,6 +4,7 @@
 
 ### Corretto
 - Messaggi rivolti a noi con nominativi non standard o composti: «<EA8/IU3ABC> K1ABC -10» o «<IU3ABC> TX5/BB2BB RR73» ora sono riconosciuti come diretti a noi (evidenza, riga ferma del QSO, suoni), confrontando il nominativo di base come il motore; un `<...>` non risolto non conta mai.
+- Attivita' di banda e telefono: durante un QSO tornano a mostrare una sola riga della stazione chiamata, come nella 1.6.5; la correzione #173 (restano anche i suoi messaggi diretti ad altri) vale solo per la Finestra RX.
 
 ## 1.6.6 - 2026-12-10
 

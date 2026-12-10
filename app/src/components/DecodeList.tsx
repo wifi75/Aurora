@@ -215,6 +215,8 @@ interface Props {
   allColumns?: boolean;
   /** Senza distanza e azimut (la Finestra RX: poco spazio, servono i messaggi). */
   noDistance?: boolean;
+  /** Solo Finestra RX (#173): durante il QSO restano anche i messaggi della stazione chiamata non rivolti a me. Altrove una sua riga basta. */
+  keepDxToOthers?: boolean;
 }
 
 /** Le colonne dell'elenco a griglia (Finestra RX), nell'ordine di partenza. */
@@ -269,7 +271,7 @@ function AgeCell({ time, shownAt }: { time: number; shownAt: number }) {
     </span>
   );
 }
-function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxGrid, emptyText, tapReply = false, forceFlag = false, newestAtBottom = false, columnsKey, allColumns = false, noDistance = false }: Props) {
+function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxGrid, emptyText, tapReply = false, forceFlag = false, newestAtBottom = false, columnsKey, allColumns = false, noDistance = false, keepDxToOthers = false }: Props) {
   const [firstPaint, setFirstPaint] = useState(true);
   useEffect(() => {
     const id = window.setTimeout(() => setFirstPaint(false), 60);
@@ -521,7 +523,8 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
     );
   }
   // QSO in corso: la stazione chiamata compare una volta sola, in cima (in fondo con l'elenco rovesciato) e ferma, con il messaggio piu'
-  // recente fra i nostri e i suoi; finche' non risponde e' gialla, quando risponde cambia colore; a QSO concluso (DX libero) torna a scorrere
+  // recente fra i nostri e i suoi; finche' non risponde e' gialla, quando risponde cambia colore; a QSO concluso (DX libero) torna a scorrere.
+  // Solo nella Finestra RX (`keepDxToOthers`) restano in lista anche i suoi messaggi diretti ad altri (#173)
   const dxUp = dxCall?.trim().toUpperCase() ?? '';
   const inQso = (d: DecodedMessage): boolean => {
     if (dxUp === '') return false;
@@ -549,9 +552,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // altrimenti quando l'ultimo messaggio e' il mio non si capisce piu' se e cosa ha risposto (richiesta del proprietario)
   // le mie trasmissioni del QSO restano invece tutte al loro posto, man mano che partono: prima comparivano solo a QSO finito, quando
   // il DX si liberava (segnalazione #42, 2026-11-13)
-  // i suoi messaggi diretti ad altri (sta lavorando un'altra stazione) restano: prima sparivano appena la mia trasmissione diventava la
-  // riga ferma, e nella Finestra RX la riga del DX appena ricevuta si cancellava a ogni mia chiamata (segnalazione #173)
-  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0 || !isCallToMe(d.text, myCall))) : decodes).filter((d) => !queued.includes(d));
+  // solo nella Finestra RX (`keepDxToOthers`) restano anche i suoi messaggi non rivolti a me (sta lavorando un'altra stazione): li' la riga
+  // del DX appena ricevuta si cancellava a ogni mia chiamata, perche' la mia trasmissione diventava la riga ferma (segnalazione #173);
+  // in Attivita' di banda e sul telefono resta la regola di prima (una riga basta)
+  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0 || (keepDxToOthers && !isCallToMe(d.text, myCall)))) : decodes).filter((d) => !queued.includes(d));
   // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
   const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
   const top = pin && !qsoAll ? [pin, ...queued] : queued;

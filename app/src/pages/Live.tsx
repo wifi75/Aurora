@@ -579,6 +579,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
           newestAtBottom={prefs.rxBottom}
           columnsKey={RXW_COLS_KEY}
           noDistance
+          keepDxToOthers
         />
       </div>
     );
