@@ -942,7 +942,8 @@ impl NativeControls {
         self.switch_on("tx_period")
     }
 
-    pub(crate) fn switch_on(&self, id: &str) -> bool {
+    /// L'interruttore `id` (es. `split`) e' acceso adesso.
+    pub fn switch_on(&self, id: &str) -> bool {
         self.switches.lock().map(|all| all.iter().any(|(name, on)| name == id && *on)).unwrap_or(false)
     }
 

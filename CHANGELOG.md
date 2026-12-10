@@ -4,6 +4,7 @@
 
 ### Aggiunto
 
+- Pacchetto di assistenza: nuovo file `diagnostica/sequenza.json` con le impostazioni della Sequenza (arresti del Tx, «Con l'interruttore Split acceso non fermare il Tx», contatori, messa a log), l'interruttore Split e lo split della radio, per capire perche' il Tx si e' fermato (#182). Niente nominativo, locatore o chiavi.
 - SSTV, scheda Trasmetti: pulsante «Dimensione reale» come in ricezione; l'anteprima si vede ai pixel veri del modo (per esempio 320×256), con scorrimento dentro il riquadro se non entra; premuto di nuovo torna ad adattarsi al riquadro. La scelta si ricorda. Anche il pulsante «Dimensione reale» della ricezione ora si vede acceso nel menu (#189).
 
 ### Corretto

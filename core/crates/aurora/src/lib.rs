@@ -3893,8 +3893,9 @@ pub async fn run(
             let state = state.clone();
             let config = config.clone();
             let cat = Arc::clone(&cat);
+            let controls = Arc::clone(&native_controls);
             let avvio = std::time::Instant::now();
-            rapporti.imposta_diagnostica(Arc::new(move || diagnostica::raccogli(&state, &config, &cat, avvio)));
+            rapporti.imposta_diagnostica(Arc::new(move || diagnostica::raccogli(&state, &config, &cat, &controls, avvio)));
         }
         rapporti.imposta_contesto(Arc::new(move || {
             let radio = cat.config();

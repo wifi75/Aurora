@@ -5,6 +5,7 @@
 //! - `cat-comandi.log`: i comandi mandati alla radio e le risposte, con l'ora e il tempo di ognuno (l'inizio dell'ultimo collegamento e gli ultimi);
 //! - `rotore-comandi.log`: lo stesso per il rotore (righe scambiate con `rotctld`, avvio, attesa della porta seriale), con gli stessi limiti;
 //! - `radio.json`: come e' impostata la radio (modello, porta, velocita', PTT, split...), che stato ha adesso e su quale VFO sta;
+//! - `sequenza.json`: le impostazioni della Sequenza (arresti del Tx, contatori, `SplitSwitchKeepsCalling`), l'interruttore Split e lo split della radio;
 //! - `ambiente.json`: il PC, Aurora, l'audio, il motore e le variabili `AURORA_*`;
 //! - `interfaccia-*.json`: la finestra, lo schermo, il tema, le preferenze e gli ultimi errori della pagina, come li vede la pagina stessa.
 //!
@@ -68,6 +69,41 @@ pub fn radio(cat: &rig_control::cat::CatService) -> Value {
     })
 }
 
+/// `sequenza.json`: le impostazioni della scheda Sequenza e della trasmissione automatica (solo valori di configurazione, mai nominativo,
+/// locatore o chiavi), con l'interruttore Split e lo split della radio come li vede il motore adesso. Serve a capire perche' il Tx si e'
+/// fermato (es. `SeqHaltTxReplyOther` con `SplitSwitchKeepsCalling`, #182).
+pub fn sequenza(r: Option<&remote_api::engine_settings::Reports>, interruttore_split: bool, split_radio: bool) -> Value {
+    let guardia = |m| qso_native::Options::default().guard_hz(m);
+    let impostazioni = r.map(|r| {
+        json!({
+            "SeqHaltTxReplyOther": r.seq_halt_reply_other,
+            "SplitSwitchKeepsCalling": r.split_switch_keeps_calling,
+            "StrictDirectionalCQ": r.strict_directional_cq,
+            "TxWatchdogTimer_min": r.watchdog_min,
+            "TxQSYAllowed": r.tx_qsy_allowed,
+            "contatori_ripetizioni": { "risposta_al_cq": r.seq_answer_cq, "risposta_in_chiamata": r.seq_answer_in_call, "r_rapporto_inviato": r.seq_sent_r_report, "chiusura": r.seq_closing },
+            "73RR73Marker": r.rr73_marker,
+            "CallPriorityCQ": r.call_prio_cq,
+            "MaxDistance": r.max_distance,
+            "AutoQSOLogging": r.autolog,
+            "PromptToLog": r.prompt_to_log,
+            "LogAfter73": r.log_after_73,
+            "ClearCallGrid": r.clear_dx,
+            "TxUntil73_min": r.tx_until_73_min,
+            "TxDelay_ms": r.tx_delay_ms,
+            "SWRLimit_centesimi": r.swr_limit_centi,
+        })
+    });
+    json!({
+        "nota": "Impostazioni della Sequenza nel momento in cui si e' preparato il pacchetto. Con l'interruttore Split acceso il Tx non si ferma quando il DX risponde a un altro solo se c'e' lo split della radio o se SplitSwitchKeepsCalling e' acceso.",
+        "impostazioni": impostazioni,
+        "interruttore_split": interruttore_split,
+        "split_radio_attivo": split_radio,
+        "split_vale_per_la_sequenza": interruttore_split && (split_radio || r.is_some_and(|r| r.split_switch_keeps_calling)),
+        "guardia_hz": { "FT8": guardia(qso_native::Mode::Ft8), "FT4": guardia(qso_native::Mode::Ft4) },
+    })
+}
+
 /// `ambiente.json`: il PC, Aurora, l'audio, il motore.
 pub fn ambiente(state: &remote_api::AppState, config: &crate::Config, avvio: Instant) -> Value {
     let pc = crate::rapporti::pc();
@@ -102,11 +138,13 @@ pub fn ambiente(state: &remote_api::AppState, config: &crate::Config, avvio: Ins
 }
 
 /// Tutti i file di diagnostica (nome, testo).
-pub fn raccogli(state: &remote_api::AppState, config: &crate::Config, cat: &rig_control::cat::CatService, avvio: Instant) -> Vec<(String, String)> {
+pub fn raccogli(state: &remote_api::AppState, config: &crate::Config, cat: &rig_control::cat::CatService, controls: &engine_native::NativeControls, avvio: Instant) -> Vec<(String, String)> {
+    let reports = state.engine_settings.as_ref().map(|s| s.reports());
     let mut file = vec![
         ("cat-comandi.log".to_string(), rig_control::trace::dump()),
         ("rotore-comandi.log".to_string(), rig_control::trace::rot_dump()),
         ("radio.json".to_string(), pretty(&radio(cat))),
+        ("sequenza.json".to_string(), pretty(&sequenza(reports.as_ref(), controls.switch_on("split"), controls.radio_split_active()))),
         ("ambiente.json".to_string(), pretty(&ambiente(state, config, avvio))),
     ];
     for (origine, testo) in remote_api::ui_snapshots() {
@@ -135,5 +173,21 @@ mod tests {
             std::env::remove_var("AURORA_PROVA_RIG");
             std::env::remove_var("AURORA_PROVA_TOKEN");
         }
+    }
+
+    #[test]
+    fn sequence_file_has_the_split_options_and_no_personal_fields() {
+        let r = remote_api::engine_settings::Reports { call: "IU3ABC".into(), grid: "IO91wm".into(), seq_halt_reply_other: true, split_switch_keeps_calling: true, ..Default::default() };
+        let v = sequenza(Some(&r), true, false);
+        assert_eq!(v["impostazioni"]["SplitSwitchKeepsCalling"], true);
+        assert_eq!(v["impostazioni"]["SeqHaltTxReplyOther"], true);
+        assert_eq!(v["interruttore_split"], true);
+        assert_eq!(v["split_vale_per_la_sequenza"], true);
+        assert!(v["guardia_hz"]["FT8"].as_i64().is_some_and(|g| g > 0));
+        let testo = pretty(&v);
+        for vietato in ["IU3ABC", "IO91wm", "\"call\"", "\"grid\"", "password", "token", "secret", "email"] {
+            assert!(!testo.to_ascii_lowercase().contains(&vietato.to_ascii_lowercase()), "{vietato} in {testo}");
+        }
+        assert_eq!(sequenza(None, false, false)["impostazioni"], Value::Null);
     }
 }

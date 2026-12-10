@@ -20,6 +20,7 @@ I minidump, il log dei QSO e `ALL.TXT` restano sul PC. Qui sotto non si legge ma
 | `diagnostica/problemi.txt` | Il registro **riassunto**: avvisi ed errori che si ripetono (quante volte, da quando a quando), riavvii di Aurora, tempi di decodifica |
 | `diagnostica/cat-comandi.log` | I **comandi mandati alla radio** (a `rigctld`) con le risposte e il tempo di ognuno: l'inizio dell'ultimo collegamento (primi 300) e gli ultimi 600; gli errori sono marcati con «!» |
 | `diagnostica/radio.json` | Come e' impostata la radio (modello, porta, velocita', PTT, split, modo scritto, dati in piu'...), lo stato di adesso e il VFO secondo Hamlib |
+| `diagnostica/sequenza.json` | Le impostazioni della **Sequenza** (arresti del Tx come `SeqHaltTxReplyOther`, `SplitSwitchKeepsCalling`, contatori, messa a log, sorveglianza), l'interruttore Split, lo split della radio visto dal motore, se lo split vale per la sequenza e la banda di guardia FT8/FT4. Solo valori di configurazione: niente nominativo, locatore o chiavi |
 | `diagnostica/ambiente.json` | Il PC (processore, core, RAM), Aurora (versione, da quanto e' accesa, motore), l'audio (dispositivi e quello in uso, errori di apertura), cosa sta facendo il motore (modo, frequenza, TX), le variabili `AURORA_*` |
 | `diagnostica/interfaccia-pc.json`, `interfaccia-telefono.json` | Quello che la **pagina** sa: finestra, schermo, scala, tema, lingua, pagina aperta, scheda grafica, browser e **gli ultimi 30 errori della pagina** (anche quelli di React). Dell'archivio del browser solo i nomi e le dimensioni |
 
