@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Finestra RX: la correzione #173 solo lì",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Messaggi a noi con nominativi composti",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Finestra Trasmissione: stato del DX più affidabile",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Split: Guida e suggerimenti corretti",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Windows: niente falsi pacchetti «crash»",
@@ -134,7 +134,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.7',
-    released: '2026-12-10T18:00:00Z',
+    released: '2026-12-10T16:50:51Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
