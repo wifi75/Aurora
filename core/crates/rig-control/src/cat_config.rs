@@ -155,9 +155,16 @@ const FM_SEGMENTS_HZ: &[(u64, u64)] = &[
     (433_400_000, 433_587_500),
 ];
 
-/// La frequenza cade in un tratto FM del piano di banda?
+/// Le frequenze di chiamata SSTV di 2 m e 70 cm (144.500 e 432.500, centri di attivita' SSTV del piano IARU Regione 1), trattate come FM
+/// (#188): stanno in tratti «tutti i modi» fuori da [`FM_SEGMENTS_HZ`], ma chi sceglie 144.500 dal menu della pagina SSTV la' fa SSTV in FM.
+/// Solo il canale (+-5 kHz), senza toccare il resto dei tratti; l'ISS (145.800, 437.550, satelliti) resta fuori come prima.
+const FM_CHANNELS_HZ: &[u64] = &[144_500_000, 432_500_000];
+const FM_CHANNEL_HALF_WIDTH_HZ: u64 = 5_000;
+
+/// La frequenza cade in un tratto FM del piano di banda o su un canale di chiamata SSTV di 2 m/70 cm?
 pub fn in_fm_segment(hz: u64) -> bool {
     FM_SEGMENTS_HZ.iter().any(|&(lo, hi)| (lo..=hi).contains(&hz))
+        || FM_CHANNELS_HZ.iter().any(|&c| hz.abs_diff(c) <= FM_CHANNEL_HALF_WIDTH_HZ)
 }
 
 /// «Modo FM dati automatico sulle frequenze FM» (richiesta #180, spento di fabbrica): con l'opzione accesa e la frequenza in un tratto FM,
@@ -1176,6 +1183,14 @@ mod tests {
         assert_eq!(auto_fm_cat_mode(CatMode::Data, None, true, true), CatMode::Data);
         for mode in [CatMode::None, CatMode::Cw, CatMode::Rtty, CatMode::Fm, CatMode::DataFm] {
             assert_eq!(auto_fm_cat_mode(mode, Some(145_500_000), true, true), mode);
+        }
+        // #188: chiamata SSTV 144.500 e 432.500 (menu SSTV) sono FM; 144.490 e 144.510 restano fuori
+        for hz in [144_500_000, 432_500_000] {
+            assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, true), CatMode::DataFm, "{hz}");
+            assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), false, true), CatMode::Data, "{hz}");
+        }
+        for hz in [144_490_000, 144_510_000] {
+            assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, true), CatMode::Data, "{hz}");
         }
         // in CW con «Modo per il CW» scelto vale quello
         assert_eq!(effective_cat_mode(CatMode::Data, CatMode::Cw, true, true, Some(145_500_000), true), CatMode::Cw);
