@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.5 - 2026-12-10
 
 ### Aggiunto
 - **Pile-up con il solo interruttore Split (#182)**: nuova opzione, spenta di fabbrica, «Con l'interruttore Tx/Rx Split acceso non fermare il Tx quando il DX risponde a un altro (anche senza split sulla radio)» (Impostazioni › Modi › FT8 · FT4 › Sequenza, riquadro «Chiamata e arresto»). Accesa, con «Tx/Rx Split» acceso la chiamata continua anche se la radio non e' in split via CAT; spenta resta il comportamento di prima (serve anche lo split della radio). Chiave `SplitSwitchKeepsCalling` (`remote-api/src/engine_settings.rs`), `SequenceSettings::split_switch_only` in `engine-native/src/tx.rs`, prova `split_switch_only_keeps_calling_without_radio_split`; testi e Guida in otto lingue.

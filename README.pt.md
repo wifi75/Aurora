@@ -18,7 +18,7 @@
 [![Vite](https://img.shields.io/badge/Build-Vite%208-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![WebGPU](https://img.shields.io/badge/Waterfall-WebGPU%20%2B%20WebGL2-005A9C)](https://developer.mozilla.org/docs/Web/API/WebGPU_API)
 [![Lingue](https://img.shields.io/badge/Lingue-8-FF5C7A)](app/src/i18n)
-[![Test](https://img.shields.io/badge/Test-3106%20Rust%20%C2%B7%202521%20UI-3FD6C8)](#sviluppo)
+[![Test](https://img.shields.io/badge/Test-3111%20Rust%20%C2%B7%202528%20UI-3FD6C8)](#sviluppo)
 [![SemVer](https://img.shields.io/badge/SemVer-2.0.0-3F4551)](https://semver.org/lang/it/)
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 [![Manutenzione](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](CHANGELOG.md)
@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.4: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.5: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.5**: opção, desligada de origem, para ver na janela Transmissão se o DX usa LoTW e se já está trabalhado ou confirmado (#187); opção, desligada de origem, para continuar a chamar num pile-up só com o interruptor Tx/Rx Split (#182); sem pacotes «crash» falsos depois de uma atualização; mais leve em CPU e memória.
 - **1.6.4**: com «Split: Rig», se o rádio não aceitar o split, o Aurora não transmite nesse período (aviso «Transmissão cancelada: split não aplicado») e tenta de novo no seguinte; com Hamlib verifica também que o rádio está mesmo em split.
 - **1.6.3**: clique nos algarismos da frequência no canto superior direito para a escrever, roda do rato sobre o algarismo (opção desligada de origem); opção, desligada de origem, que põe o rádio em USB dados ao passar a um modo digital, com Hamlib e TCI (#173).
 - **1.6.2**: a janela RX guarda as linhas (#173); o Lorenzo fecha-se ao desligar a marca e com o X esconde-se, reabrindo logo; pastilhas «não confirmado = novo» no Filtro da Atividade de banda (#183); a Atividade de banda já não se esvazia com split (#185); ficha do indicativo estável e estimativa opcional do azimute a partir do centro do país (#184); split e TCI verificados antes de transmitir; o Wait and Call continua armado após uma paragem por QRM, «DE <indicativo> 73» inicia a chamada, QRZ dirigido, Tx até ao 73 opcional em MSK144/Q65. Testado com testes automáticos, ainda não no ar.

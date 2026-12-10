@@ -246,7 +246,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio-spectrum"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "cpal",
@@ -271,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "aurora"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "audio-spectrum",
  "aurora-core",
@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "aurora-core"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "serde",
  "tokio",
@@ -329,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "aurora-desktop"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora",
  "aurora-core",
@@ -356,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "auth"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "getrandom 0.4.3",
  "hex",
@@ -734,7 +734,7 @@ dependencies = [
 
 [[package]]
 name = "clock-sync"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "serde",
@@ -812,7 +812,7 @@ dependencies = [
 
 [[package]]
 name = "contest"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "logbook",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "decode-history"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1310,7 +1310,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "dx-cluster"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "serde",
@@ -1322,7 +1322,7 @@ dependencies = [
 
 [[package]]
 name = "dxcc"
-version = "1.6.4"
+version = "1.6.5"
 
 [[package]]
 name = "dyn-clone"
@@ -1364,7 +1364,7 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
 name = "engine-jtdx"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "dxcc",
@@ -1373,7 +1373,7 @@ dependencies = [
 
 [[package]]
 name = "engine-native"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "audio-spectrum",
  "aurora-core",
@@ -1393,7 +1393,7 @@ dependencies = [
 
 [[package]]
 name = "engine-sim"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "tokio",
@@ -1593,7 +1593,7 @@ dependencies = [
 
 [[package]]
 name = "ft4"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "ft8",
  "rustfft",
@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "ft8"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "rayon",
  "rustfft",
@@ -2341,7 +2341,7 @@ dependencies = [
 
 [[package]]
 name = "input-level"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "audio-spectrum",
  "aurora-core",
@@ -2605,7 +2605,7 @@ dependencies = [
 
 [[package]]
 name = "jt"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "ft8",
  "rustfft",
@@ -2733,7 +2733,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "logbook"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "rusqlite",
@@ -2881,7 +2881,7 @@ dependencies = [
 
 [[package]]
 name = "mode-digi"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "jt",
@@ -2895,7 +2895,7 @@ dependencies = [
 
 [[package]]
 name = "mode-dsstv"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "openjp2",
  "rustfft",
@@ -2903,7 +2903,7 @@ dependencies = [
 
 [[package]]
 name = "mode-sat"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "serde",
@@ -2915,7 +2915,7 @@ dependencies = [
 
 [[package]]
 name = "mode-sstv"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "base64 0.23.1",
@@ -2930,7 +2930,7 @@ dependencies = [
 
 [[package]]
 name = "mode-wefax"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "base64 0.23.1",
@@ -3404,7 +3404,7 @@ dependencies = [
 
 [[package]]
 name = "online-info"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "rustls",
@@ -3729,7 +3729,7 @@ dependencies = [
 
 [[package]]
 name = "qmap"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "ft8",
  "jt",
@@ -3749,7 +3749,7 @@ checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
 
 [[package]]
 name = "qso-engine"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "engine-jtdx",
@@ -3760,7 +3760,7 @@ dependencies = [
 
 [[package]]
 name = "qso-export"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "logbook",
@@ -3774,7 +3774,7 @@ dependencies = [
 
 [[package]]
 name = "qso-native"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
 ]
@@ -3951,7 +3951,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "remote-api"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "auth",
@@ -3990,7 +3990,7 @@ dependencies = [
 
 [[package]]
 name = "reporting"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "logbook",
@@ -4095,7 +4095,7 @@ dependencies = [
 
 [[package]]
 name = "rig-control"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "serde",
@@ -4724,7 +4724,7 @@ dependencies = [
 
 [[package]]
 name = "sstv-hamdrm"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "mode-dsstv",
  "mode-sstv",
@@ -5652,7 +5652,7 @@ dependencies = [
 
 [[package]]
 name = "tx-native"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "cpal",
@@ -5681,11 +5681,11 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "udp-bridge"
-version = "1.6.4"
+version = "1.6.5"
 
 [[package]]
 name = "udp-emitter"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "logbook",
@@ -5732,7 +5732,7 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "updater"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "minisign-verify",
  "serde",
@@ -6479,7 +6479,7 @@ dependencies = [
 
 [[package]]
 name = "wishlist"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "aurora-core",
  "serde",
