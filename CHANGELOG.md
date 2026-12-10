@@ -5,6 +5,9 @@
 ### Aggiunto
 - **LoTW e conferme del DX nella finestra Trasmissione (#187)**: nuova opzione, spenta di fabbrica, «Nella finestra Trasmissione mostra se il DX usa LoTW e lo stato delle conferme» (Impostazioni, riquadro «Comandi e avvio», accanto ai pulsanti Tune e Log QSO). Accesa, sulla riga di bandiera e paese del DX scelto compare «LoTW» se la stazione lo usa (elenco dell'ARRL arrivato con i messaggi o ricerca del nominativo gia' fatta) e, se il log interno ha gia' un QSO con lei su questa banda e questo modo, «Collegato» oppure «✔» con i servizi che l'hanno confermato (LoTW, eQSL, Club Log, QRZ). Solo dati gia' sul PC, nessuna ricerca in piu'; resta visibile per tutto il QSO anche quando Attivita' di banda scorre veloce. Guida, sei lingue, olandese e russo.
 
+### Migliorato
+- **Interfaccia piu' leggera a lungo andare**: la cascata dei modi digitali riusa lo stesso buffer per ogni riga invece di crearne uno nuovo (meno lavoro per il garbage collector con la cascata accesa per ore); gli orologi del livello d'ingresso, dell'ora UTC della barra di stato e della sequenza Luna non ridisegnano piu' nulla con la finestra nascosta o ridotta a icona e si aggiornano subito al ritorno. Nessun cambio visibile, nessun dato perso.
+
 ### Corretto
 - **Falsi pacchetti «crash» dopo un aggiornamento**: quando Aurora chiudeva un Aurora vecchio rimasto acceso (o l'agente prima di un aggiornamento), `taskkill` scriveva i suoi errori («processo non in esecuzione») sull'errore standard, che e' rediretto in `crash/stderr.log`; al riavvio il file pieno faceva passare l'esecuzione precedente per un arresto improvviso e mandava un pacchetto «crash» finto. Ora uscita ed errori di `taskkill`/`kill` vengono scartati (come gia' per `reg`). Visto nel pacchetto D010F3E9 (1.6.3): nessun arresto vero, log pulito.
 
