@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useNow } from '../../lib/useNow';
 import { useT } from '../../i18n';
 import { PopupMenu } from '../PopupMenu';
 import { CW_BANDWIDTHS, CW_WIDE_HZ, RTTY_BAUDS, RTTY_SHIFTS, roundBaud, withCurrent } from './ModeSettings';
@@ -146,12 +147,8 @@ interface Props {
 
 /** L'ora UTC (HH:MM:SS), aggiornata ogni secondo. */
 function UtcClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return <span className="digi-st digi-st--info">{now.toISOString().slice(11, 19)} UTC</span>;
+  const now = useNow(1000);
+  return <span className="digi-st digi-st--info">{new Date(now).toISOString().slice(11, 19)} UTC</span>;
 }
 
 /** La barra di stato: RX/TX, Sq, AFC, Lock, Snap, frequenza audio, dati del modo, misure del segnale (S/N, IMD, WPM) e modo. Data e ora tolte (scelta del proprietario 2026-11-11:

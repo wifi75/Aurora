@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getInputLevel, putInputLevel } from '../api/client';
 import { useT, type Key } from '../i18n';
 import { LEVEL_STALE_MS, meterPercent, toDb } from '../lib/audioLevel';
 import { replyErrorMessage } from '../lib/replyError';
 import { usePrefs } from '../lib/prefs';
+import { useNow } from '../lib/useNow';
 import { useStation } from '../state/station';
 import { VerticalSlider } from './VerticalSlider';
 
@@ -18,11 +19,7 @@ export function InputLevel({ horizontal = false }: { horizontal?: boolean } = {}
   const level = useStation((s) => s.audioLevel);
   const at = useStation((s) => s.audioLevelAt);
   const keepWindows = usePrefs((p) => p.prefs.keepWindowsVolume);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow(1000);
   // con AUTO acceso il volume cambia da solo: si rilegge piu' spesso. Dopo un errore si riprova ogni 30 s: un solo errore all'avvio (motore
   // non ancora pronto) non deve togliere per sempre cursore e AUTO dalla barra (#156)
   const volume = useQuery({ queryKey: ['input-level'], queryFn: getInputLevel, retry: false, refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : q.state.data?.auto ? 4000 : 20_000) });

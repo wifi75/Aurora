@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addLogQso, getSatMoon } from '../../api/client';
 import { useT } from '../../i18n';
@@ -7,6 +7,7 @@ import { mmss, moonSequence, sideAgainst, type MoonSide } from '../../lib/moonSe
 import { replyErrorMessage } from '../../lib/replyError';
 import { toast } from '../../lib/toast';
 import { useStation } from '../../state/station';
+import { useNow } from '../../lib/useNow';
 import '../../styles/moon.css';
 import { MoonCalendarDialog } from './MoonCalendarDialog';
 import { stateTyped } from '../LogEditDialog';
@@ -78,11 +79,7 @@ function loadSide(): SideChoice {
 function MoonSequenceBlock({ myLon, dxLon }: { myLon: number; dxLon: number | null }) {
   const t = useT();
   const [choice, setChoice] = useState<SideChoice>(loadSide);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, []);
+  const now = useNow(500);
   const side: MoonSide = choice === 'auto' ? (dxLon === null ? 'east' : sideAgainst(myLon, dxLon)) : choice;
   const seq = moonSequence(now, side);
   const pick = (v: string) => {
