@@ -706,6 +706,10 @@ pub(crate) fn stop_agent() {
         let me = std::process::id().to_string();
         let _ = std::process::Command::new("taskkill")
             .args(["/F", "/IM", "aurora-desktop.exe", "/FI", &format!("PID ne {me}")])
+            // niente deve uscire da `taskkill` («processo non in esecuzione»): finirebbe in `crash/stderr.log` e farebbe un pacchetto «crash» falso
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .creation_flags(0x0800_0000)
             .status();
     }

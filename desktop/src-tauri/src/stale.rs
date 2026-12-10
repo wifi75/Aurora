@@ -50,12 +50,13 @@ fn listeners(_port: u16) -> Vec<u32> {
 #[cfg(windows)]
 fn kill(pid: u32) {
     use std::os::windows::process::CommandExt;
-    let _ = std::process::Command::new("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).creation_flags(0x0800_0000).status();
+    // uscita e errori di `taskkill` si buttano: l'errore standard di Aurora e' rediretto in `crash/stderr.log`, e un `taskkill` che si lamenta (es. "processo gia' terminato") lo riempiva, facendo passare il run successivo per un crash e mandando un pacchetto «crash» finto
+    let _ = std::process::Command::new("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).creation_flags(0x0800_0000).status();
 }
 
 #[cfg(not(windows))]
 fn kill(pid: u32) {
-    let _ = std::process::Command::new("kill").args(["-9", &pid.to_string()]).status();
+    let _ = std::process::Command::new("kill").args(["-9", &pid.to_string()]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
 }
 
 /// Il nome del programma del processo `pid` (`aurora-desktop.exe`), da `tasklist`.

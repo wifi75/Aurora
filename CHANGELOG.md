@@ -1,5 +1,10 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+- **Falsi pacchetti «crash» dopo un aggiornamento**: quando Aurora chiudeva un Aurora vecchio rimasto acceso (o l'agente prima di un aggiornamento), `taskkill` scriveva i suoi errori («processo non in esecuzione») sull'errore standard, che e' rediretto in `crash/stderr.log`; al riavvio il file pieno faceva passare l'esecuzione precedente per un arresto improvviso e mandava un pacchetto «crash» finto. Ora uscita ed errori di `taskkill`/`kill` vengono scartati (come gia' per `reg`). Visto nel pacchetto D010F3E9 (1.6.3): nessun arresto vero, log pulito.
+
 ## 1.6.4 - 2026-12-09
 
 - Con «Split: Radio», se la radio non accetta lo split (VFO di trasmissione non spostato o split non acceso) Aurora non trasmette in quel periodo invece di emettere sulla frequenza sbagliata: errore nel registro e avviso a schermo «Trasmissione annullata»; il periodo dopo si riprova normalmente. Nulla cambia con «Simulato», «Nessuno» o senza CAT.
