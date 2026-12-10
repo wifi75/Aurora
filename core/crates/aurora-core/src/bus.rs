@@ -17,10 +17,15 @@ pub struct Bus {
     inner: Arc<Inner>,
 }
 
+/// Righe della cascata tenute nell'anello del canale: un canale `broadcast` tiene in memoria ogni valore finche' non viene sovrascritto,
+/// anche dopo che tutti l'hanno letto. Con 4096 righe da 6827 canali (15 al secondo) restavano occupati circa 28 MB per sempre, a cascata
+/// aperta; 512 righe sono 34 s di cascata (circa 3,5 MB), molto piu' dei 5 s dopo cui un client WebSocket fermo viene comunque chiuso.
+pub const SPECTRUM_CAPACITY: usize = 512;
+
 impl Bus {
     pub fn new(capacity: usize) -> Bus {
         let (events, _) = broadcast::channel(capacity);
-        let (spectrum, _) = broadcast::channel(capacity);
+        let (spectrum, _) = broadcast::channel(capacity.clamp(1, SPECTRUM_CAPACITY));
         let (cmd_tx, cmd_rx) = mpsc::channel(capacity);
         Bus { inner: Arc::new(Inner { events, spectrum, cmd_tx, cmd_rx: Mutex::new(Some(cmd_rx)) }) }
     }
@@ -48,5 +53,34 @@ impl Bus {
     /// Il ricevitore dei comandi e' uno solo: lo prende il motore, una volta.
     pub fn take_command_rx(&self) -> Option<mpsc::Receiver<Command>> {
         self.inner.cmd_rx.lock().ok().and_then(|mut g| g.take())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_spectrum_ring_keeps_at_most_spectrum_capacity_rows() {
+        let bus = Bus::new(4096);
+        let mut rx = bus.subscribe_spectrum();
+        let tx = bus.spectrum();
+        for seq in 0..(SPECTRUM_CAPACITY as u64 + 10) {
+            let _ = tx.send(SpectrumRow { seq, f_min_hz: 0, f_max_hz: 6000, bins: vec![0; 8] });
+        }
+        // le righe oltre l'anello sono perse: il ricevitore lo sa e riparte dalla piu' vecchia rimasta
+        assert!(matches!(rx.try_recv(), Err(broadcast::error::TryRecvError::Lagged(10))));
+        assert_eq!(rx.try_recv().map(|r| r.seq).ok(), Some(10));
+    }
+
+    #[test]
+    fn the_event_ring_keeps_the_requested_capacity() {
+        let bus = Bus::new(4096);
+        let mut rx = bus.subscribe_events();
+        let tx = bus.events();
+        for _ in 0..4096 {
+            let _ = tx.send(Event::Notice { id: String::new(), detail: String::new() });
+        }
+        assert!(rx.try_recv().is_ok());
     }
 }
