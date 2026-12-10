@@ -71,6 +71,8 @@ pub struct SMeter {
     s9_db: f32,
     pending: Vec<f32>,
     history: VecDeque<f32>,
+    /// Copia di lavoro per il percentile, riusata a ogni finestra (prima un `Vec` nuovo e un ordinamento completo circa 7 volte al secondo).
+    scratch: Vec<f32>,
     floor: Option<f32>,
     /// Livello relativo smorzato (dB sopra il pavimento).
     needle: f32,
@@ -79,7 +81,7 @@ pub struct SMeter {
 
 impl SMeter {
     pub fn new(s9_db: f32) -> SMeter {
-        SMeter { s9_db: s9_db.clamp(MIN_S9_DB, MAX_S9_DB), pending: Vec::with_capacity(WINDOW), history: VecDeque::with_capacity(HISTORY), floor: None, needle: 0.0, estimate: None }
+        SMeter { s9_db: s9_db.clamp(MIN_S9_DB, MAX_S9_DB), pending: Vec::with_capacity(WINDOW), history: VecDeque::with_capacity(HISTORY), scratch: Vec::with_capacity(HISTORY), floor: None, needle: 0.0, estimate: None }
     }
 
     /// L'ultima stima, se c'e' (non prima del riscaldamento).
@@ -116,7 +118,7 @@ impl SMeter {
             self.history.pop_front();
         }
         self.history.push_back(level_db);
-        let target = percentile(&self.history, FLOOR_PERCENTILE);
+        let target = percentile_into(&self.history, FLOOR_PERCENTILE, &mut self.scratch);
         let floor = match self.floor {
             // un pavimento che scende si segue subito (il rumore e' calato davvero), uno che sale lentamente
             Some(f) if target < f => target,
@@ -140,6 +142,15 @@ impl SMeter {
     }
 }
 
+/// Come `percentile`, senza allocare e senza ordinare tutto: la selezione dell'elemento in posizione `idx` da' lo stesso valore.
+fn percentile_into(values: &VecDeque<f32>, p: f32, scratch: &mut Vec<f32>) -> f32 {
+    scratch.clear();
+    scratch.extend(values.iter().copied());
+    let idx = (((scratch.len() - 1) as f32 * p).round() as usize).min(scratch.len() - 1);
+    *scratch.select_nth_unstable_by(idx, |a, b| a.total_cmp(b)).1
+}
+
+#[cfg(test)]
 fn percentile(values: &VecDeque<f32>, p: f32) -> f32 {
     let mut sorted: Vec<f32> = values.iter().copied().collect();
     sorted.sort_by(|a, b| a.total_cmp(b));
@@ -149,6 +160,23 @@ fn percentile(values: &VecDeque<f32>, p: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_percentile_without_sorting_matches_the_sorted_one() {
+        let mut scratch = Vec::new();
+        let mut seed = 12345u32;
+        for len in [1usize, 2, 3, 20, 199, 200] {
+            let values: super::VecDeque<f32> = (0..len)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+                    -120.0 + (seed >> 8) as f32 / 16_777_216.0 * 100.0
+                })
+                .collect();
+            for p in [0.0, 0.1, 0.2, 0.5, 0.9, 1.0] {
+                assert_eq!(super::percentile_into(&values, p, &mut scratch).to_bits(), super::percentile(&values, p).to_bits());
+            }
+        }
+    }
+
     use super::*;
 
     /// Un tono di ampiezza `amp` lungo `windows` finestre.
