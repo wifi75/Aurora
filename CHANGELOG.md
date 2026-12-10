@@ -3,6 +3,7 @@
 ## Non rilasciato
 
 ### Corretto
+- Finestra Trasmissione, segno «LoTW» del DX: compare solo se il DX e' nell'elenco ARRL degli utenti LoTW con l'ultimo invio entro i mesi scelti, come in Attivita' di banda. Prima lo prendeva anche dalla stazione LoTW che chiamava il DX e dal «accetta LoTW» dichiarato su QRZ.com (#187).
 - Finestra RX: le righe della stazione chiamata dirette ad altri non spariscono piu' alla trasmissione successiva (la nostra riga Tx diventava la riga ferma del QSO e nascondeva i suoi messaggi non rivolti a noi) (#173).
 
 ## 1.6.5 - 2026-12-10
