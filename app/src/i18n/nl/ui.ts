@@ -5443,6 +5443,7 @@ export const NL_UI: Record<string, string> = {
   "sstv.tx.error": "Zending mislukt",
   "sstv.tx.mode": "Zendmodus",
   "sstv.tx.modeShort": "Modus",
+  "sstv.tx.nativeTip": "Toont het te verzenden beeld op zijn werkelijke grootte, punt voor punt (bijvoorbeeld 320×256), in plaats van het in het kader te passen; past het niet, dan schuift men. Nogmaals drukken om weer in het kader te passen.",
   "sstv.tx.notReady": "Zenden niet gereed: Aurora’s eigen engine en de audio-uitgang naar de radio zijn nodig (Instellingen › Station › Audio).",
   "sstv.tx.progress": "{mode} wordt verzonden: {done} van {total}",
   "sstv.tx.send": "Zenden",

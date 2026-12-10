@@ -52,6 +52,8 @@ import { useSstvMode } from '../../lib/sstvMode';
 
 const TEMPLATES_KEY = 'aurora.sstv.templates';
 const TAB_KEY = 'aurora.sstv.composerTab';
+/** «Dimensione reale» dell'anteprima in Trasmetti: '1' accesa. */
+const NATIVE_KEY = 'aurora.sstv.txNative';
 
 /** Le schede del pannello a destra dell'anteprima. */
 export const COMPOSER_TABS = ['photo', 'adjust', 'layers', 'templates'] as const;
@@ -158,6 +160,23 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
       // niente memoria del browser: la composizione non si ricorda
     }
   }, [comp]);
+  // «Dimensione reale» (#189): l'anteprima ai pixel veri del modo (W x H), con scorrimento se non entra; spenta = adattata al riquadro. Si ricorda
+  const [native, setNative] = useState<boolean>(() => {
+    try {
+      return browserStorage()?.getItem(NATIVE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleNative = () =>
+    setNative((on) => {
+      try {
+        browserStorage()?.setItem(NATIVE_KEY, on ? '0' : '1');
+      } catch {
+        // senza archivio la scelta non si ricorda, ma l'anteprima cambia lo stesso
+      }
+      return !on;
+    });
   const [bg, setBg] = useState<HTMLCanvasElement | null>(null);
   // l'ultima foto ricevuta portata qui con «Rispondi con la sua foto» (i pixel non stanno nella composizione, che e' solo numeri)
   const [rxPic, setRxPic] = useState<HTMLCanvasElement | null>(null);
@@ -666,6 +685,9 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
           >
             {t('sstv.clear')}
           </button>
+          <button type="button" className={native ? 'sstv-native on' : 'sstv-native'} aria-pressed={native} onClick={toggleNative} title={t('sstv.tx.nativeTip')}>
+            {t('sstv.view.native')}
+          </button>
         </div>
   );
   keys.current = { sending, canTransmit, transmit, onChanged };
@@ -688,11 +710,11 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
       <div className="sstv-editor" style={{ '--sstv-art-w': `min(520px, calc(38vh / var(--ui-zoom, 1) * ${W} / ${H}))`, '--sstv-ar': String(W / H) } as CSSProperties}>
         {/* a sinistra il pannello a schede; a destra l'anteprima (solo con schermo largo), alto quanto l'anteprima */}
         <div className="sstv-center">
-          <div className="sstv-previewcard">
+          <div className={native ? 'sstv-previewcard sstv-previewcard--native' : 'sstv-previewcard'}>
           <div
             ref={stage}
             className={`sstv-artboard${dropping ? ' sstv-artboard--drop' : ''}`}
-            style={{ aspectRatio: `${W} / ${H}` }}
+            style={native ? { aspectRatio: `${W} / ${H}`, width: W, height: H } : { aspectRatio: `${W} / ${H}` }}
             onDragOver={(e) => {
               if (Array.from(e.dataTransfer.types ?? []).includes(SSTV_DRAG_TYPE)) {
                 e.preventDefault();

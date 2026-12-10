@@ -654,7 +654,8 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-menu-mode, .sstv-menu-tx, .sstv-menu-edit, .sstv-menu-view { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
 .sstv-menu-edit .sstv-toolbar-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
 .sstv-menu-edit .sstv-toolbar-edit .sstv-btn { min-width: 0; padding-inline: 4px; justify-content: center; }
-.sstv-menu-edit .sstv-toolbar-edit .sstv-btn:last-child { grid-column: 1 / -1; }
+/* Annulla | Ripeti affiancati; Nuova e Dimensione reale a tutta larghezza */
+.sstv-menu-edit .sstv-toolbar-edit > :nth-child(n + 3) { grid-column: 1 / -1; }
 .sstv-menu-end { margin-top: auto; padding-top: 4px; }
 /* menu largo: i pulsanti della stessa funzione stanno uno accanto all'altro (Dimensione reale | Ripristina disposizione, Trasmetti-con-tono | Solo tono), il resto resta a tutta larghezza; se il testo non entra va a capo dentro il pulsante, che cresce pari all'altro */
 .sstv-menu .sstv-menu-view, .sstv-menu .sstv-menu-tx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
@@ -669,7 +670,8 @@ html:root:root .sstv-page .sstv-menu :is(.sstv-menu-view > :is(.sstv-native, .ss
 .sstv-menu .sstv-field--inline > span { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .sstv-menu .sstv-field--mode > span { display: none; }
 .sstv-menu .sstv-gear, .sstv-menu .sstv-native, .sstv-menu .sstv-layout-reset { width: 100%; justify-content: center; cursor: pointer; }
-html:root:root .sstv-page .sstv-menu .sstv-native.on { background-color: var(--sb-on-bg) !important; color: var(--sb-on-fg) !important; border-color: var(--sb-on-bd) !important; }
+/* acceso: piu' specifico della regola comune dei controlli qui sotto (il suo :is conta come due classi), anche nella barra del compositore da solo */
+html:root:root .sstv-page :is(.sstv-composer .sstv-toolbar, .sstv-menu) .sstv-native.on {background-color: var(--sb-on-bg) !important; color: var(--sb-on-fg) !important; border-color: var(--sb-on-bd) !important; }
 .sstv-menu .sstv-layout-reset:disabled { opacity: 0.45; cursor: default; }
 .sstv-menu .sstv-slider { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 /* le opzioni avanzate del digitale si aprono accanto al menu */
@@ -758,6 +760,9 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 .sstv-rx-aside { display: contents; }
 .sstv-previewcard { position: relative; box-sizing: border-box; width: 100%; max-width: var(--sstv-main-w, var(--sstv-art-w, 520px)); aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--border); background: #000; }
 .sstv-previewcard .sstv-artboard { width: min(100cqw, calc(100cqh * var(--sstv-ar, 1.25))); max-width: none; margin: 0; box-shadow: none; }
+/* «Dimensione reale» (#189): l'anteprima ai pixel veri del modo; se non entra si scorre dentro il riquadro, senza sbordare */
+.sstv-previewcard.sstv-previewcard--native { overflow: auto; place-items: safe center; }
+.sstv-previewcard--native .sstv-artboard { flex: none; max-width: none; max-height: none; border-radius: 0; }
 .sstv-statusbar { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-width: 0; min-height: 28px; padding: 3px 10px; overflow: hidden; white-space: normal; font-size: 12px; font-weight: 600; color: var(--text); border-radius: 8px; border: 1px solid var(--border); background: var(--panel); }
 .sstv-statusbar em { font-style: normal; font-weight: 600; color: var(--text-muted); }
 .sstv-statusbar b { font-weight: 700; }

@@ -45,6 +45,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 - [x] Pubblicata la 0.11.307 (TUNE, SSTV 20 m, avvisi, WEFAX, olandese)
 - [ ] Avvisi di aggiornamento: provarli dal vivo (finestrella «Vuoi aggiornare?», cartolina del tray)
 - [ ] Finestrella di aggiornamento nativa prima dell'apertura di Aurora (solo se la vuoi)
+- [x] #189 (Les G0): pulsante «Dimensione reale» nella scheda Trasmetti dell'SSTV (anteprima ai pixel del modo, con scorrimento), fatto in locale il 2026-12-10, non pubblicato
 
 ## Utenti in attesa
 - [ ] #83 Vladimir (IC-820H, ex #72): con la 0.11.306 il Doppler della ricezione va, ma la trasmissione (uplink) no; il modo non cambia (RX USB, TX LSB, a mano) e il SUB non si accende. Pacchetto B8024BF8 da leggere
@@ -91,8 +92,6 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 - **Ogni 6 mesi (prossimo: 2027-05-27): codice polare di Nico Palermo, IV3NWV.** Guardare se ha pubblicato migliorie e, se si', aggiornare `engine-native/src/qpc.rs` (e il suo confronto). Dove guardare: `gh api "repos/WSJTX/wsjtx/commits?path=lib/superfox/qpc"` (ultimo commit 2024-09-17, nessuna modifica dopo, controllato il 2026-11-27), le repo pubbliche `Microtelecom/qracodes` (2020) e `Microtelecom/libperseus-sdr`, e la cartella `lib/superfox` dell'ultima WSJT-X. Il confronto con i sorgenti SuperFox (`sfox_*`, `qpc_*`) resta da fare quando finisce la verifica dell'agente.
 
 ## Richieste da mostrare al proprietario
-
-- ⚪ Les G0, #189 (2026-12-10): in SSTV, scheda Trasmetti, vorrebbe un pulsante «dimensione originale / reale» dell'anteprima come quello della ricezione (immagine ai pixel veri del modo, 1:1). Da decidere; non fatto. (Le altre due segnalazioni della stessa issue, anteprima piccola e «+ Foto ricevuta» che non prendeva l'ultima foto, sono corrette in locale.)
 
 - 🟢 un7en51-dev (Vladimir, RN8M), #187 (2026-12-10): in «Attività di banda» l'informazione LoTW/eQSL/HRD/ClubLog passa troppo in fretta con molto traffico; chiede di fissarla nella finestra «Trasmissione» vicino al DX scelto. PUBBLICATA nella 1.6.5: opzione spenta di fabbrica «Nella finestra Trasmissione mostra se il DX usa LoTW e lo stato delle conferme» (Impostazioni, riquadro «Comandi e avvio»): badge «LoTW» e «Collegato»/«✔ servizi» su questa banda e modo dal log interno (LoTW, eQSL, Club Log, QRZ; HRDLog non conta come conferma). Risposta a Vladimir dopo la pubblicazione.
 - ⚪ juanquintasiglesias-max, #186 (2026-12-10): «cascada en negro en PC antiguos». Chiesti versione e pacchetto di assistenza; con la 1.6.4 esiste il modo compatibile (Canvas 2D) come per #182. In attesa.

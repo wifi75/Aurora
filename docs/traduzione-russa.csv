@@ -4498,6 +4498,7 @@ sstv.rx.smooth,Smooth enlargement,Сглаженное увеличение
 sstv.clean.title,Noise cleaning,Очистка от шумов
 sstv.view.native,Actual size,Реальный размер
 sstv.view.nativeTip,"Shows the received picture at its real size (for example 320×256 pixels), like the classic SSTV programs, instead of enlarging it to fill the window. The noise is seen as it is.","Показывает принимаемое изображение в его настоящем размере (например, 320×256 точек), как классические программы SSTV, а не растягивает его на всё окно. Помехи видны такими, какие они есть."
+sstv.tx.nativeTip,"Shows the picture to send at its real size, pixel for pixel (for example 320×256), instead of fitting it to the frame; if it does not fit, it scrolls. Press again to go back to fit to frame.","Показывает передаваемое изображение в настоящем размере, точка в точку (например, 320×256), а не вписывает его в рамку; если не помещается, его можно прокрутить. Нажмите ещё раз, чтобы снова вписать в рамку."
 sstv.clean.original,Original,Исходное
 sstv.clean.cleaned,Cleaned,Очищенное
 sstv.clean.order,Order,Порядок

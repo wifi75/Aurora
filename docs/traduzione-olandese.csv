@@ -4498,6 +4498,7 @@ sstv.rx.smooth,Smooth enlargement,Vloeiende vergroting
 sstv.clean.title,Noise cleaning,Ruisonderdrukking
 sstv.view.native,Actual size,Ware grootte
 sstv.view.nativeTip,"Shows the received picture at its real size (for example 320×256 pixels), like the classic SSTV programs, instead of enlarging it to fill the window. The noise is seen as it is.","Toont het ontvangen beeld op zijn werkelijke grootte (bijvoorbeeld 320×256 punten), zoals de klassieke SSTV-programma’s, in plaats van het te vergroten tot het hele venster gevuld is. De ruis ziet men zoals die is."
+sstv.tx.nativeTip,"Shows the picture to send at its real size, pixel for pixel (for example 320×256), instead of fitting it to the frame; if it does not fit, it scrolls. Press again to go back to fit to frame.","Toont het te verzenden beeld op zijn werkelijke grootte, punt voor punt (bijvoorbeeld 320×256), in plaats van het in het kader te passen; past het niet, dan schuift men. Nogmaals drukken om weer in het kader te passen."
 sstv.clean.original,Original,Origineel
 sstv.clean.cleaned,Cleaned,Opgeschoond
 sstv.clean.order,Order,Orde

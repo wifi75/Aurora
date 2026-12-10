@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- SSTV, scheda Trasmetti: pulsante «Dimensione reale» come in ricezione; l'anteprima si vede ai pixel veri del modo (per esempio 320×256), con scorrimento dentro il riquadro se non entra; premuto di nuovo torna ad adattarsi al riquadro. La scelta si ricorda. Anche il pulsante «Dimensione reale» della ricezione ora si vede acceso nel menu (#189).
+
 ### Corretto
 
 - Satelliti, «Correggi il Doppler sulla radio»: con la pagina dei satelliti chiusa (e «Doppler in secondo piano» spento) la radio non viene piu' spostata sulla frequenza del satellite a ogni passaggio. Gli avvisi dei passaggi leggevano lo stato ogni 30 s e tenevano la pagina «aperta», cosi' lavorando in HF la frequenza saltava tra la banda e il satellite; ora conta solo la pagina aperta davanti all'operatore (#190).

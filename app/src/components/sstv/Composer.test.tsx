@@ -125,6 +125,28 @@ describe('Composer, pannello a schede', () => {
     });
     await waitFor(() => expect(selectedTab()).toBe('Foto'));
   });
+
+  it('switches the preview between fit to frame and actual size (mode pixels) and remembers it (#189)', () => {
+    const { container, unmount } = composer();
+    const btn = screen.getByRole('button', { name: 'Dimensione reale' });
+    const board = () => container.querySelector('.sstv-artboard') as HTMLElement;
+    expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(btn).toHaveAttribute('title');
+    expect(board().style.width).toBe('');
+    expect(container.querySelector('.sstv-previewcard--native')).toBeNull();
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(board().style.width).toBe('320px');
+    expect(board().style.height).toBe('256px');
+    expect(container.querySelector('.sstv-previewcard--native')).not.toBeNull();
+    expect(localStorage.getItem('aurora.sstv.txNative')).toBe('1');
+    unmount();
+    const again = composer();
+    expect(screen.getByRole('button', { name: 'Dimensione reale' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Dimensione reale' }));
+    expect((again.container.querySelector('.sstv-artboard') as HTMLElement).style.width).toBe('');
+    expect(localStorage.getItem('aurora.sstv.txNative')).toBe('0');
+  });
 });
 
 // l'ultima composizione disegnata e la foto ricevuta passata al disegno
