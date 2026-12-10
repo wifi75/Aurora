@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.5',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T09:01:51Z',
     kind: 'new',
     title: [
       "Finestra Trasmissione: LoTW e conferme del DX",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.5',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T09:01:51Z',
     kind: 'new',
     title: [
       "Pile-up con il solo interruttore Split",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.5',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T09:01:51Z',
     kind: 'changed',
     title: [
       "Più leggero in CPU e memoria",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.5',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T09:01:51Z',
     kind: 'fixed',
     title: [
       "Niente falsi pacchetti «crash» dopo un aggiornamento",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.5',
-    released: '2026-12-10T12:00:00Z',
+    released: '2026-12-10T09:01:51Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
