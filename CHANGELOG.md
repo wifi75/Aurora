@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+
+- Satelliti, «Correggi il Doppler sulla radio»: con la pagina dei satelliti chiusa (e «Doppler in secondo piano» spento) la radio non viene piu' spostata sulla frequenza del satellite a ogni passaggio. Gli avvisi dei passaggi leggevano lo stato ogni 30 s e tenevano la pagina «aperta», cosi' lavorando in HF la frequenza saltava tra la banda e il satellite; ora conta solo la pagina aperta davanti all'operatore (#190).
+
 ## 1.6.8 - 2026-12-10
 
 ### Corretto

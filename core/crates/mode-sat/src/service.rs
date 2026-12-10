@@ -291,6 +291,10 @@ struct Inner {
     stop: AtomicBool,
     /// L'ultima lettura di una pagina dei satelliti (`None`: mai aperta da quando Aurora e' partita).
     seen: Mutex<Option<Instant>>,
+    /// L'ultima lettura della pagina dei satelliti aperta davanti all'operatore (`?page=1`): solo questa conta per il Doppler e la manopola.
+    /// Le letture di fondo (avvisi dei passaggi ogni 30 s, impostazioni) tengono vivo il calcolo ma non muovono la radio: prima la tenevano
+    /// «aperta» per sempre e il Doppler riscriveva la radio in HF a ogni passaggio (#190).
+    page_seen_at: Mutex<Option<Instant>>,
     /// La pagina dei satelliti e' stata aperta dall'operatore almeno una volta da quando Aurora e' partita (non le letture di fondo, come gli avvisi
     /// dei passaggi): senza, il Doppler in secondo piano non parte (#165).
     opened: AtomicBool,
@@ -316,6 +320,11 @@ fn in_use(inner: &Inner) -> bool {
     let page = page_seen(*lock(&inner.seen));
     let s = lock(&inner.settings);
     page || s.doppler_on || s.rotor_on
+}
+
+/// La lettura che conta per il Doppler e la manopola: solo quella della pagina aperta davanti all'operatore, non le letture di fondo (#190).
+fn doppler_seen(inner: &Inner) -> Option<Instant> {
+    *lock(&inner.page_seen_at)
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -349,6 +358,7 @@ impl SatService {
             observer,
             stop: AtomicBool::new(false),
             seen: Mutex::new(None),
+            page_seen_at: Mutex::new(None),
             opened: AtomicBool::new(false),
         });
         load_sats(&inner);
@@ -367,6 +377,7 @@ impl SatService {
 
     /// La pagina dei satelliti e' aperta davanti all'operatore (non una lettura di fondo): da qui il Doppler in secondo piano puo' partire (#165).
     pub fn mark_opened(&self) {
+        *lock(&self.inner.page_seen_at) = Some(Instant::now());
         self.inner.opened.store(true, Ordering::SeqCst);
     }
 
@@ -1204,7 +1215,7 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
         let held = st.hold_rx;
         st.hold_rx = false;
         // in secondo piano, mentre la radio trasmette (FT4 con lo split «Fake It» puo' spostare la radio), la manopola non si guarda (#165)
-        let knob_page = knob_watch(*lock(&inner.seen), inner.opened.load(Ordering::SeqCst), settings.doppler_background, || radio.as_ref().is_some_and(|r| r.transmitting()));
+        let knob_page = knob_watch(doppler_seen(inner),inner.opened.load(Ordering::SeqCst), settings.doppler_background, || radio.as_ref().is_some_and(|r| r.transmitting()));
         if settings.follow_knob && settings.doppler_on && knob_page && now.visible && let (Some(radio), Some(written)) = (&radio, st.last_rx) && radio.ready() && let Some(read) = radio.rx_hz() {
             if knob_step(st, settings.uplink_civ_ic820h, held, written, read).is_some() {
                 let shift = read as f64 - doppler_plan(&look, tp, down, settings.tx_offset_hz).rx_hz;
@@ -1230,7 +1241,8 @@ fn tick(inner: &Arc<Inner>, st: &mut LoopState) {
     // Con l'opzione «Doppler in secondo piano» (#165) la pagina conta come aperta finche' il satellite e' su. In secondo piano, mentre la
     // radio trasmette (FT4 dalla sua pagina), non si scrive nulla: ne' ricezione (gia' rifiutata da `set_tracking_frequency`) ne' split; si
     // riprende al secondo dopo la fine della trasmissione. Con la pagina aperta il comportamento e' quello di prima.
-    let seen = *lock(&inner.seen);
+    // conta solo la pagina aperta davanti all'operatore: gli avvisi dei passaggi leggono ogni 30 s e la tenevano «aperta» (#190)
+    let seen = doppler_seen(inner);
     if doppler_moves(&settings, seen, inner.opened.load(Ordering::SeqCst), now.visible) && let (Some(radio), Some(plan), Some(tp)) = (&radio, &now.plan, &transponder) && radio.ready() {
         let background = !page_seen(seen);
         now.radio_active = drive_step(radio.as_ref(), st, &settings, plan, tp, t, background);
@@ -1487,6 +1499,22 @@ mod tests {
             // la manopola segue la stessa regola
             assert!(!page_open(ago(31), opened, false));
         }
+    }
+
+    #[test]
+    fn le_letture_di_fondo_non_aprono_la_pagina_per_il_doppler() {
+        // #190: gli avvisi dei passaggi leggono ogni 30 s; lavorando in HF, con il Doppler acceso e la pagina chiusa, la radio saltava
+        let dir = std::env::temp_dir().join(format!("aurora-prova-190-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cartella");
+        let svc = SatService::open(&dir, Arc::new(|| None));
+        let s = SatSettings { doppler_on: true, ..SatSettings::default() };
+        svc.touch();
+        assert!(svc.in_use(), "il calcolo resta vivo");
+        assert!(!doppler_moves(&s, doppler_seen(&svc.inner), svc.opened(), true), "lettura di fondo: la radio non si muove");
+        svc.mark_opened();
+        assert!(doppler_moves(&s, doppler_seen(&svc.inner), svc.opened(), true), "pagina aperta: il Doppler lavora");
+        svc.inner.stop.store(true, Ordering::SeqCst);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
