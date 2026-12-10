@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+- SSTV, scheda Trasmetti: «+ Foto ricevuta» mette sempre l'ultima foto arrivata, non piu' quella gia' portata nel compositore in precedenza (#189).
+- SSTV, scheda Trasmetti: anteprima della composizione piu' grande su schermo largo; lo spazio riservato sotto (spettro della trasmissione e riga di stato) e' quello misurato e la nota lunga della riga di stato sta su una riga, intera nel suggerimento (#189).
+
 ## 1.6.7 - 2026-12-10
 
 ### Corretto

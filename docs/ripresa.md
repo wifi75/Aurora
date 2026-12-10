@@ -2,6 +2,7 @@
 
 Questo file dice a chi riprende il lavoro, in una sessione nuova, **a che punto e' Aurora** e **cosa fare per primo**. Va aggiornato a ogni passaggio di sessione.
 
+- In preparazione (non pubblicata, 2026-12-10): **#189 SSTV Trasmetti** (Les G0): `addReceived` in `Composer.tsx` chiede prima `lastReceived()` e ripiega su `rxPic` (prove in `Composer.test.tsx`); `--sstv-below` del compositore da 15rem a 13rem e nota della riga di stato su una riga in `sstv.css` (anteprima 294 -> 329 px a 1390x732, verificata a schermo nei due temi). Il resto del vuoto e' il riquadro dello spettro TX (140px) sempre riservato. Richiesta «dimensione reale» annotata in `docs/da-fare.md`.
 - Pubblicata nella 1.6.7 (2026-12-10): **`isCallToMe` con nominativi non standard** (`app/src/lib/mycall.ts`): toglie `<>` dal primo nominativo e confronta il nominativo di base da entrambe le parti (come `base_call` del core); `<...>` mai mio. Prove in `mycall.test.ts`.
 - Pubblicata nella 1.6.7 (2026-12-10): **#173 solo nella Finestra RX**: prop `keepDxToOthers` di `DecodeList` (default falso), passata solo da `rxBody` in `Live.tsx`; Attivita' di banda e telefono come nella 1.6.5. Prove in `DecodeList.test.tsx` (con e senza la prop). Il telefono non ha una Finestra RX.
 - Pubblicata nella 1.6.7 (2026-12-10): **#187 «Collegato/✔» aggiornato dopo `qso_logged`**: `DxQslMarks` in `DxPill.tsx` invalida `['log-qsos']` quando cambiano `qsosLogged` o `notices.log_in` (come `ExportPage.tsx`), `staleTime` 5 minuti. Prova in `DxPill.test.tsx`.
