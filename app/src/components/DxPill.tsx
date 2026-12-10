@@ -45,7 +45,7 @@ export function DxPill({ status }: { status: StationStatus | null }) {
   );
 }
 
-const SERVICE_LABEL: Record<DxQslService, string> = { lotw: 'LoTW', eqsl: 'eQSL', clublog: 'Club Log', qrz: 'QRZ' };
+const SERVICE_LABEL: Record<DxQslService, string> = { lotw: 'LoTW', eqsl: 'eQSL', qrz: 'QRZ', qsl: 'QSL' };
 
 /**
  * Se il DX usa LoTW e cosa dice il log locale di lui su questa banda e questo modo (#187, opzione spenta di fabbrica): solo dati gia' in

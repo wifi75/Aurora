@@ -7,6 +7,7 @@
 - Attivita' di banda e telefono: durante un QSO tornano a mostrare una sola riga della stazione chiamata, come nella 1.6.5; la correzione #173 (restano anche i suoi messaggi diretti ad altri) vale solo per la Finestra RX.
 - Finestra Trasmissione, «Collegato/✔» del DX: si aggiorna appena il QSO va a log (o ne arriva uno da un altro log) e il log non si riscarica piu' a ogni cambio di DX.
 - Finestra Trasmissione, segno «LoTW» del DX: non dipende piu' da «Segna chi usa LoTW» di Attivita' di banda (conta solo il limite dei mesi) e non sparisce a meta' QSO quando il DX esce dagli ultimi messaggi.
+- Finestra Trasmissione, conferme del DX: conta anche la cartolina QSL ricevuta («✔ QSL») e non piu' Club Log, che in Aurora e' solo invio e non porta conferme; suggerimento e Guida aggiornati in otto lingue.
 
 ## 1.6.6 - 2026-12-10
 

@@ -54,7 +54,7 @@ describe('DxPill', () => {
 const qso = (band: string, mode: string, services: LogQso['services'] = []): LogQso => ({
   id: 1, date: '2026-12-01', time: '10:00:00', call: 'BB2BB', band, mode, freq_hz: 14_074_000, rst_sent: '-10', rst_rcvd: '-12', grid: '', country: '', services,
 });
-const svc = (service: 'lotw' | 'eqsl' | 'clublog' | 'qrz', rcvd: 'Y' | 'N') => ({ service, sent: 'Y' as const, rcvd, sent_date: '', rcvd_date: '', sent_via: '', rcvd_via: '' });
+const svc = (service: 'lotw' | 'eqsl' | 'clublog' | 'qrz' | 'qsl', rcvd: 'Y' | 'N') => ({ service, sent: 'Y' as const, rcvd, sent_date: '', rcvd_date: '', sent_via: '', rcvd_via: '' });
 const on20 = { ...base, dial_hz: 14_074_000, dx_call: 'BB2BB' };
 const recent = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
 const lotwDecode = { id: 5, time_ms: 0, snr: -5, delta_time: 0.1, freq_hz: 1000, text: 'CQ BB2BB KK00', tag: null, lotw_last_upload: recent };
@@ -137,6 +137,19 @@ describe('DxPill: LoTW and confirmations of the DX (#187)', () => {
     const worked = await screen.findByTestId('dx-qsl-state');
     expect(worked).not.toHaveTextContent('✔');
     expect(worked.className).not.toContain('pill-dx-badge--ok');
+  });
+
+  it('counts the paper QSL card as a confirmation and ignores Club Log (upload only in Aurora)', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('20m', 'FT8', [svc('clublog', 'Y'), svc('qsl', 'Y')])], save_dialog: false });
+    const { unmount } = render(<DxPill status={on20} />);
+    expect(await screen.findByTestId('dx-qsl-state')).toHaveTextContent('✔ QSL');
+    expect(screen.getByTestId('dx-qsl-state')).not.toHaveTextContent('Club Log');
+    unmount();
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 1, qsos: [qso('20m', 'FT8', [svc('clublog', 'Y')])], save_dialog: false });
+    render(<DxPill status={on20} />);
+    const worked = await screen.findByTestId('dx-qsl-state');
+    expect(worked).not.toHaveTextContent('✔');
   });
 
   it('reads the log again when a QSO is logged, so «worked» appears without reopening the window', async () => {
