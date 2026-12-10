@@ -210,6 +210,7 @@ export function NativeSequence({ extra, notes }: { extra?: ReactNode; notes?: Re
       <Group title={t('seq2.stop')}>
         <Cells min={13}>
           <EngineBox k="SeqHaltTxReplyOther" label={t('seq2.haltReplyOther')} doc={doc} draft={draft} />
+          <EngineBox k="SplitSwitchKeepsCalling" label={t('seq2.splitSwitchOnly')} doc={doc} draft={draft} />
           <EngineBox k="StrictDirectionalCQ" label={t('seq2.strictCq')} doc={doc} draft={draft} />
         </Cells>
       </Group>

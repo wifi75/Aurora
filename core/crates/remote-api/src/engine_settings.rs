@@ -175,6 +175,8 @@ pub const EXTRA_KEYS: &[&str] = &[
     // «MSK144/Q65: Tx until 73 is received» di WSJT-X 3.3.0 beta 13 e il suo tempo massimo in minuti
     "TxUntil73",
     "TxUntil73Minutes",
+    // «Con l'interruttore Tx/Rx Split acceso non fermare il Tx quando il DX risponde a un altro» (voce di Aurora, spenta di fabbrica, #182)
+    "SplitSwitchKeepsCalling",
 ];
 
 /// Le opzioni dei decodificatori di WSJT-X 3.3 che il motore proprio usa (riquadro «Decodifica» della scheda Filtri). I nomi sono quelli
@@ -415,7 +417,7 @@ pub fn support(key: &str) -> Support {
         "WriteDecodedALLTXT" | "WriteDecodedDebugALLTXT" => Support::Needs(Feature::AllTxt, "all_txt_pending", Apply::Now),
         // scheda Sequenza: i contatori, «ferma se risponde a un altro» e «CQ rigoroso» arrivano alla sequenza a caldo (`engine_native::SequenceSettings`)
         "SeqAnswerCQCount" | "SeqAnswerCQCounterValue" | "SeqAnswerInCallCount" | "SeqAnswerInCallCounterValue" | "SeqSentRReportCount" | "SeqSentRReportCounterValue"
-        | "SeqSentRR7373Count" | "SeqSentRR7373CounterValue" | "SeqHaltTxReplyOther" | "StrictDirectionalCQ" | "CallPriorityCQ" | "MaxDistance" => Support::Live(Apply::Now),
+        | "SeqSentRR7373Count" | "SeqSentRR7373CounterValue" | "SeqHaltTxReplyOther" | "StrictDirectionalCQ" | "CallPriorityCQ" | "MaxDistance" | "SplitSwitchKeepsCalling" => Support::Live(Apply::Now),
         // scheda Generali: periodo di monitoraggio Tx (watchdog), cambi di frequenza Tx durante la trasmissione, filtro del log, non monitorare all'avvio
         "TxWatchdogTimer" | "TxQSYAllowed" | "SWRLimit" | "AdifAutoSave" | "AdifFolder" | "ExtAdifEnabled" | "ExtAdifFile" | "QrzPhoto" | "HamQTHPhoto" | "TxDelay" | "callsignLogFiltering" | "gridLogFiltering" | "timeFromLogFiltering" => Support::Live(Apply::Now),
         "MonitorOFF" => Support::Live(Apply::Restart),
@@ -585,6 +587,9 @@ pub struct Reports {
     pub seq_closing: Option<u32>,
     /// «Ferma il Tx se l'operatore che stai chiamando ha risposto ad un altro» (`SeqHaltTxReplyOther`).
     pub seq_halt_reply_other: bool,
+    /// «Con l'interruttore Tx/Rx Split acceso non fermare il Tx quando il DX risponde a un altro» (`SplitSwitchKeepsCalling`, voce di Aurora,
+    /// spenta di fabbrica, #182): basta l'interruttore Split, senza lo split della radio via CAT.
+    pub split_switch_keeps_calling: bool,
     /// «Operazione CQ rigorosa» (`StrictDirectionalCQ`).
     pub strict_directional_cq: bool,
     /// «Periodo monitoraggio Tx» in minuti (`TxWatchdogTimer`, 0 = senza).
@@ -788,6 +793,8 @@ pub fn defaults() -> BTreeMap<String, String> {
         // «MSK144/Q65: Tx until 73 is received» di WSJT-X: spenta, 30 minuti di massimo
         ("TxUntil73", "false"),
         ("TxUntil73Minutes", "30"),
+        // #182: spenta, l'arresto per la risposta ad altri si salta solo con lo split vero della radio (comportamento di prima)
+        ("SplitSwitchKeepsCalling", "false"),
         // Server TCP (JTDX: 127.0.0.1, porta 52001, spento)
         ("TCPServer", "127.0.0.1"),
         ("TCPServerPort", "52001"),
@@ -1162,7 +1169,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), SettingsError> {
 fn validate_wsjtx3(key: &str, value: &str) -> Option<Result<(), SettingsError>> {
     let bad = |m: &str| Some(Err(SettingsError::BadValue(format!("{key}: {m}"))));
     match key {
-        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "ExtAdifEnabled" | "QrzPhoto" | "HamQTHPhoto" | "LogInEnabled" | "LogInLan" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
+        "FullDuplex" | "WaitFeaturesEnabled" | "HoundAuto" | "ShowOTP" | "OTPVerify" | "BandHopping" | "newDXCCUnconfirmed" | "newGridUnconfirmed" | "WSPRnetUpload" | "UDP2Resend" | "AdifAutoSave" | "ExtAdifEnabled" | "QrzPhoto" | "HamQTHPhoto" | "LogInEnabled" | "LogInLan" | "SplitSwitchKeepsCalling" => if matches!(value, "true" | "false") { Some(Ok(())) } else { bad("vero o falso") },
         "LogInPort" => if value.trim().parse::<u16>().is_ok_and(|p| p >= 1024) { Some(Ok(())) } else { bad("porta da 1024 a 65535") },
         "PouncePolicy" => if matches!(value, "none" | "first" | "max_dist" | "max_db" | "min_db") { Some(Ok(())) } else { bad("none, first, max_dist, max_db o min_db") },
         "FT8DecoderStart" => if matches!(value, "early" | "normal" | "late") { Some(Ok(())) } else { bad("early, normal o late") },
@@ -1261,6 +1268,7 @@ pub fn interpret(values: &BTreeMap<String, String>) -> Reports {
         seq_closing: counter(values, "SeqSentRR7373Count", "SeqSentRR7373CounterValue", 4),
         // JTDX: `SeqHaltTxReplyOther` vale vero se manca
         seq_halt_reply_other: values.get("SeqHaltTxReplyOther").is_none_or(|v| v == "true"),
+        split_switch_keeps_calling: truthy(values.get("SplitSwitchKeepsCalling")),
         strict_directional_cq: truthy(values.get("StrictDirectionalCQ")),
         watchdog_min: get("TxWatchdogTimer").parse().ok().filter(|n| *n <= 99).unwrap_or(6),
         tx_qsy_allowed: values.get("TxQSYAllowed").is_none_or(|v| v == "true"),
@@ -2299,6 +2307,19 @@ Type2MsgGen=@Variant(\0\0\0\x7f\0\0\0\x1b\x43onfiguration::Type2MsgGen\0\0\0\0\x
         store.update(&map(&[("TxWatchdogTimer", "9"), ("TxQSYAllowed", "false"), ("MonitorOFF", "true"), ("73RR73Marker", "false")])).unwrap();
         let r = store.reports();
         assert_eq!((r.watchdog_min, r.tx_qsy_allowed, r.monitor_off_at_start, r.rr73_marker), (9, false, true, false));
+    }
+
+    /// #182: «Con l'interruttore Split acceso non fermare il Tx...» spenta di fabbrica, si accende a caldo e rifiuta valori non booleani.
+    #[test]
+    fn split_switch_keeps_calling_is_off_by_default_and_live() {
+        let store = EngineSettingsStore::open(&temp("splitswitch"), defaults);
+        assert!(!store.reports().split_switch_keeps_calling);
+        assert_eq!(support("SplitSwitchKeepsCalling"), Support::Live(Apply::Now));
+        store.update(&map(&[("SplitSwitchKeepsCalling", "true")])).unwrap();
+        assert!(store.reports().split_switch_keeps_calling);
+        assert!(store.update(&map(&[("SplitSwitchKeepsCalling", "si")])).is_err());
+        store.update(&map(&[("SplitSwitchKeepsCalling", "false")])).unwrap();
+        assert!(!store.reports().split_switch_keeps_calling);
     }
 
     /// «MSK144/Q65: Tx until 73 is received»: spenta di fabbrica; accesa vale il tempo scelto, fuori da 1-60 si rifiuta.

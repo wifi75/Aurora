@@ -147,6 +147,9 @@ pub struct SequenceSettings {
     pub clear_dx: bool,
     /// «MSK144/Q65: Tx until 73 is received» (`TxUntil73` + `TxUntil73Minutes`, spenta di fabbrica): minuti massimi di ripetizione dell'RR73.
     pub tx_until_73_min: Option<u32>,
+    /// «Con l'interruttore Tx/Rx Split acceso non fermare il Tx quando il DX risponde a un altro» (`SplitSwitchKeepsCalling`, voce di Aurora,
+    /// spenta di fabbrica, #182): acceso, basta l'interruttore Split di Aurora, senza lo split vero della radio via CAT.
+    pub split_switch_only: bool,
 }
 
 impl SequenceSettings {
@@ -154,7 +157,7 @@ impl SequenceSettings {
     /// `counters` sono, nell'ordine, «risposta al CQ», «chiamata CQ e risposta», «rapporto R» e «RR73/73».
     pub fn new(counters: [Option<u32>; 4], halt_on_reply_other: bool, strict_directional_cq: bool, watchdog_min: u32, tx_qsy_allowed: bool) -> SequenceSettings {
         let [answer_cq, answer_in_call, sent_r_report, closing] = counters;
-        SequenceSettings { limits: qso_native::RepeatLimits { answer_cq, answer_in_call, sent_r_report, closing }, halt_on_reply_other, strict_directional_cq, watchdog_min, tx_qsy_allowed, rr73_marker: true, call_prio_cq: false, max_distance: false, autolog: true, log_after_73: false, clear_dx: false, tx_until_73_min: None }
+        SequenceSettings { limits: qso_native::RepeatLimits { answer_cq, answer_in_call, sent_r_report, closing }, halt_on_reply_other, strict_directional_cq, watchdog_min, tx_qsy_allowed, rr73_marker: true, call_prio_cq: false, max_distance: false, autolog: true, log_after_73: false, clear_dx: false, tx_until_73_min: None, split_switch_only: false }
     }
 
     /// Le opzioni della sequenza con queste impostazioni.
@@ -322,6 +325,8 @@ pub struct TxDriver<P: TxPort + ?Sized> {
     cur_band: String,
     /// «Consenti cambi di frequenza Tx durante la trasmissione» (scheda Generali, `TxQSYAllowed`); di base si'.
     tx_qsy_allowed: bool,
+    /// «Con l'interruttore Split acceso non fermare il Tx quando il DX risponde a un altro» (`SequenceSettings::split_switch_only`, #182).
+    split_switch_only: bool,
     /// Messaggio libero in coda per la prossima trasmissione.
     free_text: Option<String>,
     /// «AutoTX» acceso: il doppio clic accende anche «Abilita Tx».
@@ -429,7 +434,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let auto_tx = controls.switch_on("auto_tx");
         let rrr_user = opts.use_rrr;
         let rx_published = controls.rx_df.load(Ordering::Relaxed);
-        let mut driver = TxDriver { tx_qsy_allowed: controls.sequence().is_none_or(|s| s.tx_qsy_allowed), seq, opts, port, controls, recent: VecDeque::new(), queue: VecDeque::new(), queue_gate: None, my_call: call.to_string(), rrr_user, logged: Vec::new(), cur_band: String::new(), free_text: None, prepared: None, hashes: CallHashes::default(), mode, last_planned: None, auto_tx, cq_by_user: false, notes: Vec::new(), rx_published, free_tx: None, heard: VecDeque::new(), free_for: None, free_moved_at: 0, clear_dx_due: None, hound_r_count: 0, hound_calling_hz: None, last_dial_hz: 0, on_air_tx: None, decode_now_s: 0.0, swap_on_air: false, wait_call_until: None, wait_call_used: None, exchanges: VecDeque::new(), hound_manual: None, hound_auto_for: None, foxes: Vec::new(), not_foxes: VecDeque::new(), fox: crate::fox::Fox::new(call, grid), fox_logged: 0, fox_last_tx: Vec::new(), fox_log: VecDeque::new(), fox_guard: None, contest_limits: None, contest_warned: None };
+        let mut driver = TxDriver { tx_qsy_allowed: controls.sequence().is_none_or(|s| s.tx_qsy_allowed), split_switch_only: controls.sequence().is_some_and(|s| s.split_switch_only), seq, opts, port, controls, recent: VecDeque::new(), queue: VecDeque::new(), queue_gate: None, my_call: call.to_string(), rrr_user, logged: Vec::new(), cur_band: String::new(), free_text: None, prepared: None, hashes: CallHashes::default(), mode, last_planned: None, auto_tx, cq_by_user: false, notes: Vec::new(), rx_published, free_tx: None, heard: VecDeque::new(), free_for: None, free_moved_at: 0, clear_dx_due: None, hound_r_count: 0, hound_calling_hz: None, last_dial_hz: 0, on_air_tx: None, decode_now_s: 0.0, swap_on_air: false, wait_call_until: None, wait_call_used: None, exchanges: VecDeque::new(), hound_manual: None, hound_auto_for: None, foxes: Vec::new(), not_foxes: VecDeque::new(), fox: crate::fox::Fox::new(call, grid), fox_logged: 0, fox_last_tx: Vec::new(), fox_log: VecDeque::new(), fox_guard: None, contest_limits: None, contest_warned: None };
         driver.seq.set_rx_freq(rx_published);
         if let Some(setup) = driver.controls.contest() {
             driver.seq.set_contest(Some(contest_seq(&setup)));
@@ -932,6 +937,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                     }
                     OptionChange::Sequence(settings) => {
                         self.tx_qsy_allowed = settings.tx_qsy_allowed;
+                        self.split_switch_only = settings.split_switch_only;
                         settings.apply(&mut self.opts);
                     }
                     OptionChange::TxEven(v) => {
@@ -1361,8 +1367,9 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         self.note_exchanges(decoded);
         self.auto_hound(decoded, &mut log);
         // con Split acceso (pile-up) il DX che risponde a un altro non ferma la trasmissione (#113): vale solo se la radio e' DAVVERO in split. Lo
-        // Split di Aurora e' acceso di fabbrica (come `LockTxFreq` falso di JTDX): con il solo interruttore l'arresto non scattava mai per nessuno
-        let split_now = self.controls.switch_on("split") && self.controls.radio_split_active();
+        // Split di Aurora e' acceso di fabbrica (come `LockTxFreq` falso di JTDX): con il solo interruttore l'arresto non scattava mai per nessuno.
+        // Con l'opzione `SplitSwitchKeepsCalling` (spenta di fabbrica, #182) basta l'interruttore, per chi non ha lo split della radio via CAT
+        let split_now = self.controls.switch_on("split") && (self.split_switch_only || self.controls.radio_split_active());
         if self.opts.split_active != split_now {
             self.opts.split_active = split_now;
             self.seq.set_options(self.opts.clone());
@@ -3015,6 +3022,32 @@ mod tests {
         assert_eq!(last_text(&port), vec!["CQ POTA IU3ABC IO91".to_string()]);
     }
 
+    /// #182: il DX risponde a un altro con l'interruttore Split acceso ma senza lo split della radio via CAT. Opzione spenta (di fabbrica): si ferma
+    /// come prima; accesa: continua a chiamare; accesa ma interruttore spento: si ferma.
+    #[test]
+    fn split_switch_only_keeps_calling_without_radio_split() {
+        let run = |option: bool, switch: bool| -> (bool, bool) {
+            let mut b = Bench::new();
+            b.controls.set_switch("split", switch);
+            if option {
+                let mut s = SequenceSettings::new([None; 4], true, false, 0, true);
+                s.split_switch_only = true;
+                b.d.handle(TxCommand::Option(OptionChange::Sequence(s)), BASE);
+            }
+            assert!(!b.controls.radio_split_active(), "nessuno split della radio");
+            b.d.remember(7, "CQ K1ABC FN42", -10, 1200, SLOT_MS);
+            b.d.handle(TxCommand::Reply { decode_id: 7 }, BASE + 14.0);
+            b.d.after_slot(SLOT_MS, &[("CQ K1ABC FN42".to_string(), -10, 1200)], BASE + 14.3, 14_074_000, "20m");
+            assert!(b.d.seq.is_enabled(), "sta chiamando K1ABC");
+            let slot = SLOT_MS + 30_000;
+            b.d.after_slot(slot, &[("IU3XYZ K1ABC -05".to_string(), -5, 1200)], slot as f64 / 1000.0 + 14.3, 14_074_000, "20m");
+            (b.d.opts.split_active, b.d.seq.is_enabled())
+        };
+        assert_eq!(run(false, true), (false, false), "opzione spenta: si ferma come prima");
+        assert_eq!(run(true, true), (true, true), "opzione accesa e interruttore acceso: continua a chiamare");
+        assert_eq!(run(true, false), (false, false), "opzione accesa e interruttore spento: si ferma");
+    }
+
     /// Hound con salti di frequenza: il primo R+rapporto va sulla frequenza della spedizione, i successivi 300 Hz piu' su; fuori da Hound, con Split spento o su
     /// una frequenza comune dell'FT8 non salta.
     #[test]
@@ -4308,6 +4341,7 @@ mod tests {
             log_after_73: true,
             clear_dx: true,
             tx_until_73_min: Some(12),
+            split_switch_only: true,
         };
         // all'avvio
         let controls = Arc::new(NativeControls::default());
@@ -4320,10 +4354,13 @@ mod tests {
         assert!(!d.tx_qsy_allowed && !d.opts.rr73_marker && d.opts.call_prio_cq && d.opts.max_distance);
         assert!(!d.opts.autolog && d.opts.clear_dx);
         assert_eq!(d.opts.tx_until_73_min, Some(12));
+        assert!(d.split_switch_only);
         // a caldo
         let mut d = TxDriver::new("IU3ABC", "IO91", Arc::clone(&port), Arc::new(NativeControls::default())).expect("pilota");
         assert!(d.opts.abandon_if_dx_answers_other && d.tx_qsy_allowed, "di fabbrica come JTDX: acceso");
+        assert!(!d.split_switch_only, "di fabbrica spenta");
         d.handle(TxCommand::Option(OptionChange::Sequence(settings.clone())), 1.0);
+        assert!(d.split_switch_only);
         assert_eq!(d.opts.limits, settings.limits);
         assert!(!d.opts.abandon_if_dx_answers_other && d.opts.strict_directional_cq);
         assert_eq!(d.opts.watchdog_min, 9);

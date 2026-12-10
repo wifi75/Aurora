@@ -815,6 +815,7 @@ fn sequence_settings(r: &remote_api::engine_settings::Reports) -> engine_native:
     s.log_after_73 = r.log_after_73;
     s.clear_dx = r.clear_dx;
     s.tx_until_73_min = r.tx_until_73_min;
+    s.split_switch_only = r.split_switch_keeps_calling;
     s
 }
 

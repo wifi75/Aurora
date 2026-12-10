@@ -36,7 +36,7 @@ const info = { engine: 'native', tx_allowed: true, udp_listen: '127.0.0.1:2334',
 
 const LIVE_NOW = [
   'SeqAnswerCQCount', 'SeqAnswerCQCounterValue', 'SeqAnswerInCallCount', 'SeqAnswerInCallCounterValue', 'SeqSentRReportCount', 'SeqSentRReportCounterValue', 'SeqSentRR7373Count',
-  'SeqSentRR7373CounterValue', 'SeqHaltTxReplyOther', 'StrictDirectionalCQ', 'CallPriorityCQ', 'MaxDistance', 'TxWatchdogTimer', 'TxQSYAllowed', 'callsignLogFiltering', 'gridLogFiltering', 'timeFromLogFiltering', 'newPotential', '73RR73Marker',
+  'SeqSentRR7373CounterValue', 'SeqHaltTxReplyOther', 'SplitSwitchKeepsCalling', 'StrictDirectionalCQ', 'CallPriorityCQ', 'MaxDistance', 'TxWatchdogTimer', 'TxQSYAllowed', 'callsignLogFiltering', 'gridLogFiltering', 'timeFromLogFiltering', 'newPotential', '73RR73Marker',
   ...['newCQZ', 'newITUZ', 'newDXCC', 'newGrid', 'newPx', 'newCall'].flatMap((k) => [k, `${k}Band`, `${k}BandMode`]),
 ];
 
@@ -52,7 +52,7 @@ function doc(values: Record<string, string> = {}): EngineSettings {
     MyCall: 'IU3ABC', MyGrid: 'IO91wm', MonitorOFF: 'false', Region: 'ALL', Type2MsgGen: 'type_2_msg_3_full',
     SeqAnswerCQCount: 'false', SeqAnswerCQCounterValue: '2', SeqAnswerInCallCount: 'false', SeqAnswerInCallCounterValue: '3',
     SeqSentRReportCount: 'true', SeqSentRReportCounterValue: '5', SeqSentRR7373Count: 'true', SeqSentRR7373CounterValue: '5',
-    SeqHaltTxReplyOther: 'true', StrictDirectionalCQ: 'false', TxWatchdogTimer: '6', TxQSYAllowed: 'true',
+    SeqHaltTxReplyOther: 'true', SplitSwitchKeepsCalling: 'false', StrictDirectionalCQ: 'false', TxWatchdogTimer: '6', TxQSYAllowed: 'true',
     callsignLogFiltering: 'false', gridLogFiltering: 'false', timeFromLogFiltering: '', newPotential: 'false', '73RR73Marker': 'true',
   };
   for (const k of ['newCQZ', 'newITUZ', 'newDXCC', 'newGrid', 'newPx', 'newCall']) {
@@ -87,6 +87,8 @@ describe('Sequence tab (as in JTDX)', () => {
     }
     expect(screen.getByLabelText(it_('seq2.haltReplyOther'))).toBeChecked();
     expect(screen.getByLabelText(it_('seq2.strictCq'))).not.toBeChecked();
+    // #182: spenta di fabbrica, accanto a «Ferma il Tx...»
+    expect(screen.getByLabelText(it_('seq2.splitSwitchOnly'))).not.toBeChecked();
     // acceso a 5 come la configurazione di sempre; spento = numero fermo
     expect(screen.getByLabelText(`${it_('seq2.sentRReport')} (${it_('seq2.times')})`)).toHaveValue(5);
     expect(screen.getByLabelText(`${it_('seq2.sentRReport')} (${it_('seq2.times')})`)).toBeEnabled();

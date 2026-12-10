@@ -71,6 +71,7 @@ export const ENGINE_GROUPS = {
     { key: 'MaxDistance', kind: 'bool' },
     { key: 'StrictDirectionalCQ', kind: 'bool' },
     { key: 'SeqHaltTxReplyOther', kind: 'bool' },
+    { key: 'SplitSwitchKeepsCalling', kind: 'bool' },
     { key: 'SeqAnswerCQCount', kind: 'bool' },
     { key: 'SeqAnswerCQCounterValue', kind: 'num' },
     { key: 'SeqSentRReportCount', kind: 'bool' },
