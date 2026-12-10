@@ -688,7 +688,14 @@ fn agent_on_start(enabled: bool) {
         let Ok(exe) = std::env::current_exe() else { return };
         set_agent_autostart(enabled);
         if enabled {
-            let _ = std::process::Command::new(exe).arg("--agente").creation_flags(NO_WINDOW).spawn();
+            // senza ereditare l'errore standard rediretto in `crash/stderr.log` (`crash::init`): quello dell'agente non deve finirci
+            let _ = std::process::Command::new(exe)
+                .arg("--agente")
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .creation_flags(NO_WINDOW)
+                .spawn();
         } else {
             stop_agent();
         }
@@ -702,16 +709,9 @@ fn agent_on_start(enabled: bool) {
 pub(crate) fn stop_agent() {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
         let me = std::process::id().to_string();
-        let _ = std::process::Command::new("taskkill")
-            .args(["/F", "/IM", "aurora-desktop.exe", "/FI", &format!("PID ne {me}")])
-            // niente deve uscire da `taskkill` («processo non in esecuzione»): finirebbe in `crash/stderr.log` e farebbe un pacchetto «crash» falso
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .creation_flags(0x0800_0000)
-            .status();
+        // uscita ed errori di `taskkill` restano in memoria (mai in `crash/stderr.log`, che farebbe un pacchetto «crash» falso)
+        stale::taskkill(&["/F", "/IM", "aurora-desktop.exe", "/FI", &format!("PID ne {me}")]);
     }
 }
 

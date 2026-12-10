@@ -180,7 +180,8 @@ pub fn folder_opener() -> remote_api::OpenCrashFolder {
     std::sync::Arc::new(|| {
         let dir = dir().ok_or_else(|| "cartella dei crash non pronta".to_string())?;
         let mut command = std::process::Command::new("explorer.exe");
-        command.arg(dir);
+        // senza ereditare l'errore standard rediretto in `stderr.log`
+        command.arg(dir).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt as _;

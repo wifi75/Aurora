@@ -126,7 +126,17 @@ pub(crate) fn launch_update_script(installer: &std::path::Path) -> Result<(), St
     // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, e se si puo' fuori dal job di chi lancia (CREATE_BREAKAWAY_FROM_JOB)
     const DETACHED: u32 = 0x0000_0008 | 0x0000_0200;
     const BREAKAWAY: u32 = 0x0100_0000;
-    let spawn = |flags: u32| Command::new(&helper).args(&args).current_dir(&dir).creation_flags(flags).spawn();
+    // senza ereditare l'errore standard rediretto in `crash/stderr.log`: la copia di aiuto scrive il suo registro in `aggiornamento.log`
+    let spawn = |flags: u32| {
+        Command::new(&helper)
+            .args(&args)
+            .current_dir(&dir)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(flags)
+            .spawn()
+    };
     spawn(DETACHED | BREAKAWAY).or_else(|_| spawn(DETACHED)).map(|_| ()).map_err(|e| format!("installatore non avviato: {e}"))
 }
 

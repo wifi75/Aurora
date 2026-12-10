@@ -49,9 +49,26 @@ fn listeners(_port: u16) -> Vec<u32> {
 
 #[cfg(windows)]
 fn kill(pid: u32) {
+    taskkill(&["/F", "/T", "/PID", &pid.to_string()]);
+}
+
+/// Esegue `taskkill` senza finestra. Uscita ed errori si leggono in memoria e non passano mai dall'errore standard di Aurora (rediretto
+/// in `crash/stderr.log`: un `taskkill` che si lamenta lo riempiva e faceva un pacchetto «crash» finto); se non riesce resta una riga
+/// nel registro, tranne per «processo non trovato» (codice 128), che e' il caso normale di un processo gia' chiuso.
+#[cfg(windows)]
+pub(crate) fn taskkill(args: &[&str]) {
     use std::os::windows::process::CommandExt;
-    // uscita e errori di `taskkill` si buttano: l'errore standard di Aurora e' rediretto in `crash/stderr.log`, e un `taskkill` che si lamenta (es. "processo gia' terminato") lo riempiva, facendo passare il run successivo per un crash e mandando un pacchetto «crash» finto
-    let _ = std::process::Command::new("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).creation_flags(0x0800_0000).status();
+    const NOT_FOUND: i32 = 128;
+    match std::process::Command::new("taskkill").args(args).stdin(std::process::Stdio::null()).creation_flags(0x0800_0000).output() {
+        Ok(out) if out.status.success() || out.status.code() == Some(NOT_FOUND) => {}
+        Ok(out) => tracing::warn!(
+            "taskkill {} non riuscito (codice {:?}): {}",
+            args.join(" "),
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ),
+        Err(e) => tracing::warn!("taskkill non avviato: {e}"),
+    }
 }
 
 #[cfg(not(windows))]
