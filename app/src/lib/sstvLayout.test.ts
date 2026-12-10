@@ -54,7 +54,7 @@ describe('SSTV: disposizione della pagina', () => {
     expect(wide).toMatch(/--sstv-main-w: max\(12rem, min\(calc\(100cqw - 400px - 0\.8rem\), calc\(\(100cqh - var\(--sstv-below, 8\.5rem\)\) \* 4 \/ 3\)\)\);/);
     // il riquadro principale scorre da solo se non basta lo spazio, e in Trasmetti riserva anche lo spazio dello spettro e della cascata
     expect(wide).toMatch(/\.sstv-main \{\s*container-type: size; overflow: auto;/);
-    expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 15rem; }`);
+    expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 13rem; }`);
     // ricezione digitale: l'indicatore di sintonia e' piu' alto, lo spazio riservato sotto l'immagine e' maggiore (la riga di stato resta in vista)
     expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-dtune) { --sstv-below: 13.5rem; }`);
   });
