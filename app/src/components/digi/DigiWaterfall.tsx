@@ -166,32 +166,34 @@ export function DigiWaterfall({ minHz, maxHz, rxHz, txHz, bandwidthHz, passbandH
     }
   }, [width, height, hideScale]);
 
-  useEffect(
-    () =>
-      registerSpectrum((bins, fMinHz, fMaxHz) => {
-        rowCb.current?.({ bins, fMinHz, fMaxHz });
-        const c = flow.current;
-        const ctx = c?.getContext('2d');
-        if (!c || !ctx || c.width < 2) return;
-        // tutto scende di una riga, la nuova va in cima
-        ctx.drawImage(c, 0, 0, c.width, c.height - 1, 0, 1, c.width, c.height - 1);
-        const img = ctx.createImageData(c.width, 1);
-        const { minHz: a, maxHz: b } = view.current;
-        const hzPerBin = (fMaxHz - fMinHz) / Math.max(1, bins.length);
-        for (let x = 0; x < c.width; x++) {
-          const hz = a + (x / c.width) * (b - a);
-          const v = bins[Math.min(bins.length - 1, Math.max(0, Math.floor((hz - fMinHz) / hzPerBin)))] ?? 0;
-          const [r, g, bl] = tableRef.current[v] ?? [0, 0, 0];
-          const o = x * 4;
-          img.data[o] = r;
-          img.data[o + 1] = g;
-          img.data[o + 2] = bl;
-          img.data[o + 3] = 255;
-        }
-        ctx.putImageData(img, 0, 0);
-      }),
-    [],
-  );
+  useEffect(() => {
+    // la riga nuova riusa sempre lo stesso ImageData (riallocato solo se cambia la larghezza): niente allocazioni per riga
+    let img: ImageData | null = null;
+    return registerSpectrum((bins, fMinHz, fMaxHz) => {
+      rowCb.current?.({ bins, fMinHz, fMaxHz });
+      const c = flow.current;
+      const ctx = c?.getContext('2d');
+      if (!c || !ctx || c.width < 2) return;
+      // tutto scende di una riga, la nuova va in cima
+      ctx.drawImage(c, 0, 0, c.width, c.height - 1, 0, 1, c.width, c.height - 1);
+      if (!img || img.width !== c.width) img = ctx.createImageData(c.width, 1);
+      const data = img.data;
+      const table = tableRef.current;
+      const { minHz: a, maxHz: b } = view.current;
+      const hzPerBin = (fMaxHz - fMinHz) / Math.max(1, bins.length);
+      for (let x = 0; x < c.width; x++) {
+        const hz = a + (x / c.width) * (b - a);
+        const v = bins[Math.min(bins.length - 1, Math.max(0, Math.floor((hz - fMinHz) / hzPerBin)))] ?? 0;
+        const rgb = table[v];
+        const o = x * 4;
+        data[o] = rgb ? rgb[0] : 0;
+        data[o + 1] = rgb ? rgb[1] : 0;
+        data[o + 2] = rgb ? rgb[2] : 0;
+        data[o + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    });
+  }, []);
 
   const xOf = (hz: number) => ((hz - minHz) / (maxHz - minHz)) * width;
   const rxShown = over?.which === 'rx' ? over.hz : rxHz;
