@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.7 - 2026-12-10
 
 ### Corretto
 - Messaggi rivolti a noi con nominativi non standard o composti: «<EA8/IU3ABC> K1ABC -10» o «<IU3ABC> TX5/BB2BB RR73» ora sono riconosciuti come diretti a noi (evidenza, riga ferma del QSO, suoni), confrontando il nominativo di base come il motore; un `<...>` non risolto non conta mai.
@@ -11,6 +11,7 @@
 - Guida e suggerimenti dello Split (FT8/FT4): con «Tx/Rx Split» acceso la regola «Ferma il Tx se il DX risponde a un altro» si salta solo con la radio davvero in split via CAT o con l'opzione «...anche senza split sulla radio» accesa (prima la Guida diceva che non valeva mai); percorso corretto Impostazioni › Stazione › Radio (CAT e PTT); etichetta della stessa opzione nella tabella delle impostazioni del motore (mostrava la chiave grezza).
 - Novita' 1.6.5 in portoghese: «Contactado» al posto di «Trabalhado», come nell'interfaccia.
 - Programma Windows: agente, browser, Esplora risorse e copia di aiuto dell'aggiornamento partono senza ereditare l'errore standard di Aurora (non possono piu' scrivere in `crash/stderr.log` e far nascere un pacchetto «crash» falso); un `taskkill` non riuscito lascia una riga nel registro invece di essere ignorato.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.6 - 2026-12-10
 
