@@ -99,6 +99,7 @@ controllati coincide con l'eseguibile).
 | invia il rapporto di risposta al rapporto ricevuto, N volte | `SeqSentRReportCount` + `...CounterValue` | spento, 5 | idem [GPL 2248/2254] | `RepeatLimits.sent_r_report` |
 | invia RR73 (73) in risposta a RRR (RR73), N volte | `SeqSentRR7373Count` + `...CounterValue` | spento, 4 | idem [GPL 2249/2255] | `RepeatLimits.closing` |
 | ferma il Tx se l'operatore chiamato ha risposto ad un altro | `SeqHaltTxReplyOther` | **acceso** | `Configuration::halttxreplyother` (letto da `readFromStdout`) [GPL 2257] | `Options.abandon_if_dx_answers_other`; spento ferma solo se il DX parla entro la banda di guardia (FT8 51 Hz, FT4 84 Hz) |
+| (solo Aurora, #182) con l'interruttore Tx/Rx Split acceso non fermare il Tx quando il DX risponde a un altro, anche senza split sulla radio | `SplitSwitchKeepsCalling` | non esiste | - | `SequenceSettings::split_switch_only` (`engine-native/src/tx.rs`), spenta di fabbrica: spenta, l'arresto `SeqHaltTxReplyOther` e quello per la banda di guardia si saltano solo con l'interruttore Split acceso e la radio in split via CAT; accesa basta l'interruttore |
 | operazione CQ rigorosa | `StrictDirectionalCQ` | spento | `Configuration::strictdirCQ` [GPL 2256] | `Options.strict_directional_cq`: la direzione del CQ (CQ NA, CQ DX...) vale anche per desiderati e nuovi DXCC |
 
 Dalle impostazioni la modifica arriva alla sequenza **a caldo** (`NativeControls::set_sequence`, comando `OptionChange::Sequence`, nessun riavvio) e all'avvio (`TxDriver` legge le impostazioni date prima della partenza).

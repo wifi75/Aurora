@@ -11,4 +11,11 @@ describe('engine hints', () => {
     const missing = [...keys].filter((k) => !(`jxh.${k}` in STRINGS));
     expect(missing).toEqual([]);
   });
+
+  it('every engine setting shown by the groups has its label (`jx.` key)', () => {
+    const keys = new Set<string>();
+    for (const items of Object.values(ENGINE_GROUPS)) for (const i of items) keys.add(i.key);
+    const missing = [...keys].filter((k) => !(`jx.${k}` in STRINGS));
+    expect(missing).toEqual([]);
+  });
 });
