@@ -330,15 +330,17 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
     },
     [t, W, H],
   );
-  // «Aggiungi la foto ricevuta» dalla scheda Livelli: quella gia' portata qui o, se non c'e', l'ultima arrivata
+  // «Aggiungi la foto ricevuta» dalla scheda Livelli: sempre l'ultima arrivata (#189); se non ce n'e', quella gia' portata qui
   const addReceived = async () => {
+    const blob = await lastReceived?.();
+    if (blob) {
+      await takeReceived(blob);
+      return;
+    }
     if (rxPic) {
       const layer = imageLayer(rxPic.width / Math.max(1, rxPic.height), W / H);
       add(layer);
-      return;
     }
-    const blob = await lastReceived?.();
-    if (blob) await takeReceived(blob);
   };
 
   // «Rispondi» / «Usa come sfondo» dalla cronologia

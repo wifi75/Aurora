@@ -193,6 +193,30 @@ describe('Composer, la foto ricevuta nel riquadro', () => {
     expect(lastRender().comp.layers.filter((l) => l.kind === 'image')).toHaveLength(1);
   });
 
+  it('takes the latest arrived picture even when an older one is already in the composer (#189)', async () => {
+    const lastReceived = vi.fn(() => Promise.resolve(new Blob(['nuova'])));
+    composer({ incoming, lastReceived });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    const old = lastRender().received;
+    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: '+ Foto ricevuta' }));
+    await waitFor(() => expect(lastReceived).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(lastRender().received).not.toBe(old));
+    expect(lastRender().comp.layers.filter((l) => l.kind === 'image')).toHaveLength(1);
+  });
+
+  it('falls back to the picture already in the composer when no new one has arrived', async () => {
+    const lastReceived = vi.fn(() => Promise.resolve(null));
+    composer({ incoming, lastReceived });
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    const panel = screen.getByRole('tabpanel');
+    const row = within(panel).getAllByRole('listitem').find((li) => li.textContent?.includes('Foto ricevuta'));
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Elimina' }));
+    expect(imageOf(lastRender().comp)).toBeUndefined();
+    fireEvent.click(within(panel).getByRole('button', { name: '+ Foto ricevuta' }));
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    expect(lastReceived).toHaveBeenCalledTimes(1);
+  });
+
   it('offers the latest received picture without having used the reply button, and stays off when there is none', async () => {
     const { unmount } = composer();
     fireEvent.click(tab('Livelli'));
