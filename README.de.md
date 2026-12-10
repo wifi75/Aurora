@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.5: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.6: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.6**: RX-Fenster: Zeilen der gerufenen Station an andere verschwinden nicht mehr bei unserer nächsten Aussendung (#173); Sendefenster: das „LoTW“-Zeichen des DX kommt nur aus der ARRL-Liste und nur für den Absender (#187); „FM-Daten auf FM-Frequenzen“: die SSTV-Anruffrequenzen 144.500 und 432.500 MHz zählen als FM (#188); kleinere Fehlerbehebungen.
 - **1.6.5**: Option, ab Werk aus, um im Sendefenster zu sehen, ob der DX LoTW nutzt und ob er schon gearbeitet oder bestätigt ist (#187); Option, ab Werk aus, um im Pile-up nur mit dem Tx/Rx-Split-Schalter weiterzurufen (#182); keine falschen „Absturz“-Pakete mehr nach einem Update; sparsamer bei CPU und Speicher.
 - **1.6.4**: Mit „Split: Rig“ sendet Aurora in diesem Durchgang nicht, wenn das Funkgerät den Split nicht annimmt (Hinweis „Sendung abgebrochen: Split nicht übernommen“), und versucht es im nächsten erneut; mit Hamlib wird auch geprüft, ob das Funkgerät wirklich im Split ist.
 - **1.6.3**: Klick auf die Frequenzziffern oben rechts zum Eintippen der Frequenz, Mausrad auf der Ziffer (Option, ab Werk aus); Option, ab Werk aus, die das Funkgerät beim Wechsel zu einem Digitalmodus auf USB-Daten stellt, mit Hamlib und TCI (#173).

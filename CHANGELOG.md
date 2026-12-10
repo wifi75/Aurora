@@ -1,11 +1,12 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.6 - 2026-12-10
 
 ### Corretto
 - Finestra Trasmissione, segno «LoTW» del DX: compare solo se il DX e' nell'elenco ARRL degli utenti LoTW con l'ultimo invio entro i mesi scelti, come in Attivita' di banda. Prima lo prendeva anche dalla stazione LoTW che chiamava il DX e dal «accetta LoTW» dichiarato su QRZ.com (#187).
 - Finestra RX: le righe della stazione chiamata dirette ad altri non spariscono piu' alla trasmissione successiva (la nostra riga Tx diventava la riga ferma del QSO e nascondeva i suoi messaggi non rivolti a noi) (#173).
 - «Sulle frequenze FM scrivi FM dati»: le frequenze di chiamata SSTV 144.500 e 432.500 MHz (menu della pagina SSTV) contano ora come FM, quindi la radio passa in FM dati invece di restare in USB dati. Con l'opzione spenta nulla cambia (#188).
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.5 - 2026-12-10
 

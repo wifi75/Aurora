@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.5: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.6: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.6**: RX window: the called station's lines addressed to others no longer disappear at our next transmission (#173); Transmit window: the DX "LoTW" badge comes only from the ARRL list and only for the sender (#187); "FM data on FM frequencies": the SSTV calling frequencies 144.500 and 432.500 MHz count as FM (#188); minor bug fixes.
 - **1.6.5**: option, off by default, to see in the Transmit window whether the DX uses LoTW and whether it is already worked or confirmed (#187); option, off by default, to keep calling in a pile-up with the Tx/Rx Split switch alone (#182); no more false “crash” packages after an update; lighter on CPU and memory.
 - **1.6.4**: with “Split: Rig”, if the radio does not accept split Aurora does not transmit in that period (notice “Transmission cancelled: split not applied”) and tries again the next period; with Hamlib it also checks that the radio is really in split.
 - **1.6.3**: click the frequency digits at the top right to type a frequency, mouse wheel on the digit (option, off by default); option, off by default, to put the radio in data USB when switching to a digital mode, with Hamlib and TCI (#173).
