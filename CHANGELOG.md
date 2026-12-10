@@ -1,4 +1,5 @@
 # Changelog
+- **Meno memoria con la cascata aperta**: il motore tiene in memoria al massimo 34 secondi di righe della cascata invece di oltre 4 minuti (circa 25 MB in meno, sempre occupati dopo pochi minuti a interfaccia aperta); lo S-meter calcola il pavimento del rumore senza creare e ordinare una lista nuova circa 7 volte al secondo. Nessun cambio visibile.
 
 ## Non rilasciato
 
