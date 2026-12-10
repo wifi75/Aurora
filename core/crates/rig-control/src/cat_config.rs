@@ -155,23 +155,36 @@ const FM_SEGMENTS_HZ: &[(u64, u64)] = &[
     (433_400_000, 433_587_500),
 ];
 
-/// Le frequenze di chiamata SSTV di 2 m e 70 cm (144.500 e 432.500, centri di attivita' SSTV del piano IARU Regione 1), trattate come FM
-/// (#188): stanno in tratti «tutti i modi» fuori da [`FM_SEGMENTS_HZ`], ma chi sceglie 144.500 dal menu della pagina SSTV la' fa SSTV in FM.
-/// Solo il canale (+-5 kHz), senza toccare il resto dei tratti; l'ISS (145.800, 437.550, satelliti) resta fuori come prima.
-const FM_CHANNELS_HZ: &[u64] = &[144_500_000, 432_500_000];
+/// La frequenza di chiamata SSTV di 2 m (144.500, centro di attivita' SSTV del piano IARU Regione 1), trattata come FM solo per USB dati
+/// (#188): sta in un tratto «tutti i modi» fuori da [`FM_SEGMENTS_HZ`], ma chi sceglie 144.500 dal menu della pagina SSTV la' fa SSTV in FM.
+/// Solo il canale (+-5 kHz), senza toccare il resto dei tratti; l'ISS (145.800, satelliti) resta fuori come prima. Il 432.500 non c'e':
+/// nessun menu di Aurora lo usa (decisione del proprietario, #188).
+const FM_CHANNELS_HZ: &[u64] = &[144_500_000];
 const FM_CHANNEL_HALF_WIDTH_HZ: u64 = 5_000;
 
-/// La frequenza cade in un tratto FM del piano di banda o su un canale di chiamata SSTV di 2 m/70 cm?
+/// La frequenza cade in un tratto FM del piano di banda?
 pub fn in_fm_segment(hz: u64) -> bool {
     FM_SEGMENTS_HZ.iter().any(|&(lo, hi)| (lo..=hi).contains(&hz))
-        || FM_CHANNELS_HZ.iter().any(|&c| hz.abs_diff(c) <= FM_CHANNEL_HALF_WIDTH_HZ)
+}
+
+/// La frequenza cade su un canale di chiamata SSTV (144.500 +-5 kHz)?
+pub fn in_fm_channel(hz: u64) -> bool {
+    FM_CHANNELS_HZ.iter().any(|&c| hz.abs_diff(c) <= FM_CHANNEL_HALF_WIDTH_HZ)
 }
 
 /// «Modo FM dati automatico sulle frequenze FM» (richiesta #180, spento di fabbrica): con l'opzione accesa e la frequenza in un tratto FM,
 /// USB dati e LSB dati diventano FM dati, USB e LSB diventano FM. Gli altri modi (CW, RTTY, FM, «Non toccare») restano come sono: con
 /// «Non toccare» non si scrive niente nemmeno sulle frequenze FM. `has_data_fm = false` (TCI, OmniRig, radio senza FM dati) da' l'FM.
+/// Sul canale SSTV 144.500 (#188) cambia solo USB dati: USB, LSB, LSB dati e il resto restano come scelti (Aurora non impone il modo).
 pub fn auto_fm_cat_mode(chosen: CatMode, dial_hz: Option<u64>, enabled: bool, has_data_fm: bool) -> CatMode {
-    if !enabled || !dial_hz.is_some_and(in_fm_segment) {
+    if !enabled {
+        return chosen;
+    }
+    let Some(hz) = dial_hz else { return chosen };
+    if !in_fm_segment(hz) {
+        if in_fm_channel(hz) && chosen == CatMode::Data {
+            return if has_data_fm { CatMode::DataFm } else { CatMode::Fm };
+        }
         return chosen;
     }
     match chosen {
@@ -1184,13 +1197,20 @@ mod tests {
         for mode in [CatMode::None, CatMode::Cw, CatMode::Rtty, CatMode::Fm, CatMode::DataFm] {
             assert_eq!(auto_fm_cat_mode(mode, Some(145_500_000), true, true), mode);
         }
-        // #188: chiamata SSTV 144.500 e 432.500 (menu SSTV) sono FM; 144.490 e 144.510 restano fuori
-        for hz in [144_500_000, 432_500_000] {
+        // #188: chiamata SSTV 144.500 (menu SSTV), +-5 kHz compresi: solo USB dati diventa FM dati (FM senza FM dati)
+        for hz in [144_500_000, 144_495_000, 144_505_000] {
             assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, true), CatMode::DataFm, "{hz}");
+            assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, false), CatMode::Fm, "{hz}");
             assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), false, true), CatMode::Data, "{hz}");
+            // USB, LSB, LSB dati e gli altri restano come scelti
+            for mode in [CatMode::Usb, CatMode::Lsb, CatMode::DataLsb, CatMode::None, CatMode::Cw, CatMode::Rtty] {
+                assert_eq!(auto_fm_cat_mode(mode, Some(hz), true, true), mode, "{hz}");
+            }
         }
-        for hz in [144_490_000, 144_510_000] {
+        // fuori dal canale e 432.500 (tolto): nulla cambia
+        for hz in [144_494_999, 144_505_001, 144_490_000, 144_510_000, 432_500_000] {
             assert_eq!(auto_fm_cat_mode(CatMode::Data, Some(hz), true, true), CatMode::Data, "{hz}");
+            assert_eq!(auto_fm_cat_mode(CatMode::Usb, Some(hz), true, true), CatMode::Usb, "{hz}");
         }
         // in CW con «Modo per il CW» scelto vale quello
         assert_eq!(effective_cat_mode(CatMode::Data, CatMode::Cw, true, true, Some(145_500_000), true), CatMode::Cw);
