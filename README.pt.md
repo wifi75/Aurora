@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.8: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.9: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.9**: Satélites: o Doppler já não move o rádio com a página fechada (#190); FM dados automático só em 144,500 (#188); SSTV, separador Transmitir: botão «Tamanho real» (#189); pacote de assistência com as definições da Sequência (#182); correções menores.
 - **1.6.8**: SSTV, separador Transmitir: «+ Foto recebida» usa sempre a última imagem chegada; pré-visualização da composição maior em ecrã largo (#189); correções menores.
 - **1.6.7**: só a janela RX mantém as mensagens do DX a outros, Atividade de banda e telemóvel como na 1.6.5 (#173); reconhecidas as mensagens para nós com indicativos compostos; janela Transmissão: «Contactado/✔» atualizado após cada QSO, confirmações com cartão QSL sem Club Log, sinal LoTW mais estável (#187); Guia do Split corrigido; sem pacotes «crash» falsos no Windows; correções menores.
 - **1.6.6**: janela RX: as linhas da estação chamada dirigidas a outros já não desaparecem na nossa transmissão seguinte (#173); janela Transmissão: o sinal «LoTW» do DX vem só da lista ARRL e só para o remetente (#187); «FM dados nas frequências FM»: as frequências de chamada SSTV 144.500 e 432.500 MHz contam como FM (#188); correções menores.

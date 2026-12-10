@@ -1,6 +1,6 @@
 # Changelog
 
-## Non rilasciato
+## 1.6.9 - 2026-12-10
 
 ### Aggiunto
 
@@ -11,6 +11,7 @@
 
 - Satelliti, «Correggi il Doppler sulla radio»: con la pagina dei satelliti chiusa (e «Doppler in secondo piano» spento) la radio non viene piu' spostata sulla frequenza del satellite a ogni passaggio. Gli avvisi dei passaggi leggevano lo stato ogni 30 s e tenevano la pagina «aperta», cosi' lavorando in HF la frequenza saltava tra la banda e il satellite; ora conta solo la pagina aperta davanti all'operatore (#190).
 - «Sulle frequenze FM scrivi FM dati»: sulla chiamata SSTV 144.500 MHz (±5 kHz) cambia solo USB dati, che diventa FM dati; USB, LSB e gli altri modi restano come scelti. Il 432.500 MHz non conta piu' come FM. I tratti FM del piano di banda restano come prima (#188).
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.8 - 2026-12-10
 

@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.8: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.9: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.9**: Satelliten: Doppler verstellt das Funkgerät bei geschlossener Seite nicht mehr (#190); automatisches FM-Daten nur auf 144,500 (#188); SSTV, Registerkarte Senden: Schaltfläche „Originalgröße“ (#189); Supportpaket mit den Einstellungen der Sequenz (#182); kleinere Korrekturen.
 - **1.6.8**: SSTV, Registerkarte Senden: „+ Empfangenes Foto“ nimmt immer das zuletzt empfangene Bild; größere Vorschau der Komposition auf breiten Bildschirmen (#189); kleinere Fehlerbehebungen.
 - **1.6.7**: nur das RX-Fenster behält die Meldungen des DX an andere, Bandaktivität und Telefon wie in 1.6.5 (#173); Meldungen an uns mit zusammengesetzten Rufzeichen erkannt; Sendefenster: „Gearbeitet/✔“ nach jedem QSO aktualisiert, Bestätigungen per QSL-Karte ohne Club Log, stabileres LoTW-Zeichen (#187); Split-Anleitung korrigiert; keine falschen „Absturz“-Pakete unter Windows; kleinere Korrekturen.
 - **1.6.6**: RX-Fenster: Zeilen der gerufenen Station an andere verschwinden nicht mehr bei unserer nächsten Aussendung (#173); Sendefenster: das „LoTW“-Zeichen des DX kommt nur aus der ARRL-Liste und nur für den Absender (#187); „FM-Daten auf FM-Frequenzen“: die SSTV-Anruffrequenzen 144.500 und 432.500 MHz zählen als FM (#188); kleinere Fehlerbehebungen.
