@@ -17,9 +17,10 @@ pub struct Bus {
     inner: Arc<Inner>,
 }
 
-/// Righe della cascata tenute nell'anello del canale: un canale `broadcast` tiene in memoria ogni valore finche' non viene sovrascritto,
-/// anche dopo che tutti l'hanno letto. Con 4096 righe da 6827 canali (15 al secondo) restavano occupati circa 28 MB per sempre, a cascata
-/// aperta; 512 righe sono 34 s di cascata (circa 3,5 MB), molto piu' dei 5 s dopo cui un client WebSocket fermo viene comunque chiuso.
+/// Righe della cascata tenute nell'anello del canale. In tokio un valore del `broadcast` si libera appena tutti i ricevitori l'hanno
+/// letto: con client veloci l'anello resta quasi vuoto. Il tetto conta solo con un client lento o bloccato, che lascia indietro righe non
+/// lette: 512 righe da 6827 canali (15 al secondo) sono 34 s di cascata, circa 3,5 MB al massimo (con 4096 erano circa 28 MB); un client
+/// WebSocket fermo viene comunque chiuso dopo 5 s (`remote-api`, `ws.rs`).
 pub const SPECTRUM_CAPACITY: usize = 512;
 
 impl Bus {
