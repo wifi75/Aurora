@@ -28,7 +28,7 @@ import { useNotifyView } from '../lib/notifyView';
 import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
 import type { StationStatus } from '../api/schemas';
-import { NativeGeneral, NativeNotifications, NativeSequence, NativeTxOptions } from './JtdxTabs';
+import { ListBehaviorChecks, NativeGeneral, NativeNotifications, NativeSequence, NativeTxOptions } from './JtdxTabs';
 
 const it_ = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate('it', key, vars);
 
@@ -77,6 +77,18 @@ beforeEach(() => {
   useNotifyView.getState().reset();
   useNotify.getState().reset();
   usePrefs.getState().reset();
+});
+
+describe('List and command options (browser preferences)', () => {
+  it('«LoTW and confirmations of the DX» in the Transmit window is off by default and the click turns it on (#187)', () => {
+    render(<ListBehaviorChecks />);
+    const box = screen.getByLabelText(it_('pref.txDxQsl'));
+    expect(box).not.toBeChecked();
+    expect(usePrefs.getState().prefs.txDxQsl).toBe(false);
+    fireEvent.click(box);
+    expect(usePrefs.getState().prefs.txDxQsl).toBe(true);
+    expect(box).toBeChecked();
+  });
 });
 
 describe('Sequence tab (as in JTDX)', () => {

@@ -9,6 +9,7 @@ function setHidden(hidden: boolean) {
 describe('useNow', () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     setHidden(false);
   });
 
@@ -31,12 +32,14 @@ describe('useNow', () => {
 
   it('allo smontaggio toglie timer e ascoltatore', () => {
     vi.useFakeTimers();
-    const clear = vi.spyOn(window, 'clearInterval');
+    const add = vi.spyOn(document, 'addEventListener');
     const remove = vi.spyOn(document, 'removeEventListener');
     const { unmount } = renderHook(() => useNow(1000));
+    expect(vi.getTimerCount()).toBe(1);
+    const added = add.mock.calls.find(([type]) => type === 'visibilitychange')?.[1];
+    expect(added).toBeTypeOf('function');
     unmount();
-    expect(clear).toHaveBeenCalled();
-    expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
     expect(vi.getTimerCount()).toBe(0);
+    expect(remove).toHaveBeenCalledWith('visibilitychange', added);
   });
 });
