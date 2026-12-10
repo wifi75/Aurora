@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.9',
-    released: '2026-12-10T20:00:00Z',
+    released: '2026-12-10T19:05:21Z',
     kind: 'fixed',
     title: [
       "Satelliti: il Doppler non sposta più la radio a pagina chiusa",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.9',
-    released: '2026-12-10T20:00:00Z',
+    released: '2026-12-10T19:05:21Z',
     kind: 'fixed',
     title: [
       "FM dati automatico solo su 144.500",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.9',
-    released: '2026-12-10T20:00:00Z',
+    released: '2026-12-10T19:05:21Z',
     kind: 'new',
     title: [
       "SSTV: «Dimensione reale» anche in Trasmetti",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.9',
-    released: '2026-12-10T20:00:00Z',
+    released: '2026-12-10T19:05:21Z',
     kind: 'new',
     title: [
       "Pacchetto di assistenza: impostazioni della Sequenza",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.9',
-    released: '2026-12-10T20:00:00Z',
+    released: '2026-12-10T19:05:21Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
