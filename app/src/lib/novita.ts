@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.8',
-    released: '2026-12-10T19:00:00Z',
+    released: '2026-12-10T17:46:16Z',
     kind: 'fixed',
     title: [
       "SSTV: «+ Foto ricevuta» prende l’ultima foto",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.8',
-    released: '2026-12-10T19:00:00Z',
+    released: '2026-12-10T17:46:16Z',
     kind: 'fixed',
     title: [
       "SSTV: anteprima di Trasmetti più grande",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.8',
-    released: '2026-12-10T19:00:00Z',
+    released: '2026-12-10T17:46:16Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
