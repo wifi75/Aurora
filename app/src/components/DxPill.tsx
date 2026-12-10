@@ -7,7 +7,7 @@ import { countryOfCall } from '../lib/dxCountry';
 import { flagCode } from '../lib/flags';
 import { bandOf } from '../lib/format';
 import { dxQslStatus, type DxQslService } from '../lib/logStatus';
-import { lotwDateToShow, useLotwView } from '../lib/lotw';
+import { lotwIsRecent, useLotwView } from '../lib/lotw';
 import { usePrefs } from '../lib/prefs';
 import { senderOf } from '../lib/wishlist';
 import { useStation } from '../state/station';
@@ -67,14 +67,18 @@ function DxQslMarks({ call, status }: { call: string; status: StationStatus | nu
     };
   }, []);
   // la data LoTW di un messaggio e' quella di chi lo TRASMETTE (core: `lotw_of` sul mittente): il DX nominato come destinatario
-  // non la eredita (#187: «R3DIH UA9XYZ -10» con UA9XYZ su LoTW segnava LoTW anche su R3DIH)
+  // non la eredita (#187: «BB2BB UA9XYZ -10» con UA9XYZ su LoTW segnava LoTW anche su BB2BB)
   const fromDecode = decodes.find((d) => d.id >= 0 && d.lotw_last_upload && senderOf(d.text.replace(/[<>]/g, ''))?.call === key);
+  // l'ultima data vista per questo nominativo resta: se il DX esce dagli ultimi messaggi tenuti il segno non sparisce a meta' QSO
+  const lastSeen = useRef<{ call: string; date: string } | null>(null);
+  if (fromDecode?.lotw_last_upload) lastSeen.current = { call: key, date: fromDecode.lotw_last_upload };
+  const decodeDate = lastSeen.current?.call === key ? lastSeen.current.date : null;
   const known = knownCallsign(key);
-  // solo l'elenco ARRL con l'ultimo invio entro i mesi scelti, come Attivita' di banda e la scheda del nominativo: il «lotw: Y» di
-  // QRZ.com dice solo che l'operatore dichiara di accettare LoTW, non che sia iscritto o attivo (#187)
-  const lotw =
-    lotwDateToShow(fromDecode?.lotw_last_upload, lotwView, new Date()) !== null ||
-    lotwDateToShow(known?.lotw_last_upload ?? null, lotwView, new Date()) !== null;
+  // solo l'elenco ARRL con l'ultimo invio entro i mesi scelti in «Segna chi usa LoTW»; l'opzione di questa finestra e' esplicita, quindi
+  // vale anche con la barra di Attivita' di banda spenta. Il «lotw: Y» di QRZ.com dice solo che l'operatore dichiara di accettare LoTW,
+  // non che sia iscritto o attivo (#187): qui non conta (la scheda del nominativo, `CallsignTip`, lo mostra ancora come dato di QRZ)
+  const now = new Date();
+  const lotw = lotwIsRecent(decodeDate, lotwView.months, now) || lotwIsRecent(known?.lotw_last_upload ?? null, lotwView.months, now);
   const band = status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null;
   const mode = status?.mode ?? '';
   // il log si tiene per qualche minuto (niente riscaricamento a ogni cambio di DX) e si rilegge quando si registra un QSO o ne arriva

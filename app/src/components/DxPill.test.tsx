@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StationStatus } from '../api/schemas';
 import { useStation } from '../state/station';
 import { defaultPrefs, usePrefs } from '../lib/prefs';
+import { defaultLotwView, useLotwView } from '../lib/lotw';
 
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
@@ -82,6 +83,18 @@ describe('DxPill: LoTW and confirmations of the DX (#187)', () => {
     render(<DxPill status={on20} />);
     expect(await screen.findByTestId('dx-lotw')).toHaveTextContent('LoTW');
     expect(screen.queryByTestId('dx-qsl-state')).toBeNull();
+  });
+
+  it('shows the LoTW badge even with «mark LoTW users» of band activity off, and keeps it when the DX leaves the recent messages', async () => {
+    usePrefs.setState({ prefs: { ...defaultPrefs(), txDxQsl: true } });
+    useLotwView.setState({ view: { ...defaultLotwView(), enabled: false } });
+    useStation.setState({ decodes: [lotwDecode] });
+    vi.mocked(getLogQsos).mockResolvedValue({ total: 0, qsos: [], save_dialog: false });
+    render(<DxPill status={on20} />);
+    expect(await screen.findByTestId('dx-lotw')).toHaveTextContent('LoTW');
+    act(() => useStation.setState({ decodes: [{ ...lotwDecode, id: 9, text: 'CQ CC3CC JO31', lotw_last_upload: null }] }));
+    expect(screen.getByTestId('dx-lotw')).toBeInTheDocument();
+    useLotwView.setState({ view: defaultLotwView() });
   });
 
   it('does not give the DX the LoTW date of the station that called him (only the sender of a message counts)', async () => {
