@@ -32,6 +32,7 @@ import { BAUDS, applyCandidate, catIssue, catModesFor, filterModels, isSerialPor
 import { icomBaudWarning, presetApplied, presetFor, type RigPreset } from '../lib/rigPresets';
 import { Check, Help, Row } from './common';
 import { TxCheck } from './TxCheck';
+import { TransverterGroup } from './TransverterGroup';
 import { Actions, Cell, Cells, Field, Group, Message, Notes, Page } from './layout';
 import { useAutosave } from './useAutosave';
 import { selectSettingsTab } from '../lib/settingsWindow';
@@ -112,7 +113,8 @@ function Status({ snap }: { snap: CatSnapshot }) {
       </p>
       {status.state === 'connected' && rig ? (
         <Cells min={12}>
-          <Row name={t('cat.freq')}>{rig.frequency_hz === null ? '—' : `${(rig.frequency_hz / 1000).toFixed(3)} kHz`}</Row>
+          {/* la frequenza come la legge la radio: con il transverter acceso e' la IF (display e log mostrano quella operativa) */}
+          <Row name={snap.config.transverter?.enabled ? t('cat.xvtr.freqIf') : t('cat.freq')}>{rig.frequency_hz === null ? '—' : `${(rig.frequency_hz / 1000).toFixed(3)} kHz`}</Row>
           <Row name={t('cat.radiomode')}>{rig.mode ?? '—'}</Row>
           <Row name={t('cat.ptt.state')}>
             {rig.ptt ? t('cat.ptt.on') : t('cat.ptt.off')}
@@ -904,6 +906,8 @@ export function CatGroups({ part = 'all' }: { part?: 'all' | 'link' | 'profiles'
           ) : null}
         </Cells>
       </Group>
+
+      {config.backend !== 'none' ? <TransverterGroup config={config} set={set} /> : null}
 
       </>
       ) : null}

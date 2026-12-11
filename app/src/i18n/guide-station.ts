@@ -541,6 +541,44 @@ export const GUIDE_STATION: readonly GuideSection[] = [
     ],
   },
   {
+    id: 's-transverter',
+    title: ['[[sw.pg.radio]]: [[cat.xvtr.title]]', '[[sw.pg.radio]]: [[cat.xvtr.title]]', '[[sw.pg.radio]]: [[cat.xvtr.title]]', '[[sw.pg.radio]] : [[cat.xvtr.title]]', '[[sw.pg.radio]]: [[cat.xvtr.title]]', '[[sw.pg.radio]]: [[cat.xvtr.title]]'],
+    text: [
+      'Per chi lavora in VHF, UHF o microonde con un transverter pilotato da una radio (per esempio un IC-7000 a 144 MHz per i 10 GHz). La radio resta sulla frequenza intermedia (IF); Aurora mostra, usa e registra nel log la frequenza vera. Spento di fabbrica: se non lo accendi non cambia nulla.',
+      'For VHF, UHF or microwave operation with a transverter driven by a radio (for example an IC-7000 at 144 MHz for 10 GHz). The radio stays on the intermediate frequency (IF); Aurora shows, uses and logs the real frequency. Off by default: if you do not turn it on nothing changes.',
+      'Für den Betrieb auf VHF, UHF oder Mikrowelle mit einem Transverter, der von einem Funkgerät angesteuert wird (z. B. ein IC-7000 auf 144 MHz für 10 GHz). Das Funkgerät bleibt auf der Zwischenfrequenz (ZF); Aurora zeigt, nutzt und loggt die echte Frequenz. Ab Werk aus: Schaltest du es nicht ein, ändert sich nichts.',
+      'Pour le trafic VHF, UHF ou hyperfréquences avec un transverter piloté par une radio (par exemple un IC-7000 sur 144 MHz pour les 10 GHz). La radio reste sur la fréquence intermédiaire (FI) ; Aurora affiche, utilise et enregistre dans le log la vraie fréquence. Désactivé d’usine : si tu ne l’actives pas, rien ne change.',
+      'Para operar en VHF, UHF o microondas con un transverter excitado por una radio (por ejemplo un IC-7000 en 144 MHz para los 10 GHz). La radio se queda en la frecuencia intermedia (FI); Aurora muestra, usa y registra en el log la frecuencia real. Apagado de fábrica: si no lo enciendes no cambia nada.',
+      'Para operar em VHF, UHF ou micro-ondas com um transverter excitado por um rádio (por exemplo um IC-7000 em 144 MHz para os 10 GHz). O rádio fica na frequência intermédia (FI); o Aurora mostra, usa e regista no log a frequência real. Desligado de fábrica: se não o ligares nada muda.',
+    ],
+    steps: [
+      [
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], riquadro «[[cat.xvtr.title]]»: accendi «[[cat.xvtr.on]]». Per ogni transverter scegli «[[cat.xvtr.band]]» (per esempio 3cm), «[[cat.xvtr.if]]» (per esempio 2m), «[[cat.xvtr.lo]]» (per esempio 10224000) e «[[cat.xvtr.sign]]». Sotto la riga l’anteprima dice, per esempio, «144,100 MHz (IF) ↔ 10 368,100 MHz».',
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], “[[cat.xvtr.title]]” box: turn on “[[cat.xvtr.on]]”. For each transverter choose “[[cat.xvtr.band]]” (for example 3cm), “[[cat.xvtr.if]]” (for example 2m), “[[cat.xvtr.lo]]” (for example 10224000) and “[[cat.xvtr.sign]]”. Below the row the preview says, for example, “144.100 MHz (IF) ↔ 10 368.100 MHz”.',
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], Feld „[[cat.xvtr.title]]“: „[[cat.xvtr.on]]“ einschalten. Für jeden Transverter „[[cat.xvtr.band]]“ (z. B. 3cm), „[[cat.xvtr.if]]“ (z. B. 2m), „[[cat.xvtr.lo]]“ (z. B. 10224000) und „[[cat.xvtr.sign]]“ wählen. Unter der Zeile zeigt die Vorschau z. B. „144,100 MHz (ZF) ↔ 10 368,100 MHz“.',
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], cadre « [[cat.xvtr.title]] » : active « [[cat.xvtr.on]] ». Pour chaque transverter choisis « [[cat.xvtr.band]] » (par exemple 3cm), « [[cat.xvtr.if]] » (par exemple 2m), « [[cat.xvtr.lo]] » (par exemple 10224000) et « [[cat.xvtr.sign]] ». Sous la ligne l’aperçu indique, par exemple, « 144,100 MHz (FI) ↔ 10 368,100 MHz ».',
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], recuadro «[[cat.xvtr.title]]»: enciende «[[cat.xvtr.on]]». Para cada transverter elige «[[cat.xvtr.band]]» (por ejemplo 3cm), «[[cat.xvtr.if]]» (por ejemplo 2m), «[[cat.xvtr.lo]]» (por ejemplo 10224000) y «[[cat.xvtr.sign]]». Bajo la fila la vista previa dice, por ejemplo, «144,100 MHz (FI) ↔ 10 368,100 MHz».',
+        '[[nav.settings]] › [[sw.sec.station]] › [[sw.pg.radio]], quadro «[[cat.xvtr.title]]»: liga «[[cat.xvtr.on]]». Para cada transverter escolhe «[[cat.xvtr.band]]» (por exemplo 3cm), «[[cat.xvtr.if]]» (por exemplo 2m), «[[cat.xvtr.lo]]» (por exemplo 10224000) e «[[cat.xvtr.sign]]». Por baixo da linha a pré-visualização diz, por exemplo, «144,100 MHz (FI) ↔ 10 368,100 MHz».',
+      ],
+      [
+        'Scegli la banda del transverter (o una sua frequenza, uno spot) come sempre: alla radio va la IF, e da lì display, log, ADIF, spot e rapporti usano la frequenza vera. Alla riconnessione Aurora legge e basta, con l’ultimo transverter scelto. Scegliendo una banda senza transverter la radio torna diretta.',
+        'Choose the transverter band (or one of its frequencies, a spot) as usual: the IF goes to the radio, and from then on display, log, ADIF, spots and reports use the real frequency. On reconnection Aurora only reads, with the last chosen transverter. Choosing a band without a transverter makes the radio direct again.',
+        'Wähle das Transverter-Band (oder eine seiner Frequenzen, einen Spot) wie immer: Ans Funkgerät geht die ZF, und danach nutzen Anzeige, Log, ADIF, Spots und Berichte die echte Frequenz. Beim Wiederverbinden liest Aurora nur, mit dem zuletzt gewählten Transverter. Wählst du ein Band ohne Transverter, arbeitet das Funkgerät wieder direkt.',
+        'Choisis la bande du transverter (ou une de ses fréquences, un spot) comme d’habitude : la FI va à la radio, et ensuite affichage, log, ADIF, spots et rapports utilisent la vraie fréquence. À la reconnexion Aurora se contente de lire, avec le dernier transverter choisi. En choisissant une bande sans transverter, la radio redevient directe.',
+        'Elige la banda del transverter (o una de sus frecuencias, un spot) como siempre: a la radio va la FI, y desde ahí pantalla, log, ADIF, spots e informes usan la frecuencia real. Al reconectar Aurora solo lee, con el último transverter elegido. Al elegir una banda sin transverter la radio vuelve a ser directa.',
+        'Escolhe a banda do transverter (ou uma das suas frequências, um spot) como sempre: ao rádio vai a FI, e daí em diante visor, log, ADIF, spots e relatórios usam a frequência real. Ao religar o Aurora só lê, com o último transverter escolhido. Escolhendo uma banda sem transverter o rádio volta a ser direto.',
+      ],
+    ],
+    tip: [
+      'Con il segno «LO − IF» lo spettro è rovesciato: la banda laterale si inverte, scegli tu il modo della radio. Con un transverter in uso la correzione Doppler dei satelliti non funziona. Provato con prove automatiche, non ancora con un transverter vero: controlla la prima volta che la frequenza della radio sia quella attesa.',
+      'With the “LO − IF” sign the spectrum is mirrored: the sideband flips, choose the radio mode yourself. With a transverter in use the satellite Doppler correction does not work. Tested with automated tests, not yet with a real transverter: the first time, check that the radio frequency is the expected one.',
+      'Mit dem Vorzeichen „LO − ZF“ ist das Spektrum gespiegelt: Das Seitenband kehrt sich um, die Betriebsart des Funkgeräts wählst du selbst. Mit Transverter in Gebrauch funktioniert die Doppler-Korrektur der Satelliten nicht. Mit automatischen Tests geprüft, noch nicht mit einem echten Transverter: Prüfe beim ersten Mal, dass das Funkgerät auf der erwarteten Frequenz ist.',
+      'Avec le signe « LO − FI » le spectre est inversé : la bande latérale s’inverse, choisis toi-même le mode de la radio. Avec un transverter en service la correction Doppler des satellites ne fonctionne pas. Vérifié par des tests automatiques, pas encore avec un vrai transverter : la première fois, contrôle que la radio est sur la fréquence attendue.',
+      'Con el signo «LO − FI» el espectro se invierte: la banda lateral cambia, elige tú el modo de la radio. Con un transverter en uso la corrección Doppler de los satélites no funciona. Probado con pruebas automáticas, todavía no con un transverter real: la primera vez comprueba que la radio está en la frecuencia esperada.',
+      'Com o sinal «LO − FI» o espetro fica invertido: a banda lateral inverte-se, escolhe tu o modo do rádio. Com um transverter em uso a correção Doppler dos satélites não funciona. Testado com testes automáticos, ainda não com um transverter real: da primeira vez verifica que o rádio está na frequência esperada.',
+    ],
+  },
+  {
     id: 's-radio-display',
     title: ['[[sw.pg.radio]]: [[cat.share]], [[rd.title]]', '[[sw.pg.radio]]: [[cat.share]], [[rd.title]]', '[[sw.pg.radio]]: [[cat.share]], [[rd.title]]', '[[sw.pg.radio]] : [[cat.share]], [[rd.title]]', '[[sw.pg.radio]]: [[cat.share]], [[rd.title]]', '[[sw.pg.radio]]: [[cat.share]], [[rd.title]]'],
     text: [

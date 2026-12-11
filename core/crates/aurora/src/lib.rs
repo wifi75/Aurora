@@ -2208,6 +2208,11 @@ enum SatLink {
 
 impl SatRadioAdapter {
     fn link(&self) -> Result<SatLink, String> {
+        // i satelliti scrivono la frequenza direttamente alla radio, senza la conversione del transverter: con un transverter in uso il
+        // Doppler manderebbe alla radio la frequenza del cielo invece della IF, quindi si rifiuta
+        if let Some(band) = self.cat.transverter_active() {
+            return Err(format!("transverter {band} in uso: correzione Doppler dei satelliti non disponibile (scegli una banda senza transverter)"));
+        }
         match self.cat.hamlib() {
             Ok(h) => Ok(SatLink::Hamlib(h)),
             Err(e) => self.cat.cat4om().map(SatLink::Cat4om).map_err(|_| e.0),

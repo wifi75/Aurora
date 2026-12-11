@@ -7,6 +7,10 @@
 - FT8 (#193): false decodifiche come «CQ CQ6UXX/R FE06» (nominativo con /R e locatore di un altro continente) ora si scartano. Aggiunto il controllo di WSJT-X 3.3.0-beta6 (`ft8bvar.f90`) che passa nominativo e locatore dei CQ con /R nella tabella dei paesi; prima i nominativi con barra non si giudicavano. Prova automatica: il falso si scarta, un nominativo vero con /R e il suo locatore passano.
 - SSTV, Trasmetti (#189, Linux): tornando da Ricevi l'anteprima restava vuota (solo la scacchiera) pur con i livelli nell'elenco. Il compositore ora ridisegna l'immagine e le maniglie quando la scheda torna visibile e quando il browser restituisce il contesto del canvas. Provato con prova automatica e sul codice, non su Linux vero.
 
+### Aggiunto
+
+- Scostamento di frequenza per i transverter (richiesta di F5DQK): in Impostazioni › Stazione › Radio, riquadro «Transverter», spento di fabbrica. Per ogni banda (per esempio 3 cm) si sceglie la banda della radio usata come IF (per esempio 2 m), l'oscillatore locale in kHz e il segno (LO + IF, oppure LO − IF per i transverter con inversione), con l'anteprima «144,100 MHz (IF) ↔ 10 368,100 MHz». La radio resta in IF; display, bande, log, ADIF, spot e rapporti usano la frequenza vera. Si converte solo quando l'operatore sceglie una banda o una frequenza o la radio cambia; alla riconnessione si legge e basta. Frequenze non convertibili rifiutate con un errore chiaro. Con un transverter in uso la correzione Doppler dei satelliti non funziona. Provato con prove automatiche, non con un transverter vero.
+
 ## 1.6.11 - 2026-12-11
 
 ### Corretto

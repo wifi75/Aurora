@@ -1,4 +1,5 @@
 import type { CatBackend, CatCandidate, CatConfig, CatMode, CatModel } from '../api/client';
+import { transverterIssue } from './transverter';
 
 /** Le velocita' offerte (le stesse che accetta il core). */
 export const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200] as const;
@@ -77,7 +78,7 @@ export function catIssue(c: CatConfig): string | null {
   // la condivisione di Aurora aprirebbe la stessa porta a cui ci si vuole collegare: Aurora parlerebbe con se stessa
   if (c.share_enabled && /^(127\.0\.0\.1|localhost):(\d+)$/i.test(c.port) && Number(c.port.split(':')[1]) === c.share_port) return 'share_loop';
   if (!Number.isInteger(c.civ_address) || c.civ_address < 0 || c.civ_address > 255) return 'bad_civ';
-  return null;
+  return transverterIssue(c.transverter);
 }
 
 /** Tutte le scelte del modo scritto nella radio, nell'ordine della tendina. */

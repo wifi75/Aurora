@@ -1,3 +1,4 @@
+import type { TransverterConfig } from '../lib/transverter';
 import { AutomationCountriesSchema, AutomationStateSchema, type AutomationRules, type AutomationState } from './automation';
 import type { PotaSpot } from '../lib/potaSpots';
 import { historyParams, type HistoryFilter } from '../lib/history';
@@ -924,6 +925,8 @@ export interface CatConfig {
   hrd_port?: number;
   /** La radio di HRD (indice o nome); vuoto = la prima. */
   hrd_radio?: string;
+  /** Scostamento di frequenza per i transverter (spento di fabbrica): la radio lavora in IF, Aurora mostra e registra la frequenza operativa. */
+  transverter?: TransverterConfig;
 }
 
 export interface RigExtras {
