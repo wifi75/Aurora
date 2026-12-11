@@ -11,7 +11,7 @@ const UI_VERSION = typeof __AURORA_UI_VERSION__ === 'string' ? __AURORA_UI_VERSI
 /** I modi che Aurora decodifica e trasmette oggi: sigle tecniche, uguali in tutte le lingue. */
 const MODES = [
   'FT8', 'FT4', 'JT65', 'JT9', 'JT4', 'Q65', 'MSK144', 'FST4', 'FST4W', 'WSPR',
-  'PSK', 'QPSK31', 'RTTY', 'Amtor', 'CW', 'Olivia', 'Contestia', 'Throb', 'MT63', 'JTTY',
+  'PSK', 'QPSK31', 'RTTY', 'Amtor', 'NAVTEX', 'CW', 'Olivia', 'Contestia', 'Throb', 'MT63', 'JTTY',
   'SSTV', 'WEFAX', 'SAT',
 ] as const;
 

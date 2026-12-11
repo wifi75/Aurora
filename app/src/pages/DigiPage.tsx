@@ -91,6 +91,7 @@ const RADAR_H_MIN = 160;
 import { toast, toastAction } from '../lib/toast';
 import { useAudioInputMenu } from '../components/digi/useAudioInputMenu';
 import { useStation, useStatusPick } from '../state/station';
+import { NavtexPanel } from '../components/digi/NavtexPanel';
 import '../styles/digi.css';
 import '../styles/digi-dark.css';
 import '../styles/digi-log-corta.css';
@@ -106,7 +107,7 @@ const MT63_VARIANTS: readonly Mt63Variant[] = ['mt63_500s', 'mt63_500l', 'mt63_1
 const mt63Name = (v: Mt63Variant | undefined): string => (v ?? 'mt63_1000l').replace('mt63_', 'MT63-').toUpperCase();
 /** La banda di una variante di MT63 (Hz). */
 const mt63Bandwidth = (v: Mt63Variant | undefined): number => Number((v ?? 'mt63_1000l').slice(5, -1));
-const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63', jtty: 'JTTY' };
+const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63', jtty: 'JTTY', navtex: 'NAVTEX' };
 /** Secondi fra un CQ automatico e il successivo. */
 const AUTOCQ_DELAY_S = 8;
 const ACQ_DELAY_KEY = 'aurora-digi-acq-delay';
@@ -486,7 +487,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   // che non e' ancora partito
   // Auto (vedi lib/digiTxAuto.ts): l'interruttore accanto a TX. Si ricorda fra un avvio e l'altro nelle viste, ma da solo non trasmette
   // mai: la trasmissione la apre soltanto un tasto premuto qui sotto in `txEdit`. In fonia (SSB) non c'e' testo da mandare: spento.
-  const autoOn = views.autoTx === true && s.mode !== 'ssb';
+  const autoOn = views.autoTx === true && s.mode !== 'ssb' && s.mode !== 'navtex';
   // owned: la trasmissione in corso l'ha aperta Auto (solo quella Auto la richiude); opening: un'apertura in viaggio (i tasti restano
   // nella finestra, niente secondo PTT); closing: Auto ha chiesto il ritorno in RX e il motore sta finendo; reopen: durante la chiusura
   // l'operatore ha scritto ancora, a fine trasmissione si riapre con quel testo
@@ -2284,7 +2285,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         { label: t('digi.mi.rx'), checked: !sending, onSelect: () => (sending ? toggleTx() : undefined) },
         { label: t('digi.mi.tx'), checked: sending, shortcut: 'Pausa', onSelect: () => (sending ? undefined : toggleTx()) },
         // Auto anche dal menu, cosi' c'e' pure con la barra di stato nascosta; in fonia non ha senso e non compare
-        ...(s.mode !== 'ssb' ? [{ label: t('digi.mi.autoTx'), checked: views.autoTx === true, onSelect: () => setView({ autoTx: views.autoTx !== true }) }] : []),
+        ...(s.mode !== 'ssb' && s.mode !== 'navtex' ? [{ label: t('digi.mi.autoTx'), checked: views.autoTx === true, onSelect: () => setView({ autoTx: views.autoTx !== true }) }] : []),
         'sep',
         { label: t('digi.mi.seekLeft'), onSelect: () => seek('left') },
         { label: t('digi.mi.seekRight'), onSelect: () => seek('right') },
@@ -2575,7 +2576,12 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     </pre>
     </>
   );
-  const txPart = (
+  // NAVTEX: solo ricezione, al posto della finestra di trasmissione l'elenco dei messaggi
+  const txPart = s.mode === 'navtex' ? (
+    <div className="digi-txwrap" data-label={t('navtex.title')} style={{ flex: `${1 - rxFrac} 1 0`, overflow: 'auto' }}>
+      <NavtexPanel />
+    </div>
+  ) : (
     <div
       className="digi-txwrap"
       data-label={t('digi.tx.title')}
@@ -2750,7 +2756,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           {contestModeButtons()}
         </div>
       ) : null}
-      {s.mode !== 'ssb' && textContest === null && (
+      {s.mode !== 'ssb' && s.mode !== 'navtex' && textContest === null && (
         <div className="digi-bandbar">
           <FreqPicker
             bands={visibleBands(chosenBands, status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null)}
@@ -2944,7 +2950,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             else toggleTx();
           }}
           autoTx={views.autoTx === true}
-          autoTxDisabled={s.mode === 'ssb'}
+          autoTxDisabled={s.mode === 'ssb' || s.mode === 'navtex'}
           onToggleAutoTx={() => setView({ autoTx: views.autoTx !== true })}
           onToggleSquelch={() => toggleSetting('squelch', 'toggle')}
           onToggleAfc={() => toggleSetting('afc', 'toggle')}

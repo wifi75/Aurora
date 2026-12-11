@@ -1,6 +1,7 @@
 import { useFox } from './fox';
 import { noteTrPeriod, periodSecs } from '../lib/period';
 import { emitDigi } from '../lib/digiBus';
+import { startNavtex } from '../lib/navtex';
 import { emitSstv } from '../lib/sstvBus';
 import { emitWefax } from '../lib/wefaxBus';
 import { create } from 'zustand';
@@ -366,6 +367,8 @@ export const useStation = create<StationState>((set) => ({
         break;
       case 'digi':
         // come l'SSTV: il testo va solo a chi lo mostra
+        // i messaggi NAVTEX si raccolgono anche con la pagina chiusa
+        startNavtex();
         emitDigi(event);
         break;
       case 'tx_halted':

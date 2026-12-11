@@ -1,0 +1,15 @@
+/* NAVTEX: elenco dei messaggi ricevuti (colori dal tema, chiaro e scuro) */
+.navtex { display: flex; flex-direction: column; gap: 6px; min-height: 0; color: var(--text); }
+.navtex-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.navtex-freqs { color: var(--text-muted); font-size: 0.9em; flex: 1; }
+.navtex-filter { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.9em; }
+.navtex-filter > span { color: var(--text-muted); margin-left: 6px; }
+.navtex-filter label { display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-data); }
+.navtex-empty { color: var(--text-muted); margin: 4px 0; }
+.navtex-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 40vh; border: 1px solid var(--border); background: var(--panel-raised); }
+.navtex-msg { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.navtex-msg--important { border-left: 3px solid var(--accent); }
+.navtex-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.9em; color: var(--text-muted); }
+.navtex-meta b { color: var(--text); font-family: var(--font-data); }
+.navtex-incomplete { color: var(--danger, var(--accent)); }
+.navtex-text { margin: 2px 0 0; white-space: pre-wrap; font-family: var(--font-data); color: var(--text); }
