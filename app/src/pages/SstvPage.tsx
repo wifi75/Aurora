@@ -34,6 +34,7 @@ const TEXT_MODES: [string, string][] = [
   ['mt63', 'MT63'],
   ['jtty', 'JTTY'],
   ['amtor', 'Amtor'],
+  ['navtex', 'NAVTEX'],
   ['rtty', 'RTTY'],
   ['cw', 'CW'],
   ['olivia', 'Olivia'],

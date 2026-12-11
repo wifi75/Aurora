@@ -177,7 +177,7 @@ function WefaxBody({ solo }: { solo: boolean }) {
           aria-label={t('digi.menu.mode')}
           onChange={(e) => {
             if (e.target.value === 'sstv') window.location.hash = '#/sstv';
-            else if (e.target.value !== 'wefax') void gotoTextMode(e.target.value as 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty');
+            else if (e.target.value !== 'wefax') void gotoTextMode(e.target.value as 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty' | 'navtex');
           }}
         >
           <option value="psk31">PSK31</option>
@@ -187,6 +187,7 @@ function WefaxBody({ solo }: { solo: boolean }) {
           <option value="mt63">MT63</option>
           <option value="jtty">JTTY</option>
           <option value="amtor">Amtor</option>
+          <option value="navtex">NAVTEX</option>
           <option value="rtty">RTTY</option>
           <option value="cw">CW</option>
           <option value="olivia">Olivia</option>

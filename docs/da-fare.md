@@ -3,6 +3,7 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
+- [ ] #191 (Sylvian) 🟢 NAVTEX in sola ricezione fatto in locale, NON pubblicato (modo `navtex` sopra il ricevitore Amtor, elenco dei messaggi con filtro, Guida e otto lingue); da provare in onda su 518/490 kHz. RTL-SDR: deciso dal proprietario «in futuro», non ora. Risposta a Sylvian da dare alla pubblicazione
 - [ ] 1.6.5 pubblicata: provare l'opzione LoTW/conferme nella finestra Trasmissione (#187) e l'opzione Split col solo interruttore (#182); rispondere a Vladimir (#187) e Pere (#182) e avvisare il portale (lo fa il proprietario)
 - [ ] 1.6.4 pubblicata: provare con una radio vera e «Split: Radio» che, se lo split non viene applicato, Aurora non trasmette in quel periodo (avviso «Trasmissione annullata: split non applicato») e riprova al periodo dopo
 - [ ] Lorenzo (finestra degli avvisi, pubblicata nella 1.6.0): provarla nel programma Windows (seconda finestra del guscio) e con la radio; dopo: regole per banda/modo, avvisi dagli spot del cluster, stato USA anche per stazioni mai collegate (archivio nominativo->stato), nuovo continente per banda e dal programma, CQ verso un paese, attivita' per banda mondiale (serve una sorgente), interruttore «fissa» della finestrella dalla pagina (dettagli in `docs/analisi-avvisi.md`)

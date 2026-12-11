@@ -2275,7 +2275,7 @@ export type Mt63Variant = 'mt63_500s' | 'mt63_500l' | 'mt63_1000s' | 'mt63_1000l
 
 export interface DigiSettings {
   /** `ssb`: fonia, senza decodifica ne' testo trasmesso (log e contest). */
-  mode: 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty';
+  mode: 'psk31' | 'psk63' | 'rtty' | 'cw' | 'ssb' | 'olivia' | 'contestia' | 'qpsk31' | 'throb' | 'amtor' | 'mt63' | 'jtty' | 'navtex';
   /** Olivia: 8 toni in 250 Hz di base (assente nei motori di prima). */
   olivia?: OliviaSettings;
   /** Contestia: 16 toni in 500 Hz di base (assente nei motori di prima). */

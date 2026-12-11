@@ -297,7 +297,7 @@ export function ModeSettingsFields({
             <input type="checkbox" checked={s.squelch_on} onChange={(e) => onSave({ squelch_on: e.target.checked })} />
             {t('digi.mi.squelch')}
           </label>
-          {allModes ? null : isRtty ? rttyRx : isCw ? cwRx : isOlivia && isOliviaMode(s.mode) ? <OliviaFields key="olivia" settings={s} mode={s.mode} snrDb={snrDb} onSave={onSave} /> : s.mode === 'throb' || s.mode === 'amtor' || s.mode === 'mt63' || s.mode === 'jtty' ? <p className="sstv-hint">{t(s.mode === 'throb' ? 'digi.ms.throbNote' : s.mode === 'mt63' ? 'digi.ms.mt63Note' : s.mode === 'jtty' ? 'digi.ms.jttyNote' : 'digi.ms.amtorNote')}</p> : pskRx}
+          {allModes ? null : isRtty ? rttyRx : isCw ? cwRx : isOlivia && isOliviaMode(s.mode) ? <OliviaFields key="olivia" settings={s} mode={s.mode} snrDb={snrDb} onSave={onSave} /> : s.mode === 'throb' || s.mode === 'amtor' || s.mode === 'navtex' || s.mode === 'mt63' || s.mode === 'jtty' ? <p className="sstv-hint">{t(s.mode === 'throb' ? 'digi.ms.throbNote' : s.mode === 'mt63' ? 'digi.ms.mt63Note' : s.mode === 'jtty' ? 'digi.ms.jttyNote' : s.mode === 'navtex' ? 'digi.ms.navtexNote' : 'digi.ms.amtorNote')}</p> : pskRx}
         </>,
       )}
       {section(

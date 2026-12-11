@@ -128,6 +128,8 @@ pub enum DigiMode {
     Throb,
     /// Amtor FEC (SITOR-B, vedi `amtor`): FSK 100 baud, 170 Hz; in LSB mark e space si scambiano.
     Amtor,
+    /// NAVTEX (vedi `navtex`): il ricevitore Amtor con il riconoscimento dei messaggi `ZCZC B1B2nn` ... `NNNN`; solo ricezione.
+    Navtex,
     /// MT63 (64 portanti, vedi `mt63`): la variante in [`DigiSettings::mt63`]; in LSB lo spettro si rovescia.
     Mt63,
     /// JTTY di WSJT-X 3.3.0 (4-GFSK a 31,25 baud, trame da 1,888 s, vedi `jtty`): la frequenza e' quella del tono piu' basso; solo USB.
@@ -143,7 +145,7 @@ impl DigiMode {
         }
     }
 
-    pub const ALL: [DigiMode; 12] = [
+    pub const ALL: [DigiMode; 13] = [
         DigiMode::Psk31,
         DigiMode::Psk63,
         DigiMode::Rtty,
@@ -156,6 +158,7 @@ impl DigiMode {
         DigiMode::Amtor,
         DigiMode::Mt63,
         DigiMode::Jtty,
+        DigiMode::Navtex,
     ];
 
     pub fn id(self) -> &'static str {
@@ -170,6 +173,7 @@ impl DigiMode {
             DigiMode::Qpsk31 => "qpsk31",
             DigiMode::Throb => "throb",
             DigiMode::Amtor => "amtor",
+            DigiMode::Navtex => "navtex",
             DigiMode::Mt63 => "mt63",
             DigiMode::Jtty => "jtty",
         }
@@ -187,6 +191,7 @@ impl DigiMode {
             DigiMode::Qpsk31 => "QPSK31",
             DigiMode::Throb => "Throb",
             DigiMode::Amtor => "Amtor",
+            DigiMode::Navtex => "NAVTEX",
             DigiMode::Mt63 => "MT63",
             DigiMode::Jtty => "JTTY",
         }
@@ -201,13 +206,18 @@ impl DigiMode {
             DigiMode::Psk31 => Some(PskMode::Psk31),
             DigiMode::Psk63 => Some(PskMode::Psk63),
             DigiMode::Qpsk31 => Some(PskMode::Qpsk31),
-            DigiMode::Rtty | DigiMode::Cw | DigiMode::Ssb | DigiMode::Olivia | DigiMode::Contestia | DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63 | DigiMode::Jtty => None,
+            DigiMode::Rtty | DigiMode::Cw | DigiMode::Ssb | DigiMode::Olivia | DigiMode::Contestia | DigiMode::Throb | DigiMode::Amtor | DigiMode::Navtex | DigiMode::Mt63 | DigiMode::Jtty => None,
         }
     }
 
     /// Il modo ha un ricevitore e un trasmettitore di testo (in SSB parla l'operatore).
     pub fn is_text(self) -> bool {
         self != DigiMode::Ssb
+    }
+
+    /// Il modo trasmette testo: non in SSB (parla l'operatore) e non in NAVTEX (solo ricezione).
+    pub fn transmits_text(self) -> bool {
+        !matches!(self, DigiMode::Ssb | DigiMode::Navtex)
     }
 
     /// Olivia o Contestia: quale delle due varianti.
@@ -293,7 +303,7 @@ pub enum DigiError {
     Busy,
     NoTransmitter,
     Empty,
-    /// In SSB non si trasmette testo.
+    /// In SSB non si trasmette testo; NAVTEX e' solo ricezione.
     NoTextMode,
     Io(String),
     Tx(String),
@@ -307,7 +317,7 @@ impl std::fmt::Display for DigiError {
             DigiError::Busy => write!(f, "trasmissione gia' in corso"),
             DigiError::NoTransmitter => write!(f, "nessuna catena di trasmissione"),
             DigiError::Empty => write!(f, "testo vuoto"),
-            DigiError::NoTextMode => write!(f, "in SSB non si trasmette testo: parla al microfono"),
+            DigiError::NoTextMode => write!(f, "in SSB non si trasmette testo (parla al microfono) e NAVTEX e' solo ricezione"),
             DigiError::Io(e) | DigiError::Tx(e) => write!(f, "{e}"),
         }
     }
@@ -830,7 +840,7 @@ impl DigiSettings {
             // il ricevitore cerca da solo il segnale entro il margine di sincronismo: l'AFC non lo sposta
             DigiMode::Olivia | DigiMode::Contestia => 0.0,
             DigiMode::Throb => crate::throb::afc_limit_hz(self.throb) as f32,
-            DigiMode::Amtor => crate::amtor::AFC_LIMIT_HZ as f32,
+            DigiMode::Amtor | DigiMode::Navtex => crate::amtor::AFC_LIMIT_HZ as f32,
             // il ricevitore MT63 cerca da solo il segnale fino a 8 portanti sopra e sotto: l'AFC non lo sposta
             DigiMode::Mt63 => 0.0,
             // JTTY: il ricevitore cerca da solo entro la tolleranza
@@ -1458,6 +1468,10 @@ impl DigiService {
     /// Il testo da trasmettere diventa audio con il modo e la frequenza scelti; `lsb`: la radio e' in LSB (RTTY: mark e space invertiti).
     /// Olivia e Contestia con toni e banda fuori dalla banda audio danno un'onda vuota.
     pub fn wave_of(text: &str, s: &DigiSettings, lsb: bool) -> Vec<f32> {
+        if s.mode == DigiMode::Navtex {
+            // NAVTEX: solo ricezione
+            return Vec::new();
+        }
         if s.olivia_settings().is_some() || matches!(s.mode, DigiMode::Throb | DigiMode::Amtor | DigiMode::Mt63 | DigiMode::Jtty) {
             return live::modulator(s, lsb).map(|mut m| crate::tx_stream::whole(&mut m, text)).unwrap_or_default();
         }
@@ -1550,7 +1564,7 @@ impl DigiService {
 
     /// `NoTextMode` se il modo scelto non trasmette testo (SSB).
     pub(crate) fn text_mode_or_err(&self) -> Result<(), DigiError> {
-        if self.settings().mode.is_text() { Ok(()) } else { Err(DigiError::NoTextMode) }
+        if self.settings().mode.transmits_text() { Ok(()) } else { Err(DigiError::NoTextMode) }
     }
 
     /// La frequenza audio di trasmissione adesso (per la portante di `<TUNE>`).
@@ -1630,6 +1644,8 @@ enum Demod {
     Throb(Box<crate::throb::ThrobLink>),
     /// Amtor FEC (12 kHz, nessun ricampionamento).
     Amtor(Box<crate::amtor::AmtorLink>),
+    /// NAVTEX: il ricevitore Amtor piu' i messaggi (12 kHz).
+    Navtex(Box<crate::navtex::NavtexLink>),
     /// MT63 (ricevitore a 8 kHz dietro il decimatore).
     Mt63(Box<crate::mt63::Mt63Link>),
     /// JTTY (12 kHz, nessun ricampionamento).
@@ -1661,6 +1677,10 @@ impl Demod {
         if s.mode == DigiMode::Amtor {
             // in LSB mark e space si scambiano; esce testo solo agganciati ai caratteri (nel rumore niente)
             return Demod::Amtor(Box::new(crate::amtor::AmtorLink::new(s.rx_freq_hz, lsb, s.afc_on)));
+        }
+        if s.mode == DigiMode::Navtex {
+            // come Amtor (in LSB mark e space si scambiano), con i messaggi riconosciuti
+            return Demod::Navtex(Box::new(crate::navtex::NavtexLink::new(s.rx_freq_hz, lsb, s.afc_on)));
         }
         if s.mode == DigiMode::Jtty {
             return Demod::Jtty(Box::new(crate::jtty::JttyLink::spawn(s.rx_freq_hz)));
@@ -1720,6 +1740,7 @@ impl Demod {
             Demod::Olivia(d) => d.frequency(),
             Demod::Throb(d) => d.frequency(),
             Demod::Amtor(d) => d.frequency(),
+            Demod::Navtex(d) => d.frequency(),
             Demod::Mt63(d) => d.frequency(),
             Demod::Jtty(d) => d.frequency(),
             Demod::Off(hz) => *hz,
@@ -1736,6 +1757,7 @@ impl Demod {
             Demod::Olivia(d) => Some(d.snr_db()),
             Demod::Throb(d) => Some(d.snr_db()),
             Demod::Amtor(d) => Some(d.snr_db()),
+            Demod::Navtex(d) => Some(d.snr_db()),
             Demod::Mt63(d) => Some(d.snr_db()),
             Demod::Jtty(d) => Some(d.snr_db()),
             Demod::Off(_) => None,
@@ -1748,7 +1770,7 @@ impl Demod {
             Demod::Psk(d) => (d.imd_db(), Some(d.metric()), None),
             Demod::Cw(d) => (None, None, Some(d.wpm())),
             Demod::CwFast(h, _) => (None, None, Some(h.fine().wpm())),
-            Demod::Rtty(_) | Demod::Olivia(_) | Demod::Throb(_) | Demod::Amtor(_) | Demod::Mt63(_) | Demod::Jtty(_) | Demod::Off(_) => (None, None, None),
+            Demod::Rtty(_) | Demod::Olivia(_) | Demod::Throb(_) | Demod::Amtor(_) | Demod::Navtex(_) | Demod::Mt63(_) | Demod::Jtty(_) | Demod::Off(_) => (None, None, None),
         }
     }
 
@@ -1771,6 +1793,7 @@ impl Demod {
             Demod::Olivia(_) => {}
             Demod::Throb(d) => d.steer(hz),
             Demod::Amtor(d) => d.steer(hz),
+            Demod::Navtex(d) => d.steer(hz),
             // il ricevitore cerca da solo il segnale entro il suo margine
             Demod::Mt63(_) => {}
             Demod::Jtty(d) => d.steer(hz),
@@ -1790,6 +1813,7 @@ impl Demod {
             Demod::Throb(d) => (Some(d.snr_db()), (crate::throb::ThrobRx::threshold_db(), crate::throb::ThrobRx::threshold_db() - 3.0)),
             // Amtor: la quota di coppie buone in dB (0 = tutte buone)
             Demod::Amtor(d) => (Some(d.snr_db()), (-3.0, -9.0)),
+            Demod::Navtex(d) => (Some(d.snr_db()), (-3.0, -9.0)),
             Demod::Mt63(d) => (Some(d.snr_db()), (crate::mt63::Mt63Rx::threshold_db(), crate::mt63::Mt63Rx::threshold_db() - 3.0)),
             // JTTY: il rapporto dell'ultima trama (non se ne usa l'AFC)
             Demod::Jtty(d) => (Some(d.snr_db()), (-20.0, -25.0)),
@@ -1815,9 +1839,18 @@ impl Demod {
             Demod::Olivia(d) => d.signal(),
             Demod::Throb(d) => d.signal(),
             Demod::Amtor(d) => d.signal(),
+            Demod::Navtex(d) => d.signal(),
             Demod::Mt63(d) => d.signal(),
             Demod::Jtty(d) => d.signal(),
             Demod::Off(_) => (-90.0, false),
+        }
+    }
+
+    /// NAVTEX: i messaggi chiusi dall'ultima volta (vuoto negli altri modi).
+    fn take_navtex(&mut self) -> Vec<crate::navtex::NavtexMessage> {
+        match self {
+            Demod::Navtex(d) => d.take_messages(),
+            _ => Vec::new(),
         }
     }
 
@@ -1850,6 +1883,7 @@ impl Demod {
             Demod::Olivia(d) => (d.process(audio), Vec::new()),
             Demod::Throb(d) => (d.process(audio), Vec::new()),
             Demod::Amtor(d) => (d.process(audio), Vec::new()),
+            Demod::Navtex(d) => (d.process(audio), Vec::new()),
             Demod::Mt63(d) => (d.process(audio), Vec::new()),
             Demod::Jtty(d) => (d.process(audio), Vec::new()),
             Demod::Off(_) => (String::new(), Vec::new()),
@@ -1927,6 +1961,11 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, settings: DigiSettings) {
                 if !text.is_empty() {
                     let weak = (!weak.is_empty()).then_some(weak);
                     inner.emit(DigiEvent { kind: "rx_text".into(), text: Some(text), weak, mode: Some(mode.id().into()), ..DigiEvent::default() });
+                }
+                // NAVTEX: ogni messaggio chiuso (intestazione B1B2nn in `message`, testo in `text`, `state` complete o incomplete)
+                for m in demod.take_navtex() {
+                    let state = if m.complete { "complete" } else { "incomplete" };
+                    inner.emit(DigiEvent { kind: "navtex".into(), message: Some(m.header()), text: Some(m.text), state: Some(state.into()), mode: Some(mode.id().into()), ..DigiEvent::default() });
                 }
                 // il provvisorio dopo il definitivo: la finestra toglie quello vecchio e mostra il nuovo in coda
                 if let Some(prov) = demod.take_provisional() {
@@ -2243,6 +2282,33 @@ mod tests {
                 let bad = Demod::new(&s, !lsb).process(&wave).0;
                 assert!(!bad.contains("IU3ABC"), "{v:?} lsb {lsb}, banda sbagliata: {bad:?}");
             }
+        }
+    }
+
+    /// NAVTEX dal servizio: si riceve un messaggio dell'onda di Amtor (USB e LSB), non si trasmette.
+    #[test]
+    fn navtex_solo_ricezione_dal_servizio() {
+        assert_eq!(DigiMode::from_id("navtex"), Some(DigiMode::Navtex));
+        assert!(DigiMode::Navtex.is_text() && !DigiMode::Navtex.transmits_text() && DigiMode::Amtor.transmits_text());
+        let s = DigiSettings { mode: DigiMode::Navtex, rx_freq_hz: 1000.0, tx_freq_hz: 1000.0, ..DigiSettings::default() };
+        assert!(DigiService::wave_of("ZCZC EA01", &s, false).is_empty());
+        let amtor = DigiSettings { mode: DigiMode::Amtor, ..s.clone() };
+        for lsb in [false, true] {
+            let mut d = Demod::new(&s, lsb);
+            assert!(matches!(d, Demod::Navtex(..)));
+            let mut wave = vec![0.0; 6000];
+            wave.extend(DigiService::wave_of("ZCZC SB03
+NW 5 IU3ABC
+NNNN
+", &amtor, lsb));
+            wave.extend(vec![0.0; 12_000]);
+            let mut msgs = Vec::new();
+            for b in wave.chunks(1200) {
+                d.process(b);
+                msgs.extend(d.take_navtex());
+            }
+            assert_eq!(msgs.len(), 1, "lsb {lsb}: {msgs:?}");
+            assert_eq!((msgs[0].header().as_str(), msgs[0].text.as_str(), msgs[0].complete), ("SB03", "NW 5 IU3ABC", true));
         }
     }
 
