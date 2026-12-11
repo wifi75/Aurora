@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Scostamento di frequenza per i transverter (richiesta di F5DQK): in Impostazioni › Stazione › Radio, riquadro «Transverter», spento di fabbrica. Per ogni banda (per esempio 3 cm) si sceglie la banda della radio usata come IF (per esempio 2 m), l'oscillatore locale in kHz e il segno (LO + IF, oppure LO − IF per i transverter con inversione), con l'anteprima «144,100 MHz (IF) ↔ 10 368,100 MHz». La radio resta in IF; display, bande, log, ADIF, spot e rapporti usano la frequenza vera. Si converte solo quando l'operatore sceglie una banda o una frequenza o la radio cambia; alla riconnessione si legge e basta. Frequenze non convertibili rifiutate con un errore chiaro. Con un transverter in uso la correzione Doppler dei satelliti non funziona. Provato con prove automatiche, non con un transverter vero.
+
 ## 1.6.11 - 2026-12-11
 
 ### Corretto
