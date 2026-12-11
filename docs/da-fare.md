@@ -46,6 +46,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 - [ ] Avvisi di aggiornamento: provarli dal vivo (finestrella «Vuoi aggiornare?», cartolina del tray)
 - [ ] Finestrella di aggiornamento nativa prima dell'apertura di Aurora (solo se la vuoi)
 - [x] #189 (Les G0): pulsante «Dimensione reale» nella scheda Trasmetti dell'SSTV (anteprima ai pixel del modo, con scorrimento), PUBBLICATO nella 1.6.9 (2026-12-10)
+- [x] #189 (Les G0): scheda Trasmetti dell'SSTV con la disposizione di Ricevi (anteprima grande, striscia spettro/cascata, riquadri spostabili), PUBBLICATO nella 1.6.10 (2026-12-11)
 
 ## Utenti in attesa
 - [ ] #83 Vladimir (IC-820H, ex #72): con la 0.11.306 il Doppler della ricezione va, ma la trasmissione (uplink) no; il modo non cambia (RX USB, TX LSB, a mano) e il SUB non si accende. Pacchetto B8024BF8 da leggere
