@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.10: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.11: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.11**: Leichterer Wasserfall auf PCs mit wenigen Prozessoren: bei „Langsamer PC“ oder wenn der Wasserfall hinterherhinkt wird er sparsamer berechnet, die Dekodierung erhält immer das ganze Audio (#186); kleinere Korrekturen.
 - **1.6.10**: SSTV, Registerkarte Senden mit dem Layout von Empfangen: große Vorschau, Streifen mit Spektrum und Wasserfall darunter, verschiebbare Bereiche und „Anordnung zurücksetzen“ (#189); Anleitung aktualisiert; kleinere Korrekturen.
 - **1.6.9**: Satelliten: Doppler verstellt das Funkgerät bei geschlossener Seite nicht mehr (#190); automatisches FM-Daten nur auf 144,500 (#188); SSTV, Registerkarte Senden: Schaltfläche „Originalgröße“ (#189); Supportpaket mit den Einstellungen der Sequenz (#182); kleinere Korrekturen.
 - **1.6.8**: SSTV, Registerkarte Senden: „+ Empfangenes Foto“ nimmt immer das zuletzt empfangene Bild; größere Vorschau der Komposition auf breiten Bildschirmen (#189); kleinere Fehlerbehebungen.

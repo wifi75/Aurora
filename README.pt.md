@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.10: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.11: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.11**: Cascata mais leve nos PCs com poucos processadores: com «PC lento» ligado ou quando a cascata fica para trás é calculada de forma mais leve, a descodificação recebe sempre todo o áudio (#186); correções menores.
 - **1.6.10**: SSTV, separador Transmitir com a disposição de Receber: pré-visualização grande, faixa de espetro e cascata por baixo, painéis móveis e «Repor disposição» (#189); Guia atualizado; correções menores.
 - **1.6.9**: Satélites: o Doppler já não move o rádio com a página fechada (#190); FM dados automático só em 144,500 (#188); SSTV, separador Transmitir: botão «Tamanho real» (#189); pacote de assistência com as definições da Sequência (#182); correções menores.
 - **1.6.8**: SSTV, separador Transmitir: «+ Foto recebida» usa sempre a última imagem chegada; pré-visualização da composição maior em ecrã largo (#189); correções menores.

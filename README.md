@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.10: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.11: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.11**: Lighter waterfall on PCs with few processors: with "Slow PC" on or when the waterfall falls behind it is computed in a lighter way, decoding always gets all the audio (#186); minor bug fixes.
 - **1.6.10**: SSTV Transmit tab with the same layout as Receive: large preview, spectrum and waterfall strip below, movable panels and "Reset layout" (#189); Guide updated; minor bug fixes.
 - **1.6.9**: Satellites: Doppler no longer moves the radio with the page closed (#190); automatic FM data only on 144.500 (#188); SSTV Transmit tab: "Actual size" button (#189); support package with the Sequence settings (#182); minor bug fixes.
 - **1.6.8**: SSTV Transmit tab: "+ Received picture" always takes the latest picture received; larger composition preview on wide screens (#189); minor bug fixes.

@@ -2,9 +2,12 @@
 
 ## Non rilasciato
 
+## 1.6.11 - 2026-12-11
+
 ### Corretto
 
 - Cascata nera o ferma sui PC con pochi processori (#186): cascata piu' leggera in automatico. Quando e' accesa la modalita' «PC lento» o la coda dell'audio verso la cascata supera la meta', l'audio si filtra e si decima vicino ai 12 kHz prima della trasformata (a 48 kHz FFT da 16384 punti invece di 65536) con gli stessi canali da 0,732 Hz, gli stessi livelli e l'anti-click; con la coda oltre meta' si calcola una riga su due (la saltata ripete la precedente), mentre decodifica e livello ricevono sempre ogni blocco. Accensione e spegnimento con isteresi e una riga nel registro. Sui PC normali la cascata resta identica (stessa impronta delle righe). Provata con prove automatiche e misure (circa da 2 a 2,7 volte meno lavoro per riga), non su un PC vecchio vero.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.10 - 2026-12-11
 
