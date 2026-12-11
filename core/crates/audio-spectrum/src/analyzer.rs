@@ -3,6 +3,7 @@ use std::{collections::VecDeque, sync::Arc};
 use rustfft::{num_complex::Complex, Fft, FftPlanner};
 
 use crate::click::{ClickDetector, ClickSpan};
+use crate::light::{decimation_factor, filtered, lowpass_taps};
 
 /// Fino a 5000 Hz, come il Wide Graph di JTDX (`iz = nint(5000/df3)` in `symspec.f90`); la cascata mostra poi
 /// solo la parte che passa dal filtro della radio.
@@ -81,6 +82,82 @@ pub struct SpectrumAnalyzer {
     pad: u64,
     taper: u64,
     anticlick: Option<bool>,
+    rate: u32,
+    /// La cascata leggera, preparata alla prima accensione.
+    light: Option<Light>,
+    light_on: bool,
+    skip_rows: bool,
+    skip_toggle: bool,
+    last_row: Vec<u8>,
+    computed: u64,
+}
+
+/// La finestra di Nuttall di WSJT-X su `n` campioni, con la stessa energia della gaussiana di prima.
+fn nuttall_window(n: usize, rate: f32) -> Vec<f32> {
+    // `symspec.f90` di WSJT-X: `xc(0:n-1) = w3(1:n) * xc` con `w3` di Nuttall su tutta la FFT (1,365 s). Ogni riga raccoglie
+    // circa mezzo secondo di segnale (tre simboli FT8): la traccia resta continua e i toni, larghi 1,4 Hz, restano separati.
+    let raw: Vec<f32> = (0..n)
+        .map(|k| {
+            let x = 2.0 * std::f64::consts::PI * k as f64 / n as f64;
+            let [a0, a1, a2, a3] = NUTTALL.map(f64::from);
+            (a0 + a1 * x.cos() + a2 * (2.0 * x).cos() + a3 * (3.0 * x).cos()) as f32
+        })
+        .collect();
+    // stessa energia della gaussiana di prima (somma dei quadrati sqrt(pi/2) * larghezza): il rumore resta dov'era. L'energia cresce con la
+    // frequenza di campionamento come la somma dei quadrati: con l'audio decimato toni e rumore restano allo stesso livello
+    let old_energy = (std::f32::consts::PI / 2.0).sqrt() * OLD_GAUSS_WIDTH_SECS * rate;
+    let energy: f32 = raw.iter().map(|w| w * w).sum();
+    let norm = if energy > 0.0 { (old_energy / energy).sqrt() } else { 1.0 };
+    raw.into_iter().map(|w| w * norm).collect()
+}
+
+/// La parte della cascata leggera: l'audio filtrato e preso un campione ogni `d`, con la sua FFT (`n` = circa quella di JTDX a 12 kHz).
+struct Light {
+    d: usize,
+    n: usize,
+    taps: Vec<f32>,
+    /// Ritardo del filtro in campioni d'ingresso (meta' della sua lunghezza).
+    delay: usize,
+    /// Campioni d'ingresso arrivati dall'ultimo campione decimato.
+    phase: usize,
+    samples: VecDeque<f32>,
+    fft: Arc<dyn Fft<f32>>,
+    window: Vec<f32>,
+    buf: Vec<Complex<f32>>,
+    scratch: Vec<Complex<f32>>,
+}
+
+impl Light {
+    fn new(rate: u32, full_n: usize, d: usize) -> Self {
+        let n = ((full_n as f32 / d as f32).round() as usize).max(2);
+        let taps = lowpass_taps(rate, d);
+        let delay = (taps.len() - 1) / 2;
+        let fft = FftPlanner::<f32>::new().plan_fft_forward(n);
+        let scratch = vec![Complex::new(0.0, 0.0); fft.get_inplace_scratch_len()];
+        Light {
+            d,
+            n,
+            taps,
+            delay,
+            phase: 0,
+            samples: VecDeque::with_capacity(n + 1),
+            window: nuttall_window(n, rate as f32 / d as f32),
+            fft,
+            buf: vec![Complex::new(0.0, 0.0); n],
+            scratch,
+        }
+    }
+
+    /// Ricava la finestra decimata dai campioni gia' nella finestra piena (`full_n` campioni, il piu' recente in fondo).
+    fn refill(&mut self, full: &VecDeque<f32>, full_n: usize) {
+        self.phase = 0;
+        self.samples.clear();
+        for k in (0..self.n).rev() {
+            let end = full_n as isize - (k * self.d) as isize;
+            let v = if end > 0 { filtered(full, end as usize, &self.taps) } else { 0.0 };
+            self.samples.push_back(v);
+        }
+    }
 }
 
 impl SpectrumAnalyzer {
@@ -92,20 +169,7 @@ impl SpectrumAnalyzer {
         // canali da 12000/16384 Hz come JTDX, qualunque sia la frequenza di campionamento
         let n = ((rate * JTDX_NFFT / JTDX_RATE).round() as usize).max(2);
         let hop = ((sample_rate as usize) / ROWS_PER_SECOND).max(1);
-        // `symspec.f90` di WSJT-X: `xc(0:n-1) = w3(1:n) * xc` con `w3` di Nuttall su tutta la FFT (1,365 s). Ogni riga raccoglie
-        // circa mezzo secondo di segnale (tre simboli FT8): la traccia resta continua e i toni, larghi 1,4 Hz, restano separati.
-        let raw: Vec<f32> = (0..n)
-            .map(|k| {
-                let x = 2.0 * std::f64::consts::PI * k as f64 / n as f64;
-                let [a0, a1, a2, a3] = NUTTALL.map(f64::from);
-                (a0 + a1 * x.cos() + a2 * (2.0 * x).cos() + a3 * (3.0 * x).cos()) as f32
-            })
-            .collect();
-        // stessa energia della gaussiana di prima (somma dei quadrati sqrt(pi/2) * larghezza): il rumore resta dov'era
-        let old_energy = (std::f32::consts::PI / 2.0).sqrt() * OLD_GAUSS_WIDTH_SECS * rate;
-        let energy: f32 = raw.iter().map(|w| w * w).sum();
-        let norm = if energy > 0.0 { (old_energy / energy).sqrt() } else { 1.0 };
-        let window = raw.into_iter().map(|w| w * norm).collect();
+        let window = nuttall_window(n, rate);
         let fft = FftPlanner::<f32>::new().plan_fft_forward(n);
         let scratch = vec![Complex::new(0.0, 0.0); fft.get_inplace_scratch_len()];
         // come JTDX, che azzera i campioni mancanti all'inizio: le prime righe sono scure invece di aspettare la finestra piena
@@ -130,7 +194,49 @@ impl SpectrumAnalyzer {
             pad: (CLICK_PAD_S * rate).round() as u64,
             taper: (CLICK_TAPER_S * rate).round().max(1.0) as u64,
             anticlick: None,
+            rate: sample_rate,
+            light: None,
+            light_on: false,
+            skip_rows: false,
+            skip_toggle: false,
+            last_row: Vec::new(),
+            computed: 0,
         })
+    }
+
+    /// Accende o spegne la cascata leggera (#186): l'audio si decima vicino ai 12 kHz prima della trasformata (a 48 kHz FFT da 16384 punti
+    /// invece di 65536), con le stesse righe in uscita (canali, livelli, anti-click). Sotto i 24 kHz non c'e' niente da guadagnare e resta spenta.
+    /// Si accende senza buio: la finestra leggera si ricava dall'audio gia' arrivato.
+    pub fn set_light(&mut self, on: bool) {
+        if !on {
+            self.light_on = false;
+            return;
+        }
+        if self.light_on {
+            return;
+        }
+        let d = decimation_factor(self.rate);
+        if d < 2 {
+            return;
+        }
+        let light = self.light.get_or_insert_with(|| Light::new(self.rate, self.n, d));
+        light.refill(&self.samples, self.n);
+        self.light_on = true;
+    }
+
+    /// La cascata leggera e' accesa.
+    pub fn light(&self) -> bool {
+        self.light_on
+    }
+
+    /// Con `true` si calcola una riga su due: quella saltata ripete la precedente, cosi' la cascata scorre alla stessa velocita'.
+    pub fn set_skip_rows(&mut self, on: bool) {
+        self.skip_rows = on;
+    }
+
+    /// Righe calcolate davvero con la trasformata (quelle ripetute non contano).
+    pub fn rows_computed(&self) -> u64 {
+        self.computed
     }
 
     /// Accende o spegne l'anti-click per questo analizzatore, al posto dell'opzione comune (`None` torna all'opzione comune).
@@ -192,6 +298,17 @@ impl SpectrumAnalyzer {
             self.gains.push_back(1.0);
             self.gains.pop_front();
             self.total += 1;
+            if self.light_on
+                && let Some(light) = self.light.as_mut()
+            {
+                light.phase += 1;
+                if light.phase >= light.d {
+                    light.phase = 0;
+                    let v = filtered(&self.samples, self.n, &light.taps);
+                    light.samples.push_back(v);
+                    light.samples.pop_front();
+                }
+            }
             // con l'anti-click spento il rivelatore non lavora (erano circa 375 trasformate da 256 punti al secondo a 48 kHz buttate)
             if anticlick {
                 self.pending.push(s);
@@ -202,13 +319,43 @@ impl SpectrumAnalyzer {
             self.since_row += 1;
             if self.since_row >= self.hop {
                 self.since_row = 0;
-                rows.push(self.compute_row(anticlick));
+                if self.skip_rows && !self.last_row.is_empty() && {
+                    self.skip_toggle = !self.skip_toggle;
+                    self.skip_toggle
+                } {
+                    rows.push(self.last_row.clone());
+                } else {
+                    let row = self.compute_row(anticlick);
+                    self.computed += 1;
+                    self.last_row.clone_from(&row);
+                    rows.push(row);
+                }
             }
         }
         rows
     }
 
     fn compute_row(&mut self, anticlick: bool) -> Vec<u8> {
+        if self.light_on && anticlick {
+            self.detect_clicks();
+        }
+        if self.light_on
+            && let Some(light) = self.light.as_mut()
+        {
+            // il campione decimato i (0 = il piu' vecchio) e' centrato, nella finestra piena, `delay` campioni prima della sua fine
+            let newest = self.n as isize - 1 - light.phase as isize - light.delay as isize;
+            for (i, s) in light.samples.iter().enumerate() {
+                let g = if anticlick {
+                    let idx = newest - ((light.n - 1 - i) * light.d) as isize;
+                    if idx >= 0 { self.gains.get(idx as usize).copied().unwrap_or(1.0) } else { 1.0 }
+                } else {
+                    1.0
+                };
+                light.buf[i] = Complex::new(s * g * FAC0 * light.window[i], 0.0);
+            }
+            light.fft.process_with_scratch(&mut light.buf, &mut light.scratch);
+            return spectrum_bytes(&light.buf, light.n);
+        }
         if anticlick {
             // i campioni piu' recenti hanno peso nullo nella finestra: il ritardo del rivelatore (qualche ms) non conta
             self.detect_clicks();
@@ -221,21 +368,26 @@ impl SpectrumAnalyzer {
             }
         }
         self.fft.process_with_scratch(&mut self.buf, &mut self.scratch);
-        let fac1 = 1.0 / self.n as f32;
-        (0..OUTPUT_BINS)
-            .map(|j| {
-                // sotto i 10 kHz di campionamento i canali oltre Nyquist restano vuoti
-                if j >= self.n / 2 {
-                    return 0;
-                }
-                // modulo vero come la potenza di `symspec.f90` di WSJT-X (`real(cx)**2 + aimag(cx)**2`): `|re| + |im|` di JTDX
-                // cambia fino a 3 dB con la fase, che ruota da una riga all'altra, e rende la traccia granulosa. `4/pi` e' la media
-                // di `|cos| + |sin|`: il livello medio resta quello di prima
-                let amplitude = self.buf[j].norm() * fac1 * L1_MEAN;
-                let db = 20.0 * amplitude.max(1e-12).log10();
-                ((db - DB_MIN) / DB_STEP).clamp(0.0, 255.0).round() as u8
-            })
-            .collect()
+        spectrum_bytes(&self.buf, self.n)
     }
+}
+
+/// La riga di byte dalla trasformata di `n` punti.
+fn spectrum_bytes(buf: &[Complex<f32>], n: usize) -> Vec<u8> {
+    let fac1 = 1.0 / n as f32;
+    (0..OUTPUT_BINS)
+        .map(|j| {
+            // sotto i 10 kHz di campionamento i canali oltre Nyquist restano vuoti
+            if j >= n / 2 {
+                return 0;
+            }
+            // modulo vero come la potenza di `symspec.f90` di WSJT-X (`real(cx)**2 + aimag(cx)**2`): `|re| + |im|` di JTDX
+            // cambia fino a 3 dB con la fase, che ruota da una riga all'altra, e rende la traccia granulosa. `4/pi` e' la media
+            // di `|cos| + |sin|`: il livello medio resta quello di prima
+            let amplitude = buf[j].norm() * fac1 * L1_MEAN;
+            let db = 20.0 * amplitude.max(1e-12).log10();
+            ((db - DB_MIN) / DB_STEP).clamp(0.0, 255.0).round() as u8
+        })
+        .collect()
 }
 

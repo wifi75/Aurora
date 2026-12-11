@@ -1,5 +1,5 @@
 //! Prestazioni della catena della cascata (vedi `docs/prestazioni-motore.md`): CPU per secondo di audio a 48 kHz, con e senza anti-click,
-//! e impronta delle righe (deve restare uguale a ogni ottimizzazione).
+//! con la cascata piena e quella leggera (#186), e impronta delle righe (deve restare uguale a ogni ottimizzazione).
 //! `cargo test -p audio-spectrum --release --test prestazioni -- --ignored --nocapture`
 
 use std::f64::consts::PI;
@@ -27,12 +27,13 @@ fn prestazioni_cascata() {
     const SECS: usize = 30;
     for rate in [48_000u32, 44_100, 96_000] {
         let input = audio(rate, SECS);
-        for anticlick in [false, true] {
+        for (anticlick, light) in [(false, false), (true, false), (false, true), (true, true)] {
             let mut an = match SpectrumAnalyzer::new(rate) {
                 Ok(a) => a,
                 Err(e) => panic!("{e}"),
             };
             an.set_anticlick(Some(anticlick));
+            an.set_light(light);
             let t0 = Instant::now();
             let (mut rows, mut h) = (0usize, 0xcbf2_9ce4_8422_2325u64);
             for chunk in input.chunks(rate as usize / 100) {
@@ -45,7 +46,8 @@ fn prestazioni_cascata() {
             }
             let ms = t0.elapsed().as_secs_f64() * 1000.0;
             println!(
-                "cascata {rate} Hz anti-click {}: {:.2} ms per secondo di audio ({:.2}% di un core), {rows} righe, impronta {h:016x}",
+                "cascata {rate} Hz{} anti-click {}: {:.2} ms per secondo di audio ({:.2}% di un core), {rows} righe, impronta {h:016x}",
+                if light { " leggera" } else { "" },
                 if anticlick { "si'" } else { "no" },
                 ms / SECS as f64,
                 ms / SECS as f64 / 10.0

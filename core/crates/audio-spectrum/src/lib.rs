@@ -10,6 +10,7 @@ mod click;
 mod channel;
 mod endpoint_volume;
 mod level;
+mod light;
 pub mod queue;
 mod tci_source;
 

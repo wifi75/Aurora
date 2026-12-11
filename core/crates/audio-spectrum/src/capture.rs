@@ -1,6 +1,6 @@
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering},
         mpsc, Arc,
     },
     thread::JoinHandle,
@@ -13,6 +13,7 @@ use tokio::sync::broadcast;
 
 use aurora_core::audio_format::{buffer_candidates, channels_in_use, stream_candidates, StreamChoice, StreamRange};
 
+use crate::light::LightPolicy;
 use crate::queue::AudioSender;
 use crate::{channel::pick_channel, AnalyzerError, InputChannel, LevelMeter, SpectrumAnalyzer, F_MAX_HZ};
 
@@ -341,11 +342,11 @@ pub fn run_capture_with(
                 let what = describe_format(rate, channels, format, frames);
                 let detail = format!("ingresso {kind}, {rate} Hz, {channels} canali, {format:?}");
                 let built = build_input(&device, format, config, &channel, input_error_handler(Arc::clone(&lost_thread), detail))
-                    .and_then(|(stream, chunks, free, dropped)| stream.play().map(|()| (stream, chunks, free, dropped)).map_err(|e| e.to_string()));
+                    .and_then(|(stream, chunks, free, dropped, queued)| stream.play().map(|()| (stream, chunks, free, dropped, queued)).map_err(|e| e.to_string()));
                 match built {
-                    Ok((stream, chunks, free, dropped)) => {
+                    Ok((stream, chunks, free, dropped, queued)) => {
                         tracing::info!("ingresso audio \"{name}\" aperto: {what}");
-                        open = Some(OpenInput { stream, chunks, free, dropped, rate, analyzer, meter });
+                        open = Some(OpenInput { stream, chunks, free, dropped, queued, rate, analyzer, meter });
                         break 'plan;
                     }
                     Err(e) => {
@@ -355,11 +356,12 @@ pub fn run_capture_with(
                 }
             }
         }
-        let Some(OpenInput { stream, chunks: chunks_rx, free: free_tx, dropped, rate, mut analyzer, mut meter }) = open else {
+        let Some(OpenInput { stream, chunks: chunks_rx, free: free_tx, dropped, queued, rate, mut analyzer, mut meter }) = open else {
             let _ = ready_tx.send(Err(CaptureError::Stream(format!("{name}: {}", failures.join("; ")))));
             return;
         };
         let _ = ready_tx.send(Ok(()));
+        let mut policy = LightPolicy::new(CHUNKS_MAX);
 
         let mut seq = 0u64;
         let mut last_chunk = std::time::Instant::now();
@@ -374,17 +376,27 @@ pub fn run_capture_with(
             match chunks_rx.recv_timeout(Duration::from_millis(100)) {
                 Ok(chunk) => {
                     last_chunk = std::time::Instant::now();
-                    if let Some(tap) = &tap {
-                        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
-                        let _ = tap.send(AudioChunk { rate, samples: chunk.clone(), received_unix_ms: now });
-                    }
-                    for level in meter.push(&chunk) {
-                        publish_level(&events, level);
-                    }
-                    for bins in analyzer.push(&chunk) {
-                        seq += 1;
-                        let _ = rows.send(SpectrumRow { seq, f_min_hz: 0, f_max_hz: F_MAX_HZ, bins });
-                    }
+                    // blocchi ancora in coda, questo compreso (il contatore si alza prima dell'invio: puo' solo stare un poco sopra)
+                    let in_queue = queued.try_update(Ordering::Relaxed, Ordering::Relaxed, |q| Some(q.saturating_sub(1))).unwrap_or(1).max(1);
+                    let slow_pc = aurora_core::idle::active();
+                    handle_chunk(
+                        Waterfall { analyzer: &mut analyzer, meter: &mut meter, policy: &mut policy },
+                        &chunk,
+                        in_queue,
+                        slow_pc,
+                        last_chunk,
+                        |samples| {
+                            if let Some(tap) = &tap {
+                                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+                                let _ = tap.send(AudioChunk { rate, samples: samples.to_vec(), received_unix_ms: now });
+                            }
+                        },
+                        |level| publish_level(&events, level),
+                        |bins| {
+                            seq += 1;
+                            let _ = rows.send(SpectrumRow { seq, f_min_hz: 0, f_max_hz: F_MAX_HZ, bins });
+                        },
+                    );
                     let _ = free_tx.send(chunk);
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {
@@ -433,6 +445,8 @@ struct OpenInput {
     free: mpsc::Sender<Vec<f32>>,
     /// Blocchi buttati perche' la coda verso la cascata era piena (si azzera a ogni avviso).
     dropped: Arc<AtomicU64>,
+    /// Blocchi in coda verso la cascata (puo' stare un poco sopra il vero, mai sotto).
+    queued: Arc<AtomicUsize>,
     rate: u32,
     analyzer: SpectrumAnalyzer,
     meter: LevelMeter,
@@ -528,17 +542,69 @@ pub(crate) const CHUNKS_MAX: usize = 4096;
 
 /// Manda al resto di Aurora un blocco arrivato dalla scheda: sceglie il canale e riusa un buffer gia' allocato (nel thread audio niente
 /// allocazioni a ogni blocco: rallentano e fanno perdere campioni). Con la coda piena il blocco si butta e si conta (mai attese nel thread audio).
-fn deliver(data: &[f32], channels: usize, channel: &AtomicU8, free: &mpsc::Receiver<Vec<f32>>, tx: &mpsc::SyncSender<Vec<f32>>, dropped: &AtomicU64) {
+fn deliver(data: &[f32], channels: usize, channel: &AtomicU8, free: &mpsc::Receiver<Vec<f32>>, tx: &mpsc::SyncSender<Vec<f32>>, dropped: &AtomicU64, queued: &AtomicUsize) {
     let mut mono = free.try_recv().unwrap_or_default();
     mono.clear();
     pick_channel(data, channels, InputChannel::load(channel), &mut mono);
-    if let Err(mpsc::TrySendError::Full(_)) = tx.try_send(mono) {
-        dropped.fetch_add(1, Ordering::Relaxed);
+    // il contatore sale prima dell'invio: il thread della cascata non lo vede mai sotto i blocchi davvero in coda
+    queued.fetch_add(1, Ordering::Relaxed);
+    if let Err(e) = tx.try_send(mono) {
+        queued.fetch_sub(1, Ordering::Relaxed);
+        if let mpsc::TrySendError::Full(_) = e {
+            dropped.fetch_add(1, Ordering::Relaxed);
+        }
     }
 }
 
-/// Il flusso appena costruito, il canale da cui leggere i blocchi, quello per restituire i buffer usati e il contatore dei blocchi buttati.
-type BuiltInput = (InputStream, mpsc::Receiver<Vec<f32>>, mpsc::Sender<Vec<f32>>, Arc<AtomicU64>);
+/// Le parti della cascata su cui lavora [`handle_chunk`].
+struct Waterfall<'a> {
+    analyzer: &'a mut SpectrumAnalyzer,
+    meter: &'a mut LevelMeter,
+    policy: &'a mut LightPolicy,
+}
+
+/// Il lavoro del thread della cascata su un blocco: l'audio va SEMPRE alla decodifica (`tap`) e al livello; la cascata passa a quella leggera
+/// sul PC lento o con la coda che si riempie, e con la coda oltre meta' calcola una riga su due (#186). Ogni cambio una riga nel registro.
+fn handle_chunk(
+    w: Waterfall<'_>,
+    chunk: &[f32],
+    queued: usize,
+    slow_pc: bool,
+    now: std::time::Instant,
+    mut tap: impl FnMut(&[f32]),
+    mut level: impl FnMut(AudioLevel),
+    mut row: impl FnMut(Vec<u8>),
+) {
+    tap(chunk);
+    for l in w.meter.push(chunk) {
+        level(l);
+    }
+    let change = w.policy.update(queued, slow_pc, now);
+    if let Some(on) = change.light {
+        w.analyzer.set_light(on);
+        if on && w.analyzer.light() {
+            let why = if slow_pc { "PC lento" } else { "coda della cascata oltre meta'" };
+            tracing::info!("cascata leggera accesa ({why}, {queued} blocchi in coda): audio decimato prima della trasformata, stesse righe");
+        } else if !on {
+            tracing::info!("cascata leggera spenta: si torna alla cascata piena");
+        }
+    }
+    if let Some(on) = change.skip {
+        w.analyzer.set_skip_rows(on);
+        if on {
+            tracing::info!("cascata in ritardo ({queued} blocchi in coda): si calcola una riga su due finche' la coda non si svuota");
+        } else {
+            tracing::info!("coda della cascata svuotata ({queued} blocchi): di nuovo tutte le righe");
+        }
+    }
+    for bins in w.analyzer.push(chunk) {
+        row(bins);
+    }
+}
+
+/// Il flusso appena costruito, il canale da cui leggere i blocchi, quello per restituire i buffer usati, il contatore dei blocchi buttati e
+/// quello dei blocchi in coda.
+type BuiltInput = (InputStream, mpsc::Receiver<Vec<f32>>, mpsc::Sender<Vec<f32>>, Arc<AtomicU64>, Arc<AtomicUsize>);
 
 /// Costruisce il flusso con questo formato (ancora fermo: lo avvia chi chiama) e da' il canale da cui leggere i blocchi e quello per restituire i buffer.
 fn build_input(
@@ -553,16 +619,18 @@ fn build_input(
     let (free_tx, free) = mpsc::channel::<Vec<f32>>();
     let dropped = Arc::new(AtomicU64::new(0));
     let dropped_cb = Arc::clone(&dropped);
+    let queued = Arc::new(AtomicUsize::new(0));
+    let queued_cb = Arc::clone(&queued);
     let channel = Arc::clone(channel);
     let mut floats: Vec<f32> = Vec::new();
     let built = match format {
-        cpal::SampleFormat::F32 => device.build_input_stream(config, move |data: &[f32], _| deliver(data, channels, &channel, &free, &tx, &dropped_cb), on_error, None),
+        cpal::SampleFormat::F32 => device.build_input_stream(config, move |data: &[f32], _| deliver(data, channels, &channel, &free, &tx, &dropped_cb, &queued_cb), on_error, None),
         cpal::SampleFormat::I16 => device.build_input_stream(
             config,
             move |data: &[i16], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| f32::from(s) / 32768.0));
-                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb, &queued_cb);
             },
             on_error,
             None,
@@ -574,7 +642,7 @@ fn build_input(
             move |data: &[cpal::I24], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| <f32 as cpal::Sample>::from_sample(s)));
-                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb, &queued_cb);
             },
             on_error,
             None,
@@ -584,14 +652,14 @@ fn build_input(
             move |data: &[i32], _| {
                 floats.clear();
                 floats.extend(data.iter().map(|&s| <f32 as cpal::Sample>::from_sample(s)));
-                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb);
+                deliver(&floats, channels, &channel, &free, &tx, &dropped_cb, &queued_cb);
             },
             on_error,
             None,
         ),
         other => return Err(format!("formato campioni non gestito: {other:?}")),
     };
-    built.map(|stream| (stream, chunks_rx, free_tx, dropped)).map_err(|e| e.to_string())
+    built.map(|stream| (stream, chunks_rx, free_tx, dropped, queued)).map_err(|e| e.to_string())
 }
 
 fn publish_level(events: &broadcast::Sender<Event>, level: AudioLevel) {
@@ -633,16 +701,64 @@ mod tests {
         let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(CHUNKS_MAX);
         let (_free_tx, free) = mpsc::channel::<Vec<f32>>();
         let dropped = AtomicU64::new(0);
+        let in_queue = AtomicUsize::new(0);
         let channel = AtomicU8::new(InputChannel::Mono.code());
         let stereo = vec![0.1f32; 448 * 2];
         let sent = 2 * CHUNKS_MAX;
         for _ in 0..sent {
-            deliver(&stereo, 2, &channel, &free, &tx, &dropped);
+            deliver(&stereo, 2, &channel, &free, &tx, &dropped, &in_queue);
         }
         // in coda restano al massimo CHUNKS_MAX blocchi mono, gli altri sono contati come buttati
         let queued = rx.try_iter().count();
         assert_eq!(queued, CHUNKS_MAX);
         assert_eq!(dropped.load(Ordering::Relaxed) as usize, sent - CHUNKS_MAX);
+        assert_eq!(in_queue.load(Ordering::Relaxed), CHUNKS_MAX, "il contatore conta solo i blocchi davvero in coda");
+    }
+
+    /// Fa passare `secs` secondi di blocchi da 10 ms a 48 kHz con la coda fissa a `queued`: (blocchi alla decodifica, livelli, righe, righe calcolate, leggera).
+    fn run_waterfall(queued: usize, slow_pc: bool, secs: usize) -> (usize, usize, usize, u64, bool) {
+        use super::*;
+        let rate = 48_000u32;
+        let mut analyzer = SpectrumAnalyzer::new(rate).unwrap();
+        let mut meter = LevelMeter::new(rate);
+        let mut policy = LightPolicy::new(CHUNKS_MAX);
+        let chunk: Vec<f32> = (0..480).map(|n| (n as f32 * 0.196).sin() * 0.1).collect();
+        let (mut taps, mut levels, mut rows) = (0usize, 0usize, 0usize);
+        let t0 = std::time::Instant::now();
+        for i in 0..secs * 100 {
+            let now = t0 + Duration::from_millis(10 * i as u64);
+            let w = Waterfall { analyzer: &mut analyzer, meter: &mut meter, policy: &mut policy };
+            handle_chunk(w, &chunk, queued, slow_pc, now, |s| taps += s.len(), |_| levels += 1, |_| rows += 1);
+        }
+        (taps, levels, rows, analyzer.rows_computed(), analyzer.light())
+    }
+
+    #[test]
+    fn a_normal_pc_keeps_the_full_waterfall() {
+        let (taps, levels, rows, computed, light) = run_waterfall(1, false, 4);
+        assert_eq!(taps, 4 * 48_000);
+        assert!(levels > 0);
+        assert_eq!(rows, 60);
+        assert_eq!(computed, 60, "ogni riga calcolata");
+        assert!(!light);
+    }
+
+    #[test]
+    fn with_a_full_queue_fewer_rows_are_computed_but_all_audio_goes_on() {
+        let (full_taps, full_levels, ..) = run_waterfall(1, false, 4);
+        let (taps, levels, rows, computed, light) = run_waterfall(super::CHUNKS_MAX / 2 + 1, false, 4);
+        assert_eq!(taps, full_taps, "la decodifica riceve ogni blocco");
+        assert_eq!(levels, full_levels, "il livello riceve ogni blocco");
+        assert_eq!(rows, 60, "la cascata scorre alla stessa velocita'");
+        assert!(computed <= 31, "righe calcolate: {computed}");
+        assert!(light);
+    }
+
+    #[test]
+    fn a_slow_pc_gets_the_light_waterfall_with_every_row() {
+        let (_, _, rows, computed, light) = run_waterfall(1, true, 2);
+        assert!(light);
+        assert_eq!((rows, computed), (30, 30));
     }
 }
 

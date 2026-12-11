@@ -303,3 +303,109 @@ fn level_does_not_depend_on_the_phase_of_the_tone() {
     let (a, b) = (level(0.0), level(std::f32::consts::FRAC_PI_4));
     assert!((a - b).abs() < 0.6, "fase 0: {a:.1} dB, fase pi/4: {b:.1} dB");
 }
+
+fn noise(rate: u32, seconds: f32, amp: f32) -> Vec<f32> {
+    let mut seed = 0x9e37_79b9_u64;
+    (0..(rate as f32 * seconds) as usize)
+        .map(|_| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 2.0 * amp
+        })
+        .collect()
+}
+
+/// Le righe di `audio` con la cascata leggera spenta e accesa fin dall'inizio.
+fn full_and_light(rate: u32, audio: &[f32]) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let mut full = SpectrumAnalyzer::new(rate).unwrap();
+    let mut light = SpectrumAnalyzer::new(rate).unwrap();
+    light.set_light(true);
+    assert!(light.light());
+    (full.push(audio), light.push(audio))
+}
+
+#[test]
+fn the_light_waterfall_puts_a_tone_in_the_same_channel_at_the_same_level() {
+    for rate in [48_000u32, 44_100, 32_000, 24_000, 96_000] {
+        let (full, light) = full_and_light(rate, &sine(1500.0, 0.1, rate, 3.0));
+        assert_eq!(full.len(), light.len(), "{rate} Hz: stesso numero di righe");
+        let (f, l) = (full.last().unwrap(), light.last().unwrap());
+        assert_eq!(l.len(), OUTPUT_BINS);
+        assert!(peak_bin(f).abs_diff(peak_bin(l)) <= 1, "{rate} Hz: canale {} contro {}", peak_bin(f), peak_bin(l));
+        assert!((peak_bin(l) as f32 - bin_of(1500.0)).abs() <= 1.5);
+        let diff = db_of(l[peak_bin(l)]) - db_of(f[peak_bin(f)]);
+        assert!(diff.abs() <= 1.0, "{rate} Hz: {diff:.2} dB di differenza");
+    }
+}
+
+#[test]
+fn the_light_waterfall_keeps_the_noise_floor() {
+    for rate in [48_000u32, 44_100] {
+        let (full, light) = full_and_light(rate, &noise(rate, 4.0, 0.05));
+        let mean = |rows: &[Vec<u8>]| {
+            let tail = &rows[rows.len() - 20..];
+            let sum: f32 = tail.iter().flat_map(|r| r[300..6000].iter().map(|b| db_of(*b))).sum();
+            sum / (20 * 5700) as f32
+        };
+        let (f, l) = (mean(&full), mean(&light));
+        assert!((f - l).abs() <= 1.0, "{rate} Hz: rumore {f:.2} dB pieno, {l:.2} dB leggero");
+        // sopra i 5 kHz non c'e' niente da mostrare, ma il canale di 4,8 kHz resta dentro la banda passante
+        let edge = |rows: &[Vec<u8>]| rows[rows.len() - 20..].iter().map(|r| db_of(r[6500])).sum::<f32>() / 20.0;
+        assert!((edge(&full) - edge(&light)).abs() <= 1.5, "{rate} Hz a 4,8 kHz: {:.2} contro {:.2}", edge(&full), edge(&light));
+    }
+}
+
+#[test]
+fn switching_to_light_mid_stream_does_not_darken_the_waterfall() {
+    let rate = 48_000;
+    let mut a = SpectrumAnalyzer::new(rate).unwrap();
+    let before = a.push(&sine(1500.0, 0.1, rate, 2.0));
+    a.set_light(true);
+    let after = a.push(&sine(1500.0, 0.1, rate, 0.2));
+    let (b, l) = (before.last().unwrap(), after.first().unwrap());
+    assert!((db_of(l[peak_bin(l)]) - db_of(b[peak_bin(b)])).abs() <= 1.0);
+    a.set_light(false);
+    assert!(!a.light());
+    let back = a.push(&sine(1500.0, 0.1, rate, 0.2));
+    let r = back.last().unwrap();
+    assert!((db_of(r[peak_bin(r)]) - db_of(b[peak_bin(b)])).abs() <= 1.0, "di nuovo piena senza buio");
+}
+
+#[test]
+fn light_mode_does_nothing_at_12_khz() {
+    let mut a = SpectrumAnalyzer::new(12_000).unwrap();
+    a.set_light(true);
+    assert!(!a.light(), "a 12 kHz la FFT e' gia' quella di JTDX");
+}
+
+#[test]
+fn the_light_waterfall_still_removes_clicks() {
+    // CW a 700 Hz con fronti netti (click) a 48 kHz: con l'anti-click la riga del click resta bassa anche nella cascata leggera
+    let rate = 48_000u32;
+    let audio: Vec<f32> = (0..rate as usize * 3)
+        .map(|n| {
+            let t = n as f32 / rate as f32;
+            if ((t / 0.06) as u64).is_multiple_of(2) { 0.5 * (2.0 * std::f32::consts::PI * 700.0 * t).sin() } else { 0.0 }
+        })
+        .collect();
+    let far = |anticlick: bool, light: bool| {
+        let mut a = SpectrumAnalyzer::new(rate).unwrap();
+        a.set_anticlick(Some(anticlick));
+        a.set_light(light);
+        let rows = a.push(&audio);
+        // energia lontana dal tono (3-4 kHz): li' arrivano solo i click
+        rows[rows.len() - 15..].iter().map(|r| r[4100..5400].iter().map(|b| db_of(*b)).sum::<f32>() / 1300.0).sum::<f32>() / 15.0
+    };
+    let (full_on, light_on, light_off) = (far(true, false), far(true, true), far(false, true));
+    assert!((full_on - light_on).abs() <= 3.0, "anti-click pieno {full_on:.1} dB, leggero {light_on:.1} dB");
+    assert!(light_on <= light_off, "anti-click leggero {light_on:.1} dB, senza {light_off:.1} dB");
+}
+
+#[test]
+fn skipping_rows_repeats_the_previous_one_and_keeps_the_pace() {
+    let mut a = SpectrumAnalyzer::new(48_000).unwrap();
+    a.set_skip_rows(true);
+    let rows = a.push(&sine(1500.0, 0.1, 48_000, 2.0));
+    assert_eq!(rows.len(), 30);
+    assert_eq!(a.rows_computed(), 15);
+    assert_eq!(rows[0], rows[1], "la riga saltata ripete la precedente");
+}
