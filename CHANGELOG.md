@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Modificato
+
+- Attività di banda: la stazione che si sta chiamando non sparisce più dall'elenco finché non risponde; resta visibile il suo messaggio più recente (CQ o risposta a un altro) con direzione, distanza, paese ed etichette, evidenziato come DX (#193).
+
 ## 1.6.12 - 2026-12-11
 
 ### Corretto

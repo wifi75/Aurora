@@ -555,7 +555,9 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
   // solo nella Finestra RX (`keepDxToOthers`) restano anche i suoi messaggi non rivolti a me (sta lavorando un'altra stazione): li' la riga
   // del DX appena ricevuta si cancellava a ogni mia chiamata, perche' la mia trasmissione diventava la riga ferma (segnalazione #173);
   // in Attivita' di banda e sul telefono resta la regola di prima (una riga basta)
-  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d.id < 0 || (keepDxToOthers && !isCallToMe(d.text, myCall)))) : decodes).filter((d) => !queued.includes(d));
+  // resta pero' sempre anche il suo messaggio piu' recente (CQ o risposta a un altro): se la riga ferma e' la mia chiamata, prima il DX
+  // spariva dall'elenco con direzione, distanza, paese ed etichette finche' non rispondeva a me (#193, Pere)
+  const restArrival = (qsoAll ? decodes : pin ? decodes.filter((d) => d !== pin && (!inQso(d) || d === hisLast || d === hisNewest || d.id < 0 || (keepDxToOthers && !isCallToMe(d.text, myCall)))) : decodes).filter((d) => !queued.includes(d));
   // con un ordine scelto le righe seguono la colonna (anche le mie trasmissioni); la riga ferma del QSO e la coda restano in cima
   const rest = sorting ? sortDecodes(restArrival, sort) : restArrival;
   const top = pin && !qsoAll ? [pin, ...queued] : queued;

@@ -356,6 +356,15 @@ describe('DecodeList', () => {
     useNotifyView.getState().reset();
   });
 
+  it('keeps the station I am calling in the list with its data while it has not answered me (#193)', () => {
+    const rows = [
+      decode({ id: -1, time_ms: 30_000, snr: 0, text: 'BB2BB AA1AA IO91', tag: null }),
+      decode({ id: 1, time_ms: 15_000, text: 'CQ BB2BB JO31', country: 'Germania', tag: null }),
+    ];
+    render(<DecodeList decodes={rows} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
+    expect(screen.getByRole('button', { name: /CQ BB2BB JO31/ })).toHaveTextContent('Germania');
+  });
+
   it('inverts the colours when asked (text coloured, neutral background)', () => {
     useNotifyView.getState().set({ invert: true });
     render(<DecodeList decodes={[decode({ tag: 'new_dxcc' })]} onReply={() => {}} />);
@@ -715,11 +724,12 @@ describe('DecodeList a griglia (Finestra RX)', () => {
       expect(list.some((x) => /EE5EE BB2BB -07/.test(x))).toBe(true);
     });
 
-    it('elsewhere (band activity, phone) the rows the station sends to others stay hidden behind the fixed row, as in 1.6.5', () => {
+    // dalla #193 (Pere) resta il suo messaggio piu' recente, cosi' la stazione non sparisce; i piu' vecchi restano nascosti
+    it('elsewhere (band activity, phone) only the newest row the station sends to others stays behind the fixed row (#193)', () => {
       const { container } = render(<DecodeList decodes={dxWorkingOthers} myCall="AA1AA" dxCall="BB2BB" onReply={() => {}} />);
       const list = texts(container);
       expect(container.querySelector('.decode-row--pin')?.textContent).toMatch(/BB2BB AA1AA JN54/);
-      expect(list.some((x) => /DD4DD BB2BB RR73/.test(x))).toBe(false);
+      expect(list.some((x) => /DD4DD BB2BB RR73/.test(x))).toBe(true);
       expect(list.some((x) => /EE5EE BB2BB -07/.test(x))).toBe(false);
     });
 
