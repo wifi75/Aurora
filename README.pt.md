@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.9: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.10: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.10**: SSTV, separador Transmitir com a disposição de Receber: pré-visualização grande, faixa de espetro e cascata por baixo, painéis móveis e «Repor disposição» (#189); Guia atualizado; correções menores.
 - **1.6.9**: Satélites: o Doppler já não move o rádio com a página fechada (#190); FM dados automático só em 144,500 (#188); SSTV, separador Transmitir: botão «Tamanho real» (#189); pacote de assistência com as definições da Sequência (#182); correções menores.
 - **1.6.8**: SSTV, separador Transmitir: «+ Foto recebida» usa sempre a última imagem chegada; pré-visualização da composição maior em ecrã largo (#189); correções menores.
 - **1.6.7**: só a janela RX mantém as mensagens do DX a outros, Atividade de banda e telemóvel como na 1.6.5 (#173); reconhecidas as mensagens para nós com indicativos compostos; janela Transmissão: «Contactado/✔» atualizado após cada QSO, confirmações com cartão QSL sem Club Log, sinal LoTW mais estável (#187); Guia do Split corrigido; sem pacotes «crash» falsos no Windows; correções menores.

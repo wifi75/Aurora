@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.9: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.10: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.10**: SSTV, scheda Trasmetti con la disposizione di Ricevi: anteprima grande, striscia di spettro e cascata sotto, riquadri spostabili e «Ripristina disposizione» (#189); Guida aggiornata; correzioni minori.
 - **1.6.9**: Satelliti: il Doppler non sposta più la radio a pagina chiusa (#190); FM dati automatico solo su 144.500 (#188); SSTV, scheda Trasmetti: pulsante «Dimensione reale» (#189); pacchetto di assistenza con le impostazioni della Sequenza (#182); correzioni minori.
 - **1.6.8**: SSTV, scheda Trasmetti: «+ Foto ricevuta» prende sempre l'ultima foto arrivata; anteprima della composizione più grande su schermo largo (#189); correzioni minori.
 - **1.6.7**: solo la finestra RX tiene i messaggi del DX ad altri, Attività di banda e telefono come nella 1.6.5 (#173); riconosciuti i messaggi a noi con nominativi composti; finestra Trasmissione: «Collegato/✔» aggiornato dopo ogni QSO, conferme con la cartolina QSL senza Club Log, segno LoTW più stabile (#187); Guida dello Split corretta; niente falsi pacchetti «crash» su Windows; correzioni minori.

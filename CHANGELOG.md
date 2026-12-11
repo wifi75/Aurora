@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.10 - 2026-12-11
+
 ### Corretto
 - Guida allineata alle versioni 1.6.5-1.6.9 in otto lingue: SSTV, il pulsante «Dimensione reale» della scheda Trasmetti (gruppo del menu e anteprima ai pixel del modo, con scorrimento, scelta ricordata); Satelliti, «Correggi il Doppler sulla radio» agisce solo con la pagina Satelliti aperta e «Doppler in secondo piano» (prima non descritto) vale solo dopo averla aperta nella sessione; finestra Trasmissione, il segno «LoTW» del DX viene solo dall'elenco ARRL entro i mesi scelti (la Guida citava ancora la ricerca del nominativo).
 - SSTV, scheda Trasmetti con la stessa disposizione di Ricevi (#189): l'anteprima occupa lo spazio come l'immagine in ricezione (prima piu' piccola per i 140 px sempre riservati allo spettro), sotto c'e' la stessa striscia di sintonia (spettro con i segnaposto 1200/1500/2300, «Correzione», cascata in digitale) e in fondo la riga di stato su una riga. Trasmettendo lo spettro del segnale che parte copre la striscia, alto uguale (niente salti). Anteprima e striscia si spostano e allargano come in Ricevi, con la stessa disposizione salvata e «Ripristina disposizione» anche nel menu di Trasmetti.
