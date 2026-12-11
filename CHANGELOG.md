@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- NAVTEX in sola ricezione (#191): nuovo modo «NAVTEX» nella pagina dei modi testuali, con il ricevitore SITOR-B di Amtor FEC (100 baud, 170 Hz, mark e space scambiati da soli in LSB). Riconosce i messaggi «ZCZC B1B2nn … NNNN» e li mostra al posto della finestra di trasmissione: ora UTC, stazione, tipo (avvisi di navigazione, meteo, soccorso...), numero e testo, con i messaggi interrotti segnati come incompleti. Filtro per stazione e tipo, ma avvisi di navigazione (A), meteo (B), soccorso (D) e messaggi 00 restano sempre visibili; elenco salvato (ultimi 300) e salvataggio in .txt. Le frequenze 518, 490 e 4209,5 kHz sono solo indicate: Aurora non cambia frequenza ne' modo alla radio, e in NAVTEX non trasmette. Guida e testi in otto lingue. Da provare in onda: provato solo con segnali generati.
+
 ## 1.6.11 - 2026-12-11
 
 ### Corretto
