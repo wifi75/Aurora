@@ -213,6 +213,29 @@ describe('Composer, la foto ricevuta nel riquadro', () => {
     expect(within(screen.getByRole('tabpanel')).getByText('Foto ricevuta', { selector: 'h3' })).toBeInTheDocument();
   });
 
+  it('redraws the image with all its layers when coming back from Ricevi and when the canvas context is restored (#189, Linux)', async () => {
+    const tree = (active: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <Composer snap={SNAP} incoming={incoming} onChanged={() => undefined} barActive={active} />
+      </QueryClientProvider>
+    );
+    const { rerender, container } = render(tree(true));
+    await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());
+    // si passa a Ricevi (il compositore resta montato ma nascosto) e si torna a Trasmetti
+    rerender(tree(false));
+    vi.mocked(renderComposition).mockClear();
+    rerender(tree(true));
+    expect(renderComposition).toHaveBeenCalled();
+    expect(imageOf(lastRender().comp)).toBeDefined();
+    expect(lastRender().received).toBeInstanceOf(HTMLCanvasElement);
+    // il motore del browser butta i pixel e poi restituisce il contesto: si ridisegna
+    vi.mocked(renderComposition).mockClear();
+    const canvases = [...container.querySelectorAll('canvas')];
+    act(() => canvases.forEach((c) => c.dispatchEvent(new Event('contextrestored'))));
+    expect(renderComposition).toHaveBeenCalled();
+    expect(imageOf(lastRender().comp)).toBeDefined();
+  });
+
   it('moves the picture by dragging it and resizes it with the handle keeping its proportions', async () => {
     composer({ incoming });
     await waitFor(() => expect(imageOf(lastRender().comp)).toBeDefined());

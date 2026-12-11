@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- SSTV, Trasmetti (#189, Linux): tornando da Ricevi l'anteprima restava vuota (solo la scacchiera) pur con i livelli nell'elenco. Il compositore ora ridisegna l'immagine e le maniglie quando la scheda torna visibile e quando il browser restituisce il contesto del canvas. Provato con prova automatica e sul codice, non su Linux vero.
+
 ## 1.6.11 - 2026-12-11
 
 ### Corretto

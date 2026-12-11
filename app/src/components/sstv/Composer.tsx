@@ -225,6 +225,17 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
     };
   }, [comp.layers]);
 
+  // #189: su Linux (WebKitGTK) un canvas dentro una scheda nascosta (display:none) puo' perdere i pixel; tornando alla scheda
+  // o quando il motore restituisce il contesto si ridisegna tutto, invece di lasciare l'anteprima vuota
+  const [repaintTick, setRepaintTick] = useState(0);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const again = () => setRepaintTick((n) => n + 1);
+    c.addEventListener('contextrestored', again);
+    return () => c.removeEventListener('contextrestored', again);
+  }, []);
+
   // disegno dell'immagine vera (quella che si trasmette)
   useLayoutEffect(() => {
     const c = canvas.current;
@@ -233,7 +244,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
     if (c.width !== W) c.width = W;
     if (c.height !== H) c.height = H;
     renderComposition(ctx, comp, bg, tokens, rxPic);
-  }, [comp, bg, rxPic, tokens, W, H, fontsTick]);
+  }, [comp, bg, rxPic, tokens, W, H, fontsTick, barActive, repaintTick]);
 
   // maniglie della selezione su un canvas a parte, alla risoluzione dello schermo (nitide)
   const drawOverlay = useCallback(() => {
@@ -301,7 +312,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
 
   useEffect(() => {
     drawOverlay();
-  }, [drawOverlay, fontsTick]);
+  }, [drawOverlay, fontsTick, barActive, repaintTick]);
   useEffect(() => {
     const el = stage.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
