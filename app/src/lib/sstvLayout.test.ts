@@ -54,9 +54,15 @@ describe('SSTV: disposizione della pagina', () => {
     expect(wide).toMatch(/--sstv-main-w: max\(12rem, min\(calc\(100cqw - 400px - 0\.8rem\), calc\(\(100cqh - var\(--sstv-below, 8\.5rem\)\) \* 4 \/ 3\)\)\);/);
     // il riquadro principale scorre da solo se non basta lo spazio, e in Trasmetti riserva anche lo spazio dello spettro e della cascata
     expect(wide).toMatch(/\.sstv-main \{\s*container-type: size; overflow: auto;/);
-    expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 13rem; }`);
-    // ricezione digitale: l'indicatore di sintonia e' piu' alto, lo spazio riservato sotto l'immagine e' maggiore (la riga di stato resta in vista)
-    expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-dtune) { --sstv-below: 13.5rem; }`);
+    // Trasmetti ha la stessa disposizione di Ricevi (#189): nessuno spazio in piu' sotto l'anteprima, quindi anteprima grande quanto l'immagine in ricezione
+    expect(wide).not.toContain('.sstv-composer) { --sstv-below');
+    // ricezione digitale: l'indicatore di sintonia e' piu' alto, lo spazio riservato sotto l'immagine e' maggiore (la riga di stato resta in vista);
+    // lo spettro del segnale trasmesso non conta (sta sopra la striscia di ricezione, alto uguale)
+    expect(wide).toContain(`${S} .sstv-main:has(> div:not([hidden]) .sstv-dtune:not(.sstv-dtune--tx)) { --sstv-below: 13.5rem; }`);
+    // l'anteprima di Trasmetti prende la larghezza come l'immagine in ricezione (anche quella scelta a mano) e la riga di stato sta in fondo, su una riga
+    expect(wide).toContain(`${S} .sstv-previewcard { flex: none; width: var(--mv-w, var(--sstv-main-w)); max-width: none; }`);
+    expect(wide).toContain(`${S} .sstv-center .sstv-statusbar { margin-top: auto; }`);
+    expect(wide).toContain(`${S} .sstv-center .sstv-statusbar { flex-wrap: nowrap; }`);
   });
 
   // la finestra dell'immagine non si allunga su tutta la colonna: resta a 4:3 (segnalazione del proprietario, 2026-11-24)
@@ -81,8 +87,10 @@ describe('SSTV: disposizione della pagina', () => {
     expect(wide).toContain(`${S} .sstv-rs { display: block; position: absolute;`);
     expect(wide).toContain(`${S} .sstv-movable { transform: translate(var(--mv-x, 0px), var(--mv-y, 0px)); }`);
     expect(wide).toContain(`${S} .sstv-movable--tune { width: var(--mv-w, 100%); contain: inline-size; }`);
-    // spettro e cascata del segnale trasmesso: l'altezza non dipende dal fatto che si stia trasmettendo
-    expect(css).toMatch(/\.sstv-txspec-slot \{ flex: none; min-height: 140px;/);
+    // spettro e cascata del segnale trasmesso: stanno sopra la striscia di ricezione (nascosta, tiene la misura), l'altezza non cambia trasmettendo
+    expect(css).toMatch(/\.sstv-txspec-slot\.is-sending \.sstv-txspec-rx \{ visibility: hidden; \}/);
+    expect(css).toMatch(/\.sstv-txspec-tx \{ position: absolute; inset: 0;/);
+    expect(css).toMatch(/\.sstv-txspec-slot--bare \{ min-height: 96px; \}/);
   });
 
   // le frecce di scorrimento spente non tengono occupato il lato sinistro: le miniature partono dal bordo (richiesta del proprietario)

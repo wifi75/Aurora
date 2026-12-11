@@ -48,20 +48,19 @@ export function measureGrid(section: HTMLElement | null, applied: SstvLayout): G
     if (cur.w <= 0 || cur.h <= 0) return undefined;
     const nat: Rect = { ...cur, x: cur.x - (applied[`${id}X` as const] ?? 0), y: cur.y - (applied[`${id}Y` as const] ?? 0) };
     return id === 'img'
-      ? { cur, nat, ratio: cur.h / cur.w, fixedSize: el.querySelector('.sstv-screen--native') !== null }
+      ? { cur, nat, ratio: cur.h / cur.w, fixedSize: el.querySelector('.sstv-screen--native, .sstv-previewcard--native') !== null }
       : { cur, nat };
   };
   const img = item('img');
   const tune = item('tune');
   const bar = section.querySelector('.sstv-statusbar');
-  const aside = section.querySelector('.sstv-rx-aside');
+  // a destra: in Ricevi la colonna dei dati e del log, in Trasmetti il pannello a schede del compositore
+  const aside = section.querySelector('.sstv-rx-aside') ?? section.querySelector('.sstv-tabs-panel');
   const menu = page.querySelector('.sstv-menu');
   const barR = bar ? rect(bar) : null;
   const asideR = aside ? rect(aside) : null;
   const menuR = menu ? rect(menu) : null;
-  // in Trasmetti l'anteprima (non spostabile) e la scheda a destra sono ostacoli fissi come nella ricezione l'immagine e la scheda dei dati
-  const previewR = [...section.querySelectorAll('.sstv-previewcard, .sstv-tabs-panel')].map(rect);
-  const fixed = [barR, asideR, menuR, ...previewR].filter((r): r is Rect => r !== null && r.w > 0 && r.h > 0);
+  const fixed = [barR, asideR, menuR].filter((r): r is Rect => r !== null && r.w > 0 && r.h > 0);
   const belowH = (tune ? tune.cur.h + gap : 0) + (barR ? barR.h + gap : 0);
   return { k, geo: { bounds, gap, fixed, belowH, asideW: asideR?.w ?? 0, img, tune } };
 }

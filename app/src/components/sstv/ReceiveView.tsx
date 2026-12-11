@@ -95,7 +95,13 @@ export function ReceiveView({
   const cleanId = useRef(`clean-${Math.random().toString(36).slice(2)}`);
   const rx = snap.rx;
   // disposizione dei riquadri agganciata alla griglia (stessa logica e stessa chiave salvata di Trasmetti)
-  const { setLayout, shown, section, measure, commitLayout, layoutSet } = useSstvGrid(Boolean(tuning), [size.w, size.h, native]);
+  const { setLayout, shown, section, measure, commitLayout, layoutSet, reload } = useSstvGrid(Boolean(tuning), [size.w, size.h, native]);
+  // tornando su Ricevi si rilegge la disposizione (in Trasmetti la si puo' aver cambiata: stessa chiave)
+  const active = Boolean(viewSlot);
+  useEffect(() => {
+    if (active) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   // all'apertura si riprende l'immagine in corso (o l'ultima finita) dal core
   useEffect(() => {

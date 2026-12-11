@@ -553,7 +553,7 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
 .sstv-editor .sstv-artboard {
   margin: 0;
 }
-.sstv-stage .sstv-tune {
+.sstv-stage .sstv-tune, .sstv-txspec-rx .sstv-tune {
   flex: 0 0 auto;
   width: 100%;
   max-width: var(--sstv-art-w, 100%);
@@ -561,7 +561,7 @@ html:root:root[data-bozza] .sstv-lightbox .sstv-btn--primary { background: rgba(
   padding: 4px 6px 5px;
   gap: 4px;
 }
-.sstv-stage .sstv-tune-hist {
+.sstv-stage .sstv-tune-hist, .sstv-txspec-rx .sstv-tune-hist {
   height: 64px;
 }
 
@@ -785,12 +785,14 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
     container-type: size; overflow: auto;
     --sstv-main-w: max(12rem, min(calc(100cqw - 400px - 0.8rem), calc((100cqh - var(--sstv-below, 8.5rem)) * 4 / 3)));
   }
-  /* scheda Trasmetti: sotto l'immagine ci sono anche spettro e cascata del segnale trasmesso (spazio sempre riservato), l'immagine ne tiene conto.
-     Misurato (#189): riquadro dello spettro 140px + riga di stato al massimo di due righe (la nota lunga qui sta su una riga sola, intera nel suggerimento) + due spazi da 0.5rem = 13rem; con 15rem l'anteprima restava piccola e sotto la riga di stato avanzava spazio vuoto */
-  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-composer) { --sstv-below: 13rem; }
-  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar .sstv-st-grow { -webkit-line-clamp: 1; line-clamp: 1; }
+  /* scheda Trasmetti (#189): stessa disposizione di Ricevi, sotto l'anteprima la stessa striscia di sintonia e la riga di stato: stesso spazio
+     (--sstv-below di fabbrica, 8.5rem), quindi anteprima grande quanto l'immagine in ricezione. La nota lunga della riga di stato sta su una riga sola */
+  /* la riga di stato resta una sola riga come in Ricevi: la nota lunga si accorcia (intera nel suggerimento) */
+  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar { flex-wrap: nowrap; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar > * { flex: none; white-space: nowrap; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar .sstv-st-grow { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* ricezione digitale: sotto l'immagine ci sono l'indicatore di sintonia del digitale (piu' alto dell'analogico) e la riga di stato, che devono restare in vista senza scorrere */
-  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-dtune) { --sstv-below: 13.5rem; }
+  .sstv-page:not(.sstv-page--solo) .sstv-main:has(> div:not([hidden]) .sstv-dtune:not(.sstv-dtune--tx)) { --sstv-below: 13.5rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-main > div:not([hidden]) { height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-body { gap: 0.8rem; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx--log { height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
@@ -809,11 +811,12 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-screen:not(.sstv-screen--native) { flex: none; width: var(--mv-w, var(--sstv-main-w)); max-width: none; height: auto; }
   .sstv-page:not(.sstv-page--solo) .sstv-rx .sstv-stage .sstv-tune { max-width: none; }
   .sstv-page:not(.sstv-page--solo) .sstv-statusbar { margin-top: auto; contain: inline-size; width: 100%; }
-  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar { margin-top: 0; }
   .sstv-page:not(.sstv-page--solo) .sstv-composer { min-height: 100%; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor { flex: 1 0 auto; min-height: 100%; grid-template-columns: max-content 400px; justify-content: safe center; gap: 0.8rem; align-items: stretch; }
-  .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: start; }
-  .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--sstv-main-w); }
+  .sstv-page:not(.sstv-page--solo) .sstv-center { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; align-self: stretch; }
+  .sstv-page:not(.sstv-page--solo) .sstv-center .sstv-statusbar { margin-top: auto; }
+  .sstv-page:not(.sstv-page--solo) .sstv-previewcard { flex: none; width: var(--mv-w, var(--sstv-main-w)); max-width: none; }
+  .sstv-page:not(.sstv-page--solo) .sstv-txspec-rx .sstv-tune { max-width: none; }
   /* il pannello di destra non allunga la pagina: ha l'altezza della colonna a sinistra e, se serve, scorre solo il corpo della scheda (Corrispondente e schede restano fissi in alto) */
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-panel { overflow: hidden; min-height: 0; }
   .sstv-page:not(.sstv-page--solo) .sstv-editor .sstv-tabs-inner { position: absolute; inset: 0; }
@@ -822,8 +825,15 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 
 /* ===== riquadri dell'immagine e della sintonia spostabili e ridimensionabili a mano (solo schermo grande); l'immagine tiene sempre il suo rapporto ===== */
 .sstv-movable { position: relative; min-width: 0; }
-/* spettro e cascata del segnale trasmesso: lo spazio e' sempre riservato (altezza del riquadro), cosi' a inizio e fine trasmissione il resto non salta */
-.sstv-txspec-slot { flex: none; min-height: 140px; min-width: 0; width: 100%; }
+/* Trasmetti (#189): sotto l'anteprima la striscia di sintonia di Ricevi; trasmettendo lo spettro del segnale che parte le sta sopra, alto uguale
+   (la striscia sotto resta nascosta e tiene la misura: a inizio e fine trasmissione il resto non salta). Senza striscia (digitale senza ricevitore) un'altezza fissa */
+.sstv-txspec-slot { position: relative; flex: none; min-width: 0; width: 100%; }
+.sstv-txspec-slot--bare { min-height: 96px; }
+.sstv-txspec-slot.is-sending .sstv-txspec-rx { visibility: hidden; }
+.sstv-txspec-tx { position: absolute; inset: 0; display: flex; }
+.sstv-txspec-tx .sstv-dtune--tx { flex: 1 1 auto; min-height: 0; }
+.sstv-txspec-tx .sstv-dtune--tx .sstv-dtune-spec { flex: 1 1 0; min-height: 0; height: auto; }
+.sstv-txspec-tx .sstv-dtune--tx .sstv-dtune-wf { flex: 1 1 0; min-height: 0; height: auto; }
 .sstv-grip, .sstv-rs { display: none; }
 @media (min-width: 1180px) and (min-height: 640px) {
   .sstv-page:not(.sstv-page--solo) .sstv-movable { transform: translate(var(--mv-x, 0px), var(--mv-y, 0px)); }

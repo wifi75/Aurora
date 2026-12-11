@@ -5,6 +5,7 @@ import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPh
 import { DigitalTuning } from './DigitalTuning';
 import { Movable } from './Movable';
 import { useSstvGrid } from './useSstvGrid';
+import { saveLayout } from '../../lib/sstvLayout';
 import { DigitalAdvancedMenu, DigitalModeFields, familyOf } from './Digital';
 import { useT, type Key } from '../../i18n';
 import {
@@ -127,7 +128,7 @@ function loadTemplates(): SavedTemplate[] {
 }
 
 /** Il compositore: foto di sfondo inquadrata, livelli di testo e forme, modelli, anteprima alla risoluzione del modo, «Trasmetti». */
-export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived, loadReceived, barSlots, barActive = true }: { barSlots?: { mode: HTMLElement | null; tx: HTMLElement | null; edit: HTMLElement | null }; barActive?: boolean; snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null> }) {
+export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived, loadReceived, barSlots, barActive = true, tuning }: { /** La striscia di sintonia della ricezione (la stessa di Ricevi), sotto l'anteprima finche' non si trasmette. */ tuning?: ReactNode; barSlots?: { mode: HTMLElement | null; tx: HTMLElement | null; edit: HTMLElement | null }; barActive?: boolean; snap: SstvSnapshot; incoming: IncomingImage | null; onChanged: () => void; sendRequest?: number; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null> }) {
   const t = useT();
   const station = useStatusPick(['de_call', 'de_grid', 'dx_call', 'report']);
   // il modo di trasmissione segue quello della ricezione (scelto o dell'ultima immagine in arrivo); si puo' sempre cambiare a mano
@@ -538,12 +539,13 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
 
   // trasmissione
   const sending = snap.tx.state === 'sending';
-  // la posizione del riquadro dello spettro e' quella scelta per la sintonia in ricezione (stessa chiave): si rilegge a ogni trasmissione
-  const { shown, section, measure, commitLayout, reload } = useSstvGrid(sending);
+  // stessa disposizione di Ricevi (#189): anteprima e striscia di sintonia sono i riquadri «img» e «tune», con la stessa chiave salvata;
+  // si rilegge tornando su Trasmetti (in Ricevi la si puo' aver cambiata)
+  const { shown, section, measure, commitLayout, reload, setLayout, layoutSet } = useSstvGrid(true, [W, H, native]);
   useEffect(() => {
-    if (sending) reload();
+    if (barActive) reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sending]);
+  }, [barActive]);
   const txFailed = (e: unknown) => {
     const code = e instanceof ApiError ? e.code : '';
     setProblem(code === 'tx_disabled' ? t('sstv.tx.disabled') : code === 'busy' ? t('sstv.tx.busy') : code === 'no_transmitter' ? t('sstv.tx.notReady') : code === 'digital_unavailable' ? t('sstv.dig.txPending') : e instanceof ApiError && e.detail ? e.detail : t('sstv.tx.error'));
@@ -688,6 +690,18 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
           <button type="button" className={native ? 'sstv-native on' : 'sstv-native'} aria-pressed={native} onClick={toggleNative} title={t('sstv.tx.nativeTip')}>
             {t('sstv.view.native')}
           </button>
+          <button
+            type="button"
+            className="sstv-layout-reset"
+            disabled={!layoutSet}
+            title={t('sstv.layout.resetTip')}
+            onClick={() => {
+              setLayout({});
+              saveLayout({});
+            }}
+          >
+            {t('sstv.layout.reset')}
+          </button>
         </div>
   );
   keys.current = { sending, canTransmit, transmit, onChanged };
@@ -710,6 +724,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
       <div className="sstv-editor" style={{ '--sstv-art-w': `min(520px, calc(38vh / var(--ui-zoom, 1) * ${W} / ${H}))`, '--sstv-ar': String(W / H) } as CSSProperties}>
         {/* a sinistra il pannello a schede; a destra l'anteprima (solo con schermo largo), alto quanto l'anteprima */}
         <div className="sstv-center">
+          <Movable id="img" layout={shown} onCommit={commitLayout} measure={measure}>
           <div className={native ? 'sstv-previewcard sstv-previewcard--native' : 'sstv-previewcard'}>
           <div
             ref={stage}
@@ -765,15 +780,20 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
             {!bg && !sending ? <div className="sstv-drop-hint">{t('sstv.bg.drop')}</div> : null}
           </div>
           </div>
+          </Movable>
 
-          {/* spettro e cascata del segnale che parte, come la sintonia in ricezione: solo mentre si trasmette; lo spazio resta riservato e il riquadro e' lo stesso (anche spostabile) */}
-          <div className="sstv-txspec-slot" data-testid="sstv-tx-spectrum-slot">
-            {sending ? (
-              <Movable id="tune" layout={shown} onCommit={commitLayout} measure={measure}>
-                <DigitalTuning snap={snap} kind="tx" />
-              </Movable>
-            ) : null}
-          </div>
+          {/* sotto l'anteprima la stessa striscia di Ricevi (spettro con i segnaposto dei toni, cascata), stesso riquadro spostabile; trasmettendo
+              sopra c'e' lo spettro del segnale che parte, alto uguale (la striscia di ricezione resta sotto, nascosta, e tiene la misura: niente salti) */}
+          <Movable id="tune" layout={shown} onCommit={commitLayout} measure={measure}>
+            <div className={`sstv-txspec-slot${tuning ? '' : ' sstv-txspec-slot--bare'}${sending ? ' is-sending' : ''}`} data-testid="sstv-tx-spectrum-slot">
+              {tuning ? <div className="sstv-txspec-rx" aria-hidden={sending || undefined}>{tuning}</div> : null}
+              {sending ? (
+                <div className="sstv-txspec-tx">
+                  <DigitalTuning snap={snap} kind="tx" />
+                </div>
+              ) : null}
+            </div>
+          </Movable>
 
           {/* una sola riga di stato, nello stesso posto della barra della ricezione */}
           <div className="sstv-statusbar" role="status">

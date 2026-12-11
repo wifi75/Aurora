@@ -1,3 +1,4 @@
+import type React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,10 +39,10 @@ const SNAP: SstvSnapshot = {
   modes: [{ id: 'm1', name: 'Martin 1', width: 320, height: 256, vis: 44, seconds: 114, color: 'rgb' }],
 };
 
-function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null>; snap?: SstvSnapshot } = {}) {
+function composer(props: { incoming?: IncomingImage | null; lastReceived?: () => Promise<Blob | null>; loadReceived?: (id: string) => Promise<Blob | null>; snap?: SstvSnapshot; tuning?: React.ReactNode } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Composer snap={props.snap ?? SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} loadReceived={props.loadReceived} />
+      <Composer snap={props.snap ?? SNAP} incoming={props.incoming ?? null} onChanged={() => undefined} lastReceived={props.lastReceived} loadReceived={props.loadReceived} tuning={props.tuning} />
     </QueryClientProvider>,
   );
 }
@@ -146,6 +147,45 @@ describe('Composer, pannello a schede', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dimensione reale' }));
     expect((again.container.querySelector('.sstv-artboard') as HTMLElement).style.width).toBe('');
     expect(localStorage.getItem('aurora.sstv.txNative')).toBe('0');
+  });
+});
+
+describe('Composer, stessa disposizione di Ricevi (#189)', () => {
+  const strip = <div data-testid="rx-strip">strip</div>;
+  it('shows the receive tuning strip under the preview and the status bar under it, with the preview in a movable box', () => {
+    const { container } = composer({ tuning: strip });
+    const slot = screen.getByTestId('sstv-tx-spectrum-slot');
+    expect(within(slot).getByTestId('rx-strip')).toBeInTheDocument();
+    expect(screen.queryByTestId('sstv-tx-spectrum')).toBeNull();
+    // ordine nella colonna: anteprima (riquadro «img»), striscia (riquadro «tune»), riga di stato
+    const center = container.querySelector('.sstv-center') as HTMLElement;
+    const kids = [...center.children].map((c) => c.className);
+    expect(kids[0]).toContain('sstv-movable--img');
+    expect(kids[1]).toContain('sstv-movable--tune');
+    expect(kids[2]).toContain('sstv-statusbar');
+    expect(container.querySelector('.sstv-movable--img .sstv-previewcard')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Ripristina disposizione' })).toBeDisabled();
+  });
+  it('while sending puts the transmitted spectrum over the strip, which stays mounted (same height, nothing jumps)', () => {
+    composer({ tuning: strip, snap: { ...SNAP, tx: { ...SNAP.tx, state: 'sending' } } });
+    const slot = screen.getByTestId('sstv-tx-spectrum-slot');
+    expect(slot).toHaveClass('is-sending');
+    expect(within(slot).getByTestId('sstv-tx-spectrum')).toBeInTheDocument();
+    expect(within(slot).getByTestId('rx-strip')).toBeInTheDocument();
+    expect(slot.querySelector('.sstv-txspec-rx')).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('without a strip keeps a fixed space under the preview', () => {
+    composer();
+    expect(screen.getByTestId('sstv-tx-spectrum-slot')).toHaveClass('sstv-txspec-slot--bare');
+  });
+  it('the reset button clears the saved arrangement shared with Ricevi', () => {
+    localStorage.setItem('aurora.sstv.layout', JSON.stringify({ imgW: 400 }));
+    composer({ tuning: strip });
+    const btn = screen.getByRole('button', { name: 'Ripristina disposizione' });
+    expect(btn).not.toBeDisabled();
+    fireEvent.click(btn);
+    expect(localStorage.getItem('aurora.sstv.layout')).toBe('{}');
+    expect(btn).toBeDisabled();
   });
 });
 

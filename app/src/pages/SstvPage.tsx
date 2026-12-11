@@ -173,6 +173,10 @@ function SstvBody({ solo }: { solo: boolean }) {
     />
   );
 
+  // la striscia di sintonia: in Ricevi sotto l'immagine, in Trasmetti sotto l'anteprima (stessa disposizione, #189)
+  const tuningFor = () =>
+    !data ? null : familyOf(data) === 'digital' ? (data.digital_rx_available ? <DigitalTuning snap={data} /> : null) : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null;
+
   const top = (
     <>
         <select
@@ -241,14 +245,14 @@ function SstvBody({ solo }: { solo: boolean }) {
                   onListen={onListen}
                   modeSlot={view === 'rx' ? modeSlot : null}
                   viewSlot={view === 'rx' ? viewSlot : null}
-                  tuning={familyOf(data) === 'digital' ? (data.digital_rx_available ? <DigitalTuning snap={data} /> : null) : rx ? <SstvTuning rx={rx} onChanged={refresh} /> : null}
+                  tuning={tuningFor()}
                   digitalStatus={familyOf(data) === 'digital' ? <DigitalRxStatus snap={data} onChanged={refresh} /> : null}
                   log={<SstvLogCard dialHz={dialHz} />}
                 />
               </div>
               {/* il compositore resta montato: il lavoro non si perde passando a Ricevi */}
               <div hidden={view !== 'tx'}>
-                <Composer barSlots={{ mode: modeSlot, tx: txSlot, edit: editSlot }} barActive={view === 'tx'} snap={data} incoming={incoming} onChanged={refresh} lastReceived={lastReceived} loadReceived={loadReceived} />
+                <Composer barSlots={{ mode: modeSlot, tx: txSlot, edit: editSlot }} barActive={view === 'tx'} tuning={tuningFor()} snap={data} incoming={incoming} onChanged={refresh} lastReceived={lastReceived} loadReceived={loadReceived} />
               </div>
             </div>
             {/* le immagini ricevute e trasmesse stanno sotto: tutto resta in una pagina; le impostazioni sono nel menu laterale (rotella) */}
