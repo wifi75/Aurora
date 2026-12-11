@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.11',
-    released: '2026-12-11T12:00:00Z',
+    released: '2026-12-11T10:49:53Z',
     kind: 'fixed',
     title: [
       "Cascata più leggera sui PC lenti",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.11',
-    released: '2026-12-11T12:00:00Z',
+    released: '2026-12-11T10:49:53Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
