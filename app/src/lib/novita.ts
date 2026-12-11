@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.12',
-    released: '2026-12-11T14:00:00Z',
+    released: '2026-12-11T18:17:03Z',
     kind: 'new',
     title: [
       "Transverter: frequenza vera sullo schermo",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.12',
-    released: '2026-12-11T14:00:00Z',
+    released: '2026-12-11T18:17:03Z',
     kind: 'new',
     title: [
       "NAVTEX in sola ricezione",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.12',
-    released: '2026-12-11T14:00:00Z',
+    released: '2026-12-11T18:17:03Z',
     kind: 'fixed',
     title: [
       "FT8: meno CQ falsi con /R",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.12',
-    released: '2026-12-11T14:00:00Z',
+    released: '2026-12-11T18:17:03Z',
     kind: 'fixed',
     title: [
       "SSTV: anteprima di Trasmetti di nuovo visibile",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.12',
-    released: '2026-12-11T14:00:00Z',
+    released: '2026-12-11T18:17:03Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
