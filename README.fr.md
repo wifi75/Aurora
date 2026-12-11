@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.11 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.12 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.12** : Décalage de fréquence pour les transverters (réglages Radio, désactivé par défaut) ; NAVTEX en réception seule sur la page des modes texte (#191) ; FT8 : les faux décodages « CQ INDICATIF/R LOCATOR » sont écartés comme dans WSJT-X (#193) ; SSTV, l’aperçu d’Émettre est redessiné au retour de Recevoir (#189) ; corrections de bugs mineurs.
 - **1.6.11** : Cascade plus légère sur les PC avec peu de processeurs : avec « PC lent » activé ou quand la cascade prend du retard, elle est calculée plus légèrement, le décodage reçoit toujours tout l’audio (#186) ; corrections mineures.
 - **1.6.10** : SSTV, onglet Émettre avec la disposition de Recevoir : grand aperçu, bande de spectre et cascade dessous, panneaux déplaçables et « Rétablir la disposition » (#189) ; Guide mis à jour ; corrections mineures.
 - **1.6.9** : Satellites : le Doppler ne déplace plus la radio page fermée (#190) ; FM données automatique seulement sur 144,500 (#188) ; SSTV, onglet Émettre : bouton « Taille réelle » (#189) ; paquet d’assistance avec les réglages de la Séquence (#182) ; corrections mineures.

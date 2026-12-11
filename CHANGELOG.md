@@ -2,10 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.12 - 2026-12-11
+
 ### Corretto
 
 - FT8 (#193): false decodifiche come «CQ CQ6UXX/R FE06» (nominativo con /R e locatore di un altro continente) ora si scartano. Aggiunto il controllo di WSJT-X 3.3.0-beta6 (`ft8bvar.f90`) che passa nominativo e locatore dei CQ con /R nella tabella dei paesi; prima i nominativi con barra non si giudicavano. Prova automatica: il falso si scarta, un nominativo vero con /R e il suo locatore passano.
 - SSTV, Trasmetti (#189, Linux): tornando da Ricevi l'anteprima restava vuota (solo la scacchiera) pur con i livelli nell'elenco. Il compositore ora ridisegna l'immagine e le maniglie quando la scheda torna visibile e quando il browser restituisce il contesto del canvas. Provato con prova automatica e sul codice, non su Linux vero.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ### Aggiunto
 
