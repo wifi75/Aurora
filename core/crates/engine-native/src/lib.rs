@@ -1120,6 +1120,7 @@ fn period_options(base: &Options, controls: &rig::NativeControls, de_call: &str,
         threads,
         // nominativo, DX e punto del QSO per i tipi a priori (in Hound si cerca solo la Fox: niente QSO normale)
         ap: if controls.switch_on("hound") { None } else { ap_options(controls, de_call) },
+        special_activity: special_activity(controls),
         ..base.clone()
     };
     // «Fast/Normal/Deep» delle Impostazioni (`NDepth & 7` di WSJT-X): passate e OSD del calendario di JTDX che Aurora usa per FT8
@@ -1137,6 +1138,14 @@ fn period_options(base: &Options, controls: &rig::NativeControls, de_call: &str,
 /// QSO in corso. Il punto del QSO viene dal messaggio selezionato (1-5; CQ o nessuno = 0); il DX e il suo locatore dalla pagina; la frequenza
 /// di ricezione e di trasmissione dalle barre. I tipi di QSO valgono solo mentre si trasmette con un DX scelto (`idle` spento).
 /// La frequenza di ricezione e' anche `nfqso` della ricerca: i candidati entro 20 Hz si provano per primi (WSJT-X 3.3 `getcandidates4.f90:70-81`).
+/// `ncontest != 0` di WSJT-X: un contest con messaggi speciali (non «standard»), Fox o Hound. Fuori da questi il decodificatore FT8 scarta i
+/// messaggi con `/R` (`ft8b.f90:467-470`).
+fn special_activity(controls: &rig::NativeControls) -> bool {
+    controls.switch_on("fox")
+        || controls.switch_on("hound")
+        || controls.contest().is_some_and(|c| !matches!(qso_native::Activity::from_name(&c.activity), None | Some(qso_native::Activity::Standard)))
+}
+
 fn ft4_period_options(base: &ft4::decode::Options, controls: &rig::NativeControls, de_call: &str) -> ft4::decode::Options {
     let mut options = base.clone();
     // «Fast/Normal/Deep» delle Impostazioni (`ft4_decode.f90:204-219`)
@@ -1530,6 +1539,21 @@ mod tests {
         controls.set_switch("mtd", false);
         let o = period_options(&base, &controls, "IU3ABC", 0);
         assert!(!o.a7 && o.a8.is_none() && o.threads == 1);
+    }
+
+    /// L'attivita' speciale (`ncontest != 0`) che lascia passare i messaggi con `/R`: contest non «standard», Fox o Hound.
+    #[test]
+    fn period_options_special_activity() {
+        let controls = NativeControls::default();
+        let base = Options::default();
+        assert!(!period_options(&base, &controls, "IU3ABC", 0).special_activity);
+        controls.set_contest(Some(aurora_core::ContestSetup { activity: "standard".into(), ..Default::default() }));
+        assert!(!period_options(&base, &controls, "IU3ABC", 0).special_activity);
+        controls.set_contest(Some(aurora_core::ContestSetup { activity: "eu-vhf".into(), ..Default::default() }));
+        assert!(period_options(&base, &controls, "IU3ABC", 0).special_activity);
+        controls.set_contest(None);
+        controls.set_switch("hound", true);
+        assert!(period_options(&base, &controls, "IU3ABC", 0).special_activity);
     }
 
     /// In JT65 i nominativi del QSO arrivano al decodificatore anche con «a7/a8» spento: li' l'analisi a priori ha la sua voce («Enable AP»)

@@ -106,6 +106,14 @@ pub fn grid_rejected_ft8(check: &MessageCheck<'_>, mycall: &str, hiscall: &str, 
     flags.wrongcall || !flags.gvalid
 }
 
+/// `lib/ft8/ft8b.f90:467-470` di WSJT-X 3.3.0-beta6 (decodificatore classico, quello di fabbrica con «Multithread FT8» spento e delle
+/// decodifiche anticipate): fuori da ogni attivita' speciale (`ncontest = 0`) un messaggio di tipo 1-3 che contiene `/R` o comincia con
+/// `TU; ` si scarta, perche' quei nominativi si usano solo nei contest. Con un contest, Fox o Hound attivo passa. Toglie i falsi come
+/// `CQ CQ6UXX/R FE06` (#193).
+pub fn slash_r_outside_contest(text: &str, i3: u8, special_activity: bool) -> bool {
+    !special_activity && (1..=3).contains(&i3) && (text.contains("/R") || text.starts_with("TU; "))
+}
+
 /// `ft8bvar.f90:2909-2939` di WSJT-X 3.3.0-beta6, su ogni messaggio (forte o debole): `CQ CALL/R GRID` (i3 = 1) e `<...> CALL/R GRID`
 /// (i3 = 4, n3 = 0) con un nominativo lungo (`'/R '` oltre la nona colonna, secondo spazio oltre l'undicesima). Il secondo e' impossibile
 /// (un locatore non si trasmette cosi'); per il primo il nominativo senza /R e il locatore passano per `chkgridvar`: si scarta se il
@@ -1054,6 +1062,20 @@ fn chkspecial8(text: &str, mycall: &str, hiscall: &str, book: Option<&CallBook>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `ft8b.f90:467-470` (#193): fuori contest i tipi 1-3 con `/R` si scartano, con un'attivita' speciale passano; il resto non cambia.
+    #[test]
+    fn slash_r_si_scarta_solo_fuori_dai_contest() {
+        assert!(slash_r_outside_contest("CQ CQ6UXX/R FE06", 1, false));
+        assert!(slash_r_outside_contest("IU3ABC K1ABC/R R FN42", 1, false));
+        assert!(slash_r_outside_contest("TU; IU3ABC K1ABC 579 MA", 3, false));
+        assert!(!slash_r_outside_contest("CQ CQ6UXX/R FE06", 1, true));
+        assert!(!slash_r_outside_contest("IU3ABC K1ABC/R R FN42", 1, true));
+        assert!(!slash_r_outside_contest("CQ K1ABC FN42", 1, false));
+        assert!(!slash_r_outside_contest("IU3ABC K1ABC/P R JN65", 2, false));
+        assert!(!slash_r_outside_contest("<IU3ABC> K1ABC/R RR73", 4, false));
+        assert!(!slash_r_outside_contest("TNX K1ABC/R 73", 0, false));
+    }
 
     fn check<'a>(text: &'a str, i3: u8, n3: u8, ap: u8) -> MessageCheck<'a> {
         MessageCheck { text, i3, n3, ap_type: ap, qual: 0.2, snr: -22.0, dt_s: 0.2 }
