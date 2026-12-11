@@ -83,6 +83,9 @@ pub fn grid_rejected_ft8(check: &MessageCheck<'_>, mycall: &str, hiscall: &str, 
     if !enabled {
         return false;
     }
+    if slash_r_grid_rejected(check) {
+        return true;
+    }
     let words: Vec<&str> = check.text.split_whitespace().collect();
     let directed_cq = check.ap_type == 0 && words.len() == 4 && words[0] == "CQ" && (3..=4).contains(&words[1].len());
     let own_qso_ap = matches!(check.ap_type, 2 | 3 | 11 | 21 | 40 | 41);
@@ -100,6 +103,33 @@ pub fn grid_rejected_ft8(check: &MessageCheck<'_>, mycall: &str, hiscall: &str, 
         return false;
     }
     let flags = crate::chkgrid::check(&call, &grid);
+    flags.wrongcall || !flags.gvalid
+}
+
+/// `ft8bvar.f90:2909-2939` di WSJT-X 3.3.0-beta6, su ogni messaggio (forte o debole): `CQ CALL/R GRID` (i3 = 1) e `<...> CALL/R GRID`
+/// (i3 = 4, n3 = 0) con un nominativo lungo (`'/R '` oltre la nona colonna, secondo spazio oltre l'undicesima). Il secondo e' impossibile
+/// (un locatore non si trasmette cosi'); per il primo il nominativo senza /R e il locatore passano per `chkgridvar`: si scarta se il
+/// nominativo e' sbagliato o il locatore non e' del suo paese (es. il falso `CQ CQ6UXX/R FE06`, #193).
+fn slash_r_grid_rejected(check: &MessageCheck<'_>) -> bool {
+    let text = check.text;
+    if !((check.i3 == 4 && check.n3 == 0) || (check.i3 == 1 && text.starts_with("CQ "))) {
+        return false;
+    }
+    // indici di Fortran (da 1): index(msg37,'/R ') > 9 e ispc2 > 11
+    if text.find("/R ").is_none_or(|p| p + 1 <= 9) {
+        return false;
+    }
+    let words: Vec<&str> = text.split(' ').collect();
+    let (Some(w0), Some(w1), Some(w2)) = (words.first(), words.get(1), words.get(2)) else { return false };
+    let ispc2 = w0.len() + w1.len() + 2;
+    if ispc2 <= 11 || w2.len() != 4 {
+        return false;
+    }
+    let Some(call) = w1.strip_suffix("/R") else { return false };
+    if check.i3 == 4 {
+        return true;
+    }
+    let flags = crate::chkgrid::check(call, w2);
     flags.wrongcall || !flags.gvalid
 }
 
@@ -1286,6 +1316,22 @@ mod grid_tests {
         assert!(!grid_rejected_ft8(&msg("K1ABC IU3ABC FN42", -22.0, 0.1, 0.9, 0), "K1ABC", "", true));
         assert!(!grid_rejected_ft8(&msg("W9XYZ IU3ABC FN42", -22.0, 0.1, 0.9, 0), "K1ABC", "IU3ABC", true));
         assert!(grid_rejected_ft8(&msg("K1ABC IU3ABC FN42", -22.0, 0.1, 0.9, 2), "K1ABC", "", true));
+    }
+
+    #[test]
+    fn cq_con_slash_r_e_locatore_estraneo_si_scarta_come_in_ft8bvar() {
+        let msg = |text, i3, n3, snr| MessageCheck { text, i3, n3, ap_type: 0, qual: 0.9, snr, dt_s: 0.1 };
+        // #193: falso con prefisso portoghese e locatore sudamericano, anche forte
+        assert!(grid_rejected_ft8(&msg("CQ CQ6UXX/R FE06", 1, 0, -24.0), "", "", true));
+        assert!(grid_rejected_ft8(&msg("CQ CQ6UXX/R FE06", 1, 0, -5.0), "", "", true));
+        // un nominativo vero con /R e il suo locatore passa, forte o debole
+        assert!(!grid_rejected_ft8(&msg("CQ IU3ABC/R JN65", 1, 0, -24.0), "", "", true));
+        assert!(!grid_rejected_ft8(&msg("CQ IU3ABC/R JN65", 1, 0, -5.0), "", "", true));
+        // i3 = 4 con locatore: messaggio non trasmettibile
+        assert!(grid_rejected_ft8(&msg("<...> IU3ABC/R JN65", 4, 0, -5.0), "", "", true));
+        // nominativo corto: fuori dalle colonne di ft8bvar, non si giudica qui
+        assert!(!grid_rejected_ft8(&msg("CQ K1A/R JN65", 1, 0, -5.0), "", "", true));
+        assert!(!grid_rejected_ft8(&msg("CQ CQ6UXX/R FE06", 1, 0, -24.0), "", "", false), "controllo spento");
     }
 
     #[test]
