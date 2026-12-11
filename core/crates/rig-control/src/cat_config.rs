@@ -332,6 +332,8 @@ pub struct RigConfig {
     pub hrd_port: u16,
     /// La radio di HRD (indice o nome); vuoto = la prima dell'elenco.
     pub hrd_radio: String,
+    /// Scostamento di frequenza per i transverter (spento di fabbrica): vedi `transverter`.
+    pub transverter: crate::transverter::TransverterConfig,
 }
 
 /// Porta TCP di `rigctld` di base (quella che i programmi propongono per «Hamlib NET rigctl»).
@@ -385,6 +387,7 @@ impl Default for RigConfig {
             hrd_host: crate::hrd::DEFAULT_HRD_HOST.to_string(),
             hrd_port: crate::hrd::DEFAULT_HRD_PORT,
             hrd_radio: String::new(),
+            transverter: crate::transverter::TransverterConfig::default(),
         }
     }
 }
@@ -477,7 +480,7 @@ impl RigConfig {
         if !(1024..=65535).contains(&self.share_port) {
             return Err("bad_share_port");
         }
-        Ok(())
+        self.transverter.validate()
     }
 
     /// La porta Control di Cat4OM scritta a mano, da usare senza scoperta; `None` se vuota (allora si scopre dalla gestione). Anche
@@ -669,6 +672,9 @@ pub struct RadioFile {
     pub profiles: Vec<RigProfile>,
     /// Il profilo caricato per ultimo (solo per mostrarlo: non si riapplica all'avvio).
     pub active_profile: Option<String>,
+    /// Il transverter in uso (banda operativa) l'ultima volta che l'operatore ha scelto una frequenza: alla riconnessione la frequenza letta si
+    /// converte con quello. Fuori da `config`, cosi' una schermata con dati vecchi non lo cambia. `None` = radio diretta.
+    pub transverter_active: Option<String>,
 }
 
 /// Errori delle operazioni sui profili e sul file.
@@ -757,6 +763,23 @@ impl RadioStore {
         write_atomic(&self.path, &next).map_err(StoreError::Write)?;
         *guard = next.clone();
         Ok(next)
+    }
+
+    /// Il transverter in uso salvato (vedi [`RadioFile::transverter_active`]).
+    pub fn transverter_active(&self) -> Option<String> {
+        self.snapshot().transverter_active
+    }
+
+    /// Salva il transverter in uso, solo se e' cambiato.
+    pub fn set_transverter_active(&self, band: Option<String>) -> Result<(), StoreError> {
+        if self.transverter_active() == band {
+            return Ok(());
+        }
+        self.change(|f| {
+            f.transverter_active = band;
+            Ok(())
+        })
+        .map(|_| ())
     }
 
     /// Salva la configurazione viva.

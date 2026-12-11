@@ -28,6 +28,7 @@ pub mod schedule;
 pub mod table;
 pub mod tci;
 pub mod trace;
+pub mod transverter;
 pub mod watchdog;
 pub mod winkeyer;
 

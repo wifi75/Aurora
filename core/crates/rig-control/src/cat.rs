@@ -868,11 +868,16 @@ impl CatService {
         }
     }
 
-    /// Si ricorda dov'era la radio quando Aurora l'ha trovata: solo la prima volta (poi Aurora la sposta).
+    /// Si ricorda dov'era la radio quando Aurora l'ha trovata: solo la prima volta (poi Aurora la sposta). `hz` e' la frequenza operativa
+    /// (quella di [`Rig::frequency`]); si ricorda quella della radio (IF con il transverter), perche' alla chiusura si riscrive direttamente.
     pub fn remember_original(&self, hz: u64, mode: Option<String>) {
         if hz == 0 {
             return;
         }
+        let hz = match self.store.transverter_active() {
+            Some(_) => self.config().transverter.outgoing(hz).map_or(hz, |(radio, _)| radio),
+            None => hz,
+        };
         if let Ok(mut original) = self.original.lock()
             && original.is_none()
         {
@@ -962,13 +967,17 @@ impl CatService {
         if self.transmitting() {
             return Err(RigError("la radio sta trasmettendo: split rifiutato".into()));
         }
+        // le due frequenze sono operative: alla radio vanno quelle di IF (stessa banda, quindi stesso transverter)
+        let transverter = self.config().transverter;
+        let (rx_radio, active) = transverter.outgoing(rx_hz)?;
+        let (tx_radio, _) = transverter.outgoing(tx_hz)?;
         let previous = self.dx_split();
         let done = match self.backend() {
-            Backend::Hamlib => self.hamlib()?.set_dx_split(rx_hz, tx_hz),
-            Backend::Tci => self.tci()?.set_dx_split(rx_hz, tx_hz),
-            Backend::Cat4om => self.cat4om()?.set_dx_split(rx_hz, tx_hz),
-            Backend::Hrd => self.hrd()?.set_dx_split(rx_hz, tx_hz),
-            Backend::Omnirig => crate::omnirig::set_dx_split(rx_hz, tx_hz),
+            Backend::Hamlib => self.hamlib()?.set_dx_split(rx_radio, tx_radio),
+            Backend::Tci => self.tci()?.set_dx_split(rx_radio, tx_radio),
+            Backend::Cat4om => self.cat4om()?.set_dx_split(rx_radio, tx_radio),
+            Backend::Hrd => self.hrd()?.set_dx_split(rx_radio, tx_radio),
+            Backend::Omnirig => crate::omnirig::set_dx_split(rx_radio, tx_radio),
             Backend::Ft991link => Err(RigError("FT-991(A) Link comanda solo il VFO A: lo split DX non e' supportato".into())),
             Backend::None => Err(RigError("nessuna radio: sistema di controllo «Nessuno»".into())),
         };
@@ -982,6 +991,9 @@ impl CatService {
         };
         if let Ok(mut d) = self.dx_split.lock() {
             *d = state;
+        }
+        if done.is_ok() {
+            self.note_transverter(active);
         }
         done.map(|()| DxSplit { rx_hz, tx_hz })
     }
@@ -1150,6 +1162,35 @@ impl CatService {
     }
 }
 
+/// Il transverter: l'unico punto in cui la frequenza della radio (IF) diventa quella operativa e viceversa (vedi `transverter`).
+impl CatService {
+    /// Il transverter in uso (banda operativa), se l'interruttore e' acceso e la banda ha ancora la sua riga; `None` = radio diretta.
+    pub fn transverter_active(&self) -> Option<String> {
+        let config = self.config();
+        self.store.transverter_active().filter(|band| config.transverter.entry(band).is_some())
+    }
+
+    /// La frequenza come la legge la radio (IF con il transverter), senza conversione.
+    pub fn radio_frequency(&self) -> Result<u64, RigError> {
+        match self.backend() {
+            Backend::Hamlib => self.hamlib()?.frequency(),
+            Backend::Tci => self.tci()?.frequency(),
+            Backend::Ft991link => self.ft991()?.frequency(),
+            Backend::Cat4om => self.cat4om()?.frequency(),
+            Backend::Hrd => self.hrd()?.frequency(),
+            Backend::Omnirig => WindowsRig.frequency(),
+            Backend::None => Err(RigError("nessuna radio: sistema di controllo «Nessuno»".into())),
+        }
+    }
+
+    /// Si ricorda il transverter in uso dopo una scrittura riuscita (salvato solo se cambia).
+    fn note_transverter(&self, active: Option<String>) {
+        if let Err(e) = self.store.set_transverter_active(active) {
+            tracing::warn!("transverter in uso non salvato: {e:?}");
+        }
+    }
+}
+
 /// Le chiamate del programma alla radio passano dal backend scelto. Con OmniRig tutto va a OmniRig (anche i comandi del motore JTDX);
 /// con Hamlib solo frequenza e lettura, dalla radio collegata.
 impl CatService {
@@ -1167,33 +1208,34 @@ impl CatService {
 impl Rig for CatService {
     /// Cambio di frequenza; lo Split DX acceso finisce qui (spot senza «UP», cambio di banda, frequenza scritta a mano).
     fn set_frequency(&self, hz: u64) -> Result<(), RigError> {
+        // `hz` e' la frequenza operativa; alla radio va quella di IF se la banda ha un transverter (identita' con l'interruttore spento).
+        // Prima di tutto, cosi' una frequenza non convertibile non spegne nemmeno lo Split DX
+        let (radio_hz, active) = self.config().transverter.outgoing(hz)?;
         // se lo Split DX non si spegne il cambio di frequenza non parte: con TCI e Cat4OM la radio resterebbe in split con il VFO B sulla
         // frequenza del DX (anche su un'altra banda) mentre Aurora lo direbbe spento. Lo stato resta acceso e l'errore arriva a chi ha chiesto
         if let Err(e) = self.clear_dx_split() {
             tracing::warn!("split DX non spento prima del cambio di frequenza: {e}");
             return Err(RigError(format!("split DX non spento, frequenza non cambiata: {}", e.0)));
         }
-        match self.backend() {
-            Backend::Hamlib => self.hamlib()?.set_frequency(hz),
-            Backend::Tci => self.tci()?.set_frequency(hz),
-            Backend::Ft991link => self.ft991()?.set_frequency(hz),
-            Backend::Cat4om => self.cat4om()?.set_frequency(hz),
-            Backend::Hrd => self.hrd()?.set_frequency(hz),
-            Backend::Omnirig => WindowsRig.set_frequency(hz),
+        let done = match self.backend() {
+            Backend::Hamlib => self.hamlib()?.set_frequency(radio_hz),
+            Backend::Tci => self.tci()?.set_frequency(radio_hz),
+            Backend::Ft991link => self.ft991()?.set_frequency(radio_hz),
+            Backend::Cat4om => self.cat4om()?.set_frequency(radio_hz),
+            Backend::Hrd => self.hrd()?.set_frequency(radio_hz),
+            Backend::Omnirig => WindowsRig.set_frequency(radio_hz),
             Backend::None => Err(RigError("nessuna radio: sistema di controllo «Nessuno»".into())),
+        };
+        if done.is_ok() {
+            self.note_transverter(active);
         }
+        done
     }
 
+    /// La frequenza operativa: quella letta dalla radio, convertita con il transverter in uso (identita' senza transverter).
     fn frequency(&self) -> Result<u64, RigError> {
-        match self.backend() {
-            Backend::Hamlib => self.hamlib()?.frequency(),
-            Backend::Tci => self.tci()?.frequency(),
-            Backend::Ft991link => self.ft991()?.frequency(),
-            Backend::Cat4om => self.cat4om()?.frequency(),
-            Backend::Hrd => self.hrd()?.frequency(),
-            Backend::Omnirig => WindowsRig.frequency(),
-            Backend::None => Err(RigError("nessuna radio: sistema di controllo «Nessuno»".into())),
-        }
+        let radio_hz = self.radio_frequency()?;
+        self.config().transverter.incoming(self.store.transverter_active().as_deref(), radio_hz)
     }
 
     fn meters(&self) -> Result<crate::meters::Meters, RigError> {
@@ -1392,6 +1434,54 @@ mod tests {
         assert_eq!(s.state, LinkState::Disconnected);
         assert!(!t.fake.ptt(), "scollegando il PTT si spegne");
         assert!(t.service.frequency().is_err());
+    }
+
+    #[test]
+    fn transverter_converts_at_the_cat_boundary_and_off_is_identity() {
+        use crate::transverter::{TransverterBand, TransverterConfig};
+        let t = service("xvtr", Some("rigctld.exe".into()));
+        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }] };
+        t.service.apply_config(RigConfig { transverter: lo.clone(), ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        // collegata su 14,074 MHz: nessun transverter in uso, si legge e basta
+        assert_eq!(t.service.frequency().expect("frequenza"), 14_074_000);
+        assert_eq!(t.service.transverter_active(), None);
+        // l'operatore sceglie 10 368,100 MHz: alla radio va la IF 144,100 MHz, Aurora legge la frequenza operativa
+        t.service.set_frequency(10_368_100_000).expect("QSY 3 cm");
+        assert_eq!(t.fake.frequency(), 144_100_000);
+        assert_eq!(t.service.transverter_active().as_deref(), Some("3cm"));
+        assert_eq!(t.service.frequency().expect("frequenza"), 10_368_100_000);
+        assert_eq!(t.service.radio_frequency().expect("IF"), 144_100_000);
+        // frequenza non convertibile: errore chiaro, la radio non si muove
+        assert!(t.service.set_frequency(10_100_000_000).is_err());
+        assert_eq!(t.fake.frequency(), 144_100_000);
+        // spento: la stessa scelta passa com'e' (prova di non regressione)
+        t.service.apply_config(RigConfig { transverter: TransverterConfig { enabled: false, ..lo }, ..ft2000() }).expect("salva");
+        wait_state(&t.service, LinkState::Connected);
+        assert_eq!(t.service.frequency().expect("frequenza"), 144_100_000);
+        t.service.set_frequency(7_074_000).expect("QSY");
+        assert_eq!(t.fake.frequency(), 7_074_000);
+        assert_eq!(t.service.frequency().expect("frequenza"), 7_074_000);
+        t.service.disconnect();
+    }
+
+    #[test]
+    fn transverter_original_frequency_is_remembered_as_if() {
+        use crate::transverter::{TransverterBand, TransverterConfig};
+        let t = service("xvtr-orig", Some("rigctld.exe".into()));
+        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }] };
+        t.service.apply_config(RigConfig { transverter: lo, restore_on_exit: true, ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        t.service.set_frequency(10_368_100_000).expect("QSY 3 cm");
+        // trovata su 10 368,100 MHz (operativa): alla chiusura si riscrive la IF, non 10 GHz alla radio
+        t.service.remember_original(10_368_100_000, None);
+        t.service.set_frequency(10_368_200_000).expect("QSY");
+        assert_eq!(t.fake.frequency(), 144_200_000);
+        std::thread::sleep(Duration::from_millis(150));
+        t.service.shutdown();
+        assert_eq!(t.fake.frequency(), 144_100_000);
     }
 
     #[test]
