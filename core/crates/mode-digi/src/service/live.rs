@@ -685,12 +685,14 @@ mod tests {
     }
 
     #[test]
-    fn in_ssb_non_parte_nessun_testo() {
-        let (svc, port, _events, _dir) = service(DigiMode::Ssb);
-        assert_eq!(svc.transmit("CQ TEST").unwrap_err(), DigiError::NoTextMode);
-        assert_eq!(svc.tx_open("").unwrap_err(), DigiError::NoTextMode);
-        assert_eq!(svc.transmit_restart("CQ", false).unwrap_err(), DigiError::NoTextMode);
-        assert!(lock(&port.wave).is_empty(), "nessun audio verso la radio");
+    fn in_ssb_e_in_navtex_non_parte_nessun_testo() {
+        for mode in [DigiMode::Ssb, DigiMode::Navtex] {
+            let (svc, port, _events, _dir) = service(mode);
+            assert_eq!(svc.transmit("CQ TEST").unwrap_err(), DigiError::NoTextMode);
+            assert_eq!(svc.tx_open("").unwrap_err(), DigiError::NoTextMode);
+            assert_eq!(svc.transmit_restart("CQ", false).unwrap_err(), DigiError::NoTextMode);
+            assert!(lock(&port.wave).is_empty(), "{mode:?}: nessun audio verso la radio");
+        }
     }
 
     /// Olivia o Contestia con toni e banda dati, centrati a 1500 Hz, con la catena finta 8 volte piu' veloce del tempo vero.
