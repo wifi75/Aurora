@@ -90,7 +90,7 @@ describe('SSTV: disposizione della pagina', () => {
     // spettro e cascata del segnale trasmesso: stanno sopra la striscia di ricezione (nascosta, tiene la misura), l'altezza non cambia trasmettendo
     expect(css).toMatch(/\.sstv-txspec-slot\.is-sending \.sstv-txspec-rx \{ visibility: hidden; \}/);
     expect(css).toMatch(/\.sstv-txspec-tx \{ position: absolute; inset: 0;/);
-    expect(css).toMatch(/\.sstv-txspec-slot--bare \{ min-height: 96px; \}/);
+    expect(css).toMatch(/\.sstv-txspec-slot--bare \{ min-height: 76px; \}/);
   });
 
   // le frecce di scorrimento spente non tengono occupato il lato sinistro: le miniature partono dal bordo (richiesta del proprietario)

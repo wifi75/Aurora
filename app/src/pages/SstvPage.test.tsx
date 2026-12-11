@@ -1,3 +1,4 @@
+import type React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,7 +20,7 @@ vi.mock('../api/client', () => ({
   addLogQso: vi.fn(() => Promise.resolve()),
 }));
 // il compositore e le cronologie non servono qui: si guarda la disposizione della ricezione
-vi.mock('../components/sstv/Composer', () => ({ Composer: () => <div data-testid="composer" /> }));
+vi.mock('../components/sstv/Composer', () => ({ Composer: ({ tuning }: { tuning?: React.ReactNode }) => <div data-testid="composer">{tuning}</div> }));
 vi.mock('../components/sstv/History', () => ({ History: () => <div data-testid="history" /> }));
 vi.mock('../components/FreqPicker', () => ({ FreqPicker: () => null }));
 vi.mock('../lib/settingsWindow', () => ({ openSettingsWindow: vi.fn() }));
@@ -72,7 +73,7 @@ describe('SstvPage, ricezione', () => {
     expect((menu as Element).compareDocumentPosition(rx as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // il riquadro di sintonia sta nella colonna del visore, sotto lo schermo e sopra la riga di stato, in un riquadro spostabile suo
     const stage = rx?.querySelector(':scope > .sstv-stage');
-    const tuning = screen.getByTestId('sstv-tuning');
+    const tuning = within(rx as HTMLElement).getByTestId('sstv-tuning');
     expect(stage?.contains(tuning)).toBe(true);
     const imgBox = stage?.querySelector(':scope > .sstv-movable--img');
     const tuneBox = stage?.querySelector(':scope > .sstv-movable--tune');
@@ -171,6 +172,8 @@ describe('SstvPage, ricezione', () => {
     expect(within(menu).getByRole('region', { name: 'Invio' })).toBeInTheDocument();
     expect(within(menu).queryByRole('region', { name: 'Vista' })).toBeNull();
     expect(screen.getByTestId('composer')).toBeVisible();
+    // Trasmetti ha la stessa disposizione di Ricevi (#189): al compositore arriva la stessa striscia di sintonia
+    expect(within(screen.getByTestId('composer')).getByTestId('sstv-tuning')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Scarta immagine' })).toBeNull();
     fireEvent.click(within(menu).getByRole('tab', { name: 'Ricevi' }));
     expect(within(menu).getByRole('region', { name: 'Vista' })).toBeInTheDocument();
@@ -196,7 +199,7 @@ describe('SstvPage, ricezione', () => {
     const row = within(readouts).getByText('Sintonia').closest('div') as HTMLElement;
     await vi.waitFor(() => expect(row).toHaveTextContent('+35 Hz'));
     // il riquadro di sintonia resta in automatico (AFC) finche' non si corregge a mano
-    expect(screen.getByTestId('sstv-tuning')).toHaveTextContent('Auto (AFC)');
+    expect(within(container.querySelector('.sstv-rx') as HTMLElement).getByTestId('sstv-tuning')).toHaveTextContent('Auto (AFC)');
   });
 
   it('shows no tuning estimate while nothing is being received', async () => {
