@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.14',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T11:34:53Z',
     kind: 'fixed',
     title: [
       "FT8: doppio clic su una riga DXpedition",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.14',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T11:34:53Z',
     kind: 'fixed',
     title: [
       "Attività di banda: la stazione del QSO resta",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.14',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T11:34:53Z',
     kind: 'new',
     title: [
       "Guida: «Il mio primo QSO in CW»",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.14',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T11:34:53Z',
     kind: 'fixed',
     title: [
       "Log: la colonna Paese non è più vuota",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.14',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T11:34:53Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
