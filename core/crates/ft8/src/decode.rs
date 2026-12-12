@@ -152,6 +152,9 @@ pub struct Options {
     /// Oltre questo momento non si comincia un'altra passata: su un PC lento il periodo finisce in tempo con i messaggi gia' trovati,
     /// invece di accumulare ritardo un periodo dopo l'altro. `None`: tutte le passate.
     pub deadline: Option<std::time::Instant>,
+    /// Un'attivita' speciale e' attiva (contest, Fox, Hound: `ncontest != 0` di WSJT-X). Spenta, i messaggi con `/R` di tipo 1-3 si scartano
+    /// ([`filters::slash_r_outside_contest`]).
+    pub special_activity: bool,
 }
 
 impl Default for Options {
@@ -193,6 +196,7 @@ impl Options {
             period_key: None,
             threads: 1,
             deadline: None,
+            special_activity: false,
         }
     }
 
@@ -1214,6 +1218,9 @@ fn try_candidate(ds: &Downsampler, cand: PassCandidate, ctx: &PassContext) -> (O
             capture.used_hashes = true;
             let mut trial = ctx.hashes.clone();
             let Ok(text) = message::unpack(&bits77, &mut trial) else { continue };
+            if filters::slash_r_outside_contest(&text, i3, options.special_activity) {
+                continue;
+            }
             if aptype == 1 && text.starts_with("CQ DE AA00") {
                 continue;
             }
