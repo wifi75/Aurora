@@ -528,12 +528,12 @@ export const GUIDE: readonly GuideChapter[] = [
             'O menu à esquerda é o mesmo em «[[sstv.view.tx]]» e em «[[sstv.view.rx]]»: podes passar de um para o outro quando quiseres. Quando a transmissão acaba a página volta sozinha a «[[sstv.view.rx]]», que nunca parou: podes também preparar a imagem seguinte enquanto chega uma.',
           ],
           [
-            'Entrando nella pagina SSTV la radio va da sola sui 20 m (14,230 MHz).',
-            'When you enter the SSTV page the radio goes by itself to 20 m (14.230 MHz).',
-            'Beim Öffnen der SSTV-Seite geht das Funkgerät von selbst auf 20 m (14,230 MHz).',
-            'En entrant dans la page SSTV, la radio se règle toute seule sur le 20 m (14,230 MHz).',
-            'Al entrar en la página SSTV la radio va sola a los 20 m (14,230 MHz).',
-            'Ao entrar na página SSTV o rádio vai sozinho para os 20 m (14,230 MHz).',
+            'Entrando nella pagina SSTV la radio va da sola sulla frequenza SSTV della banda in cui si trova (14,230 MHz sui 20 m, 7,165 sui 40 m...); nelle bande senza SSTV resta dov’è.',
+            'When you enter the SSTV page the radio goes by itself to the SSTV frequency of the band it is on (14.230 MHz on 20 m, 7.165 on 40 m...); on bands without SSTV it stays where it is.',
+            'Beim Öffnen der SSTV-Seite geht das Funkgerät von selbst auf die SSTV-Frequenz des aktuellen Bandes (14,230 MHz auf 20 m, 7,165 auf 40 m...); auf Bändern ohne SSTV bleibt es, wo es ist.',
+            'En entrant dans la page SSTV, la radio se règle toute seule sur la fréquence SSTV de la bande où elle se trouve (14,230 MHz sur 20 m, 7,165 sur 40 m...) ; sur les bandes sans SSTV elle reste où elle est.',
+            'Al entrar en la página SSTV la radio va sola a la frecuencia SSTV de la banda en la que está (14,230 MHz en 20 m, 7,165 en 40 m...); en las bandas sin SSTV se queda donde está.',
+            'Ao entrar na página SSTV o rádio vai sozinho para a frequência SSTV da banda em que está (14,230 MHz nos 20 m, 7,165 nos 40 m...); nas bandas sem SSTV fica onde está.',
           ],
         ],
         tip: [

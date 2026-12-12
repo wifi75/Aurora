@@ -741,7 +741,7 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1kn1rt2auvv": "SSTV: analoog en digitaal (HamDRM)",
   "t.1kn5j8wcgho": "Volledig onderdeel: «Updates»; «[[tab.updates]]».",
   "t.1knsrz0uuos": "Propagatie: alle panelen",
-  "t.1ko6xk2wgyb": "Als je de SSTV-pagina opent, gaat de radio vanzelf naar 20 m (14,230 MHz).",
+  "t.1k8lfga0jy": "Als je de SSTV-pagina opent, gaat de radio vanzelf naar de SSTV-frequentie van de band waarop hij staat (14,230 MHz op 20 m, 7,165 op 40 m...); op banden zonder SSTV blijft hij waar hij is.",
   "t.1kppp22q67t": "Elk QSO kan rechtstreeks naar eQSL, Wavelog/Cloudlog, ClubLog, QRZ.com, HRDLOG.NET en LoTW, zonder tussenliggend programma.",
   "t.1kppryvgfgk": "Schakel het in bij Instellingen › Station › SDR · TCI · QMAP → “QMAP page in the menu”: het item QMAP verschijnt bovenaan.",
   "t.1kpzknrqv8x": "Op de kaart zie je de aangevinkte satellieten met hun spoor en radiovoetafdruk, dag en nacht, en je station, gemarkeerd met een rode ster met je roepletters (zonder ingestelde roepletters “[[sat.station]]”). De legenda van “[[sat.sun]]” en “[[sat.moon]]” staat in de kaart. Is geen satelliet aangevinkt, dan toont de kaart alleen de aarde. Ernaast toont in het vak [[sat.ant.title]] een hemelradar waar de gekozen satelliet staat en waar de rotor naartoe wijst (lichtblauwe ring).",
