@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.15',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T16:19:44Z',
     kind: 'new',
     title: [
       "Righe compatte nelle liste dei messaggi",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.15',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T16:19:44Z',
     kind: 'new',
     title: [
       "Guida: cinque pagine per chi comincia",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.15',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T16:19:44Z',
     kind: 'changed',
     title: [
       "Guida e macro: testi corretti",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.15',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T16:19:44Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
