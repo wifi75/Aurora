@@ -119,6 +119,7 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1359o80omct": "De QSL-manager: bevestigingen in groepen en QSL-kaarten",
   "t.135fe0e0jla": "voert de bestandstekst uit als macro (nooit externe programma's)",
   "t.135v7u6ma2a": "Op de telefoon staat de knop [[stop.button]] onderaan het scherm.",
+  "t.13633gyhre8": "[[ap.listUnits]] · [[ap.compactRows]]: selectievakje, standaard uit. Lagere rijen zonder de horizontale scheidingslijnen in Bandactiviteit en het RX-venster: in dezelfde ruimte passen meer berichten. Werkt met zowel het lichte als het donkere thema; op de telefoon verandert er niets.",
   "t.137q52gni7k": "Nieuw DXCC en gezocht station: de gemarkeerde meldingen",
   "t.137wqutopko": "Alleen RTTY: “[[digi.rtty.shift]]” (23, 85, 160, 170, 182, 200, 240, 350, 425, 450 of 850 Hz; standaard 170) en “[[digi.rtty.baud]]” (45, 45,45, 50, 56, 75, 100, 110, 150, 200 of 300; standaard 45,45), die meteen worden bewaard zoals de keuzemenu’s in de statusbalk; daarna [[digi.rtty.reverse]] ([[digi.rtty.reverseTip]]) en [[digi.rtty.uos]] (standaard aan).",
   "t.138i9h6z75z": "[[digi.wk.output]] “[[digi.wk.outTci]]” (naast Audio en WinKeyer): de tekst van macro’s en van het zendvenster gaat met het TCI-commando “cw_macros” naar de CWX van de radio (Flex, ExpertSDR). De radio maakt zelf de CW en bedient PTT en sleutel. De TCI-verbinding in de radio-instellingen is nodig; de snelheid is die van de WPM-schuif, Esc stopt. Niet getest met een echte radio.",
