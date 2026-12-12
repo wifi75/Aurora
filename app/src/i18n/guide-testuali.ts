@@ -1091,12 +1091,12 @@ export const GUIDE_TESTUALI: readonly GuideSection[] = [
     ],
     fix: [
       [
-        "Una macro non fa quello che ti aspetti: controlla che i comandi fra < > siano scritti giusti, in maiuscolo. Un comando che Aurora non conosce viene saltato senza avviso.",
-        "A macro does not do what you expect: check that the commands between < > are spelled correctly, in capitals. A command Aurora does not know is skipped without a warning.",
-        "Ein Makro tut nicht, was du erwartest: Prüfe, ob die Befehle zwischen < > richtig geschrieben sind, in Großbuchstaben. Ein Befehl, den Aurora nicht kennt, wird ohne Hinweis übersprungen.",
-        "Une macro ne fait pas ce que tu attends : vérifie que les commandes entre < > sont bien écrites, en majuscules. Une commande qu’Aurora ne connaît pas est ignorée sans avertissement.",
-        "Una macro no hace lo que esperas: comprueba que los comandos entre < > estén bien escritos, en mayúsculas. Un comando que Aurora no conoce se salta sin aviso.",
-        "Uma macro não faz o que esperas: verifica se os comandos entre < > estão bem escritos, em maiúsculas. Um comando que o Aurora não conhece é saltado sem aviso.",
+        "Una macro non fa quello che ti aspetti: controlla che i comandi fra < > siano scritti giusti. Un comando che Aurora non conosce, scritto in maiuscolo, viene saltato senza avviso; scritto in minuscolo, va in onda come testo.",
+        "A macro does not do what you expect: check that the commands between < > are spelled correctly. A command Aurora does not know, written in capitals, is skipped without a warning; written in lowercase, it goes out as text.",
+        "Ein Makro tut nicht, was du erwartest: Prüfe, ob die Befehle zwischen < > richtig geschrieben sind. Ein Befehl, den Aurora nicht kennt, wird in Großbuchstaben ohne Hinweis übersprungen; in Kleinbuchstaben geht er als Text hinaus.",
+        "Une macro ne fait pas ce que tu attends : vérifie que les commandes entre < > sont bien écrites. Une commande qu’Aurora ne connaît pas, écrite en majuscules, est ignorée sans avertissement ; écrite en minuscules, elle part comme du texte.",
+        "Una macro no hace lo que esperas: comprueba que los comandos entre < > estén bien escritos. Un comando que Aurora no conoce, escrito en mayúsculas, se salta sin aviso; escrito en minúsculas, sale como texto.",
+        "Uma macro não faz o que esperas: verifica se os comandos entre < > estão bem escritos. Um comando que o Aurora não conhece, escrito em maiúsculas, é saltado sem aviso; escrito em minúsculas, sai como texto.",
       ],
       [
         "Una macro cambiata non ha effetto: guarda «[[digi.edit.scope]]» (una macro «Solo per il modo» vince su quella di base) e la spunta «[[digi.mi.macrosMerge]]» nel menu [[digi.menu.file]].",
