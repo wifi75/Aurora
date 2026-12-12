@@ -412,6 +412,11 @@ fn open_storage(data_dir: &Path, pair_ttl_secs: u64) -> Result<(Arc<DeviceStore>
     Ok((Arc::new(auth), Arc::new(logbook)))
 }
 
+/// Il nome del paese DXCC di un nominativo da `cty.dat` (9M2EZR: West Malaysia); `None` se il prefisso non c'e'.
+fn country_of(db: &DxccDb, call: &str) -> Option<String> {
+    db.lookup(call).map(|l| db.entity(l.entity).name.clone()).filter(|n| !n.trim().is_empty())
+}
+
 /// Carica `cty.dat`; se manca o non e' leggibile Aurora parte lo stesso, senza paese ne' novita'.
 fn load_dxcc(path: Option<&Path>) -> Option<Arc<DxccDb>> {
     let path = path?;
@@ -850,7 +855,7 @@ fn hrdlog_account(r: &remote_api::engine_settings::Reports) -> Option<reporting:
 /// Collega alle impostazioni gli invii verso l'esterno (PSK Reporter, spot DXSummit a richiesta, server TCP, eQSL, invio diretto dei QSO con la sua
 /// coda `invii-in-coda.json` nella cartella dei dati), la registrazione del log (commento con rapporti e distanza,
 /// modo) e la scrittura di `ALL.TXT`. Ogni invio ha il suo thread e i suoi tempi massimi: non ferma mai il motore.
-fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>, bus: &Bus, controls: &Arc<engine_native::NativeControls>, data_dir: &Path, tx_power: String, prompt: Arc<remote_api::log_prompt::LogPrompt>, logbook: &Arc<Logbook>) {
+fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>, bus: &Bus, controls: &Arc<engine_native::NativeControls>, data_dir: &Path, tx_power: String, prompt: Arc<remote_api::log_prompt::LogPrompt>, logbook: &Arc<Logbook>, dxcc: Option<Arc<DxccDb>>) {
     use remote_api::engine_settings::Feature;
     let secrets: Arc<dyn reporting::secret::SecretStore> = Arc::new(reporting::secret::ProtectedFiles::new(data_dir));
     store.set_secrets(Arc::clone(&secrets));
@@ -900,6 +905,12 @@ fn wire_reporting(store: &Arc<remote_api::engine_settings::EngineSettingsStore>,
                     // nome, citta' (e locatore, stato, paese se mancano) dalla ricerca QRZ.com/HamQTH (se accesa): al piu' 2,5 s in tutto, poi si registra senza
                     if let Some(p) = store.callbook_person(&q.call, unix_secs(), std::time::Duration::from_millis(2500)).await {
                         remote_api::engine_settings::apply_callbook(&mut q, &p);
+                    }
+                    // senza ricerca (o senza paese dalla ricerca) il paese viene da cty.dat: il QSO non va a log con il paese vuoto
+                    if q.country.trim().is_empty()
+                        && let Some(name) = dxcc.as_deref().and_then(|db| country_of(db, &q.call))
+                    {
+                        q.country = name;
                     }
                     // lo stato (per «nuovo stato»): dalla ricerca appena fatta o da quelle precaricate dall'interfaccia
                     if q.state.is_empty()
@@ -2965,6 +2976,8 @@ pub async fn run(
         });
     }
     let dxcc_loaded = enrichment.as_ref().map_or(0, |(db, _)| db.len());
+    // il paese dei QSO messi a log, quando la ricerca QRZ.com/HamQTH non lo da'
+    let cty_for_log = enrichment.as_ref().map(|(db, _)| Arc::clone(db));
     let worked_qsos = enrichment.as_ref().map_or(0, |(_, w)| w.read().map_or(0, |w| w.len()));
     let info = serde_json::json!({
         "version": aurora_core::version::APP_VERSION,
@@ -3680,7 +3693,7 @@ pub async fn run(
     }
 
     if let Some(store) = &engine_settings {
-        wire_reporting(store, &bus, &native_controls, &config.data_dir, config.tx_power.clone().unwrap_or_default(), Arc::clone(&log_prompt), &logbook);
+        wire_reporting(store, &bus, &native_controls, &config.data_dir, config.tx_power.clone().unwrap_or_default(), Arc::clone(&log_prompt), &logbook, cty_for_log.clone());
         // lo stato «in onda» di HRDLOG.NET parte solo con la radio collegata
         if let (Some(service), Some(cat)) = (store.reporting(), state.cat.clone()) {
             service.set_rig_probe(Arc::new(move || cat.is_usable()));
@@ -4006,6 +4019,14 @@ fn process_name(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_logged_country_comes_from_cty_dat_when_missing() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../desktop/src-tauri/cty/cty.dat");
+        let db = DxccDb::from_file(&path).unwrap();
+        assert_eq!(country_of(&db, "9M2EZR").as_deref(), Some("West Malaysia"));
+        assert_eq!(country_of(&db, "IU3ABC").as_deref(), Some("Italy"));
+    }
 
     #[test]
     fn the_tone_shift_follows_the_ptt_of_the_rebuilt_chain() {
