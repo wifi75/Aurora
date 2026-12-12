@@ -206,6 +206,9 @@ pub struct Decoder {
     products: Vec<[f32; 2]>,
     sync: SyncDetector,
     fsk: FskIdDetector,
+    /// Un FSK ID letto mentre l'immagine aspettava ancora di chiudersi (le ultime righe senza sincronismo si contano in ritardo: nei
+    /// modi lenti, o con l'immagine finita prima del previsto, l'ID e' gia' passato): si consegna appena l'immagine si chiude.
+    held_call: Option<String>,
     /// Un VIS arrivato durante un'immagine con il sincronismo: (VIS, sincronismi e gruppi dell'immagine in quel momento).
     pending: Option<(VisHit, usize, u32)>,
     /// Correzione di sintonia a mano (Hz, multipla di [`TUNE_STEP_HZ`]); 0 = sintonia dell'AFC.
@@ -249,6 +252,7 @@ impl Decoder {
             products: Vec::new(),
             sync: SyncDetector::new(cfg.offset_hz),
             fsk: FskIdDetector::new(),
+            held_call: None,
             pending: None,
             tune_hz: 0.0,
             last: None,
@@ -336,6 +340,7 @@ impl Decoder {
     pub fn cancel(&mut self) {
         self.rx = None;
         self.pending = None;
+        self.held_call = None;
         self.vis.reset();
         self.sync.reset();
         self.fsk.reset();
@@ -423,8 +428,12 @@ impl Decoder {
         self.advance(&mut events);
         self.check_pending(&mut events);
         // l'FSK ID vale dopo l'immagine (o con l'immagine ormai senza sincronismo), mai in mezzo alle righe
-        if let Some(call) = call
+        if let Some(call) = call {
+            self.held_call = Some(call);
+        }
+        if self.held_call.is_some()
             && self.rx.as_ref().is_none_or(|rx| rx.missed >= 4)
+            && let Some(call) = self.held_call.take()
         {
             tracing::info!("SSTV: FSK ID {call}");
             events.push(DecoderEvent::FskId(call));
@@ -469,6 +478,7 @@ impl Decoder {
         self.rx = Some(rx);
         self.last = None;
         self.pending = None;
+        self.held_call = None;
         self.sync.reset();
         self.fsk.reset();
         self.fsk.set_offset(offset);
