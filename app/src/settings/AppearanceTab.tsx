@@ -196,6 +196,7 @@ export function AppearanceTab() {
           <PrefCheck k="showDistance" label={t('gen.showDistance')} />
           <PrefCheck k="showAzimuth" label={t('gen2.azimuth')} />
           <PrefCheck k="estimateFromCountry" label={t('gen2.countryEstimate')} />
+          <Check label={t('ap.compactRows')} hint={t('tip.ap.compactRows')} checked={a.compactRows} onChange={(v) => update({ compactRows: v })} />
           <ListDisplayExtras />
         </Cells>
       </Group>

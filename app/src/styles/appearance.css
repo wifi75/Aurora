@@ -132,3 +132,18 @@
 .ap-preview .ap-accent {
   color: var(--accent);
 }
+
+/* Righe compatte (Impostazioni > Aspetto > Lista e unita'): nelle liste dei messaggi (Attivita' di banda, CQ, Finestra RX, RX del Log) le righe
+   perdono l'altezza minima, il margine sopra e sotto e la linea orizzontale: nello stesso spazio entrano circa un terzo di righe in piu'.
+   Solo la geometria: colori, evidenziazioni (UDP, contattata, CQ, a me) e linee verticali restano quelli del tema, chiaro o scuro.
+   Sul telefono (.phone-list) non cambia nulla. Spenta di fabbrica: senza data-compact-rows queste regole non si applicano. */
+html[data-compact-rows] .decode-list:not(.phone-list *) .decode-row {
+  min-height: 0 !important;
+  padding-block: 0 !important;
+  border-bottom-width: 0 !important;
+  line-height: 1.2;
+}
+
+html[data-compact-rows] .decode-list:not(.phone-list *) .decode-row > .dl-cell {
+  padding-block: 0 !important;
+}

@@ -66,9 +66,11 @@ export interface Appearance {
   /** Colore del testo per il tema scuro e per quello chiaro; vuoto = quello del tema. */
   textDark: string;
   textLight: string;
+  /** Righe compatte nelle liste dei messaggi (Attivita' di banda, Finestra RX): meno spazio sopra e sotto, niente linee orizzontali. Spenta di fabbrica. */
+  compactRows: boolean;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { contrast: 'normal', fontUi: 'plex', fontData: 'jetbrains', fontLog: 'data', logSize: 12, textDark: '', textLight: '' };
+export const DEFAULT_APPEARANCE: Appearance = { contrast: 'normal', fontUi: 'plex', fontData: 'jetbrains', fontLog: 'data', logSize: 12, textDark: '', textLight: '', compactRows: false };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -84,6 +86,7 @@ function clean(raw: unknown): Appearance {
     logSize: typeof o.logSize === 'number' && o.logSize >= 9 && o.logSize <= 28 ? Math.round(o.logSize) : DEFAULT_APPEARANCE.logSize,
     textDark: color(o.textDark),
     textLight: color(o.textLight),
+    compactRows: o.compactRows === true,
   };
 }
 
@@ -121,6 +124,8 @@ export function applyAppearance(root: HTMLElement, a: Appearance): void {
   set('--log-size', `${a.logSize}px`, a.logSize === DEFAULT_APPEARANCE.logSize);
   if (a.contrast === 'high') root.dataset.contrast = 'high';
   else delete root.dataset.contrast;
+  if (a.compactRows) root.dataset.compactRows = '1';
+  else delete root.dataset.compactRows;
   // il colore scelto passa per variabili proprie: il CSS lo usa solo nel tema giusto (e cambia da solo col tema)
   set('--user-text-dark', a.textDark, !a.textDark);
   set('--user-text-light', a.textLight, !a.textLight);
