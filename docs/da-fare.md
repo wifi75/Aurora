@@ -3,6 +3,7 @@
 Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancante.md`.
 
 ## Adesso
+- [ ] 1.6.14 pubblicata (2026-12-12): avvisare Pere (#193: doppio clic sulla riga DXpedition `A RR73; B <DX> rpt` che chiama il DX tra < > e Attivita' di banda con «Messaggi del QSO solo nella Finestra RX» pubblicati nella 1.6.14) - lo fa il proprietario; Pepe EA7H: Guida «Il mio primo QSO in CW» e pagine di macro e CW semplificate pubblicate nella 1.6.14, da avvisare.
 - [ ] 1.6.13 pubblicata (2026-12-12): avvisare Pere (#193: la stazione chiamata resta in Attivita' di banda, messaggi /R scartati fuori dai contest) - lo fa il proprietario; Les (#189) gia' avvisato per la 1.6.12; Alex (#173) chiusa. Fatte e pubblicate anche le 17 foto di esempio SSTV.
 - [ ] 1.6.12 pubblicata (2026-12-11): avvisare Pere (#193, CQ falsi con /R scartati), Les (#189, anteprima SSTV di Trasmetti su Linux, da far provare a lui), Marcel F5DQK (scostamento transverter, email) e Sylvian (#191, NAVTEX) - da avvisarli (lo fa il proprietario)
 - [ ] #191 (Sylvian) 🟢 NAVTEX in sola ricezione PUBBLICATO nella 1.6.12 (modo `navtex` sopra il ricevitore Amtor, elenco dei messaggi con filtro, Guida e otto lingue); da provare in onda su 518/490 kHz. RTL-SDR: deciso dal proprietario «in futuro», non ora. Risposta a Sylvian da dare alla pubblicazione

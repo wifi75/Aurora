@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.13: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.14: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.14**: FT8: Doppelklick auf eine DXpedition-Zeile „A RR73; B <DX> rpt“ ruft den DX zwischen < >, wie WSJT-X (#193); die Bandaktivität behält die letzte Meldung der QSO-Station bei eingeschaltetem „QSO-Meldungen nur im RX-Fenster“ (#193); neue Seite der Anleitung „Mein erstes CW-QSO“ und einfachere Seiten zu Makros und CW; kleinere Korrekturen.
 - **1.6.13**: Bandaktivität: die gerufene Station verschwindet nicht mehr aus der Liste (#193); FT8: Meldungen mit /R werden außerhalb von Contests wie in WSJT-X verworfen (#193); lesbarer Text auf Zeilen, die ein verbundenes Programm einfärbt; SSTV: aufgeräumter Bildbetrachter, „Neu / Alles löschen“ mit Bestätigung, Frequenz des aktuellen Bandes statt immer 20 m, FSK-ID am Ende auch in langsamen Modi, 17 neue Beispielbilder; kleinere Fehlerbehebungen.
 - **1.6.12**: Frequenzversatz für Transverter (Radio-Einstellungen, ab Werk aus); NAVTEX nur Empfang auf der Seite der Textmodi (#191); FT8: falsche Dekodierungen „CQ RUFZEICHEN/R LOCATOR“ werden wie in WSJT-X verworfen (#193); SSTV-Vorschau in Senden wird nach der Rückkehr von Empfangen neu gezeichnet (#189); kleinere Fehlerbehebungen.
 - **1.6.11**: Leichterer Wasserfall auf PCs mit wenigen Prozessoren: bei „Langsamer PC“ oder wenn der Wasserfall hinterherhinkt wird er sparsamer berechnet, die Dekodierung erhält immer das ganze Audio (#186); kleinere Korrekturen.

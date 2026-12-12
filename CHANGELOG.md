@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.14 - 2026-12-12
+
 ### Aggiunto
 
 - Guida: nuova pagina breve «Il mio primo QSO in CW» (10 passi, per chi non ha il tasto telegrafico e preferisce leggere il Morse decodificato): pagina dei modi testuali, menu Modo, pulsante CQ (F2) che trasmette da solo, finestra Ricezione, Call, Info, Bye, testo proprio con RX/TX ed Esc per fermare; in otto lingue
@@ -14,6 +16,7 @@
 
 - Attività di banda con «Messaggi del QSO solo nella Finestra RX» acceso (#193): la stazione del QSO in corso non sparisce più del tutto, resta il suo messaggio più recente non rivolto a noi (di solito il suo CQ), anche subito dopo la fine del QSO; i messaggi a noi restano solo nella Finestra RX
 - FT8, doppio clic su una riga DXpedition `A RR73; B <DX> -12` (#193): ora si chiama la stazione che la trasmette (il nominativo tra `< >`), come WSJT-X. Prima la riga non era leggibile come risposta: il DX non cambiava, Abilita Tx si accendeva e Aurora tornava a chiamare la stazione di prima. Se il rapporto della riga è per noi si riparte da lì (R+rapporto)
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.13 - 2026-12-12
 

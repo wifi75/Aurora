@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.13: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.14: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.14**: FT8: o duplo clique numa linha DXpedition «A RR73; B <DX> rpt» chama o DX entre < >, como o WSJT-X (#193); a Atividade de banda mantém a última mensagem da estação do QSO com «Mensagens do QSO só na janela RX» ligado (#193); nova página do Guia «O meu primeiro QSO em CW» e páginas das macros e do CW mais simples; correções menores.
 - **1.6.13**: Atividade de banda: a estação chamada já não desaparece da lista (#193); FT8: as mensagens com /R são descartadas fora dos concursos, como no WSJT-X (#193); texto legível nas linhas coloridas por um programa ligado; SSTV: visualizador de fotos arrumado, «Nova / Limpar tudo» com confirmação, frequência da banda em uso em vez de sempre 20 m, FSK ID final guardado nos modos lentos, 17 fotos de exemplo novas; correções de erros menores.
 - **1.6.12**: Desvio de frequência para transverters (definições do Rádio, desligado de fábrica); NAVTEX só em receção na página dos modos de texto (#191); FT8: as falsas descodificações «CQ INDICATIVO/R LOCALIZADOR» são descartadas como no WSJT-X (#193); SSTV, a pré-visualização de Transmitir é redesenhada ao voltar de Receber (#189); correções de erros menores.
 - **1.6.11**: Cascata mais leve nos PCs com poucos processadores: com «PC lento» ligado ou quando a cascata fica para trás é calculada de forma mais leve, a descodificação recebe sempre todo o áudio (#186); correções menores.
