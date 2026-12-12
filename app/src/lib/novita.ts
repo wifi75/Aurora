@@ -29,7 +29,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "Attività di banda: la stazione chiamata resta",
@@ -50,7 +50,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "FT8: messaggi con /R scartati fuori dai contest",
@@ -71,7 +71,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "Elenchi: righe colorate di nuovo leggibili",
@@ -92,7 +92,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'changed',
     title: [
       "SSTV: visore delle foto ordinato e «Nuova / Pulisci tutto»",
@@ -113,7 +113,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "SSTV: frequenza della banda in uso",
@@ -134,7 +134,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "SSTV: nominativo finale (FSK ID) non più perso",
@@ -155,7 +155,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'new',
     title: [
       "SSTV: 17 foto di esempio nuove",
@@ -176,7 +176,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.13',
-    released: '2026-12-12T00:00:00Z',
+    released: '2026-12-12T08:58:22Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
