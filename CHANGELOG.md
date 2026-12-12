@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Guida: nuova pagina breve «Il mio primo QSO in CW» (10 passi, per chi non ha il tasto telegrafico e preferisce leggere il Morse decodificato): pagina dei modi testuali, menu Modo, pulsante CQ (F2) che trasmette da solo, finestra Ricezione, Call, Info, Bye, testo proprio con RX/TX ed Esc per fermare; in otto lingue
+
 ## 1.6.13 - 2026-12-12
 
 ### Aggiunto
