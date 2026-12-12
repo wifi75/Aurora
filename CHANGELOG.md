@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.15 - 2026-12-12
+
 ### Aggiunto
 
 - Impostazioni › Aspetto › Lista e unità: nuova casella «Righe compatte» (richiesta di Marcel F5DQK, confronto con MSHV), spenta di fabbrica. Accesa, le righe di Attività di banda, CQ, Finestra RX e RX del Log sono più basse e senza le linee orizzontali di separazione, così nello stesso spazio entrano più messaggi; colori e evidenziazioni restano quelli del tema chiaro o scuro, sul telefono non cambia nulla.
@@ -10,6 +12,12 @@
 
 - Guida: corretti errori trovati da una revisione (privacy completa con statistiche e DX Cluster, Lvl TX come livello audio e non potenza, Accendi/Spegni disponibili anche con Cat4OM, macro premuta durante la trasmissione messa in coda, <TUNE>, <BOOKMARK> e <MACROS> disponibili, limiti del divisore 25-80%), tolti riferimenti a issue e date.
 - Guida: pagine nuove per chi comincia (il primo collegamento in FT8, la prima foto SSTV, cosa serve per collegare la radio, il glossario delle sigle, vedere e sentire meglio).
+- Macro: il testo del comando <TUNE> dice come funziona davvero (da solo accorda finché un secondo <TUNE> o <ESCAPE> lo ferma, al massimo 60 s).
+- Documenti allineati.
+
+### Corretto
+
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.14 - 2026-12-12
 
