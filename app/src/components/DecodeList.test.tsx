@@ -4,7 +4,7 @@ import type { DecodedMessage } from '../api/schemas';
 import { usePrefs } from '../lib/prefs';
 import { useNotifyView } from '../lib/notifyView';
 import { useStation } from '../state/station';
-import { DecodeList } from './DecodeList';
+import { DecodeList, highlightInk } from './DecodeList';
 import { defaultSpecialCq, useSpecialCq } from '../lib/specialCqPrefs';
 import { usePotaSpots } from '../lib/potaSpots';
 
@@ -559,7 +559,8 @@ describe('DecodeList and the colours asked over UDP', () => {
     const painted = container.querySelectorAll<HTMLElement>('.decode-row--hl-bg');
     expect(painted).toHaveLength(1);
     expect(painted[0]?.style.getPropertyValue('--hl-bg')).toBe('#ff0000');
-    expect(container.querySelectorAll('.decode-row--hl-fg')).toHaveLength(0);
+    // senza colore del testo chiesto, il testo si sceglie a contrasto dello sfondo (rosso: nero, contrasto maggiore)
+    expect(painted[0]?.style.getPropertyValue('--hl-fg')).toBe('#000000');
     apply({ type: 'highlight_callsign', call: 'K1ABC', background: null, foreground: null, last_only: false });
     rerender(<DecodeList decodes={rows} onReply={() => {}} />);
     expect(container.querySelectorAll('.decode-row--hl-bg')).toHaveLength(0);
@@ -909,5 +910,23 @@ describe('DecodeList country estimate', () => {
     const cell = container.querySelector('.w-km');
     expect(cell?.textContent).toMatch(/^\d+ km \d+°$/);
     expect(cell).not.toHaveClass('w-km--est');
+  });
+});
+
+describe('highlightInk (colore chiesto da un programma collegato)', () => {
+  it('fondo chiaro senza colore del testo: testo nero', () => {
+    expect(highlightInk({ background: '#e6dccd', foreground: null, lastOnly: false })).toBe('#000000');
+  });
+  it('fondo scuro senza colore del testo: testo bianco', () => {
+    expect(highlightInk({ background: '#102030', foreground: null, lastOnly: false })).toBe('#ffffff');
+  });
+  it('colore del testo chiesto e leggibile: si usa quello', () => {
+    expect(highlightInk({ background: '#ffffff', foreground: '#000080', lastOnly: false })).toBe('#000080');
+  });
+  it('colore del testo chiesto ma illeggibile: si sceglie a contrasto', () => {
+    expect(highlightInk({ background: '#ffffff', foreground: '#f0f0f0', lastOnly: false })).toBe('#000000');
+  });
+  it('solo colore del testo: resta quello chiesto', () => {
+    expect(highlightInk({ background: null, foreground: '#ff0000', lastOnly: false })).toBe('#ff0000');
   });
 });

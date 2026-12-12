@@ -8,6 +8,7 @@
 
 ### Corretto
 
+- Elenchi dei messaggi: quando un programma collegato (GridTracker, JTAlert) chiede lo sfondo di una riga senza il colore del testo, o con un testo che non si legge su quello sfondo, il testo diventa nero o bianco a contrasto. Prima, sul tema scuro, le righe con sfondo chiaro (beige) avevano il testo chiaro e non si leggevano.
 - FT8 (#193): fuori da un'attivita' speciale (contest con messaggi propri, Fox, Hound) i messaggi standard, /P e RTTY Roundup che contengono «/R» (o cominciano con «TU; ») si scartano, come fa il decodificatore classico di WSJT-X 3.3 (`lib/ft8/ft8b.f90:467-470`, `ncontest = 0`): i nominativi /R si usano solo nei contest VHF. Dentro un contest passano. Prove automatiche: falso con /R scartato fuori contest, accettato con EU VHF, messaggi senza /R invariati.
 
 ## 1.6.12 - 2026-12-11

@@ -16,6 +16,7 @@ import { useNotify } from '../lib/notify';
 import { isAnswerToMyCall, isOngoingDxReply, transmittedTo } from '../lib/answered';
 import { isCallToMe, isClosingMessage } from '../lib/mycall';
 import { useStation, type CallHighlight } from '../state/station';
+import { contrastRatio } from '../lib/politicalMap';
 import { senderOf, wishReason } from '../lib/wishlist';
 import { useWishlist } from '../state/wishlist';
 import { formatDistance, usePrefs } from '../lib/prefs';
@@ -71,6 +72,16 @@ export function highlightOf(text: string, id: number, highlights: Record<string,
     return h;
   }
   return null;
+}
+
+/**
+ * Il colore del testo di una riga evidenziata da un programma collegato: quello chiesto, se si legge sullo sfondo chiesto; altrimenti nero o
+ * bianco secondo lo sfondo (un fondo chiaro senza colore del testo, nel tema scuro, rendeva la riga illeggibile).
+ */
+export function highlightInk(h: CallHighlight): string | null {
+  if (!h.background) return h.foreground;
+  if (h.foreground && contrastRatio(h.foreground, h.background) >= 4.5) return h.foreground;
+  return contrastRatio('#000000', h.background) >= contrastRatio('#ffffff', h.background) ? '#000000' : '#ffffff';
 }
 
 /** Il testo del messaggio, con il nominativo chiamato e il suo locatore (se si evidenziano) in rilievo. */
@@ -724,7 +735,8 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
         const workedClass = worked ? ` decode-row--worked${look.strike ? ' decode-row--strike' : ''}${look.underline ? ' decode-row--underline' : ''}${look.color ? ' decode-row--worked-color' : ''}` : '';
         // il colore chiesto da un programma collegato (Highlight Callsign) vince sui colori normali
         const hl = own ? null : highlightOf(d.text, d.id, highlights, newestRow);
-        const hlClass = hl ? `${hl.background ? ' decode-row--hl-bg' : ''}${hl.foreground ? ' decode-row--hl-fg' : ''}` : '';
+        const hlInk = hl ? highlightInk(hl) : null;
+        const hlClass = hl ? `${hl.background ? ' decode-row--hl-bg' : ''}${hlInk ? ' decode-row--hl-fg' : ''}` : '';
         const rowStyle: Record<string, string> = {};
         if (accent) {
           rowStyle['--row-accent'] = `var(--tag-${accent})`;
@@ -732,7 +744,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
           rowStyle['--row-ink'] = `var(--tag-${accent}-ink)`;
         }
         if (hl?.background) rowStyle['--hl-bg'] = hl.background;
-        if (hl?.foreground) rowStyle['--hl-fg'] = hl.foreground;
+        if (hlInk) rowStyle['--hl-fg'] = hlInk;
         // le celle della riga: nell'elenco di sempre una dopo l'altra, a griglia nell'ordine delle colonne scelto
         const timeCell = prefs.showAge ? <AgeCell time={d.time_ms} shownAt={d.time_ms + periodSecs(mode) * 1000} /> : <span className="c-time num muted">{formatClock(d.time_ms)}</span>;
         const snrCell = <span className="c-snr num">{own ? 'Tx' : d.snr}</span>;
