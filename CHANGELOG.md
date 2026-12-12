@@ -6,6 +6,10 @@
 
 - Guida: nuova pagina breve «Il mio primo QSO in CW» (10 passi, per chi non ha il tasto telegrafico e preferisce leggere il Morse decodificato): pagina dei modi testuali, menu Modo, pulsante CQ (F2) che trasmette da solo, finestra Ricezione, Call, Info, Bye, testo proprio con RX/TX ed Esc per fermare; in otto lingue
 
+### Modificato
+
+- Guida, barra delle macro, comandi delle macro, «Modificare una macro», finestre di ricezione e trasmissione e CW: pagine riordinate e rese più semplici per chi comincia (prima «cosa premo e cosa succede», poi i dettagli sotto la nota «Per chi vuole di più»; sigle spiegate la prima volta: WPM, baud, AFC, squelch, S/N). Corretto un errore: in CW, PSK e RTTY F10 non è «RX» ma una velocità (CW 15, 20, 25 WPM su F10, F11, F12), e si torna in ascolto con RX/TX, Pausa o Esc. Nessun comportamento cambiato; sei lingue più olandese e russo
+
 ## 1.6.13 - 2026-12-12
 
 ### Aggiunto
