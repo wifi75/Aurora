@@ -213,6 +213,8 @@ export function ModeNav({ route, showQmap, remote }: Props) {
   /** Entrando in PSK, RTTY, CW o SSTV da un'altra pagina la radio va sulla banda del loro piano IARU (se quella di adesso non lo ha, alla prima). */
   const enterText = () => {
     if (transmitting || route.name === 'digi' || (route.name === 'sstv' || route.name === 'wefax')) return;
+    // verso SSTV o WEFAX la frequenza la sceglie la loro pagina: qui si spostava la radio anche sul piano PSK e i due comandi si accavallavano
+    if (lastTextPage(browserStorage()) !== '#/testo') return;
     // il nome del modo nell'avviso e' quello vero (CW, RTTY...), non sempre «PSK»
     let name = 'PSK';
     // in SSB la radio resta dov'e'; il modo si legge senza la cache ['digi'] (vedi retuneEnteringText)

@@ -151,13 +151,12 @@ export async function retuneEnteringText(client: QueryClient, onPlan?: (plan: Te
   return retuneForText(client, plan);
 }
 
-/** Frequenza di chiamata SSTV dei 20 m (manopola in USB): la banda principale dell'SSTV, dove si va entrando nella pagina. */
-export const SSTV_MAIN_HZ = 14_230_000;
-
-/** Entrando nella pagina SSTV da un'altra pagina la radio va sui 20 m (14,230 MHz); non si muove se e' gia' li' o se non c'e' una radio. */
-export async function retuneForSstv(): Promise<number | null> {
-  const now = useStation.getState().status?.dial_hz ?? 0;
-  if (now <= 0 || Math.abs(now - SSTV_MAIN_HZ) < 1000) return null;
-  await postFrequency(SSTV_MAIN_HZ);
-  return SSTV_MAIN_HZ;
+/**
+ * Entrando nella pagina SSTV da un'altra pagina la radio va sulla frequenza SSTV della banda in cui si trova (piano IARU: 14,230 sui 20 m,
+ * 7,165 sui 40 m in R1...), come per gli altri modi (`targetDial`); prima andava sempre sui 20 m. Non si muove se e' gia' su una frequenza SSTV,
+ * se la banda non ne ha una (30, 17, 12 m) o se non c'e' una radio.
+ */
+export async function retuneForSstv(client: QueryClient): Promise<number | null> {
+  if (useStation.getState().status?.transmitting) return null;
+  return retuneForText(client, 'SSTV');
 }

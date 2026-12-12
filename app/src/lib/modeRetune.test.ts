@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import type { FrequencyEntry } from '../api/client';
+import { bandPlanRows } from './bandplan';
 import { targetDial } from './modeRetune';
 
 const row = (band: string, mode: string, hz: number, region: FrequencyEntry['region'] = 'ALL', preferred = true): FrequencyEntry => ({ band, mode, hz, region, preferred });
 const MSK: FrequencyEntry[] = [row('6m', 'MSK144', 50_260_000, 'R2'), row('6m', 'MSK144', 50_260_000, 'R3'), row('6m', 'MSK144', 50_380_000, 'R1'), row('2m', 'MSK144', 144_150_000)];
 const FT8: FrequencyEntry[] = [row('20m', 'FT8', 14_074_000), row('15m', 'FT8', 21_074_000), row('6m', 'FT8', 50_313_000), row('2m', 'FT8', 144_174_000)];
+
+describe('targetDial con il piano SSTV', () => {
+  const SSTV = bandPlanRows('SSTV');
+  it('da FT8 si va alla frequenza SSTV della stessa banda', () => {
+    expect(targetDial(SSTV, 'R1', 14_074_000)).toBe(14_230_000);
+    expect(targetDial(SSTV, 'R1', 7_074_000)).toBe(7_165_000);
+    expect(targetDial(SSTV, 'R1', 21_074_000)).toBe(21_340_000);
+    expect(targetDial(SSTV, 'R1', 28_074_000)).toBe(28_680_000);
+    expect(targetDial(SSTV, 'R1', 3_573_000)).toBe(3_735_000);
+  });
+  it('gia sulla frequenza SSTV o in una banda senza SSTV la radio resta', () => {
+    expect(targetDial(SSTV, 'R1', 14_230_000)).toBeNull();
+    expect(targetDial(SSTV, 'R1', 10_136_000)).toBeNull();
+    expect(targetDial(SSTV, 'R1', 18_100_000)).toBeNull();
+  });
+});
 
 describe('targetDial', () => {
   it('MSK144 dai 15 m va ai 6 m, sulla frequenza della Regione scelta', () => {

@@ -49,13 +49,14 @@ export function SstvPage({ solo = false }: { solo?: boolean } = {}) {
   const t = useT();
   const groups = useGroups();
   const elsewhere = groups.some((g) => g.open && g.items.includes('sstv'));
-  // entrando nella pagina SSTV la radio va sui 20 m (14,230 MHz), la banda principale dell'SSTV; non in una finestra a parte ne' dal telefono
+  const client = useQueryClient();
+  // entrando nella pagina SSTV la radio va sulla frequenza SSTV della banda in uso (piano IARU); non in una finestra a parte ne' dal telefono
   const wasElsewhere = useRef(false);
   useEffect(() => {
     if (solo || REMOTE_HOST || elsewhere || wasElsewhere.current) return;
     wasElsewhere.current = true;
-    void retuneForSstv().catch(() => toast(t('mode.retuneFail', { mode: 'SSTV' }), 'error'));
-  }, [solo, elsewhere, t]);
+    void retuneForSstv(client).catch(() => toast(t('mode.retuneFail', { mode: 'SSTV' }), 'error'));
+  }, [solo, elsewhere, t, client]);
   if (elsewhere && !solo) return <DetachedNote item="sstv" />;
   return <SstvBody solo={solo} />;
 }
