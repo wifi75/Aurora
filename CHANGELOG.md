@@ -4,6 +4,7 @@
 
 ### Aggiunto
 
+- SSTV: 17 foto di esempio nuove nella cartella delle foto da trasmettere (spazio e ISS, aurora boreale, antenne e tralicci, tasto Morse, montagna, mare, inverno e Natale), tutte di dominio pubblico o CC0, con i crediti in `demo-sstv/CREDITI.txt`. Chi installa Aurora trova più scelta senza dover cercare le foto.
 - SSTV, pannello Trasmetti: il pulsante «Nuova / Pulisci tutto» (con suggerimento) chiede conferma accanto a sé e riparte da una composizione vuota, togliendo foto di sfondo, livelli di testo e forme, foto ricevuta e ritocchi; modelli salvati, modo e impostazioni restano, e «Annulla» la riporta indietro. È spento se la composizione è già vuota o durante la trasmissione.
 
 ### Modificato

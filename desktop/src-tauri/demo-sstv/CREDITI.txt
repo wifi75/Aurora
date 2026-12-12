@@ -7,6 +7,76 @@ Le foto sono di pubblico dominio (NASA), prese da Wikimedia Commons:
 - pilastri-creazione.jpg     "Pillars of Creation" (NASA/ESA, Hubble)
 - saturno.jpg                "Saturn during Equinox" (NASA/ESA, Cassini)
 
+Altre foto di libero uso (dominio pubblico o CC0), prese da Wikimedia Commons; licenza controllata sulla pagina di ogni file il 2026-12-12:
+- terra-sorge-sulla-luna.jpg
+    Earthrise (Apollo 8, 24 dic 1968) (file Commons: NASA-Apollo8-Dec24-Earthrise.jpg)
+    Autore: NASA/Bill Anders - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg
+- iss-pannelli-solari.jpg
+    ISS dopo STS-119, marzo 2009 (file Commons: ISS after STS-119 in March 2009 1.jpg)
+    Autore: NASA - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:ISS_after_STS-119_in_March_2009_1.jpg
+- iss-stazione-intera.jpg
+    ISS ripresa dalla Crew Dragon (file Commons: The station pictured from the SpaceX Crew Dragon 5 (cropped).jpg)
+    Autore: NASA - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:The_station_pictured_from_the_SpaceX_Crew_Dragon_5_(cropped).jpg
+- aurora-boreale-alaska.jpg
+    Aurora boreale sopra Eielson, Alaska (file Commons: Aurora borealis over Eielson Air Force Base, Alaska.jpg)
+    Autore: United States Air Force photo by Senior Airman Joshua Strang - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg
+- via-lattea-notte.jpg
+    Via Lattea e cielo stellato (NPS) (file Commons: Milky Way and starry night sky (26972689115).jpg)
+    Autore: NPS/Jacob W. Frank - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Milky_Way_and_starry_night_sky_(26972689115).jpg
+- antenna-goldstone-notte.jpg
+    Antenna da 70 m di Goldstone (Deep Space Network) (file Commons: Goldstone 70-Meter.jpeg)
+    Autore: NASA/JPL-Caltech - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Goldstone_70-Meter.jpeg
+- antenna-goldstone-giorno.jpg
+    Antenna DSN da 34 m a guida d'onda, Goldstone (file Commons: Goldstone 34-meter Beam Waveguide.jpeg)
+    Autore: NASA/JPL-Caltech - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Goldstone_34-meter_Beam_Waveguide.jpeg
+- antenna-yagi.jpg
+    Antenna Yagi-Uda (file Commons: YagiAntenna.jpg)
+    Autore: Raysonho @ Open Grid Scheduler / Grid Engine - Licenza: CC0
+    https://commons.wikimedia.org/wiki/File:YagiAntenna.jpg
+- traliccio-radio-montagna.jpg
+    Traliccio radio in montagna (Katrin) (file Commons: Katrin Radio Tower.jpg)
+    Autore: AVDLCZ - Licenza: CC0
+    https://commons.wikimedia.org/wiki/File:Katrin_Radio_Tower.jpg
+- tasto-telegrafico-morse.jpg
+    Tasto telegrafico Morse con sounder, Bennington Museum (file Commons: Telegraph key and sounder - Bennington Museum - Bennington, VT - DSC08644.JPG)
+    Autore: Daderot - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Telegraph_key_and_sounder_-_Bennington_Museum_-_Bennington,_VT_-_DSC08644.JPG
+- lancio-shuttle.jpg
+    Lancio dello Space Shuttle Atlantis (STS-132) (file Commons: Space Shuttle Atlantis launches from KSC on STS-132.jpg)
+    Autore: NASA - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Space_Shuttle_Atlantis_launches_from_KSC_on_STS-132.jpg
+- nebulosa-granchio.jpg
+    Nebulosa del Granchio (M1), Hubble (file Commons: Crab Nebula.jpg)
+    Autore: NASA, ESA, J. Hester and A. Loll (Arizona State University) - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg
+- dolomiti-nebbia.jpg
+    Croda dei Toni (Dolomiti) tra le nubi (file Commons: Croda dei Toni 2024.07 1.jpg)
+    Autore: Tomzawa - Licenza: CC0
+    https://commons.wikimedia.org/wiki/File:Croda_dei_Toni_2024.07_1.jpg
+- lago-montagna-riflesso.jpg
+    Lago di montagna con riflesso (file Commons: Lake Mountain Landscape.jpg)
+    Autore: Bonnie Moreland - Licenza: CC0
+    https://commons.wikimedia.org/wiki/File:Lake_Mountain_Landscape.jpg
+- barche-a-vela.jpg
+    Barche a vela a Sunset Key, Florida (file Commons: Sunset Key and Sailboats, Florida, 2025.jpg)
+    Autore: Julian Lupyan - Licenza: CC0
+    https://commons.wikimedia.org/wiki/File:Sunset_Key_and_Sailboats,_Florida,_2025.jpg
+- albero-natale-luci.jpg
+    Albero di Natale del Campidoglio USA con luci (file Commons: 2026 Capitol Christmas Tree with Lights (55688214320).jpg)
+    Autore: USCapitol - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:2026_Capitol_Christmas_Tree_with_Lights_(55688214320).jpg
+- alberi-neve-inverno.jpg
+    Alberi coperti di neve (Mount Rainier NP) (file Commons: Snow covered trees. (babf3831b31c43d3a6ae9070c88699cc).JPG)
+    Autore: Lee Snook (MORA) - Licenza: Public domain
+    https://commons.wikimedia.org/wiki/File:Snow_covered_trees._(babf3831b31c43d3a6ae9070c88699cc).JPG
+
 Le immagini in «ricevute» sono quelle stesse foto passate dal codificatore SSTV di Aurora, da un po' di rumore e dal suo decoder
 (strumento: core/crates/mode-sstv/tests/genera_demo.rs). Il nominativo che compare e' solo un esempio.
 Si possono cancellare: al primo avvio Aurora le mette nella cronologia una volta sola.
