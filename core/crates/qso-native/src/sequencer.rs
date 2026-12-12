@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet};
 use crate::contest::{Activity, ContestSeq, contest_cq, contest_msgs, sent_exchange, translate};
 use crate::classify::{DisplayState, RxContext, classify_rx, classify_tx, de_call_and_grid, report as decoded_report, words};
 use crate::history::{Autoseq, Qso, QsoHistory, Sec, Status, algo};
-use crate::message::{Body, Message, base_call, is_std_call, normalize_cq_modifier, is_valid_call, is_valid_locator, parse, same_station};
+use crate::message::{Body, Message, base_call, is_std_call, normalize_cq_modifier, is_valid_call, is_valid_locator, parse, same_station, split_fox};
 use crate::score::{CallerFacts, caller_score};
 use crate::slot::{Mode, Slot};
 use crate::stdmsg::{StdMessages, apply_msk144_short, gen_cq, gen_std_msgs};
@@ -701,9 +701,20 @@ impl Sequencer {
         // «DE <nominativo> 73» di un'altra stazione (la firma di chiusura dei modi JT con nominativo composto): il doppio clic la chiama come
         // da un CQ, Tx1 o Tx2 con «Salta Tx1» (WSJT-X 3.3.0-beta13, «start a call when selecting DE signoff messages»). Quella del DX in corso
         // resta com'era.
-        let parsed = match de_signoff_call(&decode.text) {
+        // Riga DXpedition `A RR73; B <DX> rpt` (i3=0 n3=1): il mittente e' il DX tra `< >` (`DecodedText::deCallAndGrid` di WSJT-X legge
+        // dopo «; »). Si usa la parte che ci riguarda: il rapporto se B siamo noi, la chiusura se A siamo noi, altrimenti la seconda, diretta
+        // ad altri, che fa partire dal Tx1 (issue #193: senza, la riga non era leggibile e restava il DX di prima).
+        let fox_part = split_fox(&decode.text).map(|(first, second)| {
+            let to_me = |m: &str| m.split_whitespace().next().is_some_and(|to| same_station(to, &self.my.call));
+            match second {
+                Some(s) if to_me(&s) || !to_me(&first) => s,
+                _ => first,
+            }
+        });
+        let text = fox_part.as_deref().unwrap_or(&decode.text);
+        let parsed = match de_signoff_call(text) {
             Some(call) if !same_station(&call, &self.his_call) => Message::Cq { modifier: None, call, grid: None },
-            _ => parse(&decode.text),
+            _ => parse(text),
         };
         let (call, grid, directed) = match parsed {
             Message::Cq { call, grid, .. } => (call, grid, None),

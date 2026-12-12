@@ -4,6 +4,8 @@ import { foxCalls, foxSender, lineSender } from './fox';
 describe('stazioni Fox/Hound', () => {
   it('riconosce le righe del Fox di WSJT-X e non le risposte multiple di MSHV', () => {
     expect(foxSender('K1ABC RR73; W9XYZ <KH1/KH7Z> -08')).toBe('KH1/KH7Z');
+    // #193: il doppio clic su questa riga chiama R8AIM/3 (la stazione che la trasmette)
+    expect(foxSender('IZ5BLN RR73; DL1MMK <R8AIM/3> -12')).toBe('R8AIM/3');
     expect(foxSender('IU3WJQ V26JJ R+03')).toBeNull();
     expect(foxSender('R2PA V26JJ RR73')).toBeNull();
     const fox = foxCalls(['K1ABC RR73; W9XYZ <KH1/KH7Z> -08', 'R2PA V26JJ RR73', 'R7RDE V26JJ -04']);

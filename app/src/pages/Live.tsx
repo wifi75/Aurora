@@ -44,7 +44,7 @@ import { StatusBar } from '../components/StatusBar';
 import { SpotMarkers } from '../components/SpotMarkers';
 import { StopButton } from '../components/StopButton';
 import { DxpedPanel } from '../components/DxpedPanel';
-import { foxCalls } from '../lib/fox';
+import { foxCalls, foxSender } from '../lib/fox';
 import { usePrefs } from '../lib/prefs';
 import { senderOf } from '../lib/wishlist';
 import { TxPanel } from '../components/TxPanel';
@@ -471,7 +471,8 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     async (id: number, fromList = false) => {
       const target = useStation.getState().decodes.find((d) => d.id === id);
       // la stazione chiamata compare subito nel blocco DX e nella barra, senza aspettare che il motore la riporti
-      const call = target ? callOf(target.text) : null;
+      // la riga DXpedition `A RR73; B <DX> rpt` chiama il DX che la trasmette (#193), come WSJT-X
+      const call = target ? (foxSender(target.text) ?? callOf(target.text)) : null;
       // una stazione che non e' tra i decode recenti si chiama solo dopo conferma (clic o doppio clic accidentale)
       if (!fromList && call && needsCallConfirm(usePrefs.getState().prefs.confirmUnseenCall, useStation.getState().decodes, call)) {
         if (!(await askCallUnseen(call, target?.country))) return;

@@ -1397,6 +1397,26 @@ fn reply_to_message_between_third_parties() {
     assert_eq!(b.seq.ntx(), 1);
 }
 
+/// Issue #193: doppio clic sulla riga DXpedition `A RR73; B <DX> rpt` (i3=0 n3=1) chiama chi la trasmette, il DX tra `< >`, non A ne' B.
+/// WSJT-X: `DecodedText::deCallAndGrid` legge il mittente dopo «; » (`decodedtext.cpp`), `DecodedMessageReaction.cpp` lo prende come
+/// `hisCall`; diretta ad altri, parte dal Tx1 come per un messaggio tra terzi.
+#[test]
+fn reply_to_dxpedition_line_calls_the_fox() {
+    let mut b = Bench::ft8(opts());
+    b.reply(1, "IZ5BLN RR73; DL1MMK <R8AIM/3> -12", -12);
+    assert_eq!(b.seq.dx(), Some("R8AIM/3"));
+    assert_eq!(b.seq.ntx(), 1);
+}
+
+/// Come sopra, ma il rapporto della seconda parte e' per noi: si riparte da li' (Tx3, R+rapporto), dal DX tra `< >`.
+#[test]
+fn reply_to_dxpedition_line_with_our_report() {
+    let mut b = Bench::ft8(opts());
+    b.reply(1, "IZ5BLN RR73; IU3ABC <R8AIM/3> -12", -12);
+    assert_eq!(b.seq.dx(), Some("R8AIM/3"));
+    assert_eq!(b.seq.ntx(), 3);
+}
+
 /// `processMessage`: scegliere un altro DX sostituisce il precedente.
 #[test]
 fn replying_to_another_station_replaces_the_dx() {

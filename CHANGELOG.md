@@ -10,6 +10,10 @@
 
 - Guida, barra delle macro, comandi delle macro, «Modificare una macro», finestre di ricezione e trasmissione e CW: pagine riordinate e rese più semplici per chi comincia (prima «cosa premo e cosa succede», poi i dettagli sotto la nota «Per chi vuole di più»; sigle spiegate la prima volta: WPM, baud, AFC, squelch, S/N). Corretto un errore: in CW, PSK e RTTY F10 non è «RX» ma una velocità (CW 15, 20, 25 WPM su F10, F11, F12), e si torna in ascolto con RX/TX, Pausa o Esc. Nessun comportamento cambiato; sei lingue più olandese e russo
 
+### Corretto
+
+- FT8, doppio clic su una riga DXpedition `A RR73; B <DX> -12` (#193): ora si chiama la stazione che la trasmette (il nominativo tra `< >`), come WSJT-X. Prima la riga non era leggibile come risposta: il DX non cambiava, Abilita Tx si accendeva e Aurora tornava a chiamare la stazione di prima. Se il rapporto della riga è per noi si riparte da lì (R+rapporto)
+
 ## 1.6.13 - 2026-12-12
 
 ### Aggiunto
