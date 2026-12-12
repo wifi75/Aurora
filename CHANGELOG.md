@@ -4,6 +4,7 @@
 
 ### Modificato
 
+- SSTV, visore delle foto: scheda di larghezza fissa (fino a 860 px, mai oltre lo schermo) e centrata, foto ingrandita in un riquadro di altezza fissa col suo rapporto; riga dei dati su una sola linea e pulsanti raggruppati (Cancella e Chiudi a destra, separati) che non escono dalla scheda e non si spostano più passando da una foto all'altra, anche su telefono.
 - SSTV, visore delle foto: la conferma di «Cancella» compare accanto al pulsante invece che in alto, così il mouse resta lì; le altre conferme del programma restano dove erano.
 - Attività di banda: la stazione che si sta chiamando non sparisce più dall'elenco finché non risponde; resta visibile il suo messaggio più recente (CQ o risposta a un altro) con direzione, distanza, paese ed etichette, evidenziato come DX (#193).
 

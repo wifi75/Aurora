@@ -312,6 +312,10 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
               {t('sstv.clean.cleaned')}
             </button>
           </span>
+          <label className="sstv-check">
+            <input type="checkbox" checked={smooth} onChange={(e) => setSmooth(e.target.checked)} />
+            {t('sstv.rx.smooth')}
+          </label>
           {clean ? (
             <>
               <label className="sstv-slider">
@@ -327,32 +331,33 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
           ) : null}
         </div>
         <figcaption>
-          <span>
+          {/* una riga sola, troncata con «...»: la lunghezza del testo non sposta i pulsanti */}
+          <span className="sstv-lightbox-info">
             <b>{entry.call ?? modeName}</b> {entry.call ? `· ${modeName} ` : ''}· {entry.width}×{entry.height} · {when}
             {entry.sync_quality !== undefined ? ` · ${t('sstv.rx.sync')} ${Math.round(entry.sync_quality * 100)} %` : ''}
           </span>
           <span className="sstv-lightbox-actions">
-            <label className="sstv-check">
-              <input type="checkbox" checked={smooth} onChange={(e) => setSmooth(e.target.checked)} />
-              {t('sstv.rx.smooth')}
-            </label>
-            <button type="button" className="glass sstv-btn sstv-btn--primary" onClick={onReuse}>
-              {entry.direction === 'tx' ? t('sstv.img.useBg') : t('sstv.img.reply')}
-            </button>
-            {entry.direction !== 'tx' && onReplyPicture ? (
-              <button type="button" className="glass sstv-btn" title={t('sstv.img.replyPic.tip')} onClick={onReplyPicture}>
-                {t('sstv.img.replyPic')}
+            <span className="sstv-lightbox-group">
+              <button type="button" className="glass sstv-btn sstv-btn--primary" onClick={onReuse}>
+                {entry.direction === 'tx' ? t('sstv.img.useBg') : t('sstv.img.reply')}
               </button>
-            ) : null}
-            <button type="button" className="glass sstv-btn" onClick={() => void save()}>
-              {t('sstv.img.save')}
-            </button>
-            <button ref={deleteBtn} type="button" className="glass sstv-btn sstv-btn--danger" onClick={() => void remove()}>
-              {t('sstv.img.delete')}
-            </button>
-            <button type="button" className="glass sstv-btn" onClick={onClose}>
-              {t('sstv.img.close')}
-            </button>
+              {entry.direction !== 'tx' && onReplyPicture ? (
+                <button type="button" className="glass sstv-btn" title={t('sstv.img.replyPic.tip')} onClick={onReplyPicture}>
+                  {t('sstv.img.replyPic')}
+                </button>
+              ) : null}
+              <button type="button" className="glass sstv-btn" onClick={() => void save()}>
+                {t('sstv.img.save')}
+              </button>
+            </span>
+            <span className="sstv-lightbox-group sstv-lightbox-group--end">
+              <button ref={deleteBtn} type="button" className="glass sstv-btn sstv-btn--danger" onClick={() => void remove()}>
+                {t('sstv.img.delete')}
+              </button>
+              <button type="button" className="glass sstv-btn" onClick={onClose}>
+                {t('sstv.img.close')}
+              </button>
+            </span>
           </span>
         </figcaption>
       </figure>
