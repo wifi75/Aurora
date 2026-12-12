@@ -12,6 +12,7 @@ import { DecodeList, gridOfSender } from '../components/DecodeList';
 import { ActivityTagPills } from '../components/ActivityTagPills';
 import { distanceKm, gridCenter } from '../lib/geo';
 import { isCallToMe } from '../lib/mycall';
+import { bandRowsWithRxWindow } from '../lib/bandActivity';
 import { TxAlertBar } from '../components/TxAlertBar';
 import { DiagnosisBar } from '../components/DiagnosisBar';
 import { GridBoard, type Cell } from '../components/GridBoard';
@@ -94,11 +95,6 @@ const RXW_COLS_KEY = 'aurora.rxw.cols';
 /** Ordine e larghezze delle colonne di Attivita' di banda, con la sua chiave. */
 const BAND_COLS_KEY = 'aurora.band.cols';
 
-/** Il messaggio contiene il nominativo della stazione con cui si sta facendo il QSO: con la finestra RX aperta lo si vede lì e si toglie da Attività di banda. */
-function fromDx(text: string, dx: string | null | undefined): boolean {
-  const call = dx?.trim().toUpperCase();
-  return !!call && text.toUpperCase().split(/\s+/).some((w) => w.replace(/[<>]/g, '') === call);
-}
 const RX_ON_KEY = 'aurora-finestra-rx';
 /** La scheda Luna nella pagina dei modi VHF/EME (spenta di fabbrica). */
 const MOON_ON_KEY = 'aurora.eme.moonCard';
@@ -397,7 +393,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
         const pills = tagPills ? <ActivityTagPills /> : null;
         // con la finestra RX accesa (nel pannello Log) le mie trasmissioni e i messaggi a me stanno solo li': niente doppioni qui
         const rxShown = rxOn && !soloPanel && prefs.rxExclusive;
-        const list = <DecodeList decodes={afterMark(rxShown ? activity.filter((d) => !isCallToMe(d.text, deCall) && !fromDx(d.text, status?.dx_call)) : withOwnTx(activity, txLog), bandMark)} myGrid={status?.de_grid} myCall={status?.de_call} dxCall={status?.dx_call} dxGrid={status?.dx_grid} onReply={(id) => void onReply(id, true)} onQueue={onQueue} emptyText={tagFilterOn ? t('bfl.empty') : undefined} newestAtBottom={prefs.bandBottom} columnsKey={BAND_COLS_KEY} allColumns />;
+        const list = <DecodeList decodes={afterMark(rxShown ? bandRowsWithRxWindow(activity, deCall, status?.dx_call) : withOwnTx(activity, txLog), bandMark)} myGrid={status?.de_grid} myCall={status?.de_call} dxCall={status?.dx_call} dxGrid={status?.dx_grid} onReply={(id) => void onReply(id, true)} onQueue={onQueue} emptyText={tagFilterOn ? t('bfl.empty') : undefined} newestAtBottom={prefs.bandBottom} columnsKey={BAND_COLS_KEY} allColumns />;
         return pills ? <div className="activity-with-pills">{pills}{list}</div> : list;
       }
     }
