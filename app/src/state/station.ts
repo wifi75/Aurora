@@ -22,6 +22,7 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 const colorOrNull = (c: string | null): string | null => (c !== null && COLOR.test(c) ? c : null);
 import type { ConnectionState } from '../api/stream';
 import { bandOf } from '../lib/format';
+import { countryOfCall } from '../lib/dxCountry';
 import { usePrefs } from '../lib/prefs';
 
 const MAX_DECODES = 200;
@@ -79,7 +80,7 @@ interface StationState {
   /** Quanti QSO sono stati registrati da quando la pagina e' aperta: chi mostra dati del log (scheda DXCC) li rilegge quando cambia. */
   qsosLogged: number;
   /** I QSO appena messi a log (dall'evento), per mostrarli subito nel pannello Log prima che Log4OM li scriva. */
-  justLogged: { call: string; band: string; mode: string; rst_sent: string; rst_rcvd: string; time_ms: number; freq_hz: number; grid: string; at: number }[];
+  justLogged: { call: string; band: string; mode: string; rst_sent: string; rst_rcvd: string; time_ms: number; freq_hz: number; grid: string; country?: string; at: number }[];
   /** I nominativi colorati dai programmi collegati via UDP (Highlight Callsign), per nominativo in maiuscolo. */
   highlights: Record<string, CallHighlight>;
   apply(event: AuroraEvent): void;
@@ -377,7 +378,7 @@ export const useStation = create<StationState>((set) => ({
       case 'qso_logged':
         set((s) => ({
           qsosLogged: s.qsosLogged + 1,
-          justLogged: [{ call: event.call, band: event.band, mode: event.mode, rst_sent: event.rst_sent, rst_rcvd: event.rst_rcvd, time_ms: event.time_ms, freq_hz: event.freq_hz, grid: event.grid, at: Date.now() }, ...s.justLogged].slice(0, 10),
+          justLogged: [{ call: event.call, band: event.band, mode: event.mode, rst_sent: event.rst_sent, rst_rcvd: event.rst_rcvd, time_ms: event.time_ms, freq_hz: event.freq_hz, grid: event.grid, country: countryOfCall(s.decodes, event.call) ?? '', at: Date.now() }, ...s.justLogged].slice(0, 10),
         }));
         break;
       case 'highlight_callsign': {

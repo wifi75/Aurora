@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../api/client', () => ({ getLog4om: vi.fn() }));
+vi.mock('../api/client', () => ({ getLog4om: vi.fn(), getCallsign: vi.fn(async (call: string) => (call === '9M2EZR' ? { dxcc: { country: 'West Malaysia' } } : null)) }));
 import { getLog4om } from '../api/client';
 import { useStation } from '../state/station';
 import { LOG_COLS_KEY, LOG_EXTRA_KEY, Log4omPanel } from './Log4omPanel';
@@ -36,6 +36,18 @@ describe('Log4omPanel', () => {
     const fresh = await screen.findByText('CC3CC');
     expect(fresh.closest('tr')).toHaveClass('log4om-row--flash');
     expect(screen.getByText('AA1AA').closest('tr')).not.toHaveClass('log4om-row--flash');
+  });
+
+  it('mostra il paese calcolato dal nominativo quando il log lo ha vuoto (9M2EZR)', async () => {
+    vi.mocked(getLog4om).mockResolvedValue({ total: 1, qsos: [{ ...qso('9M2EZR', '2026-12-12 11:04:00Z'), country: '' }] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <Log4omPanel />
+      </QueryClientProvider>,
+    );
+    const call = await screen.findByText('9M2EZR');
+    await waitFor(() => expect(call.closest('tr')?.querySelector('.lg-c--country')).toHaveTextContent('West Malaysia'));
   });
 
   it('ha le colonne a griglia spostabili: le celle seguono l’ordine salvato dei titoli', async () => {

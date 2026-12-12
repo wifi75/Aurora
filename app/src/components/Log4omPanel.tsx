@@ -3,6 +3,7 @@ import { AddQso } from '../pages/ExportPage';
 import { useEffect, useLayoutEffect, useRef, useState, memo } from 'react';
 import { deleteLog4omQso, getLog4om, getLogQso, type LogQso } from '../api/client';
 import { askConfirm } from './ConfirmHost';
+import { lookupCallsign } from './CallsignTip';
 import { LogEditDialog } from './LogEditDialog';
 import { toast } from '../lib/toast';
 import { findInternalQso } from '../lib/internalQso';
@@ -46,6 +47,21 @@ function saveExtraColumns(cols: readonly LogCol[]): void {
   }
 }
 
+/** Paese vuoto nel log (QSO appena messo a log o salvato senza paese): si calcola al volo dal nominativo con cty.dat, senza riscrivere il log. */
+function CountryCell({ call }: { call: string }) {
+  const [country, setCountry] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void lookupCallsign(call).then((v) => {
+      if (alive) setCountry((v?.dxcc?.country ?? v?.person?.country ?? '').trim());
+    });
+    return () => {
+      alive = false;
+    };
+  }, [call]);
+  return <td className="log4om-country lg-c--country" title={country}>{country}</td>;
+}
+
 /** Una cella del log: sa a quale colonna appartiene, cosi' segue la colonna quando cambia posto. */
 function logCell(q: Log4omQso, c: LogCol) {
   switch (c) {
@@ -65,7 +81,7 @@ function logCell(q: Log4omQso, c: LogCol) {
     case 'rst':
       return <td key={c} className="data log4om-rst lg-c--rst">{[q.rst_sent, q.rst_rcvd].filter(Boolean).join('/')}</td>;
     case 'country':
-      return <td key={c} className="log4om-country lg-c--country" title={q.country}>{q.country}</td>;
+      return q.country ? <td key={c} className="log4om-country lg-c--country" title={q.country}>{q.country}</td> : <CountryCell key={c} call={q.call} />;
     case 'grid':
       return <td key={c} className="data lg-c--grid">{q.grid}</td>;
     case 'name':
@@ -113,7 +129,12 @@ function Log4omPanelInner() {
   // vero si mostra quello. Dopo 2 minuti quello provvisorio sparisce comunque.
   const justLogged = useStation((st) => st.justLogged);
   const shownQsos = (() => {
-    const real = log.data?.qsos ?? [];
+    // il paese che Log4OM non ha (ancora) scritto si prende da quello delle decodifiche, salvato quando il QSO e' andato a log
+    const real = (log.data?.qsos ?? []).map((q) => {
+      if (q.country) return q;
+      const j = justLogged.find((x) => x.country && x.call.toUpperCase() === q.call.toUpperCase());
+      return j ? { ...q, country: j.country ?? '' } : q;
+    });
     const day = new Date().toISOString().slice(0, 10);
     const fresh = justLogged
       .filter((j) => Date.now() - j.at < 120_000)
@@ -122,7 +143,7 @@ function Log4omPanelInner() {
         const sec = Math.floor((j.time_ms % 86_400_000) / 1000);
         const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: '', grid: j.grid, freq_hz: j.freq_hz };
+        return { date: `${day}T${hh}:${mm}:00Z`, call: j.call, band: j.band, mode: j.mode, rst_sent: j.rst_sent, rst_rcvd: j.rst_rcvd, country: j.country ?? '', grid: j.grid, freq_hz: j.freq_hz };
       });
     // lo stesso QSO annunciato piu' volte (clic ripetuti) si mostra una volta sola
     const seen = new Set<string>();
