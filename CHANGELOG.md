@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.13 - 2026-12-12
+
 ### Aggiunto
 
 - SSTV: 17 foto di esempio nuove nella cartella delle foto da trasmettere (spazio e ISS, aurora boreale, antenne e tralicci, tasto Morse, montagna, mare, inverno e Natale), tutte di dominio pubblico o CC0, con i crediti in `demo-sstv/CREDITI.txt`. Chi installa Aurora trova più scelta senza dover cercare le foto.
@@ -17,9 +19,9 @@
 
 - SSTV, ricezione: il nominativo che la stazione manda in FSK alla fine dell'immagine (FSK ID) non si perde più quando l'immagine finisce prima del previsto, viene presa senza VIS o è in un modo lento (Martin, Scottie, PD): prima l'ID arrivava mentre Aurora aspettava ancora le ultime righe e veniva scartato; ora si tiene e si assegna alla foto appena si chiude.
 - SSTV: tornando nella pagina SSTV da FT8 o da un altro modo la radio va sulla frequenza SSTV della banda in cui si trova (14,230 MHz sui 20 m, 7,165 sui 40 m, 21,340 sui 15 m...) secondo il piano IARU, come gli altri modi; prima andava sempre sui 20 m e il pulsante dei modi testuali spostava la radio anche sul piano PSK, accavallando i due comandi. Nelle bande senza frequenza SSTV (30, 17, 12 m) o in trasmissione la radio resta dov'è.
-
 - Elenchi dei messaggi: quando un programma collegato (GridTracker, JTAlert) chiede lo sfondo di una riga senza il colore del testo, o con un testo che non si legge su quello sfondo, il testo diventa nero o bianco a contrasto. Prima, sul tema scuro, le righe con sfondo chiaro (beige) avevano il testo chiaro e non si leggevano.
 - FT8 (#193): fuori da un'attivita' speciale (contest con messaggi propri, Fox, Hound) i messaggi standard, /P e RTTY Roundup che contengono «/R» (o cominciano con «TU; ») si scartano, come fa il decodificatore classico di WSJT-X 3.3 (`lib/ft8/ft8b.f90:467-470`, `ncontest = 0`): i nominativi /R si usano solo nei contest VHF. Dentro un contest passano. Prove automatiche: falso con /R scartato fuori contest, accettato con EU VHF, messaggi senza /R invariati.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.12 - 2026-12-11
 

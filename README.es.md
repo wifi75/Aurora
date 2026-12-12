@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.12: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.13: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.13**: Actividad de banda: la estación llamada ya no desaparece de la lista (#193); FT8: los mensajes con /R se descartan fuera de los concursos, como en WSJT-X (#193); texto legible en las filas coloreadas por un programa conectado; SSTV: visor de fotos ordenado, «Nueva / Borrar todo» con confirmación, frecuencia de la banda en uso en lugar de siempre 20 m, FSK ID final conservado en los modos lentos, 17 fotos de ejemplo nuevas; correcciones de errores menores.
 - **1.6.12**: Desplazamiento de frecuencia para transverters (ajustes de Radio, desactivado de fábrica); NAVTEX solo en recepción en la página de los modos de texto (#191); FT8: las falsas decodificaciones «CQ INDICATIVO/R LOCALIZADOR» se descartan como en WSJT-X (#193); SSTV, la vista previa de Transmitir se redibuja al volver de Recibir (#189); correcciones de errores menores.
 - **1.6.11**: Cascada más ligera en los PC con pocos procesadores: con «PC lento» activado o cuando la cascada se retrasa se calcula de forma más ligera, la decodificación recibe siempre todo el audio (#186); correcciones menores.
 - **1.6.10**: SSTV, pestaña Transmitir con la disposición de Recibir: vista previa grande, franja de espectro y cascada debajo, paneles movibles y «Restablecer disposición» (#189); Guía actualizada; correcciones menores.
