@@ -1062,6 +1062,9 @@ button.primary {
   padding-top: calc(18vh / var(--ui-zoom, 1));
   background: rgb(0 0 0 / 0.45);
 }
+/* conferma accanto al pulsante che l'ha chiesta (es. «Cancella» nel visore SSTV): posizione calcolata in ConfirmHost */
+.confirm-overlay--near { display: block; padding-top: 0; }
+.confirm-overlay--near .confirm-card { position: fixed; }
 .confirm-card {
   width: min(26rem, calc(92vw / var(--ui-zoom, 1)));
   padding: 1.1rem 1.2rem 1rem;

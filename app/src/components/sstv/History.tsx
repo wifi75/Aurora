@@ -281,8 +281,10 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
     a.click();
     a.remove();
   };
+  // la conferma compare accanto a «Cancella» (anche col tasto Canc), non in alto: il mouse resta dov'e'
+  const deleteBtn = useRef<HTMLButtonElement | null>(null);
   const remove = async () => {
-    if (!(await askConfirm(t('sstv.img.deleteConfirm')))) return;
+    if (!(await askConfirm(t('sstv.img.deleteConfirm'), deleteBtn.current))) return;
     await deleteSstvImage(entry.id);
     onDeleted();
   };
@@ -345,7 +347,7 @@ function Lightbox({ entry, modeName, when, onClose, onDeleted, onReuse, onReplyP
             <button type="button" className="glass sstv-btn" onClick={() => void save()}>
               {t('sstv.img.save')}
             </button>
-            <button type="button" className="glass sstv-btn sstv-btn--danger" onClick={() => void remove()}>
+            <button ref={deleteBtn} type="button" className="glass sstv-btn sstv-btn--danger" onClick={() => void remove()}>
               {t('sstv.img.delete')}
             </button>
             <button type="button" className="glass sstv-btn" onClick={onClose}>
