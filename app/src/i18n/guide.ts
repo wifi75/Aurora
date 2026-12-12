@@ -1,5 +1,6 @@
 import type { Entry } from './core';
 import { GUIDE_FAQ } from './guide-faq';
+import { GUIDE_PRIMI_AIUTI, GUIDE_PRIMI_QSO, GUIDE_PRIMI_RADIO } from './guide-primi';
 import { GUIDE_PAGINE } from './guide-pagine';
 import { GUIDE_TESTUALI } from './guide-testuali';
 import { GUIDE_STATION } from './guide-station';
@@ -135,6 +136,7 @@ export const GUIDE: readonly GuideChapter[] = [
           ['[[set.back]] riporta alla pagina principale.', '[[set.back]] takes you back to the main page.', '[[set.back]] führt zurück zur Hauptseite.', '[[set.back]] ramène à la page principale.', '[[set.back]] vuelve a la página principal.', '[[set.back]] volta à página principal.'],
         ],
       },
+      ...GUIDE_PRIMI_QSO,
       {
         id: 'topbar',
         title: ['La barra in alto', 'The top bar', 'Die obere Leiste', 'La barre du haut', 'La barra superior', 'A barra de cima'],
@@ -168,6 +170,7 @@ export const GUIDE: readonly GuideChapter[] = [
           'O agente na bandeja (junto ao relógio) usa a língua escolhida no Aurora: os cartões seguem-na logo, o menu depois de o agente reiniciar (por exemplo no próximo arranque do Windows).',
         ],
       },
+      ...GUIDE_PRIMI_AIUTI,
     ],
   },
   {
@@ -179,6 +182,7 @@ export const GUIDE: readonly GuideChapter[] = [
     id: 'radio',
     title: ['Radio e audio', 'Radio and audio', 'Funkgerät und Audio', 'Radio et audio', 'Radio y audio', 'Rádio e áudio'],
     sections: [
+      ...GUIDE_PRIMI_RADIO,
       {
         id: 'audio',
         title: ['La scheda audio', 'The sound card', 'Die Soundkarte', 'La carte son', 'La tarjeta de sonido', 'A placa de som'],
