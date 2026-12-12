@@ -495,3 +495,43 @@ describe('reorderLayer', () => {
     expect(ids(reorderLayer(layers, 'x', 'b', true))).toBe('abcd');
   });
 });
+
+describe('Composer, Nuova / Pulisci tutto', () => {
+  const clearBtn = () => screen.getByRole('button', { name: 'Nuova / Pulisci tutto' });
+  const saved = () => JSON.parse(localStorage.getItem('aurora.sstv.composition') ?? '{}') as Composition;
+  const answer = async (ok: boolean) => {
+    const dlg = await screen.findByRole('alertdialog');
+    expect(dlg).toHaveTextContent('ricominciare da zero');
+    const buttons = within(dlg).getAllByRole('button');
+    fireEvent.click(buttons[ok ? 1 : 0] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  };
+
+  it('is present with a tooltip and asks before clearing: No keeps everything', async () => {
+    composer();
+    expect(clearBtn()).toHaveAttribute('title', expect.stringContaining('Modelli'));
+    expect(clearBtn()).toBeEnabled();
+    const before = saved().layers.length;
+    expect(before).toBeGreaterThan(0);
+    fireEvent.click(clearBtn());
+    await answer(false);
+    expect(saved().layers.length).toBe(before);
+  });
+
+  it('after confirming removes every layer and adjustment, keeps the templates, then turns off', async () => {
+    const tpl = JSON.stringify([{ name: 'mio', composition: { background: { color: '#000000', fit: 'cover', zoom: 1, panX: 0, panY: 0, adjust: { brightness: 0, contrast: 0, saturation: 0 } }, layers: [] } }]);
+    localStorage.setItem('aurora.sstv.templates', tpl);
+    composer();
+    fireEvent.click(clearBtn());
+    await answer(true);
+    await waitFor(() => expect(saved().layers).toEqual([]));
+    expect(saved().background.zoom).toBe(1);
+    expect(localStorage.getItem('aurora.sstv.templates')).toBe(tpl);
+    expect(clearBtn()).toBeDisabled();
+  });
+
+  it('is off while transmitting', () => {
+    composer({ snap: { ...SNAP, tx: { ...SNAP.tx, state: 'sending' } } });
+    expect(clearBtn()).toBeDisabled();
+  });
+});

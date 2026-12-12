@@ -631,6 +631,17 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
     setTemplates(next);
   };
 
+  // «Nuova»: si riparte dalla composizione vuota (niente foto, livelli, ritocchi); modelli, modo e impostazioni restano. Annullabile con «Annulla»
+  const isBlank = !bg && !rxPic && JSON.stringify(comp) === JSON.stringify(emptyComposition());
+  const clearAll = async (near: Element) => {
+    if (sending || isBlank) return;
+    if (!(await askConfirm(t('sstv.clearConfirm'), near))) return;
+    commit(emptyComposition());
+    setBg(null);
+    setRxPic(null);
+    setSelected(null);
+  };
+
   const layerName = (l: Layer): string => (l.kind === 'image' ? t('sstv.layer.image') : l.kind === 'text' ? l.text.split('\n')[0] || t('sstv.layer.text') : t(`sstv.layer.${l.shape === 'rect' ? 'rect' : l.shape}` as Key));
 
   const txGroup = (
@@ -690,11 +701,9 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
           <button
             type="button"
             className="glass sstv-btn"
-            onClick={() => {
-              commit(emptyComposition());
-              setBg(null);
-              setSelected(null);
-            }}
+            title={t('sstv.clearTip')}
+            disabled={sending || isBlank}
+            onClick={(e) => void clearAll(e.currentTarget)}
           >
             {t('sstv.clear')}
           </button>

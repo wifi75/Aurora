@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- SSTV, pannello Trasmetti: il pulsante «Nuova / Pulisci tutto» (con suggerimento) chiede conferma accanto a sé e riparte da una composizione vuota, togliendo foto di sfondo, livelli di testo e forme, foto ricevuta e ritocchi; modelli salvati, modo e impostazioni restano, e «Annulla» la riporta indietro. È spento se la composizione è già vuota o durante la trasmissione.
+
 ### Modificato
 
 - SSTV, visore delle foto: scheda di larghezza fissa (fino a 860 px, mai oltre lo schermo) e centrata, foto ingrandita in un riquadro di altezza fissa col suo rapporto; riga dei dati su una sola linea e pulsanti raggruppati (Cancella e Chiudi a destra, separati) che non escono dalla scheda e non si spostano più passando da una foto all'altra, anche su telefono.

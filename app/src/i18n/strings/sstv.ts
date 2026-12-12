@@ -409,7 +409,9 @@ export const sstvStrings = {
 
   'sstv.undo': ['Annulla', 'Undo', 'Rückgängig', 'Annuler', 'Deshacer', 'Desfazer'],
   'sstv.redo': ['Ripeti', 'Redo', 'Wiederholen', 'Rétablir', 'Rehacer', 'Refazer'],
-  'sstv.clear': ['Nuova', 'New', 'Neu', 'Nouvelle', 'Nueva', 'Nova'],
+  'sstv.clear': ['Nuova / Pulisci tutto', 'New / Clear all', 'Neu / Alles leeren', 'Nouvelle / Tout effacer', 'Nueva / Borrar todo', 'Nova / Limpar tudo'],
+  'sstv.clearTip': ['Ricomincia da zero: toglie foto, livelli e ritocchi. Modelli, modo e impostazioni restano; si torna indietro con Annulla', 'Start from scratch: removes photo, layers and adjustments. Templates, mode and settings stay; Undo brings it back', 'Von vorn beginnen: entfernt Foto, Ebenen und Anpassungen. Vorlagen, Modus und Einstellungen bleiben; Rückgängig stellt es wieder her', 'Repartir de zéro : retire photo, calques et retouches. Modèles, mode et réglages restent ; Annuler revient en arrière', 'Empezar de cero: quita foto, capas y ajustes. Plantillas, modo y ajustes generales se mantienen; Deshacer lo recupera', 'Começar do zero: remove foto, camadas e ajustes. Modelos, modo e definições ficam; Desfazer recupera'],
+  'sstv.clearConfirm': ['Cancellare la composizione e ricominciare da zero?', 'Clear the composition and start from scratch?', 'Komposition leeren und von vorn beginnen?', 'Effacer la composition et repartir de zéro ?', '¿Borrar la composición y empezar de cero?', 'Limpar a composição e começar do zero?'],
   'sstv.preview': ['Anteprima a {w}×{h}, come la riceverà il corrispondente', 'Preview at {w}×{h}, as the other station will receive it', 'Vorschau in {w}×{h}, wie die Gegenstation es empfängt', 'Aperçu en {w}×{h}, tel que le correspondant le recevra', 'Vista previa a {w}×{h}, como la recibirá el corresponsal', 'Pré-visualização a {w}×{h}, como o correspondente a receberá'],
 
   'sstv.tpl.title': ['Modelli', 'Templates', 'Vorlagen', 'Modèles', 'Plantillas', 'Modelos'],
