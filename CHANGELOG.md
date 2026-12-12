@@ -6,12 +6,15 @@
 
 - Attività di banda: la stazione che si sta chiamando non sparisce più dall'elenco finché non risponde; resta visibile il suo messaggio più recente (CQ o risposta a un altro) con direzione, distanza, paese ed etichette, evidenziato come DX (#193).
 
+### Corretto
+
+- FT8 (#193): fuori da un'attivita' speciale (contest con messaggi propri, Fox, Hound) i messaggi standard, /P e RTTY Roundup che contengono «/R» (o cominciano con «TU; ») si scartano, come fa il decodificatore classico di WSJT-X 3.3 (`lib/ft8/ft8b.f90:467-470`, `ncontest = 0`): i nominativi /R si usano solo nei contest VHF. Dentro un contest passano. Prove automatiche: falso con /R scartato fuori contest, accettato con EU VHF, messaggi senza /R invariati.
+
 ## 1.6.12 - 2026-12-11
 
 ### Corretto
 
 - FT8 (#193): false decodifiche come «CQ CQ6UXX/R FE06» (nominativo con /R e locatore di un altro continente) ora si scartano. Aggiunto il controllo di WSJT-X 3.3.0-beta6 (`ft8bvar.f90`) che passa nominativo e locatore dei CQ con /R nella tabella dei paesi; prima i nominativi con barra non si giudicavano. Prova automatica: il falso si scarta, un nominativo vero con /R e il suo locatore passano.
-- FT8 (#193): fuori da un'attivita' speciale (contest con messaggi propri, Fox, Hound) i messaggi standard, /P e RTTY Roundup che contengono «/R» (o cominciano con «TU; ») si scartano, come fa il decodificatore classico di WSJT-X 3.3 (`lib/ft8/ft8b.f90:467-470`, `ncontest = 0`): i nominativi /R si usano solo nei contest VHF. Dentro un contest passano. Prove automatiche: falso con /R scartato fuori contest, accettato con EU VHF, messaggi senza /R invariati.
 - SSTV, Trasmetti (#189, Linux): tornando da Ricevi l'anteprima restava vuota (solo la scacchiera) pur con i livelli nell'elenco. Il compositore ora ridisegna l'immagine e le maniglie quando la scheda torna visibile e quando il browser restituisce il contesto del canvas. Provato con prova automatica e sul codice, non su Linux vero.
 - Correzioni di bug minori e piccoli miglioramenti.
 
