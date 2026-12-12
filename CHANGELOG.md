@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+### Cambiato
+
+- Guida: corretti errori trovati da una revisione (privacy completa con statistiche e DX Cluster, Lvl TX come livello audio e non potenza, Accendi/Spegni disponibili anche con Cat4OM, macro premuta durante la trasmissione messa in coda, <TUNE>, <BOOKMARK> e <MACROS> disponibili, limiti del divisore 25-80%), tolti riferimenti a issue e date.
+- Guida: pagine nuove per chi comincia (il primo collegamento in FT8, la prima foto SSTV, cosa serve per collegare la radio, il glossario delle sigle, vedere e sentire meglio).
+
 ## 1.6.14 - 2026-12-12
 
 ### Aggiunto
