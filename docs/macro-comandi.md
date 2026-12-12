@@ -66,7 +66,7 @@ L'elenco per l'interfaccia (editor e Guida delle macro, sette lingue) è `app/sr
 | Di base (program) | `<QTCSEND>` | apre la finestra per mandare i QTC (contest WAE) alla stazione del QSO | fatto |
 | Di base (program) | `<QTCREAD>` | apre la finestra per ricevere una serie di QTC (contest WAE) dalla stazione del QSO | fatto |
 | Di base (autocq) | `<AUTOCQ>` | avvia o ferma la chiamata CQ automatica; seguito da un testo, quel testo diventa la chiamata | fatto |
-| Di base (program) | `<TUNE>` | portante per accordare sulla frequenza di trasmissione (<TUNE:s> per s secondi, di base 10) | fatto |
+| Di base (program) | `<TUNE>` | portante per accordare sulla frequenza di trasmissione (<TUNE:s> per s secondi, di base 60 nei modi testuali) | fatto |
 | Di base (program) | `<BEEP:ON>` | suona un avviso | fatto |
 | Di base (program) | `<CURSOR:TX>` | porta il cursore nella casella di trasmissione | fatto |
 | Di base (macros) | `<MACROS:file>` | Aurora tiene le macro nelle sue impostazioni: per caricarne un file usa Importa macro; il comando lo ricorda | al più vicino: Aurora tiene le macro nelle impostazioni: avviso con la voce del menu per importarle |
