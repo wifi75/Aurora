@@ -174,7 +174,7 @@
 /* Striscia di cascata bassa con la linea dello spettro sotto (22 px, in Waterfall) */
 .phone-wf {
   display: flex;
-  height: 84px;
+  height: 52px;
 }
 
 .phone-wf .waterfall {

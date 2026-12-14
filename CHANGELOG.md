@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Telefono: la cascata (la striscia blu) e' piu' bassa, da 84 a 52 px, e lascia piu' spazio alle altre schede (richiesta del proprietario dopo la prova dell'audio).
+
 ## 1.6.20 - 2026-12-14
 
 ### Aggiunto
