@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.19: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.20: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.20**: Die Automatiken senden das 73 des endenden QSOs, bevor sie auf einen anderen CQ antworten; JTTY sendet wieder; horizontaler Wasserfall für MSK144 (Zeit von links nach rechts, Frequenz senkrecht, wie die schnelle Grafik von WSJT-X); die Tx6-Tasten DX/IOTA/POTA lassen sich wieder ändern; stabilerer Sende-Doppler mit dem IC-820H; RX-Fenster frei verschiebbar (auch neben Bandaktivität); DXCC-Zählung nach dem im Log eingetragenen Land; einstellbarer Squelch für analoges SSTV; Telefon: Empfangsaudio des PCs anhören (neu, noch nicht mit einem echten Telefon getestet); kleinere Fehlerbehebungen.
 - **1.6.19**: Digimodes: die Meldung „Sendung unterbrochen“ nennt jetzt den Grund (auch im Log); vollständigeres Hilfepaket (letzte Stunde Verkehr mit verborgenen Rufzeichen, Automatiken und Speicher des PCs); kleinere Fehlerbehebungen.
 - **1.6.18**: SDR (Beta) freie Abstimmung ohne Funkgerät (100 kHz bis 1,766 GHz) und freie Frequenz mit angeschlossenem Funkgerät (noch nicht mit einem echten Stick getestet); RX-Fenster wieder sichtbar mit dem Log auf dem zweiten Bildschirm; kleinere Fehlerbehebungen.
 - **1.6.17**: CAT mit Hamlib wieder stabil nach einer langsamen Antwort des Funkgeräts (falsche Frequenz, Split nicht angewendet); SDR (Beta) leichter (Suche nach USB-Sticks alle 20 s); CQ-Zusatz in Tx6: ab Werk DX, IOTA, POTA, ausgerichtete Schaltflächen; besser lesbare Farben; kleinere Fehlerbehebungen.

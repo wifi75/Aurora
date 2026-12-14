@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.19: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.20: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.20**: le Automazioni mandano il 73 del QSO in chiusura prima di rispondere a un altro CQ; JTTY trasmette di nuovo; cascata orizzontale per MSK144 (tempo da sinistra a destra, frequenza in verticale, come il grafico veloce di WSJT-X); i tastini DX/IOTA/POTA di Tx6 si modificano di nuovo; Doppler della trasmissione più stabile con l'IC-820H; Finestra RX libera (anche accanto ad Attività di banda); conteggio DXCC dal paese scritto nel log; squelch regolabile per l'SSTV analogico; telefono: ascolto dell'audio ricevuto dal PC (nuovo, non ancora provato con un telefono vero); correzioni di bug minori.
 - **1.6.19**: Digimodi: l'avviso «Trasmissione interrotta» ora dice il motivo (anche nel log); pacchetto di assistenza più completo (ultima ora di traffico con i nominativi nascosti, automazioni e memoria del PC); correzioni di bug minori.
 - **1.6.18**: SDR (beta) sintonia libera senza radio (da 100 kHz a 1,766 GHz) e frequenza libera con la radio collegata (non ancora provate con una chiavetta vera); finestra RX di nuovo visibile con il Log sul secondo schermo; correzioni di bug minori.
 - **1.6.17**: CAT con Hamlib di nuovo stabile dopo una risposta lenta della radio (frequenza sbagliata, split non applicato); SDR (beta) più leggero (ricerca delle chiavette USB ogni 20 s); modificatore del CQ in Tx6: DX, IOTA, POTA di fabbrica, pulsanti allineati; colori più leggibili; correzioni di bug minori.

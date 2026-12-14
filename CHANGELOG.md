@@ -2,14 +2,23 @@
 
 ## Non rilasciato
 
+## 1.6.20 - 2026-12-14
+
 ### Aggiunto
 
 - Cascata orizzontale per il meteor scatter (#202, Marcel): in MSK144 (e FSK441, quando ci sara') il tempo scorre in orizzontale (le righe nuove entrano da destra) e la frequenza sta sull'asse verticale, come il grafico veloce di WSJT-X, cosi' si vede quanto dura ogni scia. Barre Rx e Tx orizzontali con clic, tasto destro/Maiusc+clic, trascinamento e frecce su/giu'; scala con gli Hz a sinistra e i secondi passati in basso; ora del periodo in alto. Lo spettro sotto la cascata, il righello e gli spot del cluster non si mostrano in questa vista. Opzione «Cascata orizzontale (MSK144)» in Impostazioni › Aspetto e avvisi › Cascata › Barre e frequenza, accesa di fabbrica; gli altri modi non cambiano. Il canvas si ruota con CSS, i tre renderer (WebGPU, WebGL2, Canvas 2D) restano com'erano.
+- SSTV: squelch regolabile nella ricezione analogica. Un'immagine parte da sola (VIS o righe) solo se il segnale arriva alla soglia, misurata sul rapporto segnale/rumore (0-100, 100 = 20 dB sopra il rumore); 0 = spento di fabbrica. Cursore «Squelch» e livello «Segnale» nella colonna a destra dell'immagine, sotto «Sintonia»; la partenza a mano e l'immagine in corso non cambiano. Passo nuovo nella Guida SSTV.
+- Telefono: ascolto dell'audio ricevuto dal PC sulla stessa rete. Il pulsante ☰ in fondo alla barra in alto (al posto dell'icona del tema) apre un menu con l'interruttore «Audio ricezione» e il tema; l'interruttore e' spento ogni volta che si apre la pagina, su iPhone l'audio parte solo con il tocco e si ferma a schermo bloccato o cambiando app. Il PC manda il flusso (`/api/v1/audio/rx`, PCM 16 bit a 8 kHz) solo quando c'e' chi ascolta, al massimo due telefoni, solo dalla rete di casa. Sull'iPhone la barra in alto e quella del periodo restano dentro l'area sicura (angoli arrotondati); su PC nulla cambia. Non provato con un telefono vero.
 
 ### Corretto
 
+- Automazioni (#200, Pere EA3CUU): rispondendo al CQ di una stazione, se nello stesso periodo arrivavano il suo RR73 e il CQ di un'altra stazione scelta dalle Automazioni, la chiamata alla nuova stazione prendeva il posto del nostro 73: il QSO andava a log ma l'altro non riceveva il 73 e richiamava CQ. Ora la risposta delle Automazioni aspetta: prima parte il 73, poi (al periodo utile dopo) si chiama la nuova stazione. Il doppio clic dell'operatore cambia stazione subito come prima. Con prova.
+- JTTY (Digimodi): «Trasmissione interrotta: onda vuota». JTTY non ha un primo pezzo di audio e l'uscita audio rifiuta un pezzo vuoto, quindi non trasmetteva mai. Ora parte con un decimo di secondo di silenzio, con prova (pacchetto 5BDD4275 e segnalazione di un amico del proprietario).
 - Tx6 (scelte rapide DX, IOTA, POTA): con il tasto destro sul tastino la finestrella per cambiarlo restava tagliata dalla riga (non si vedeva e sembrava che tutto fosse bloccato). Ora si apre sopra tutto, in posizione fissa, e si salva e si chiude come prima. Inoltre chi aveva salvato le scelte di fabbrica vecchie (POTA, DX, SOTA) senza cambiarle passa a DX, IOTA, POTA.
 - Satelliti con IC-820H (#201, Vladimir, pacchetto 7FB0E866, RS-44): il Doppler della trasmissione si spegneva per sempre dopo una lettura CI-V andata in ritardo (la radio occupata mentre si gira la manopola). La risposta tardiva veniva raccolta dalla lettura «sola risposta» e il programma si ricordava quel metodo, sbagliato per questa radio che rimanda l'eco: ogni lettura dopo era sfasata e la trasmissione restava ferma fino alla riconnessione. Ora il metodo si ricorda da cio' che e' arrivato davvero (con l'eco = «eco + risposta»), con prova.
+- Finestra RX (#200, Pere EA3CUU): non si poteva mettere accanto ad Attivita' di banda come in WSJT-X; con il Log staccato restava da sola in basso e non si lasciava spostare. Ora, spostata o ridimensionata da sola (con «Sposta e ridimensiona le finestre» o con una scheda staccata), diventa una finestra come le altre, resta dove la si mette e si ricarica identica. Chi non la sposta la ritrova sopra il Log come prima. Con prova.
+- DXCC: il conteggio dei paesi segue il paese scritto nel log (numero DXCC e nome ARRL), come LoTW; prima si deduceva solo dal nominativo e mancavano i paesi di spedizioni e nominativi vecchi (Lino, IK1SOW). Senza i campi (log di Aurora e di WSJT-X) si deduce dal nominativo come prima; le entita' cancellate non contano tra i 340 paesi attuali. Il totale della scheda DXCC conta i paesi attuali senza le entita' solo WAE.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.19 - 2026-12-14
 
