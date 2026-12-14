@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.18',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T12:24:19Z',
     kind: 'new',
     title: [
       "SDR (beta): sintonia libera senza radio",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.18',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T12:24:19Z',
     kind: 'new',
     title: [
       "SDR (beta): frequenza libera con la radio collegata",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.18',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T12:24:19Z',
     kind: 'fixed',
     title: [
       "Finestra RX sempre visibile",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.18',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T12:24:19Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
