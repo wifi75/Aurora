@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.17',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T07:47:51Z',
     kind: 'fixed',
     title: [
       "CAT con Hamlib stabile",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.17',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T07:47:51Z',
     kind: 'changed',
     title: [
       "SDR (beta) più leggero",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.17',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T07:47:51Z',
     kind: 'changed',
     title: [
       "Tx6: modificatore del CQ",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.17',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T07:47:51Z',
     kind: 'fixed',
     title: [
       "Colori più leggibili",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.17',
-    released: '2026-12-14T12:00:00Z',
+    released: '2026-12-14T07:47:51Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
