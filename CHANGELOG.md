@@ -6,6 +6,10 @@
 
 - Digimodi (JTTY e gli altri): «Trasmissione interrotta» non diceva il motivo. Ora l'avviso lo riporta (per esempio «Trasmissione interrotta: ...») e il motivo finisce anche nel log, cosi' si capisce cosa non va (segnalazione di un utente con JTTY).
 
+### Migliorato
+
+- Pacchetto di assistenza: contiene ora un estratto dell'ultima ora di ALL.TXT (`diagnostica/traffico.txt`) con nominativi e locatori sostituiti da segnaposto (MIO, CALL-A, GRID-1...), per capire i QSO che non si chiudono senza mandare dati personali. Il log registra anche le scelte delle automazioni, la memoria del sistema e, all'avvio, gli errori fatali rimasti in `stderr.log`.
+
 ## 1.6.18 - 2026-12-14
 
 ### Corretto
