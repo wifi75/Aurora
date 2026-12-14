@@ -23,6 +23,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { StationStatus } from './api/schemas';
 import { CqStrip } from './components/CqStrip';
 import { DecodeList } from './components/DecodeList';
+import { Footer } from './components/Footer';
+import { RxControls } from './components/RxControls';
+import { StatusBar } from './components/StatusBar';
+import { TxCommands } from './components/TxCommands';
 import { TxPanel } from './components/TxPanel';
 import { applyTheme } from './lib/theme';
 
@@ -58,6 +62,14 @@ function Prova() {
         <section style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <div style={{ height: 380 }}><TxPanel txAllowed status={status} decodes={decodes} /></div>
           <div style={{ height: 380 }}><TxPanel txAllowed status={{ ...status, transmitting: false, tx_message: null, dx_call: null }} decodes={[]} /></div>
+        </section>
+      </QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <section style={{ display: 'grid', gap: 8 }}>
+          <StatusBar status={status} connection="open" />
+          <TxCommands txAllowed status={status} />
+          <RxControls mode="FT8" />
+          <Footer />
         </section>
       </QueryClientProvider>
       <section style={{ height: 120 }}><CqStrip decodes={decodes} onReply={() => undefined} /></section>
