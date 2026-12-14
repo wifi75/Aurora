@@ -15,7 +15,7 @@ import { isCallToMe } from '../lib/mycall';
 import { bandRowsWithRxWindow } from '../lib/bandActivity';
 import { TxAlertBar } from '../components/TxAlertBar';
 import { DiagnosisBar } from '../components/DiagnosisBar';
-import { GridBoard, type Cell } from '../components/GridBoard';
+import { GridBoard, freeCell, type Cell } from '../components/GridBoard';
 import { DetachButton } from '../components/DetachButton';
 import { detachedItems, useGroups } from '../lib/detached';
 import { boardSaveTarget, useBoard, type BoardId } from '../lib/boardLayout';
@@ -584,7 +584,10 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   // con RX acceso il posto del Log si divide: RX sopra (un pannello a se', come Bande aperte e Comandi), Log sotto; la disposizione salvata non cambia
   const withRx = (cells: Record<string, Cell>): Record<string, Cell> => {
     const log = cells.log;
-    if (!rxOn || !log || soloPanel) return cells;
+    if (!rxOn || soloPanel) return cells;
+    // Log staccato (secondo schermo) o nascosto: RX non ha il suo posto sopra il Log e prima spariva dappertutto (#200); resta nella finestra
+    // principale come blocco a se', sotto gli altri
+    if (!log) return { ...cells, rx: freeCell(cells) };
     const rxH = Math.max(3, Math.round(log.h * 0.38 * 2) / 2);
     return { ...cells, rx: { x: log.x, y: log.y, w: log.w, h: rxH }, log: { ...log, y: log.y + rxH, h: log.h - rxH } };
   };

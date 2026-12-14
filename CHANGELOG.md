@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Stazione: con il pannello Log portato sul secondo schermo (o nascosto) la finestra RX spariva da tutte e due le finestre, perche' stava solo «sopra il Log». Ora resta nella finestra principale come blocco a se', sotto gli altri. Segnalato da Pere (#200, pacchetto DE084396). Non c'e' una prova automatica (la pagina Stazione non ne ha); verificato il tipo e la logica.
+
 ### Aggiunto
 
 - SDR (beta): sintonia libera. Con il CAT «Nessuno» (nessuna radio) e l'SDR acceso, un clic su una cifra della frequenza nella testata permette di scrivere una frequenza qualsiasi da 100 kHz a 1,766 GHz, anche fuori dalle bande dei radioamatori; la chiavetta ascolta li' (solo ascolto). Richiesta di Luc (#199). Prova: `without_a_radio_the_sdr_can_be_tuned_anywhere_in_its_range`; non provata con una chiavetta vera.
