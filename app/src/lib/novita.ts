@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "Automazioni: prima il 73, poi il CQ successivo",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "JTTY ora trasmette",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'new',
     title: [
       "Cascata orizzontale per MSK144",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "Tx6: i tastini DX, IOTA, POTA si modificano di nuovo",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "Satelliti con IC-820H più stabili",
@@ -135,7 +135,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'new',
     title: [
       "SSTV: squelch regolabile",
@@ -156,7 +156,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "Finestra RX libera",
@@ -177,7 +177,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "DXCC: paesi contati dal log",
@@ -198,7 +198,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'new',
     title: [
       "Telefono: ascolto dell’audio ricevuto",
@@ -219,7 +219,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.20',
-    released: '2026-12-14T20:00:00Z',
+    released: '2026-12-14T17:54:26Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
