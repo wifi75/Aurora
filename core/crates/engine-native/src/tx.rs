@@ -181,6 +181,9 @@ impl SequenceSettings {
 pub enum TxCommand {
     /// Doppio clic su un messaggio decodificato (o risposta automatica): imposta il DX e comincia.
     Reply { decode_id: u64 },
+    /// La risposta decisa dalle Automazioni: come `Reply`, ma se il QSO in corso deve ancora mandare il suo 73 la stazione va in coda e le si
+    /// risponde dopo il 73 (#200). Il doppio clic dell'operatore resta `Reply` e cambia stazione subito.
+    AutoReply { decode_id: u64 },
     CallCq { modifier: Option<String> },
     SetTxFreq(u32),
     /// STOP TX: ferma subito audio e PTT e spegne la sequenza.
@@ -702,6 +705,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let before = self.seq.dx().map(str::to_string);
         let cause = match &command {
             TxCommand::Reply { .. } => "doppio clic o risposta a una riga",
+            TxCommand::AutoReply { .. } => "risposta delle Automazioni",
             TxCommand::QueueReply { .. } => "clic sulla coda (senza QSO in corso risponde subito)",
             TxCommand::SetDx { .. } => "DX scritto o scelto a mano",
             TxCommand::ClearDx => "Canc DX",
@@ -723,6 +727,15 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
 
     fn handle_inner(&mut self, command: TxCommand, now_s: f64) -> Vec<String> {
         let mut log = Vec::new();
+        // la risposta delle Automazioni non sostituisce il 73 ancora da mandare: la stazione va in coda e le si risponde dopo il 73 (#200)
+        let command = match command {
+            TxCommand::AutoReply { decode_id } if self.seq.closing_73_pending(Slot::at(self.mode, now_s)) => {
+                self.defer_auto_reply(decode_id, Slot::at(self.mode, now_s), &mut log);
+                return log;
+            }
+            TxCommand::AutoReply { decode_id } => TxCommand::Reply { decode_id },
+            other => other,
+        };
         // ogni intervento dell'operatore azzera il watchdog (`eventFilter`/`txwatchdog(false)` di JTDX)
         self.seq.user_activity();
         self.sync_rx_from_user();
@@ -789,6 +802,8 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                 }
                 None => log.push(format!("messaggio {decode_id} non piu' in memoria: non e' possibile rispondere")),
             },
+            // gia' trasformata in `Reply` (o messa in coda) in cima
+            TxCommand::AutoReply { .. } => {}
             TxCommand::QueueReply { decode_id } => match self.recent.iter().find(|r| r.id == decode_id) {
                 Some(r) => {
                     let (text, snr, freq_hz, slot_start_ms) = (r.text.clone(), r.snr, r.freq_hz, r.slot_start_ms);
@@ -1852,6 +1867,30 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         // nessun QSO in corso: non si aspetta niente, si parte da questa stazione
         if !self.queue.is_empty() && self.seq.dx().is_none() && self.queue_gate.is_none() {
             self.queue_gate = Some(slot);
+        }
+    }
+
+    /// La risposta delle Automazioni arrivata mentre il QSO in corso deve ancora mandare il 73: la stazione va in testa alla coda, cosi' la
+    /// registrazione del QSO (dopo il 73) apre il turno e le si risponde al periodo dopo (#200).
+    fn defer_auto_reply(&mut self, decode_id: u64, now_slot: Slot, log: &mut Vec<String>) {
+        let Some(r) = self.recent.iter().find(|r| r.id == decode_id) else {
+            log.push(format!("messaggio {decode_id} non piu' in memoria: non e' possibile rispondere"));
+            return;
+        };
+        let (text, snr, freq_hz, slot_start_ms) = (r.text.clone(), r.snr, r.freq_hz, r.slot_start_ms);
+        let Some(call) = sender_of(&text) else {
+            log.push(format!("«{text}» non e' un messaggio a cui si puo' rispondere"));
+            return;
+        };
+        let dx = self.seq.dx().unwrap_or_default().to_string();
+        self.queue.retain(|q| !q.call.eq_ignore_ascii_case(&call));
+        self.queue.truncate(QUEUE_MAX.saturating_sub(1));
+        log.push(format!("risposta delle Automazioni a {call} rimandata: prima il 73 a {dx}"));
+        self.queue.push_front(Queued { call, text, snr, freq_hz, slot_start_ms });
+        // il 73 e' gia' in onda (e il QSO gia' registrato, quando la coda era vuota): il turno si apre con la decodifica di questo periodo,
+        // come fa la registrazione; se il 73 deve ancora partire lo apre la registrazione che lo accompagna
+        if self.seq.sent_73_in(now_slot) {
+            self.queue_gate = Some(now_slot);
         }
     }
 
@@ -3988,6 +4027,57 @@ mod tests {
             all.extend(q);
         }
         assert!(all.iter().any(|r| r.call == "K1ABC"), "il QSO con K1ABC (RR73 ricevuto) non e' stato registrato (al RR73: {at_rr73}, DX dopo la risposta: {dx_after:?})");
+    }
+
+    /// Pere EA3CUU (#200): rispondo al CQ di K1ABC, lui manda l'RR73 e nello stesso periodo le Automazioni rispondono al CQ di N5AAA. Il 73 per
+    /// K1ABC deve partire comunque (prima prendeva il suo posto la chiamata a N5AAA, e K1ABC richiamava CQ); a N5AAA si risponde dopo.
+    /// `auto`: la risposta e' delle Automazioni (`AutoReply`); il doppio clic dell'operatore (`Reply`) cambia stazione subito, come prima.
+    fn run_rr73_then_other_cq(auto: bool, early: bool) -> (Vec<String>, Vec<aurora_core::QsoRecord>) {
+        let mut b = Bench::new();
+        let mut all = Vec::new();
+        let mut sent: Vec<String> = Vec::new();
+        b.d.remember(7, "CQ K1ABC FN42", -10, 1200, SLOT_MS);
+        b.d.handle(TxCommand::QueueReply { decode_id: 7 }, SLOT_MS as f64 / 1000.0 + 14.0);
+        for k in [15_000u64, 30_000] {
+            let list: Vec<(String, i32, u32)> = if k == 15_000 { vec![("IU3ABC K1ABC -07".to_string(), -10, 1200)] } else { Vec::new() };
+            let (q, log) = b.d.after_slot(SLOT_MS + k, &list, (SLOT_MS + k) as f64 / 1000.0 + 14.3, 14_074_000, "20m");
+            all.extend(q);
+            sent.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
+        }
+        b.d.remember(9, "CQ N5AAA EM10", -12, 1500, SLOT_MS + 45_000);
+        // `early`: la decodifica arriva prima della fine del periodo; altrimenti a periodo nuovo gia' cominciato (il caso di Pere: il 73 e' gia' in onda)
+        let now = (SLOT_MS + 45_000) as f64 / 1000.0 + if early { 14.2 } else { 15.6 };
+        let (q, log) = b.d.after_slot(SLOT_MS + 45_000, &[("IU3ABC K1ABC RR73".to_string(), -10, 1200)], now, 14_074_000, "20m");
+        all.extend(q);
+        sent.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
+        let command = if auto { TxCommand::AutoReply { decode_id: 9 } } else { TxCommand::Reply { decode_id: 9 } };
+        let log = b.d.handle(command, now + 0.1);
+        sent.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
+        for k in [60_000u64, 75_000, 90_000, 105_000] {
+            let (q, log) = b.d.after_slot(SLOT_MS + k, &[], (SLOT_MS + k) as f64 / 1000.0 + 14.3, 14_074_000, "20m");
+            all.extend(q);
+            sent.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
+        }
+        (sent, all)
+    }
+
+    #[test]
+    fn an_automatic_reply_waits_for_the_73_of_the_closing_qso() {
+        for early in [false, true] {
+            let (sent, qsos) = run_rr73_then_other_cq(true, early);
+            let pos_73 = sent.iter().position(|t| t.ends_with(": K1ABC IU3ABC 73")).unwrap_or_else(|| panic!("73 a K1ABC non trasmesso (early {early}): {sent:?}"));
+            let pos_new = sent.iter().position(|t| t.contains("N5AAA IU3ABC")).unwrap_or_else(|| panic!("N5AAA mai chiamata dopo il 73 (early {early}): {sent:?}"));
+            assert!(pos_73 < pos_new, "il 73 deve partire prima della chiamata a N5AAA (early {early}): {sent:?}");
+            assert_eq!(qsos.iter().filter(|q| q.call == "K1ABC").count(), 1, "early {early}: {qsos:?}");
+        }
+    }
+
+    #[test]
+    fn a_manual_double_click_after_the_rr73_still_switches_at_once() {
+        let (sent, qsos) = run_rr73_then_other_cq(false, false);
+        assert!(!sent.iter().any(|t| t.ends_with(": K1ABC IU3ABC 73")), "{sent:?}");
+        assert!(sent.iter().any(|t| t.contains("N5AAA IU3ABC")), "{sent:?}");
+        assert!(qsos.iter().any(|q| q.call == "K1ABC"), "{qsos:?}");
     }
 
     #[test]

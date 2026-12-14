@@ -305,7 +305,8 @@ fn flush(inner: &Inner, commands: &tokio::sync::mpsc::Sender<Command>, decodes: 
             && let Some(decode_id) = decision.decode_id
         {
             ensure_tx_enabled(inner);
-            if commands.try_send(Command::Reply { decode_id }).is_err() {
+            // `AutoReply`: il motore non la lascia sostituire il 73 ancora da mandare nel QSO in corso (#200)
+            if commands.try_send(Command::AutoReply { decode_id }).is_err() {
                 tracing::warn!("risposta automatica non consegnata al motore");
             }
         }

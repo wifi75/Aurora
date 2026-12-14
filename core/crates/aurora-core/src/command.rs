@@ -6,6 +6,8 @@ pub enum Command {
     /// (`auto_tx_mode(false)` di WSJT-X), mandato da GridTracker o JTAlert.
     StopAutoTx,
     Reply { decode_id: u64 },
+    /// La risposta decisa dalle Automazioni: come `Reply`, ma non prende il posto del 73 ancora da mandare nel QSO in corso (#200).
+    AutoReply { decode_id: u64 },
     /// Tasto destro su una stazione che chiama: in coda se c'e' un QSO in corso, altrimenti come `Reply`; di nuovo sulla stessa la toglie.
     QueueReply { decode_id: u64 },
     /// Messaggio libero; con `send` JTDX lo trasmette subito (serve la trasmissione abilitata).

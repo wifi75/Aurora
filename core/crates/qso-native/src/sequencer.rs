@@ -506,6 +506,25 @@ impl Sequencer {
         self.rx_hz = hz as i32;
     }
 
+    /// Il DX ha chiuso (RRR, RR73 o 73) e il nostro 73 (Tx5) non e' ancora finito: non e' partito o e' in onda nel periodo `slot`.
+    /// Finche' e' vero una risposta automatica a un'altra stazione aspetta, altrimenti prendeva il posto del 73 (Pere EA3CUU, #200).
+    pub fn closing_73_pending(&self, slot: Slot) -> bool {
+        if self.his_call.is_empty() || self.ntx != 5 {
+            return false;
+        }
+        let (status, ..) = self.hist.log_data(&self.his_call);
+        if !matches!(status, Status::Rrr | Status::Rrr73 | Status::R73) {
+            return false;
+        }
+        // il 73 e' gia' andato in un periodo concluso: il QSO e' finito davvero
+        !self.last_tx.as_ref().is_some_and(|(s, tx)| tx.n == 5 && s.0 < slot.0)
+    }
+
+    /// Il 73 (Tx5) e' partito nel periodo `slot` (e' in onda adesso, se `slot` e' quello in corso).
+    pub fn sent_73_in(&self, slot: Slot) -> bool {
+        self.last_tx.as_ref().is_some_and(|(s, tx)| tx.n == 5 && *s == slot)
+    }
+
     /// Il numero del messaggio da cui parte la prossima trasmissione (6 = CQ, 0 = nessuno).
     pub fn ntx(&self) -> u8 {
         self.shown_ntx()

@@ -64,7 +64,7 @@ async fn live_automation_sends_a_reply_command_for_a_wanted_cq() {
     r.auto.set_enabled(true);
     r.bus.events().send(cq(5, "AT1AA")).unwrap();
     let cmd = timeout(Duration::from_secs(1), r.commands.recv()).await.unwrap().unwrap();
-    assert_eq!(cmd, Command::Reply { decode_id: 5 });
+    assert_eq!(cmd, Command::AutoReply { decode_id: 5 });
     assert_eq!(r.auto.state().replies_today, 1);
 }
 
@@ -122,7 +122,7 @@ async fn a_logged_qso_frees_the_next_reply() {
     settle().await;
     r.bus.events().send(cq(2, "LM1XY")).unwrap();
     let cmd = timeout(Duration::from_secs(1), r.commands.recv()).await.unwrap().unwrap();
-    assert_eq!(cmd, Command::Reply { decode_id: 2 });
+    assert_eq!(cmd, Command::AutoReply { decode_id: 2 });
 }
 
 #[tokio::test]
@@ -165,7 +165,7 @@ async fn the_cqs_of_one_cycle_make_a_single_reply_to_the_best_one() {
     let _ = r.bus.events().send(Event::Decode(DecodedMessage { id: 1, time_ms: 0, snr: -15, delta_time: 0.0, freq_hz: 1500, text: "CQ AT1AA FN42".into(), tag: Some(DecodeTag::NewDxcc), country: None, continent: None, lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None, ..DecodedMessage::default() }));
     let _ = r.bus.events().send(Event::Decode(DecodedMessage { id: 2, time_ms: 0, snr: -3, delta_time: 0.0, freq_hz: 1500, text: "CQ AT2AA FN42".into(), tag: Some(DecodeTag::NewGrid), country: None, continent: None, lotw_last_upload: None, hint: false, unconfirmed: false, last_qso: None, ..DecodedMessage::default() }));
     let first = tokio::time::timeout(Duration::from_secs(2), rx.recv()).await.expect("una risposta").expect("comando");
-    assert!(matches!(first, Command::Reply { decode_id: 1 }), "{first:?}");
+    assert!(matches!(first, Command::AutoReply { decode_id: 1 }), "{first:?}");
     assert!(tokio::time::timeout(Duration::from_millis(300), rx.recv()).await.is_err(), "una sola risposta per ciclo");
 }
 
@@ -230,7 +230,7 @@ async fn an_automatic_reply_turns_enable_tx_back_on_if_the_engine_switched_it_of
     on.store(false, Ordering::SeqCst);
     r.bus.events().send(cq(5, "AT1AA")).unwrap();
     let cmd = timeout(Duration::from_secs(1), r.commands.recv()).await.unwrap().unwrap();
-    assert_eq!(cmd, Command::Reply { decode_id: 5 });
+    assert_eq!(cmd, Command::AutoReply { decode_id: 5 });
     assert!(on.load(Ordering::SeqCst));
 }
 

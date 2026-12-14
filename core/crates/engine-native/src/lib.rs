@@ -929,7 +929,7 @@ pub fn start_with_save(
                 // registrava (Ruben EA5BZ, #107)
                 let mut replies: Vec<TxCommand> = Vec::new();
                 while let Ok(command) = command_rx.try_recv() {
-                    if matches!(command, TxCommand::Reply { .. } | TxCommand::QueueReply { .. }) {
+                    if matches!(command, TxCommand::Reply { .. } | TxCommand::AutoReply { .. } | TxCommand::QueueReply { .. }) {
                         replies.push(command);
                         continue;
                     }

@@ -243,7 +243,7 @@ impl State {
                 let _ = io.events.send(Event::TxHalted);
                 self.emit_status(io);
             }
-            Command::Reply { decode_id } => {
+            Command::Reply { decode_id } | Command::AutoReply { decode_id } => {
                 if self.known.contains_key(&decode_id) {
                     self.status.transmitting = true;
                     self.emit_status(io);
