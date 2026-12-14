@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Satelliti, IC-820H con la manopola seguita: quando la radio rimanda una frequenza rovinata mentre si gira la manopola (l'avviso automatico della radio, «35,6xx MHz»), la ricezione resta ferma come durante il giro; prima, se il primo clic era sotto i 100 Hz, il secondo dopo Aurora riscriveva la ricezione e la radio tornava indietro mentre si sintonizzava (#201).
 - Telefono: la cascata (la striscia blu) e' piu' bassa, da 84 a 52 px, e lascia piu' spazio alle altre schede (richiesta del proprietario dopo la prova dell'audio).
 
 ## 1.6.20 - 2026-12-14

@@ -868,10 +868,13 @@ fn ic820h_band(hz: u64) -> bool {
 /// gira, la ricezione non si riscrive). Con la trasmissione CI-V dell'IC-820H (`ic820h`) una lettura fuori dalle bande della radio e' una trama
 /// rovinata sul bus CI-V (pacchetto `34B0E01A`: 435,680 MHz letto girando, poi 35,678 MHz, la ricezione riscritta al punto di partenza): vale
 /// come nessuna lettura, la manopola resta «in movimento» com'era, per al massimo `KNOB_GLITCH_MAX` secondi di fila.
-fn knob_step(st: &mut LoopState, ic820h: bool, held: bool, written: u64, read: u64) -> Option<f64> {
+fn knob_step(st: &mut LoopState, ic820h: bool, _held: bool, written: u64, read: u64) -> Option<f64> {
     if ic820h && !ic820h_band(read) && st.knob_glitches < KNOB_GLITCH_MAX {
         st.knob_glitches += 1;
-        st.hold_rx = held;
+        // la trama rovinata e' l'avviso di frequenza che la radio manda da sola quando si gira la manopola (pacchetto #201: ogni lettura
+        // «35,6xx MHz» sta in mezzo a un giro): si tiene ferma la ricezione anche se la lettura prima era sotto soglia, altrimenti la
+        // riscrittura del secondo dopo riportava la radio indietro mentre l'operatore sintonizzava
+        st.hold_rx = true;
         tracing::debug!("satelliti: lettura della radio fuori banda ({read} Hz), ignorata");
         return None;
     }
@@ -1815,6 +1818,22 @@ mod tests {
         st.hold_rx = false;
         assert_eq!(knob_step(&mut st, true, held, 435_626_131, 35_678_550), None);
         assert!(!st.hold_rx, "dopo tre letture fuori banda di fila si torna a scrivere la ricezione");
+    }
+
+    #[test]
+    fn ic820h_la_trama_rovinata_dopo_un_primo_clic_piccolo_ferma_la_ricezione() {
+        // pacchetto #201, 14/12 16:49:08: scritta 435,644093; la radio rimanda 435,644000 (-93 Hz, sotto soglia), poi l'avviso rovinato
+        // 35,643850 mentre la manopola gira, poi 435,643610. Prima la trama rovinata lasciava riscrivere la ricezione (F 435644087)
+        let written = 435_644_093;
+        let mut st = LoopState { read_exact: true, ..LoopState::default() };
+        let mut holds = Vec::new();
+        for read in [435_644_000, 35_643_850, 435_643_610] {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            assert_eq!(knob_step(&mut st, true, held, written, read), None);
+            holds.push(st.hold_rx);
+        }
+        assert_eq!(holds, vec![false, true, true], "dopo l'avviso rovinato la ricezione non si riscrive sopra la manopola");
     }
 
     #[test]
