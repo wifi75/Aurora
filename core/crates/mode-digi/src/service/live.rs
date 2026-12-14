@@ -215,7 +215,12 @@ impl DigiService {
                 return Err(e);
             }
         };
-        let first = m.preamble();
+        let mut first = m.preamble();
+        // un modo senza preambolo (JTTY) non da' niente da suonare subito: l'uscita audio rifiuta un primo pezzo vuoto («onda vuota», segnalazione
+        // JTTY «Trasmissione interrotta»), quindi si parte con un decimo di secondo di silenzio
+        if first.is_empty() {
+            first = vec![0.0; (RATE / 10.0) as usize];
+        }
         let first_len = first.len() as u64;
         self.inner.tx_active.store(true, Ordering::SeqCst);
         self.inner.tx_abort.store(false, Ordering::SeqCst);
@@ -424,6 +429,10 @@ mod tests {
             true
         }
         fn start_stream(&self, first: Vec<f32>) -> Result<(), String> {
+            // come l'uscita vera (tx-native): un primo pezzo vuoto e' un errore
+            if first.is_empty() {
+                return Err("onda vuota".into());
+            }
             *lock(&self.wave) = first;
             *lock(&self.started) = Some(Instant::now());
             Ok(())
@@ -518,6 +527,15 @@ mod tests {
         let out = d.process(&wave).0;
         assert!(out.contains("CQ DE IU3ABC"), "ricevuto: {out:?}");
         assert!(!out.contains("XYZ"), "ricevuto: {out:?}");
+    }
+
+    /// JTTY non ha preambolo: il primo pezzo del flusso non deve essere vuoto, altrimenti la trasmissione e' «interrotta: onda vuota».
+    #[test]
+    fn jtty_a_flusso_parte_senza_preambolo() {
+        let (svc, port, _events, _dir) = service(DigiMode::Jtty);
+        svc.transmit("CQ DE IU3ABC").expect("partita");
+        assert!(wait_state(&svc, "done", 40), "stato: {:?}", svc.snapshot().tx);
+        assert!(lock(&port.wave).iter().any(|v| v.abs() > 0.01), "niente audio");
     }
 
     #[test]
