@@ -1,4 +1,6 @@
+pub mod arrl;
 pub mod region;
+pub use arrl::{ArrlEntity, ArrlMatch, arrl_entities};
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -359,30 +359,40 @@ impl WorkedLog {
                 return false;
             }
         }
+        // il paese segue l'ARRL: quello scritto nel log (numero DXCC, poi nome) vale piu' del nominativo, che si usa solo se il log non lo dice
+        // (spedizioni, nominativi vecchi o riassegnati); un'entita' cancellata o DXCC = 0 non conta tra i paesi. Le zone restano dal nominativo.
         let found = db.lookup(&call);
-        if let Some(found) = found {
-            self.index(Crit::Cqz, &found.cq_zone.to_string(), &band, class);
-            self.index(Crit::Ituz, &found.itu_zone.to_string(), &band, class);
-            self.index(Crit::Dxcc, &found.entity.to_string(), &band, class);
-            self.entities.insert(found.entity);
-            self.entity_bands.insert((found.entity, band.clone()));
-            self.zones.insert(found.cq_zone);
-            self.zone_bands.insert((found.cq_zone, band.clone()));
-            self.itu.insert(found.itu_zone);
-            self.itu_bands.insert((found.itu_zone, band.clone()));
-            self.any_cells.entry((found.entity, band.clone())).or_default().add(q.confirmed);
+        let entity = match db.arrl_resolve(q.dxcc, &q.country) {
+            dxcc::ArrlMatch::Entity(i) => Some(i),
+            dxcc::ArrlMatch::Deleted | dxcc::ArrlMatch::NotDxcc => None,
+            dxcc::ArrlMatch::Unknown => found.map(|f| f.entity),
+        };
+        let zones = found.map(|f| (f.cq_zone, f.itu_zone)).or_else(|| entity.map(|i| (db.entity(i).cq_zone, db.entity(i).itu_zone)));
+        if let Some((cq_zone, itu_zone)) = zones {
+            self.index(Crit::Cqz, &cq_zone.to_string(), &band, class);
+            self.index(Crit::Ituz, &itu_zone.to_string(), &band, class);
+            self.zones.insert(cq_zone);
+            self.zone_bands.insert((cq_zone, band.clone()));
+            self.itu.insert(itu_zone);
+            self.itu_bands.insert((itu_zone, band.clone()));
+        }
+        if let Some(entity) = entity {
+            self.index(Crit::Dxcc, &entity.to_string(), &band, class);
+            self.entities.insert(entity);
+            self.entity_bands.insert((entity, band.clone()));
+            self.any_cells.entry((entity, band.clone())).or_default().add(q.confirmed);
             if q.confirmed.is_some() {
                 self.has_confirmations = true;
             }
             if q.confirmed == Some(true) {
-                self.confirmed_entities.insert(found.entity);
-                self.confirmed_entity_bands.insert((found.entity, band.clone()));
+                self.confirmed_entities.insert(entity);
+                self.confirmed_entity_bands.insert((entity, band.clone()));
             }
             if let Some(class) = class {
-                self.entity_modes.insert((found.entity, class));
-                self.cells.entry((found.entity, band.clone(), class)).or_default().add(q.confirmed);
+                self.entity_modes.insert((entity, class));
+                self.cells.entry((entity, band.clone(), class)).or_default().add(q.confirmed);
             }
-            self.add_state(&call, &q.state, &band, q.confirmed == Some(true), db.entity(found.entity).name.as_str());
+            self.add_state(&call, &q.state, &band, q.confirmed == Some(true), db.entity(entity).name.as_str());
         }
         if let Some(g) = grid4(&q.grid) {
             self.index(Crit::Grid, &g, &band, class);
@@ -908,6 +918,29 @@ Lemuria:                  05:  08:  NA:   10.00:    60.00:     5.0:  LM:
 
     fn qso(call: &str, band: &str, mode: &str) -> AdifQso {
         AdifQso { call: call.into(), band: band.into(), mode: mode.into(), ..AdifQso::default() }
+    }
+
+    /// Il paese scritto nel log (numero DXCC o nome ARRL) vale piu' del nominativo; senza i campi si deduce dal nominativo come prima.
+    #[test]
+    fn the_country_written_in_the_log_wins_over_the_callsign() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../desktop/cty-riserva/cty.dat");
+        let Ok(db) = DxccDb::from_file(&path) else { return };
+        let adif = "\
+<CALL:6>IU3ABC<BAND:3>20m<DXCC:3>248<EOR>\
+<CALL:6>IU3ABD<BAND:3>20m<DXCC:3>225<LOTW_QSL_RCVD:1>Y<EOR>\
+<CALL:6>IU3ABE<BAND:3>40m<COUNTRY:5>SPAIN<EOR>\
+<CALL:6>IU3ABF<BAND:3>40m<DXCC:3>229<EOR>\
+<CALL:6>IU3ABG<BAND:3>40m<DXCC:1>0<EOR>\
+<CALL:6>IU3ABH<BAND:3>40m<COUNTRY:9>Atlantide<EOR>\
+<CALL:6>IU3ABI<BAND:3>15m<EOR>";
+        let log = WorkedLog::from_adif(adif, &db);
+        let names: std::collections::BTreeSet<String> = log.entities.iter().map(|&i| db.entity(i).name.clone()).collect();
+        // Italia (dal numero e dai nominativi senza campo o con nome sconosciuto), Sardegna e Spagna dal log; Germania Est (cancellata) e DXCC 0 no
+        assert_eq!(names.into_iter().collect::<Vec<_>>(), vec!["Italy", "Sardinia", "Spain"]);
+        let sardinia = log.entities.iter().copied().find(|&i| db.entity(i).name == "Sardinia");
+        assert!(sardinia.is_some_and(|s| log.confirmed_entities.contains(&s)), "la conferma va al paese del log");
+        assert!(log.zones.contains(&15), "le zone restano dal nominativo");
+        assert_eq!(log.len(), 7, "tutti i QSO restano nel log");
     }
 
     #[test]

@@ -518,6 +518,8 @@ impl Logbook {
                 station_call: String::new(),
                 my_grid: String::new(),
                 state: r.get::<_, String>(12)?.trim().to_uppercase(),
+                dxcc: None,
+                country: String::new(),
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)

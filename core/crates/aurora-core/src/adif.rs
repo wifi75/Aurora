@@ -33,6 +33,10 @@ pub struct AdifQso {
     pub my_grid: String,
     /// `STATE`: stato USA o provincia canadese della stazione collegata (codice ADIF, in maiuscolo; vuoto se il log non lo dice).
     pub state: String,
+    /// `DXCC`: numero dell'entita' ARRL scritto nel log (0 = nessuna entita'); `None` se il log non lo dice o non e' un numero.
+    pub dxcc: Option<u16>,
+    /// `COUNTRY`: nome del paese scritto nel log (vuoto se non c'e').
+    pub country: String,
 }
 
 /// Un byte dopo un valore e' un confine ragionevole se e' la fine del testo, uno spazio o l'inizio del campo seguente.
@@ -188,6 +192,8 @@ impl AdifQso {
             station_call: get("STATION_CALLSIGN").trim().to_uppercase(),
             my_grid: get("MY_GRIDSQUARE").trim().to_string(),
             state: get("STATE").trim().to_uppercase(),
+            dxcc: get("DXCC").trim().parse().ok(),
+            country: get("COUNTRY").trim().to_string(),
         })
     }
 }
@@ -349,6 +355,14 @@ mod tests {
         assert_eq!(q[0].mode, "CONTESTIA");
         assert_eq!(q[1].mode, "OLIVIA");
     }
+    #[test]
+    fn the_dxcc_number_and_the_country_are_read() {
+        let q = parse_qsos("<CALL:6>IU3ABC<BAND:3>20m<DXCC:3>248<COUNTRY:5>ITALY<EOR><CALL:6>IU3ABD<BAND:3>20m<EOR><CALL:6>IU3ABE<BAND:3>20m<DXCC:1>x<EOR>");
+        assert_eq!((q[0].dxcc, q[0].country.as_str()), (Some(248), "ITALY"));
+        assert_eq!((q[1].dxcc, q[1].country.as_str()), (None, ""));
+        assert_eq!(q[2].dxcc, None);
+    }
+
     /// Campi rovinati: si perde solo il campo (o il record) rovinato, non il resto del file (come il lettore del log di WSJT-X 3.3.0-beta8).
     #[test]
     fn a_damaged_field_does_not_lose_the_rest_of_the_log() {

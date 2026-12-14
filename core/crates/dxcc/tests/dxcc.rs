@@ -172,3 +172,39 @@ fn the_real_cty_dat_resolves_wae_entities_to_dxcc_countries() {
     assert_eq!(name_of(&db, "TA1ABC").as_deref(), Some("Asiatic Turkey"));
     assert!(db.dxcc_count() < db.len(), "le entita' WAE non contano tra i paesi DXCC");
 }
+
+/// Con il `cty.dat` vero: i 340 paesi attuali dell'ARRL portano ciascuno a un paese DXCC diverso, e i nomi ARRL e di `cty.dat` si riconoscono.
+#[test]
+fn every_current_arrl_entity_resolves_to_its_own_cty_dat_country() {
+    use dxcc::{ArrlMatch, arrl_entities};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../desktop/cty-riserva/cty.dat");
+    let Ok(db) = DxccDb::from_file(&path) else { return };
+    let mut seen = std::collections::HashSet::new();
+    let missing: Vec<&str> = arrl_entities()
+        .iter()
+        .filter(|e| !e.deleted)
+        .filter(|e| match db.arrl_code(e.code) {
+            ArrlMatch::Entity(i) => !seen.insert(i),
+            _ => true,
+        })
+        .map(|e| e.name.as_str())
+        .collect();
+    assert!(missing.is_empty(), "senza paese in cty.dat: {missing:?}");
+    assert_eq!(seen.len(), 340);
+    assert_eq!(seen.len(), db.dxcc_count(), "ogni paese DXCC di cty.dat ha il suo numero ARRL");
+    let name = |m: ArrlMatch| match m {
+        ArrlMatch::Entity(i) => db.entity(i).name.clone(),
+        other => format!("{other:?}"),
+    };
+    assert_eq!(name(db.arrl_code(230)), "Fed. Rep. of Germany");
+    assert_eq!(name(db.arrl_code(110)), "Hawaii");
+    assert_eq!(db.arrl_code(0), ArrlMatch::NotDxcc);
+    assert_eq!(db.arrl_code(229), ArrlMatch::Deleted, "Germania Est");
+    assert_eq!(db.arrl_code(9999), ArrlMatch::Unknown);
+    assert_eq!(name(db.arrl_country("FEDERAL REPUBLIC OF GERMANY")), "Fed. Rep. of Germany");
+    assert_eq!(name(db.arrl_country("Fed. Rep. of Germany")), "Fed. Rep. of Germany");
+    assert_eq!(name(db.arrl_country("aves i.")), "Aves Island");
+    assert_eq!(db.arrl_country("Atlantide"), ArrlMatch::Unknown);
+    assert_eq!(name(db.arrl_resolve(Some(9999), "ITALY")), "Italy", "numero sconosciuto: vale il nome");
+    assert_eq!(name(db.arrl_resolve(Some(248), "SPAIN")), "Italy", "il numero vince sul nome");
+}
