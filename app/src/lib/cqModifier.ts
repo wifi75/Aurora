@@ -53,7 +53,7 @@ export function cleanLabel(v: unknown): string {
 }
 
 export const CQ_MODIFIER_KEY = 'aurora-cq-modifier';
-export const DEFAULT_PRESETS: [string, string, string] = ['POTA', 'DX', 'SOTA'];
+export const DEFAULT_PRESETS: [string, string, string] = ['DX', 'IOTA', 'POTA'];
 
 type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;

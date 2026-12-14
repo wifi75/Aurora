@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Tx6: le tre scelte rapide del modificatore del CQ ora sono, di fabbrica, DX, IOTA e POTA (prima POTA, DX, SOTA). Chi le aveva gia' cambiate o salvate le conserva.
 - Tx6 (CQ POTA / DX): i tre pulsanti del modificatore erano disallineati (quello acceso era piu' alto e piu' largo per il pallino) e quello acceso, dello stesso verde della riga, si confondeva. Ora hanno tutti la stessa altezza, quello acceso e' viola con scritta bianca (contrasto buono con tema chiaro e scuro) e quelli spenti hanno bordo e fondo piu' marcati.
 - SDR (beta): con l'SDR acceso Aurora rifaceva l'elenco delle chiavette USB ogni 3 secondi finche' la pagina SDR era aperta (244 volte in 12 minuti in un rapporto), cosa che su un PC con una radio USB (IC-7300) puo' disturbare l'audio. Ora l'elenco si rifa' al massimo ogni 20 secondi.
 
