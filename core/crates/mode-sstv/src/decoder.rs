@@ -31,11 +31,14 @@ pub struct DecoderConfig {
     pub slant_ppm: f32,
     /// Senza VIS il modo si riconosce dal periodo delle righe.
     pub auto_sync: bool,
+    /// Squelch (0..100, 0 = spento): un'immagine parte da sola (VIS o periodo delle righe) solo se il livello del segnale
+    /// ([`crate::squelch::SignalMeter`]) arriva alla soglia. La partenza a mano e l'immagine gia' in corso non ne risentono.
+    pub squelch: f32,
 }
 
 impl Default for DecoderConfig {
     fn default() -> Self {
-        DecoderConfig { lock: None, offset_hz: 0.0, slant_ppm: 0.0, auto_sync: true }
+        DecoderConfig { lock: None, offset_hz: 0.0, slant_ppm: 0.0, auto_sync: true, squelch: 0.0 }
     }
 }
 
@@ -216,6 +219,7 @@ pub struct Decoder {
     /// L'ultima immagine finita con il suo segnale: la correzione a mano la ridisegna anche dopo la fine.
     last: Option<Rx>,
     hist: LevelHistogram,
+    meter: crate::squelch::SignalMeter,
 }
 
 /// Frequenza media fra le posizioni `t0` e `t1` (campioni frazionari: il campione n copre [n-0,5; n+0,5)): somma pesata dei
@@ -257,7 +261,18 @@ impl Decoder {
             tune_hz: 0.0,
             last: None,
             hist: LevelHistogram::new(),
+            meter: crate::squelch::SignalMeter::new(),
         }
+    }
+
+    /// Livello del segnale per lo squelch (0..100).
+    pub fn signal(&self) -> f32 {
+        self.meter.level()
+    }
+
+    /// Lo squelch e' chiuso: acceso e segnale sotto la soglia.
+    fn squelch_closed(&self) -> bool {
+        self.cfg.squelch > 0.0 && self.meter.level() < self.cfg.squelch
     }
 
     pub fn set_config(&mut self, cfg: DecoderConfig) {
@@ -382,6 +397,7 @@ impl Decoder {
     /// Audio a 12 kHz in ingresso; ritorna quel che e' successo.
     pub fn push(&mut self, samples: &[f32]) -> Vec<DecoderEvent> {
         let mut events = Vec::new();
+        self.meter.push(samples);
         let mut freqs = std::mem::take(&mut self.scratch);
         let mut prods = std::mem::take(&mut self.products);
         freqs.clear();
@@ -401,6 +417,8 @@ impl Decoder {
         let hit = self.vis.push(&freqs, first).filter(|h| lock.is_none_or(|m| m == h.mode));
         // senza un'immagine in corso si cerca il modo anche dal periodo delle righe
         let by_sync = if self.rx.is_none() && self.cfg.auto_sync { self.sync.push(&freqs, first, lock) } else { None };
+        // squelch chiuso: i rivelatori continuano a lavorare, ma nessuna immagine parte da sola
+        let (hit, by_sync) = if self.squelch_closed() { (None, None) } else { (hit, by_sync) };
         let call = self.fsk.push(&freqs);
         if let Some(rx) = &mut self.rx {
             rx.buf.extend_from_slice(&prods);
@@ -1015,5 +1033,51 @@ mod tests {
             }
             assert!(!d.is_receiving(), "e' partita un'immagine con rumore di ampiezza {amplitude}");
         }
+    }
+
+    /// Martin 1 con rumore deterministico: (partita, livello massimo visto) con lo squelch dato.
+    fn starts_with_squelch(squelch: f32) -> (bool, f32) {
+        let spec = SstvMode::Martin1.spec();
+        let img = RgbImage { width: spec.width, height: spec.height, data: vec![128; (spec.width * spec.height * 3) as usize] };
+        let Ok(audio) = crate::encoder::encode(SstvMode::Martin1, &img, RATE) else { panic!("codifica") };
+        let mut d = Decoder::new(DecoderConfig { squelch, ..DecoderConfig::default() });
+        let mut x: u32 = 4242;
+        let mut top = 0.0f32;
+        // i primi 15 s bastano per il VIS e per il periodo delle righe
+        for chunk in audio[..RATE as usize * 15].chunks(1200) {
+            let block: Vec<f32> = chunk
+                .iter()
+                .map(|s| {
+                    x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    s * 0.3 + ((x >> 8) as f32 / 8_388_608.0 - 1.0) * 0.3
+                })
+                .collect();
+            for ev in d.push(&block) {
+                if matches!(ev, DecoderEvent::Started { .. }) {
+                    return (true, top.max(d.signal()));
+                }
+            }
+            top = top.max(d.signal());
+        }
+        (false, top)
+    }
+
+    #[test]
+    fn squelch_spento_non_cambia_nulla_e_soglia_alta_non_fa_partire() {
+        let (started, level) = starts_with_squelch(0.0);
+        assert!(started, "senza squelch l'immagine deve partire (livello {level})");
+        let (started, level) = starts_with_squelch(100.0);
+        assert!(!started, "con la soglia a 100 non deve partire (livello massimo {level})");
+        assert!(level > 0.0, "il livello del segnale si misura anche con lo squelch chiuso");
+        let (started, level) = starts_with_squelch(5.0);
+        assert!(started, "con una soglia bassa sotto il segnale parte (livello {level})");
+    }
+
+    #[test]
+    fn la_partenza_a_mano_ignora_lo_squelch() {
+        let mut d = Decoder::new(DecoderConfig { squelch: 100.0, ..DecoderConfig::default() });
+        let ev = d.force_start(SstvMode::Martin1);
+        assert!(matches!(ev, DecoderEvent::Started { forced: true, .. }));
+        assert!(d.is_receiving());
     }
 }

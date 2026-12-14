@@ -63,6 +63,8 @@ pub struct SstvSettings {
     pub fsk_id: bool,
     /// Senza VIS il modo si riconosce dal periodo delle righe (come il modo automatico di MMSSTV).
     pub auto_sync: bool,
+    /// Squelch della ricezione analogica (0..100, 0 = spento): sotto la soglia nessuna immagine parte da sola.
+    pub squelch: f32,
     /// Pulsanti del tono di accesso al ripetitore nella pagina SSTV (il tono parte solo con quei pulsanti, mai da solo).
     pub repeater_tone: bool,
     /// Frequenza del tono di accesso (Hz).
@@ -90,6 +92,7 @@ impl Default for SstvSettings {
             slant_ppm: 0.0,
             fsk_id: true,
             auto_sync: true,
+            squelch: 0.0,
             repeater_tone: false,
             repeater_tone_hz: crate::repeater::DEFAULT_HZ,
             repeater_tone_s: crate::repeater::DEFAULT_SECONDS,
@@ -107,11 +110,14 @@ impl SstvSettings {
         if !self.slant_ppm.is_finite() || self.slant_ppm.abs() > 5000.0 {
             return Err(SstvError::BadImage("correzione dell'orologio oltre 5000 ppm".into()));
         }
+        if !self.squelch.is_finite() || !(0.0..=100.0).contains(&self.squelch) {
+            return Err(SstvError::BadImage("soglia dello squelch tra 0 e 100".into()));
+        }
         crate::repeater::check(self.repeater_tone_hz, self.repeater_tone_s)
     }
 
     fn decoder(&self) -> DecoderConfig {
-        DecoderConfig { lock: self.lock_mode, offset_hz: self.rx_offset_hz, slant_ppm: self.slant_ppm, auto_sync: self.auto_sync }
+        DecoderConfig { lock: self.lock_mode, offset_hz: self.rx_offset_hz, slant_ppm: self.slant_ppm, auto_sync: self.auto_sync, squelch: self.squelch }
     }
 }
 
@@ -126,6 +132,8 @@ pub struct RxStatus {
     pub sync: f32,
     pub offset_hz: f32,
     pub level_db: f32,
+    /// Livello del segnale per lo squelch (0..100: 0 solo rumore, 100 almeno 20 dB sopra il rumore).
+    pub signal: f32,
     /// L'ultima immagine salvata.
     pub last_image: Option<String>,
     /// Come e' partita l'immagine in corso o l'ultima: `vis`, `sync` (dal periodo delle righe, senza VIS) o `forced` (a mano).
@@ -349,6 +357,7 @@ impl Inner {
             mode: st.mode.map(|m| m.id().to_string()),
             sync: Some(st.sync),
             level_db: Some(st.level_db),
+            signal: Some(st.signal),
             offset_hz: Some(st.offset_hz),
             tune_hz: Some(st.tune_hz),
             ..SstvEvent::default()
@@ -1009,6 +1018,7 @@ fn rx_loop(inner: &Arc<Inner>, queue: Receiver<Msg>, cfg: DecoderConfig, family:
             } else {
                 let mut st = lock(&inner.rx);
                 st.level_db = decoder.level_db();
+                st.signal = decoder.signal();
                 st.receiving = decoder.is_receiving();
                 st.sync = decoder.sync_quality();
                 st.tune_hz = decoder.tune_hz();

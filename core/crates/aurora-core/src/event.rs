@@ -464,6 +464,9 @@ pub struct SstvEvent {
     pub offset_hz: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level_db: Option<f32>,
+    /// Livello del segnale per lo squelch (0..100, `rx_status`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signal: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listening: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

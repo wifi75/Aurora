@@ -877,3 +877,16 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 @media (max-width: 820px) {
   .sstv-layout > .sstv-body > .sstv-main, .sstv-layout > .sstv-menu { grid-column: 1; grid-row: auto; }
 }
+
+/* squelch della ricezione analogica: soglia, livello del segnale adesso e segno della soglia sulla barra */
+.sstv-sql { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; color: var(--text-muted); }
+.sstv-sql .sstv-slider { display: flex; flex-direction: column; gap: 0.2rem; }
+.sstv-sql .sstv-slider b { color: var(--text); font-family: var(--font-data); margin-left: 0.25rem; }
+.sstv-sql-signal { display: flex; align-items: center; gap: 0.45rem; }
+.sstv-sql-signal em { font-style: normal; }
+.sstv-sql-signal b { min-width: 2.2rem; text-align: right; font-family: var(--font-data); }
+.sstv-sql-meter { position: relative; overflow: visible; }
+.sstv-sql-meter > span { border-radius: 999px; }
+.sstv-sql-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.sstv-sql-open { color: var(--ok); }
+.sstv-sql-closed { color: var(--text-muted); }

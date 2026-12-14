@@ -24,6 +24,7 @@ pub mod modes;
 pub mod repeater;
 pub mod resample;
 pub mod service;
+pub mod squelch;
 pub mod store;
 pub mod syncdetect;
 pub mod vis;

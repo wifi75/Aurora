@@ -8,6 +8,7 @@ import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
 import { saveLayout } from '../../lib/sstvLayout';
 import { Movable } from './Movable';
+import { SstvSquelch } from './SstvSquelch';
 import { useSstvGrid } from './useSstvGrid';
 
 /** Ogni quanto la pagina ricorda al core che ha «Pulita» accesa (il core la considera spenta dopo 15 s senza battito). */
@@ -400,6 +401,7 @@ export function ReceiveView({
             </dd>
           </div>
         </dl>
+        {digital ? null : <SstvSquelch snap={snap} onChanged={onChanged} />}
 
         <div className="sstv-actions">
           <button type="button" className="glass sstv-btn" disabled={!rx.receiving} onClick={act(() => sstvRx('cancel'))}>

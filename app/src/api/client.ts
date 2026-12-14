@@ -2280,6 +2280,8 @@ export interface SstvSettings {
   fsk_id?: boolean;
   /** Modo riconosciuto anche senza VIS, dal periodo delle righe. Assente con un motore vecchio. */
   auto_sync?: boolean;
+  /** Squelch della ricezione analogica (0-100, 0 = spento): sotto la soglia nessuna immagine parte da sola. Assente con un motore vecchio. */
+  squelch?: number;
   /** Pulsanti del tono di accesso al ripetitore nella pagina SSTV (di fabbrica spenti). Assente con un motore vecchio. */
   repeater_tone?: boolean;
   /** Frequenza del tono di accesso (Hz, 300-3000, di fabbrica 1750). */
@@ -2348,6 +2350,8 @@ export interface SstvRxStatus {
   sync: number;
   offset_hz: number;
   level_db: number;
+  /** Livello del segnale per lo squelch (0-100: 0 solo rumore, 100 almeno 20 dB sopra il rumore). Assente con un motore vecchio. */
+  signal?: number;
   last_image: string | null;
   /** Come e' partita l'immagine: `vis`, `sync` (dal periodo delle righe, senza VIS) o `forced`. */
   source?: string | null;

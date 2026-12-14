@@ -255,6 +255,7 @@ export const EventSchema = z.discriminatedUnion('type', [
     sync: z.number().optional(),
     offset_hz: z.number().optional(),
     level_db: z.number().optional(),
+    signal: z.number().optional(),
     listening: z.boolean().optional(),
     message: z.string().optional(),
     call: z.string().optional(),
