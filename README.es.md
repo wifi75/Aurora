@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.17: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.18: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.18**: SDR (beta) sintonía libre sin radio (de 100 kHz a 1,766 GHz) y frecuencia libre con la radio conectada (aún no probadas con un dongle real); ventana RX de nuevo visible con el Log en la segunda pantalla; correcciones de errores menores.
 - **1.6.17**: CAT con Hamlib de nuevo estable tras una respuesta lenta de la radio (frecuencia equivocada, split no aplicado); SDR (beta) más ligero (búsqueda de dongles USB cada 20 s); modificador del CQ en Tx6: DX, IOTA, POTA de fábrica, botones alineados; colores más legibles; correcciones de errores menores.
 - **1.6.16**: receptor RTL-SDR en BETA (Ajustes › SDR (beta), apagado de fábrica, aún no probado con un dongle real: se buscan probadores); SSTV: nuevo modo MP73; WSPR: país correcto de quien transmite; Cat4OM: VFO B en la pantalla de la radio (#196); teléfono: emparejamiento conservado si el navegador pierde la cookie; elemento de menú elegido y filas coloreadas más legibles; correcciones de errores menores.
 - **1.6.15**: nueva opción «Filas compactas» (Ajustes › Apariencia › Lista y unidades, desactivada de fábrica) para listas de mensajes más bajas y sin líneas de separación; cinco páginas nuevas y sencillas en la Guía (primer contacto en FT8, conectar la radio, primera foto SSTV, glosario, ver y oír mejor) y correcciones de la Guía; el texto del comando de macro <TUNE> dice cómo funciona de verdad; correcciones menores.

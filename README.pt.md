@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.17: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.18: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.18**: SDR (beta) sintonia livre sem rádio (de 100 kHz a 1,766 GHz) e frequência livre com o rádio ligado (ainda não testadas com uma pen real); janela RX de novo visível com o Log no segundo ecrã; correções de erros menores.
 - **1.6.17**: CAT com Hamlib de novo estável após uma resposta lenta do rádio (frequência errada, split não aplicado); SDR (beta) mais leve (procura de pens USB a cada 20 s); modificador do CQ no Tx6: DX, IOTA, POTA de fábrica, botões alinhados; cores mais legíveis; correções de erros menores.
 - **1.6.16**: recetor RTL-SDR em BETA (Definições › SDR (beta), desligado de fábrica, ainda não experimentado com uma pen verdadeira: procuram-se testadores); SSTV: novo modo MP73; WSPR: país certo de quem transmite; Cat4OM: VFO B no display do rádio (#196); telefone: associação mantida se o browser perder o cookie; item de menu escolhido e linhas coloridas mais legíveis; correções de erros menores.
 - **1.6.15**: nova opção «Linhas compactas» (Definições › Aspeto › Lista e unidades, desligada de fábrica) para listas de mensagens mais baixas e sem linhas de separação; cinco páginas novas e simples no Guia (primeiro contacto em FT8, ligar o rádio, primeira imagem SSTV, glossário, ver e ouvir melhor) e correções do Guia; o texto do comando de macro <TUNE> diz como funciona de facto; correções menores.

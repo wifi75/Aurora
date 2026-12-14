@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.17 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.18 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.18** : SDR (bêta) accord libre sans radio (100 kHz à 1,766 GHz) et fréquence libre avec la radio connectée (pas encore testés avec une vraie clé) ; fenêtre RX de nouveau visible avec le Log sur le second écran ; corrections de bugs mineurs.
 - **1.6.17** : CAT avec Hamlib de nouveau stable après une réponse lente de la radio (mauvaise fréquence, split non appliqué) ; SDR (bêta) plus léger (recherche des clés USB toutes les 20 s) ; modificateur du CQ en Tx6 : DX, IOTA, POTA d’usine, boutons alignés ; couleurs plus lisibles ; corrections de bugs mineurs.
 - **1.6.16** : récepteur RTL-SDR en BÊTA (Paramètres › SDR (bêta), désactivé par défaut, pas encore essayé avec une vraie clé : testeurs bienvenus) ; SSTV : nouveau mode MP73 ; WSPR : bon pays de l’émetteur ; Cat4OM : VFO B sur l’affichage de la radio (#196) ; téléphone : association conservée si le navigateur perd le cookie ; élément de menu choisi et lignes colorées plus lisibles ; corrections de bugs mineurs.
 - **1.6.15** : nouvelle option « Lignes compactes » (Paramètres › Apparence › Liste et unités, désactivée par défaut) pour des listes de messages plus basses et sans lignes de séparation ; cinq nouvelles pages simples du Guide (premier contact FT8, relier la radio, première image SSTV, glossaire, mieux voir et entendre) et corrections du Guide ; le texte de la commande de macro <TUNE> dit comment elle fonctionne vraiment ; corrections mineures.

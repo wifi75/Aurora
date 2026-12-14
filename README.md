@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.17: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.18: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.18**: SDR (beta) free tuning without a radio (100 kHz to 1.766 GHz) and free frequency with the radio connected (not yet tested with a real dongle); RX window visible again with the Log on the second screen; minor bug fixes.
 - **1.6.17**: CAT with Hamlib stable again after a slow radio reply (wrong frequency, split not applied); SDR (beta) lighter (USB dongle search every 20 s); Tx6 CQ modifier: DX, IOTA, POTA by default, aligned buttons; more readable colours; minor bug fixes.
 - **1.6.16**: RTL-SDR receiver as BETA (Settings › SDR (beta), off by default, not yet tried with a real dongle: testers welcome); SSTV: new MP73 mode; WSPR: correct country of the sender; Cat4OM: VFO B shown on the radio display (#196); phone: pairing kept when the browser loses the cookie; more readable selected menu item and coloured rows; minor bug fixes.
 - **1.6.15**: new option “Compact rows” (Settings › Appearance › List and units, off by default) for lower message lists without separator lines; five new simple Guide pages (first FT8 contact, connecting the radio, first SSTV picture, glossary, seeing and hearing better) and Guide corrections; the <TUNE> macro command text says how it really works; minor bug fixes.
