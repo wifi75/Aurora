@@ -93,6 +93,7 @@ import { useAudioInputMenu } from '../components/digi/useAudioInputMenu';
 import { useStation, useStatusPick } from '../state/station';
 import { NavtexPanel } from '../components/digi/NavtexPanel';
 import '../styles/digi.css';
+import { coreText } from '../lib/coreText';
 import '../styles/digi-dark.css';
 import '../styles/digi-log-corta.css';
 import '../styles/digi-band.css';
@@ -971,7 +972,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         },
         (e: unknown) => {
           const code = e instanceof ApiError ? e.code : '';
-          setProblem(txProblem(code, live.current.snap.settings, t));
+          setProblem(txProblem(code, live.current.snap.settings, t, e instanceof ApiError ? e.detail : undefined));
           return false;
         },
       );
@@ -1005,7 +1006,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         },
         (e: unknown) => {
           const code = e instanceof ApiError ? e.code : '';
-          setProblem(txProblem(code, live.current.snap.settings, t));
+          setProblem(txProblem(code, live.current.snap.settings, t, e instanceof ApiError ? e.detail : undefined));
           return { ok: false, latest: macroSeq.current.isLatest(r.gen) };
         },
       );
@@ -1068,7 +1069,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         a.reopen = false;
         a.cancel = false;
         const code = e instanceof ApiError ? e.code : '';
-        setProblem(txProblem(code, live.current.snap.settings, t));
+        setProblem(txProblem(code, live.current.snap.settings, t, e instanceof ApiError ? e.detail : undefined));
       },
     );
   };
@@ -1880,7 +1881,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             (e: unknown) => {
               macroInflight.current--;
               const code = e instanceof ApiError ? e.code : '';
-              setProblem(txProblem(code, live.current.snap.settings, t));
+              setProblem(txProblem(code, live.current.snap.settings, t, e instanceof ApiError ? e.detail : undefined));
             },
           );
           return;
@@ -3070,12 +3071,12 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
 }
 
 /** Il messaggio di una trasmissione rifiutata; in Olivia e Contestia `bad_value` vuol dire toni e banda fuori dalla banda audio. */
-function txProblem(code: string, s: DigiSettings, t: T): string {
+function txProblem(code: string, s: DigiSettings, t: T, detail?: string): string {
   if (code === 'bad_value' && isOliviaMode(s.mode)) {
     const o = oliviaOf(s, s.mode);
     return t('digi.olivia.noFit', { tones: o.tones, bw: o.bandwidth_hz, hz: Math.round(effectiveTxHz(s)) });
   }
-  return code === 'tx_disabled' ? t('digi.tx.disabled') : code === 'busy' ? t('digi.tx.busy') : code === 'no_transmitter' ? t('digi.tx.notReady') : code === 'no_text_mode' ? t('digi.tx.ssb') : t('digi.tx.error');
+  return code === 'tx_disabled' ? t('digi.tx.disabled') : code === 'busy' ? t('digi.tx.busy') : code === 'no_transmitter' ? t('digi.tx.notReady') : code === 'no_text_mode' ? t('digi.tx.ssb') : detail ? `${t('digi.tx.error')}: ${coreText(detail, t)}` : t('digi.tx.error');
 }
 
 /** La larghezza del filtro BPF (Hz), come la calcola il core: la sua se impostata, altrimenti secondo il modo. */

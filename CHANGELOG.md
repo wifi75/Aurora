@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Digimodi (JTTY e gli altri): «Trasmissione interrotta» non diceva il motivo. Ora l'avviso lo riporta (per esempio «Trasmissione interrotta: ...») e il motivo finisce anche nel log, cosi' si capisce cosa non va (segnalazione di un utente con JTTY).
+
 ## 1.6.18 - 2026-12-14
 
 ### Corretto

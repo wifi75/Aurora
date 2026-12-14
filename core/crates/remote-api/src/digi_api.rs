@@ -22,6 +22,10 @@ fn service(state: &AppState) -> Result<Arc<DigiService>, ApiError> {
 }
 
 fn api_error(e: DigiError) -> ApiError {
+    // il motivo resta nel log: l'interfaccia mostra «Trasmissione interrotta», qui si vede perche'
+    if !matches!(e, DigiError::Busy | DigiError::Empty) {
+        tracing::warn!(target: "digi", "richiesta digi rifiutata ({}): {e}", e.code());
+    }
     let status = match e {
         DigiError::Busy | DigiError::NoTransmitter => StatusCode::CONFLICT,
         DigiError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
