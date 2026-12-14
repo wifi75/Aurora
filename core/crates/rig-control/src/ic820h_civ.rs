@@ -228,6 +228,15 @@ pub fn proves_transport(answer: &Answer) -> bool {
     matches!(answer, Answer::Freq(_) | Answer::Ack | Answer::Nak)
 }
 
+/// Il trasporto che dice davvero quello che e' arrivato, non quello con cui si e' chiesto: se i byte cominciano con l'eco della trama mandata,
+/// la radio (o l'interfaccia) rimanda l'eco e il conteggio giusto e' «eco + risposta», anche se la risposta e' stata raccolta da una lettura
+/// «sola risposta». Il caso reale (pacchetto 7FB0E866, IC-820H, 2026-12-14): la lettura con eco va in timeout perche' la radio e' occupata
+/// (manopola girata), la risposta arriva in ritardo e la prende la lettura seguente da 11 byte; ricordarla come «sola risposta» sfasava
+/// ogni lettura dopo (11 byte su 17) e il Doppler della trasmissione restava spento fino alla riconnessione.
+pub fn transport_seen(body: &[u8], got: &[u8], asked: Transport) -> Transport {
+    if got.starts_with(&frame_bytes(body)) { Transport::EchoAndReply } else if got.starts_with(&[0xFE, 0xFE, CTRL_ADDR, RADIO_ADDR]) { Transport::ReplyOnly } else { asked }
+}
+
 /// Legge la frequenza della banda selezionata (`03`).
 fn read(port: &mut dyn CivPort, log: &mut Vec<String>, what: &str) -> Result<u64, String> {
     match port.exchange(&[0x03]) {
@@ -571,5 +580,17 @@ mod tests {
         assert!(proves_transport(&Answer::Freq(145_950_000)));
         assert!(proves_transport(&Answer::Ack));
         assert!(proves_transport(&Answer::Nak));
+    }
+
+    /// Pacchetto 7FB0E866: la lettura con eco va in timeout, la risposta in ritardo la prende la lettura da 11 byte; i byte hanno l'eco, quindi il
+    /// trasporto resta «eco + risposta» e non diventa «sola risposta».
+    #[test]
+    fn la_risposta_in_ritardo_non_cambia_il_trasporto() {
+        let got = [0xFE, 0xFE, 0x42, 0xE0, 0x03, 0xFD, 0xFE, 0xFE, 0xE0, 0x42, 0x03, 0x20, 0x81, 0x60, 0x35, 0x04, 0xFD];
+        assert_eq!(transport_seen(&[0x03], &got, Transport::ReplyOnly), Transport::EchoAndReply);
+        // senza eco (interfaccia che non la rimanda) resta «sola risposta»
+        assert_eq!(transport_seen(&[0x03], &got[6..], Transport::ReplyOnly), Transport::ReplyOnly);
+        assert_eq!(transport_seen(&[0x03], &got[6..], Transport::EchoAndReply), Transport::ReplyOnly);
+        assert_eq!(transport_seen(&[0x03], &[], Transport::EchoAndReply), Transport::EchoAndReply);
     }
 }

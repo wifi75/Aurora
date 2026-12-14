@@ -402,7 +402,7 @@ impl crate::ic820h_civ::CivPort for CivOverRigctld<'_> {
                     let received = if got.is_empty() { "niente (timeout di Hamlib)".to_string() } else { hex(&got) };
                     notes.push(format!("{} ({count} byte): inviati {} | ricevuti {received} | RPRT {code}", method.name(), hex(&frame_bytes(body))));
                     if proves_transport(&answer) {
-                        self.transport = Some(method);
+                        self.transport = Some(crate::ic820h_civ::transport_seen(body, &got, method));
                         return Ok((answer, notes.join(" ; ")));
                     }
                     if answer != Answer::Nothing {
