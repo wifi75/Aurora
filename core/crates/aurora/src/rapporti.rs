@@ -951,8 +951,16 @@ impl Rapporti {
             file.push(("diagnostica/problemi.txt".into(), riassunto_log(&righe).into_bytes()));
             file.push(("logs/aurora.log".into(), (righe.join("\n") + "\n").into_bytes()));
         }
-        // la diagnostica: comandi alla radio, impostazioni, ambiente. La fonte si chiama senza tenere il lucchetto (legge radio e audio)
+        // l'estratto di ALL.TXT dell'ultima ora con i nominativi in segnaposto: la sequenza dei messaggi di un QSO senza dati personali
         let mut diagnostica_nomi: Vec<String> = Vec::new();
+        if let Some(traffico) = estratto_traffico(&self.dir, &contesto.nominativo, &noti)
+            && usati + traffico.len() as u64 <= MAX_PACCHETTO
+        {
+            usati += traffico.len() as u64;
+            diagnostica_nomi.push("diagnostica/traffico.txt".into());
+            file.push(("diagnostica/traffico.txt".into(), traffico.into_bytes()));
+        }
+        // la diagnostica: comandi alla radio, impostazioni, ambiente. La fonte si chiama senza tenere il lucchetto (legge radio e audio)
         if let Some(fonte) = self.diagnostica.lock().ok().and_then(|d| d.clone()) {
             for (nome, testo) in fonte() {
                 let pulito = pulisci(&testo, &noti);
@@ -972,7 +980,7 @@ impl Rapporti {
             "diagnostica": diagnostica_nomi,
             "contesto": contesto,
             "minidump_lasciati_sul_pc": dump_lasciati,
-            "nota": "Pacchetto senza dati personali: nominativi, locatori, percorsi con il nome utente, IP, email e codici sono tolti; i minidump, il log dei QSO e ALL.TXT restano sul PC. In diagnostica/ ci sono i comandi mandati alla radio, le impostazioni della radio, lo stato e l'ambiente.",
+            "nota": "Pacchetto senza dati personali: nominativi, locatori, percorsi con il nome utente, IP, email e codici sono tolti; i minidump e il log dei QSO restano sul PC; di ALL.TXT c'e' solo l'ultima ora in diagnostica/traffico.txt, con i nominativi sostituiti da segnaposto (MIO, CALL-A, CALL-B...) e i locatori da GRID-n. In diagnostica/ ci sono anche i comandi mandati alla radio, le impostazioni della radio, lo stato e l'ambiente.",
         });
         file.insert(0, ("info.json".into(), serde_json::to_vec_pretty(&info).unwrap_or_default()));
         file
@@ -1118,6 +1126,114 @@ fn rapporto(id: &str, c: &Contesto, giorno: &str, g: &Gruppo) -> Value {
         "messaggio": g.messaggio,
         "conteggio": g.conteggio,
     })
+}
+
+/// Quante righe di `ALL.TXT` al massimo nell'estratto del pacchetto, e di quanto tempo indietro (secondi).
+const TRAFFICO_RIGHE: usize = 600;
+const TRAFFICO_FINESTRA_S: i64 = 3600;
+
+/// L'estratto ripulito di `ALL.TXT` per `diagnostica/traffico.txt`: le righe dell'ultima ora (al massimo [`TRAFFICO_RIGHE`]), con i
+/// nominativi sostituiti da segnaposto stabili. Serve a vedere la sequenza di un QSO («MIO CALL-A RR73») senza dati personali.
+fn estratto_traffico(dir: &Path, mio: &str, noti: &[String]) -> Option<String> {
+    let adesso = secondi() as i64;
+    let path = crate::support::newest_all_txt(dir, adesso)?;
+    let dati = crate::support::read_tail(&path, 512 * 1024).ok()?;
+    let testo = String::from_utf8_lossy(&dati);
+    Some(anonimizza_traffico(&testo, adesso, mio, noti))
+}
+
+/// I secondi Unix di una riga di `ALL.TXT` (`AAAAMMGG_hhmmss...`, ora UTC), se comincia cosi'.
+fn ora_riga_traffico(riga: &str) -> Option<i64> {
+    let b = riga.as_bytes();
+    if b.len() < 15 || b[8] != b'_' || !b[..8].iter().chain(&b[9..15]).all(u8::is_ascii_digit) {
+        return None;
+    }
+    let n = |a: usize, z: usize| riga[a..z].parse::<i64>().ok();
+    let (y, m, d, hh, mm, ss) = (n(0, 4)?, n(4, 6)?, n(6, 8)?, n(9, 11)?, n(11, 13)?, n(13, 15)?);
+    // giorni dal 1970 da una data civile (algoritmo di Howard Hinnant)
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let giorni = era * 146_097 + doe - 719_468;
+    Some(giorni * 86_400 + hh * 3600 + mm * 60 + ss)
+}
+
+/// Il segnaposto numero `i`: `A`..`Z`, poi `AA`, `AB`...
+fn lettere(mut i: usize) -> String {
+    let mut s = Vec::new();
+    loop {
+        s.push(b'A' + (i % 26) as u8);
+        if i < 26 {
+            break;
+        }
+        i = i / 26 - 1;
+    }
+    s.reverse();
+    String::from_utf8_lossy(&s).into_owned()
+}
+
+/// Le parole dei messaggi che hanno la forma di un locatore ma non lo sono.
+fn parola_del_messaggio(p: &str) -> bool {
+    matches!(p, "RR73" | "RRR" | "RR")
+}
+
+/// Tiene le righe dell'ultima ora (rispetto ad `adesso`, secondi Unix; se nessuna ha l'ora, le ultime) e sostituisce: il nominativo
+/// dell'utente con `MIO`, gli altri nominativi con `CALL-A`, `CALL-B`... (sempre lo stesso per lo stesso nominativo, anche tra `<...>` o
+/// con `/P`), i locatori con `GRID-1`, `GRID-2`... Orari, SNR, DT, frequenze, rapporti e parole come RR73/73/RRR/CQ restano.
+fn anonimizza_traffico(testo: &str, adesso: i64, mio: &str, noti: &[String]) -> String {
+    let righe: Vec<&str> = testo.lines().map(|r| r.trim_end_matches('\r')).filter(|r| !r.trim().is_empty()).collect();
+    // la prima riga del pezzo letto in coda puo' essere tagliata: si tiene solo se comincia con l'ora
+    let mut tenute: Vec<&str> = righe.iter().copied().filter(|r| ora_riga_traffico(r).is_some_and(|t| adesso - t <= TRAFFICO_FINESTRA_S && t - adesso <= 300)).collect();
+    if tenute.is_empty() {
+        tenute = righe.iter().copied().filter(|r| ora_riga_traffico(r).is_some()).collect();
+    }
+    let tenute = &tenute[tenute.len().saturating_sub(TRAFFICO_RIGHE)..];
+    let mio = nominativo_base(mio);
+    let mut chiamate: HashMap<String, String> = HashMap::new();
+    let mut griglie: HashMap<String, String> = HashMap::new();
+    let mut out = String::new();
+    for riga in tenute {
+        let mut parola = String::new();
+        let mut sostituisci = |parola: &str, out: &mut String| {
+            if parola.is_empty() {
+                return;
+            }
+            if parola_del_messaggio(parola) {
+                out.push_str(parola);
+            } else if e_locatore(parola) {
+                let n = griglie.len() + 1;
+                out.push_str(griglie.entry(parola.to_ascii_uppercase()).or_insert_with(|| format!("GRID-{n}")));
+            } else if e_nominativo(parola) {
+                if mio.as_deref() == Some(parola) {
+                    out.push_str("MIO");
+                } else {
+                    let n = chiamate.len();
+                    out.push_str(chiamate.entry(parola.to_string()).or_insert_with(|| format!("CALL-{}", lettere(n))));
+                }
+            } else {
+                out.push_str(parola);
+            }
+        };
+        // parola per parola: lettere e cifre; spazi, `<>`, `/`, `;` e il resto restano dove sono
+        for c in riga.chars() {
+            if c.is_ascii_alphanumeric() {
+                parola.push(c);
+            } else {
+                sostituisci(&parola, &mut out);
+                parola.clear();
+                out.push(c);
+            }
+        }
+        sostituisci(&parola, &mut out);
+        out.push('\n');
+    }
+    // per sicurezza i valori noti (nome utente, nome del PC); non la ripulitura intera, che prenderebbe RR73 per un locatore
+    for n in noti.iter().map(|n| n.trim()).filter(|n| n.chars().count() >= 3 && !parola_comune(n) && !parola_del_messaggio(n)) {
+        out = sostituisci_senza_maiuscole(&out, n, "<personale>");
+    }
+    out
 }
 
 /// Il registro del pacchetto, riassunto: gli avvisi e gli errori che si ripetono (con quante volte, da quando e fino a quando), i riavvii di
@@ -1876,6 +1992,46 @@ mod tests {
         assert!(da_segnalare(tracing::Level::WARN, "remote_api::associazione"));
         assert!(!da_segnalare(tracing::Level::WARN, "remote_api::routes"), "gli altri avvisi del server no");
         assert_eq!(area("remote_api::associazione", "associazione dal telefono non riuscita"), "telefono");
+    }
+
+    #[test]
+    fn il_traffico_tiene_l_ultima_ora_con_segnaposto_stabili() {
+        let adesso = super::ora_riga_traffico("20261214_120000").unwrap();
+        let testo = "\
+20261214_100000  -5  0.1 1200 ~ CQ K1OLD FN42                 \r
+20261214_113000  14.074 MHz  FT8 Aurora v1.6.18\r
+20261214_113015 -07  0.2 1500 ~ CQ K1ABC FN42                 \r
+20261214_113030.120(0)  Transmitting 14.074 MHz + 1500Hz  FT8:  K1ABC IU3ABC IO91                   \r
+20261214_113045 -10  0.2 1500 ~ IU3ABC K1ABC -07              \r
+20261214_113100.120(0)  Transmitting 14.074 MHz + 1500Hz  FT8:  K1ABC IU3ABC R-10                   \r
+20261214_113115 -09  0.2 1500 ~ IU3ABC K1ABC RR73             \r
+20261214_113115  -3  0.3  900 ~ <DL1XYZ> EA8/G4ABC/P 73       \r
+20261214_113130.120(0)  QSO logged: K1ABC\r
+";
+        let noti = vec!["IU3ABC".to_string(), "IO91wm".to_string()];
+        let s = super::anonimizza_traffico(testo, adesso, "IU3ABC", &noti);
+        for vero in ["K1ABC", "IU3ABC", "IO91", "FN42", "DL1XYZ", "G4ABC", "K1OLD"] {
+            assert!(!s.contains(vero), "{vero} in {s}");
+        }
+        // la riga di due ore prima resta fuori
+        assert!(!s.contains("20261214_100000"));
+        assert!(s.contains("~ CQ CALL-A GRID-1"));
+        assert!(s.contains("FT8:  CALL-A MIO GRID-2"));
+        assert!(s.contains("~ MIO CALL-A -07"));
+        assert!(s.contains("CALL-A MIO R-10"));
+        assert!(s.contains("~ MIO CALL-A RR73"), "{s}");
+        assert!(s.contains("<CALL-B> EA8/CALL-C/P 73"));
+        assert!(s.contains("QSO logged: CALL-A"));
+        assert!(s.contains("20261214_113015 -07  0.2 1500"));
+        assert!(s.contains("14.074 MHz  FT8 Aurora v1.6.18"));
+    }
+
+    #[test]
+    fn il_segnaposto_va_oltre_la_zeta() {
+        assert_eq!(super::lettere(0), "A");
+        assert_eq!(super::lettere(25), "Z");
+        assert_eq!(super::lettere(26), "AA");
+        assert_eq!(super::lettere(27), "AB");
     }
 
     #[test]

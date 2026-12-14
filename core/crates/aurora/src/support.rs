@@ -278,7 +278,7 @@ pub(crate) fn newest_first(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// L'`ALL.TXT` del mese corrente se c'e', altrimenti il piu' recente (cartella dati e un livello sotto).
-fn newest_all_txt(dir: &Path, now: i64) -> Option<PathBuf> {
+pub(crate) fn newest_all_txt(dir: &Path, now: i64) -> Option<PathBuf> {
     let (y, m, ..) = civil(now);
     let month = format!("{y:04}{m:02}_ALL.TXT");
     let mut found: Vec<(SystemTime, PathBuf)> = Vec::new();
