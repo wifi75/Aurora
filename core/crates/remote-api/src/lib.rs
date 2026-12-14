@@ -25,6 +25,7 @@ mod contest_api;
 mod contest_testo_api;
 mod resources;
 mod routes;
+pub mod rx_audio;
 pub use routes::{is_secret_name, redact_json};
 pub mod ui_settings;
 mod ws;
@@ -299,6 +300,8 @@ pub struct AppState {
     pub native_status: Arc<std::sync::RwLock<Option<NativeStatusFn>>>,
     /// Porta e nome mDNS sulla rete di casa (per il QR e la scheda Accesso).
     pub lan: Arc<lan::LanInfo>,
+    /// L'audio ricevuto verso il telefono (spento finche' nessuno ascolta).
+    pub rx_audio: Arc<rx_audio::RxAudio>,
     shared: Arc<Mutex<Shared>>,
     shutdown: Arc<watch::Sender<bool>>,
 }
@@ -352,7 +355,7 @@ impl AppState {
             }
         });
         let (shutdown, _) = watch::channel(false);
-        AppState { bus, auth, logbook, policy, secure_cookie, automation: None, station_info: Arc::new(serde_json::json!({})), rig: None, cat: None, rotator: None, sstv: None, wefax: None, digi: None, sat: None, stats: None, log4om: None, worked_map: None, dxcc_matrix: None, log_station: None, log_changed: None, log_in: None, log_deleted: None, log_edited: None, manual_dial: None, save_dialog: None, open_dialog: None, log4om_db: None, crash_folder: None, support_bundle: None, settings_backup: None, settings_restore: None, error_reports: None, last_bundle: Arc::default(), save_open: Arc::default(), wishlist: None, input_level: None, history: None, lotw: None, online: None, updates: None, update_installer: None, engine_settings: None, lotw_download: None, audio: None, sdr: None, clock: None, cluster: None, qmap: None, log_prompt: Arc::new(log_prompt::LogPrompt::new()), pair_watch: Arc::new(pair_watch::PairWatch::new()), dxcc: None, ui_settings: None, band_filters: Arc::default(), rules_saver: None, frequencies: Arc::default(), schedule: Arc::default(), settings_saver: None, open_access: Arc::default(), open_access_file: None, local_trust: false, native_status: Arc::default(), lan: Arc::default(), shared, shutdown: Arc::new(shutdown), contest: None }
+        AppState { bus, auth, logbook, policy, secure_cookie, automation: None, station_info: Arc::new(serde_json::json!({})), rig: None, cat: None, rotator: None, sstv: None, wefax: None, digi: None, sat: None, stats: None, log4om: None, worked_map: None, dxcc_matrix: None, log_station: None, log_changed: None, log_in: None, log_deleted: None, log_edited: None, manual_dial: None, save_dialog: None, open_dialog: None, log4om_db: None, crash_folder: None, support_bundle: None, settings_backup: None, settings_restore: None, error_reports: None, last_bundle: Arc::default(), save_open: Arc::default(), wishlist: None, input_level: None, history: None, lotw: None, online: None, updates: None, update_installer: None, engine_settings: None, lotw_download: None, audio: None, sdr: None, clock: None, cluster: None, qmap: None, log_prompt: Arc::new(log_prompt::LogPrompt::new()), pair_watch: Arc::new(pair_watch::PairWatch::new()), dxcc: None, ui_settings: None, band_filters: Arc::default(), rules_saver: None, frequencies: Arc::default(), schedule: Arc::default(), settings_saver: None, open_access: Arc::default(), open_access_file: None, local_trust: false, native_status: Arc::default(), lan: Arc::default(), rx_audio: Arc::default(), shared, shutdown: Arc::new(shutdown), contest: None }
     }
 
     /// Registra la funzione che racconta lo stato del motore proprio (per `GET /api/v1/engine/native`).

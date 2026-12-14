@@ -3430,6 +3430,8 @@ pub async fn run(
         let sstv = Arc::clone(&sstv);
         let wefax = Arc::clone(&wefax);
         let digi = Arc::clone(&digi);
+        // l'ascolto dal telefono: senza ascoltatori `feed` esce subito
+        let rx_audio = Arc::clone(&state.rx_audio);
         let spawned = std::thread::Builder::new().name("aurora-audio-tap".into()).spawn(move || {
             use audio_spectrum::queue::ChunkSource as _;
             loop {
@@ -3441,6 +3443,7 @@ pub async fn run(
                 sstv.feed(chunk.rate, &chunk.samples);
                 wefax.feed(chunk.rate, &chunk.samples);
                 digi.feed(chunk.rate, &chunk.samples);
+                rx_audio.feed(chunk.rate, &chunk.samples);
                 if to_engine.send(chunk).is_err() {
                     break;
                 }

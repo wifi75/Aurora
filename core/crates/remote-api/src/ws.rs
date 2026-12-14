@@ -94,18 +94,21 @@ async fn run(mut socket: WebSocket, state: AppState, device: DeviceId) {
                 return;
             }
             _ = check.tick() => {
-                // L'accesso senza codice usa un dispositivo virtuale che non sta nell'archivio:
-                // vale finche' resta acceso, non finche' esiste una registrazione.
-                let still_valid = if device == DeviceId(0) && (state.local_trust || state.open_access.load(Ordering::SeqCst)) {
-                    true
-                } else {
-                    state.auth.exists(device)
-                };
-                if !still_valid {
+                if !still_valid(&state, device) {
                     let _ = socket.send(Message::Close(None)).await;
                     return;
                 }
             }
         }
+    }
+}
+
+/// Il dispositivo puo' ancora restare collegato? L'accesso senza codice usa un dispositivo virtuale che non sta nell'archivio:
+/// vale finche' resta acceso, non finche' esiste una registrazione.
+pub(crate) fn still_valid(state: &AppState, device: DeviceId) -> bool {
+    if device == DeviceId(0) && (state.local_trust || state.open_access.load(Ordering::SeqCst)) {
+        true
+    } else {
+        state.auth.exists(device)
     }
 }
