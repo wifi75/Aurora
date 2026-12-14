@@ -1967,3 +1967,8 @@ html:root:root[data-bozza] .wefax-page .wefax-history > .sstv-hist-head { border
   .dock-panel--waterfall .waterfall--bar .wf-main { min-height: 16px !important; }
   .dock-panel--waterfall .waterfall--bar .wf-spectrum { flex-basis: 20px !important; min-height: 20px !important; }
 }
+/* contrasto minimo 4,5:1 del testo bianco sul rosso (prima 3:1 con #ff5d6c / #ff5d5d) e del RX verde-acqua nel tema chiaro (2,5:1); misurati con colori-prova.tsx */
+.tx-panel .tx-list li[aria-current='true'] .tx-n { background: #c9283a !important; color: #fff !important; }
+.tx-dx .rxtx-flag[data-state='tx'], .tx-dx .rxtx-flag--stop { background: #c9283a; border-color: #c9283a; color: #fff; box-shadow: 0 0 10px rgba(201, 40, 58, .6); }
+html[data-theme='light'] .tx-dx .rxtx-flag[data-state='rx'] { color: #04534b; }
+html[data-theme='light'] .decode-gap--bold { color: color-mix(in srgb, var(--accent) 70%, #000); }

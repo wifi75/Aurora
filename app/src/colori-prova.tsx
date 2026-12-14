@@ -19,7 +19,11 @@ import './styles/appearance.css';
 import './styles/pulsanti-tema-scuro.css';
 import { createRoot } from 'react-dom/client';
 import type { DecodedMessage } from './api/schemas';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { StationStatus } from './api/schemas';
+import { CqStrip } from './components/CqStrip';
 import { DecodeList } from './components/DecodeList';
+import { TxPanel } from './components/TxPanel';
 import { applyTheme } from './lib/theme';
 
 document.documentElement.dataset.bozza = 'a';
@@ -37,12 +41,26 @@ const decodes: DecodedMessage[] = [
   row(-1, 'IZ8PPI IU3WJQ R-12', null, { snr: 0 }),
 ];
 
+const status: StationStatus = {
+  dial_hz: 7_074_000, mode: 'FT8', tx_enabled: true, transmitting: true, decoding: false,
+  de_call: 'IU3WJQ', de_grid: 'JN55', dx_call: 'IZ8PPI', dx_grid: 'JN70', report: '-10',
+  tx_df: 1612, rx_df: 1612, tr_period: 15, tx_message: 'IZ8PPI IU3WJQ R-12',
+};
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 function Prova() {
   return (
     <div style={{ padding: 12, display: 'grid', gap: 16 }}>
       <section style={{ height: 420 }}>
         <DecodeList decodes={decodes} onReply={() => undefined} myCall="IU3WJQ" myGrid="JN55" dxCall="IZ8PPI" columnsKey="colori.prova" allColumns />
       </section>
+      <QueryClientProvider client={client}>
+        <section style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ height: 380 }}><TxPanel txAllowed status={status} decodes={decodes} /></div>
+          <div style={{ height: 380 }}><TxPanel txAllowed status={{ ...status, transmitting: false, tx_message: null, dx_call: null }} decodes={[]} /></div>
+        </section>
+      </QueryClientProvider>
+      <section style={{ height: 120 }}><CqStrip decodes={decodes} onReply={() => undefined} /></section>
       <section style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <button type="button" className="glass chip">Chip</button>
         <button type="button" className="glass chip glass--on">Chip acceso</button>
