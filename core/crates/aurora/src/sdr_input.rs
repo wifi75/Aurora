@@ -43,7 +43,7 @@ pub const SDR_INPUT_PREFIX: &str = "RTL-SDR";
 /// Il file delle impostazioni della chiavetta, nella cartella dei dati.
 pub const SETTINGS_FILE: &str = "sdr.json";
 /// L'elenco delle chiavette si rifa' al massimo ogni tanto (solo quando qualcuno lo guarda).
-const DEVICE_SCAN_EVERY: Duration = Duration::from_secs(3);
+const DEVICE_SCAN_EVERY: Duration = Duration::from_secs(20);
 /// Quanti errori recenti si tengono per la pagina Diagnostica e i rapporti.
 const ERRORS_KEPT: usize = 10;
 /// Il motivo per cui l'ingresso non si apre con l'SDR spento (lo mostra la scheda Audio).

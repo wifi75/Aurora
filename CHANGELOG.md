@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+### Corretto
+
+- SDR (beta): con l'SDR acceso Aurora rifaceva l'elenco delle chiavette USB ogni 3 secondi finche' la pagina SDR era aperta (244 volte in 12 minuti in un rapporto), cosa che su un PC con una radio USB (IC-7300) puo' disturbare l'audio. Ora l'elenco si rifa' al massimo ogni 20 secondi.
+
 ## 1.6.16 - 2026-12-13
 
 ### Aggiunto
