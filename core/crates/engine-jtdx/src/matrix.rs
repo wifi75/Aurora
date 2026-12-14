@@ -304,7 +304,8 @@ impl WorkedLog {
             bands: MATRIX_BANDS.iter().map(|b| (*b).to_string()).collect(),
             rows: rows.iter().map(|r| (*r).to_string()).collect(),
             worked: self.entities.len(),
-            total: db.len(),
+            // i paesi DXCC attuali (340 con il cty.dat vero), senza le entita' solo WAE (Sicilia, Shetland...)
+            total: db.dxcc_count(),
             qsos: self.len(),
             row_worked,
             totals,
