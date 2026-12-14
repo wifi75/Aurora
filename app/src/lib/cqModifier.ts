@@ -54,6 +54,8 @@ export function cleanLabel(v: unknown): string {
 
 export const CQ_MODIFIER_KEY = 'aurora-cq-modifier';
 export const DEFAULT_PRESETS: [string, string, string] = ['DX', 'IOTA', 'POTA'];
+/** Le scelte di fabbrica fino alla 1.6.16: chi le ha salvate senza cambiarle passa alle nuove. */
+const OLD_DEFAULT_PRESETS = ['POTA', 'DX', 'SOTA'];
 
 type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
@@ -73,7 +75,9 @@ export function readCqModifier(storage: ReadableStorage): CqModifierPrefs {
     const p: unknown = JSON.parse(raw);
     if (typeof p !== 'object' || p === null) return base;
     const o = p as Record<string, unknown>;
-    const presets = Array.isArray(o.presets) && o.presets.length === 3 ? (o.presets.map(clean) as [string, string, string]) : base.presets;
+    let presets = Array.isArray(o.presets) && o.presets.length === 3 ? (o.presets.map(clean) as [string, string, string]) : base.presets;
+    // chi non li ha mai cambiati ha salvato le scelte di fabbrica di una volta (POTA, DX, SOTA): passano a quelle di adesso
+    if (presets.join('|') === OLD_DEFAULT_PRESETS.join('|')) presets = [...DEFAULT_PRESETS];
     const labels = Array.isArray(o.labels) && o.labels.length === 3 ? (o.labels.map(cleanLabel) as [string, string, string]) : base.labels;
     return { last: clean(o.last), presets, labels };
   } catch {

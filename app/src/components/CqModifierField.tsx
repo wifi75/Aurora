@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
 import { buildCq, cleanLabel, isValidCqModifier, normalizeCqModifier, useCqModifier } from '../lib/cqModifier';
 
@@ -24,6 +25,9 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
   const [labelDraft, setLabelDraft] = useState('');
   const [textDraft, setTextDraft] = useState('');
   const box = useRef<HTMLSpanElement>(null);
+  const pop = useRef<HTMLSpanElement>(null);
+  // dove sta l'editor: la riga del Tx6 ritaglia tutto cio' che sta fuori (overflow nascosto), quindi l'editor vive sul documento, in posizione fissa
+  const [at, setAt] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
 
   const apply = (raw: string) => {
     const built = buildCq(raw, myCall, myGrid);
@@ -39,6 +43,8 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
   const open = (i: number) => {
     setLabelDraft(labels[i] || presets[i] || '');
     setTextDraft(presets[i] ?? '');
+    const r = box.current?.getBoundingClientRect();
+    if (r) setAt({ top: Math.min(r.bottom + 4, Math.max(4, window.innerHeight - 90)), right: Math.max(4, window.innerWidth - r.right) });
     setEditing(i);
   };
 
@@ -59,7 +65,8 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
   useEffect(() => {
     if (editing === null) return;
     const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setEditing(null);
+      const n = e.target as Node;
+      if (!box.current?.contains(n) && !pop.current?.contains(n)) setEditing(null);
     };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
@@ -95,8 +102,9 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
           </button>
         );
       })}
-      {editing !== null ? (
-        <span className="cqmod-edit" role="dialog" aria-label={t('cqmod.edit')}>
+      {editing !== null
+        ? createPortal(
+        <span className="cqmod-edit" ref={pop} style={{ top: at.top, right: at.right }} role="dialog" aria-label={t('cqmod.edit')}>
           <label>
             <span>{t('cqmod.editLabel')}</span>
             <input
@@ -135,8 +143,10 @@ export function CqModifierField({ myCall, myGrid, disabled, onApply, onError }: 
           </label>
           <button type="button" className="cqmod-save" onClick={save}>{t('cqmod.save')}</button>
           <button type="button" onClick={() => setEditing(null)}>{t('cqmod.cancel')}</button>
-        </span>
-      ) : null}
+        </span>,
+        document.body,
+      )
+        : null}
     </span>
   );
 }

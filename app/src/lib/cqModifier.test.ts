@@ -16,6 +16,14 @@ describe('modificatore del CQ', () => {
     for (const bad of ['POTAX', '12', '1234', 'A1', 'D-X', 'ÀB']) expect(isValidCqModifier(bad)).toBe(false);
   });
 
+  it('le scelte di fabbrica di una volta salvate passano a DX, IOTA, POTA', () => {
+    const s = mem({ [CQ_MODIFIER_KEY]: JSON.stringify({ last: '', presets: ['POTA', 'DX', 'SOTA'], labels: ['', '', ''] }) });
+    expect(readCqModifier(s).presets).toEqual(['DX', 'IOTA', 'POTA']);
+    // chi le ha cambiate le tiene
+    const own = mem({ [CQ_MODIFIER_KEY]: JSON.stringify({ last: '', presets: ['POTA', 'DX', 'WWFF'], labels: ['', '', ''] }) });
+    expect(readCqModifier(own).presets).toEqual(['POTA', 'DX', 'WWFF']);
+  });
+
   it('compone il CQ standard con il modificatore', () => {
     expect(buildCq('pota', 'IU3ABC', 'IO91wm')).toEqual({ ok: true, text: 'CQ POTA IU3ABC IO91' });
     expect(buildCq('', 'IU3ABC', 'IO91wm')).toEqual({ ok: true, text: '' });

@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Tx6 (scelte rapide DX, IOTA, POTA): con il tasto destro sul tastino la finestrella per cambiarlo restava tagliata dalla riga (non si vedeva e sembrava che tutto fosse bloccato). Ora si apre sopra tutto, in posizione fissa, e si salva e si chiude come prima. Inoltre chi aveva salvato le scelte di fabbrica vecchie (POTA, DX, SOTA) senza cambiarle passa a DX, IOTA, POTA.
 - Satelliti con IC-820H (#201, Vladimir, pacchetto 7FB0E866, RS-44): il Doppler della trasmissione si spegneva per sempre dopo una lettura CI-V andata in ritardo (la radio occupata mentre si gira la manopola). La risposta tardiva veniva raccolta dalla lettura «sola risposta» e il programma si ricordava quel metodo, sbagliato per questa radio che rimanda l'eco: ogni lettura dopo era sfasata e la trasmissione restava ferma fino alla riconnessione. Ora il metodo si ricorda da cio' che e' arrivato davvero (con l'eco = «eco + risposta»), con prova.
 
 ## 1.6.19 - 2026-12-14
