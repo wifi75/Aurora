@@ -1,5 +1,10 @@
 # Changelog
 
+## Non rilasciato
+
+### Aggiunto
+
+- SDR (beta): sintonia libera. Con il CAT «Nessuno» (nessuna radio) e l'SDR acceso, un clic su una cifra della frequenza nella testata permette di scrivere una frequenza qualsiasi da 100 kHz a 1,766 GHz, anche fuori dalle bande dei radioamatori; la chiavetta ascolta li' (solo ascolto). Richiesta di Luc (#199). Prova: `without_a_radio_the_sdr_can_be_tuned_anywhere_in_its_range`; non provata con una chiavetta vera.
 ## 1.6.17 - 2026-12-14
 
 ### Corretto

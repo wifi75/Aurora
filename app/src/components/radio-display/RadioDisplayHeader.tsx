@@ -15,7 +15,7 @@ import { useStation } from '../../state/station';
 import { RadioDisplay } from './RadioDisplay';
 import { CompactRadioDisplay } from './CompactRadioDisplay';
 import { useQuery } from '@tanstack/react-query';
-import { getCat } from '../../api/client';
+import { getCat, getSdrStatus } from '../../api/client';
 import { SetupCta } from '../SetupCta';
 import { RigSwitch } from './RigSwitch';
 import { Cat4omRadioSwitch } from './Cat4omRadioSwitch';
@@ -68,7 +68,10 @@ function RadioDisplayHeaderInner({ solo = false }: { solo?: boolean } = {}) {
   }, [radioOff, t]);
   // sintonia dal display (#173): rotellina sulle cifre (opzione) e frequenza scritta con il clic; solo sul PC, con la radio che risponde
   // (niente CAT o radio spenta: non parte niente), mai in trasmissione e non dal segnaposto del display staccato
-  const canTune = !phone && !radioOff && !!cat.data && cat.data.config.backend !== 'none' && raw.dialHz > 0 && !raw.transmitting && !tuning && !(detached && !solo);
+  // senza radio (CAT «Nessuno») ma con la chiavetta SDR accesa si sintonizza lo stesso: la frequenza scritta va alla chiavetta (#199)
+  const sdr = useQuery({ queryKey: ['sdr-status'], queryFn: getSdrStatus, retry: false, refetchInterval: 5000, enabled: cat.data?.config.backend === 'none' });
+  const sdrTunes = cat.data?.config.backend === 'none' && !!sdr.data && sdr.data.state !== 'disabled';
+  const canTune = !phone && !radioOff && !!cat.data && (cat.data.config.backend !== 'none' || sdrTunes) && raw.dialHz > 0 && !raw.transmitting && !tuning && !(detached && !solo);
   const tuneUi = useFrequencyTuning({ wheel: pref.wheel, canTune, currentHz: raw.dialHz });
   if (pref.hidden) return null;
   // con la radio in split niente lente (richiesta del proprietario): resta solo l'indicazione SPLIT

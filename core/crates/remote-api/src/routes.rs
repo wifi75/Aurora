@@ -1163,6 +1163,9 @@ fn tune_with_radio_mode(state: &AppState, rig: std::sync::Arc<dyn rig_control::R
     (freq, mode_result)
 }
 
+/// Dove si puo' sintonizzare liberamente la chiavetta RTL-SDR senza radio (Hz): dalle onde lunghe (campionamento diretto) a 1,766 GHz.
+const SDR_FREE_TUNE_HZ: std::ops::RangeInclusive<u64> = 100_000..=1_766_000_000;
+
 /// Porta la radio su una frequenza esatta (per esempio quella di uno spot), solo dentro le bande dei radioamatori.
 /// Mai durante la trasmissione. Con `radio_mode` scrive anche il modo della radio (vedi [`tune_with_radio_mode`]): se il modo non si puo'
 /// scrivere la frequenza resta cambiata e la risposta lo dice in `radio_mode_error` (`unsupported`, `not_connected`, `rig_error`).
@@ -1172,7 +1175,10 @@ async fn change_frequency(State(state): State<AppState>, _: Authed, Json(body): 
     if rig.is_none() && state.manual_dial.is_none() {
         return Err(ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "rig_unavailable"));
     }
-    let allowed = if body.receive_only { (1_600_000..=30_000_000).contains(&body.hz) } else { rig_control::bands::amateur_band(body.hz).is_some() };
+    // senza radio (frequenza a mano) e con l'SDR acceso la chiavetta ascolta dove si scrive, anche fuori dalle bande dei radioamatori
+    // (richiesta #199: sintonia libera): solo ascolto, la trasmissione passa dalla radio e qui non c'e'
+    let sdr_free = rig.is_none() && state.sdr.as_ref().is_some_and(|s| s.settings().enabled) && SDR_FREE_TUNE_HZ.contains(&body.hz);
+    let allowed = sdr_free || if body.receive_only { (1_600_000..=30_000_000).contains(&body.hz) } else { rig_control::bands::amateur_band(body.hz).is_some() };
     if !allowed {
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_frequency"));
     }

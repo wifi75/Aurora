@@ -244,3 +244,24 @@ async fn the_second_round_values_are_off_by_default_and_checked() {
         assert_eq!(body_json(resp).await["message"], field, "{body}");
     }
 }
+
+/// #199: senza radio e con l'SDR acceso la frequenza si scrive liberamente (fuori dalle bande dei radioamatori); con l'SDR spento no.
+#[tokio::test]
+async fn without_a_radio_the_sdr_can_be_tuned_anywhere_in_its_range() {
+    let fake = Arc::new(FakeSdr::default());
+    let seen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let hook = Arc::clone(&seen);
+    let s = state().with_sdr(fake.clone()).with_manual_dial(Arc::new(move |hz| hook.store(hz, std::sync::atomic::Ordering::SeqCst)));
+    let cookie = cookie_for(&s);
+    let tune = |hz: u64| req(Method::POST, "/api/v1/commands/frequency").via_loopback().cookie(&cookie).json(&format!(r#"{{"hz": {hz}}}"#));
+    // SDR spento: solo le bande dei radioamatori
+    status_is(&call(&router(&s), tune(100_000_000)).await, StatusCode::BAD_REQUEST);
+    fake.settings.lock().unwrap().enabled = true;
+    let resp = call(&router(&s), tune(100_000_000)).await;
+    status_is(&resp, StatusCode::OK);
+    assert_eq!(body_json(resp).await["manual"], true);
+    assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 100_000_000);
+    // fuori dalla portata della chiavetta no
+    status_is(&call(&router(&s), tune(2_000_000_000)).await, StatusCode::BAD_REQUEST);
+    status_is(&call(&router(&s), tune(50_000)).await, StatusCode::BAD_REQUEST);
+}
