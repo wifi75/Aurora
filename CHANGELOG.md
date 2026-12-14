@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- CAT con Hamlib: dopo una risposta della radio troppo lenta (scrittura del modo del VFO di trasmissione, 5 secondi), rigctld mandava righe in ritardo (anche un lungo elenco di capacita') e ogni risposta dopo era sfasata: il display segnava 0.000.67 con la radio a 7.074 MHz, lo split non veniva applicato («Trasmissione annullata...») e non si poteva piu' cambiare frequenza, finche' non si chiudeva Aurora (pacchetto E91C4EB3). Ora dopo un errore di lettura Aurora svuota le righe in ritardo e riparte allineata, e una frequenza sotto 10 kHz non e' mai accettata come lettura.
 - Display della radio: il testo di TUNE e SPLIT stava un po' in alto nel pulsante (misurato a 5 ingrandimenti: spazio sopra la meta' di quello sotto). Ora e' centrato, nei tre punti dove compaiono.
 - Elenco dei messaggi: nelle righe colorate «in QSO» (gialla quando sto chiamando, arancio, verde, azzurra) km, paese e altri testi secondari restavano chiari e sparivano sul fondo chiaro. Ora ogni testo interno della riga e' scuro, in tutti i temi.
 - Tx6: le tre scelte rapide del modificatore del CQ ora sono, di fabbrica, DX, IOTA e POTA (prima POTA, DX, SOTA). Chi le aveva gia' cambiate o salvate le conserva.

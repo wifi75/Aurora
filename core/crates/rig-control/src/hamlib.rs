@@ -179,6 +179,8 @@ pub struct RigctldClient {
     io: Mutex<(BufReader<TcpStream>, TcpStream)>,
     /// Comandi urgenti in attesa della sessione (per esempio «Spegni split»): le letture periodiche li lasciano passare per primi.
     urgent: std::sync::atomic::AtomicUsize,
+    /// L'attesa massima di ogni risposta, da rimettere dopo aver svuotato la sessione.
+    io_timeout: Duration,
 }
 
 thread_local! {
@@ -188,6 +190,9 @@ thread_local! {
 
 /// Un comando normale non aspetta gli urgenti piu' di cosi' (un comando urgente bloccato non deve fermare le letture).
 const URGENT_YIELD_MAX: Duration = Duration::from_secs(2);
+
+/// La frequenza piu' bassa che si accetta da una lettura (Hz).
+const MIN_DIAL_HZ: u64 = 10_000;
 
 impl RigctldClient {
     /// Manda i comandi di `f` prima delle letture periodiche. La sessione e' una sola e il blocco non e' equo: senza precedenza un comando
@@ -230,7 +235,7 @@ impl RigctldClient {
                     stream.set_write_timeout(Some(io_timeout)).map_err(|e| RigError(e.to_string()))?;
                     let _ = stream.set_nodelay(true);
                     let reader = BufReader::new(stream.try_clone().map_err(|e| RigError(e.to_string()))?);
-                    let client = RigctldClient { io: Mutex::new((reader, stream)), vfo_mode: std::sync::atomic::AtomicBool::new(false), urgent: std::sync::atomic::AtomicUsize::new(0) };
+                    let client = RigctldClient { io: Mutex::new((reader, stream)), vfo_mode: std::sync::atomic::AtomicBool::new(false), urgent: std::sync::atomic::AtomicUsize::new(0), io_timeout };
                     // rigctld avviato con --vfo (anche da un altro programma): i comandi devono indicare il VFO
                     if client.ask_raw("\\chk_vfo", 1).is_ok_and(|r| r.first().is_some_and(|l| l.trim().ends_with('1'))) {
                         client.vfo_mode.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -277,6 +282,37 @@ impl RigctldClient {
         self.yield_to_urgent();
         let mut io = self.io.lock().map_err(|_| RigError("rigctld: sessione avvelenata".into()))?;
         let (reader, writer) = &mut *io;
+        let result = Self::exchange(reader, writer, command, lines);
+        // una risposta mancata (tempo scaduto) o di un altro comando lascia nella sessione righe che il prossimo comando prenderebbe per
+        // sue: ogni risposta dopo sarebbe sfasata (la frequenza letta era il valore di un altro comando, 2026-12-14: «0.000.67» sul display
+        // con la radio a 7.074 MHz). Si svuota cio' che rigctld ha ancora da dire, cosi' il comando dopo riparte allineato
+        if let Err(e) = &result
+            && (e.0.contains("risposta inattesa") || e.0.contains("lettura:"))
+        {
+            Self::resync(reader, self.io_timeout);
+        }
+        result
+    }
+
+    /// Butta le righe che rigctld sta ancora mandando (fino a un attimo di silenzio) e rimette l'attesa di prima.
+    fn resync(reader: &mut BufReader<TcpStream>, io_timeout: Duration) {
+        let _ = reader.get_ref().set_read_timeout(Some(Duration::from_millis(150)));
+        let mut dropped = 0usize;
+        let mut line = String::new();
+        while dropped < 500 {
+            line.clear();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => dropped += 1,
+            }
+        }
+        let _ = reader.get_ref().set_read_timeout(Some(io_timeout));
+        if dropped > 0 {
+            crate::trace::note(&format!("sessione rigctld riallineata: {dropped} righe in ritardo scartate"), false);
+        }
+    }
+
+    fn exchange(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream, command: &str, lines: usize) -> Result<Vec<String>, RigError> {
         writer.write_all(format!("{command}\n").as_bytes()).map_err(|e| RigError(format!("rigctld: scrittura: {e}")))?;
         let mut first = String::new();
         reader.read_line(&mut first).map_err(|e| RigError(format!("rigctld: lettura: {e}")))?;
@@ -323,7 +359,12 @@ impl RigctldClient {
 
     pub fn frequency(&self) -> Result<u64, RigError> {
         let r = self.ask("f", 1)?;
-        r[0].parse::<f64>().map(|hz| hz.round() as u64).map_err(|_| RigError(format!("frequenza illeggibile: {}", r[0])))
+        let hz = r[0].parse::<f64>().map(|hz| hz.round() as u64).map_err(|_| RigError(format!("frequenza illeggibile: {}", r[0])))?;
+        // nessuna radio ha un VFO sotto 10 kHz: un valore cosi' e' la risposta sfasata di un altro comando (2026-12-14: 670 Hz), non la frequenza
+        if hz < MIN_DIAL_HZ {
+            return Err(RigError(format!("frequenza illeggibile: {}", r[0])));
+        }
+        Ok(hz)
     }
 
     pub fn set_frequency(&self, hz: u64) -> Result<(), RigError> {
@@ -968,6 +1009,53 @@ mod tests {
             }
         });
         (addr, rx)
+    }
+
+    /// 2026-12-14: rigctld risponde a un comando con tante righe di aiuto («Get level: ...»); senza riallineare, il comando dopo prendeva
+    /// per sua una di quelle righe (frequenza 670 Hz sul display con la radio a 7.074 MHz e nessun cambio di frequenza possibile).
+    #[test]
+    fn a_stray_multiline_reply_does_not_shift_the_next_answers() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
+        let addr = listener.local_addr().expect("indirizzo");
+        std::thread::spawn(move || {
+            let Ok((stream, _)) = listener.accept() else { return };
+            let mut reader = std::io::BufReader::new(stream.try_clone().expect("clone"));
+            let mut writer = stream;
+            let mut line = String::new();
+            while reader.read_line(&mut line).unwrap_or(0) > 0 {
+                let cmd = line.trim().to_string();
+                line.clear();
+                let reply = match cmd.split_whitespace().next().unwrap_or("") {
+                    "\\chk_vfo" => "0\n".to_string(),
+                    "I" => "Get level: PREAMP(0..2/1)\n670\n3000\n2400\nVOXDELAY(0..20/1)\n".to_string(),
+                    "f" => "7074000\n".to_string(),
+                    _ => "RPRT -11\n".to_string(),
+                };
+                let _ = writer.write_all(reply.as_bytes());
+            }
+        });
+        let client = RigctldClient::connect_with_timeout(addr, Duration::from_secs(2), Duration::from_secs(2)).expect("connessione");
+        assert!(client.set_split_frequency(7_076_612).is_err(), "la risposta non e' un RPRT");
+        assert_eq!(client.frequency().expect("f dopo il disallineamento"), 7_074_000);
+    }
+
+    #[test]
+    fn a_dial_below_10_khz_is_not_a_frequency() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
+        let addr = listener.local_addr().expect("indirizzo");
+        std::thread::spawn(move || {
+            let Ok((stream, _)) = listener.accept() else { return };
+            let mut reader = std::io::BufReader::new(stream.try_clone().expect("clone"));
+            let mut writer = stream;
+            let mut line = String::new();
+            while reader.read_line(&mut line).unwrap_or(0) > 0 {
+                let reply = if line.trim() == "f" { "670\n" } else { "0\n" };
+                line.clear();
+                let _ = writer.write_all(reply.as_bytes());
+            }
+        });
+        let client = RigctldClient::connect(addr, Duration::from_secs(2)).expect("connessione");
+        assert!(client.frequency().is_err());
     }
 
     #[test]

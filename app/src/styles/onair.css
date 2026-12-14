@@ -669,9 +669,11 @@
 }
 
 .decode-row--tx .c-snr {
-  color: var(--tag-tx, #ff6b7a);
+  color: var(--tag-tx, #ff8a97);
   font-weight: var(--weight-strong);
 }
+/* tema chiaro: la riga Tx e' rosa chiaro, il rosso del tema scuro vi sparisce (1,9:1); rosso scuro a contrasto pieno */
+html[data-theme='light'] .decode-row--tx .c-snr { color: #a3001b; }
 
 .out-level-off {
   margin: 0;
