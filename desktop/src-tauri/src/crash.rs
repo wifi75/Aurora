@@ -171,8 +171,64 @@ pub fn init(data_dir: &Path) {
     let _ = START.get_or_init(Instant::now);
     let _ = DIR.set(dir.clone());
     prune(&dir);
-    platform::redirect_stderr(&dir.join("stderr.log"));
+    let stderr = dir.join("stderr.log");
+    let segno = dir.join(STDERR_LEN_FILE);
+    // stderr.log si accoda senza data: le righe arrivate dopo l'avvio precedente si leggono prima che il file venga ripulito
+    let prima = std::fs::read_to_string(&segno).ok().and_then(|s| s.trim().parse::<u64>().ok());
+    if let (Some(prima), Ok(dati)) = (prima, std::fs::read(&stderr))
+        && let Some(nuovo) = new_stderr_text(prima, &dati)
+    {
+        let quando = std::fs::metadata(&stderr).and_then(|m| m.modified()).ok().map(utc_text);
+        let _ = STDERR_NEW.set(match quando {
+            Some(q) => format!("stderr.log cresciuto (ultima scrittura {q} UTC): {nuovo}"),
+            None => format!("stderr.log cresciuto tra l'ultimo avvio e adesso: {nuovo}"),
+        });
+    }
+    platform::redirect_stderr(&stderr);
+    let _ = std::fs::write(&segno, std::fs::metadata(&stderr).map(|m| m.len()).unwrap_or(0).to_string());
     platform::install_exception_filter();
+}
+
+/// Il file con la lunghezza di `stderr.log` all'avvio precedente.
+const STDERR_LEN_FILE: &str = "stderr.len";
+/// Quanti caratteri delle righe nuove di `stderr.log` vanno nel log.
+const STDERR_NEW_CHARS: usize = 400;
+/// Le righe nuove di `stderr.log` trovate in `init`: si scrivono nel log quando e' pronto (`spawn_watchdog`).
+static STDERR_NEW: OnceLock<String> = OnceLock::new();
+
+/// Il testo comparso in `stderr.log` dopo l'avvio precedente (`prima` = la sua lunghezza di allora), senza le righe innocue, al massimo
+/// [`STDERR_NEW_CHARS`] caratteri; `None` se il file non e' cresciuto o se le righe nuove sono tutte innocue. Un file piu' corto di prima
+/// (ricominciato) si legge dall'inizio.
+fn new_stderr_text(prima: u64, dati: &[u8]) -> Option<String> {
+    let len = dati.len() as u64;
+    if len == prima {
+        return None;
+    }
+    let da = if len > prima { prima as usize } else { 0 };
+    let testo = String::from_utf8_lossy(&dati[da..]);
+    let righe: Vec<&str> = testo.lines().map(str::trim).filter(|l| !l.is_empty() && !l.contains("Failed to unregister class Chrome_WidgetWin") && !(l.starts_with("--- Aurora ") && l.ends_with(" ---"))).collect();
+    if righe.is_empty() {
+        return None;
+    }
+    let unite = righe.join(" | ");
+    Some(unite.chars().take(STDERR_NEW_CHARS).collect())
+}
+
+/// `AAAA-MM-GG hh:mm:ss` (UTC) di un istante.
+fn utc_text(t: std::time::SystemTime) -> String {
+    let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let (giorni, resto) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // data civile dai giorni dal 1970 (algoritmo di Howard Hinnant)
+    let z = giorni + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", resto / 3600, resto / 60 % 60, resto % 60)
 }
 
 /// Apre la cartella dei crash in Esplora risorse (per «Apri la cartella dei crash» nelle impostazioni).
@@ -239,6 +295,9 @@ fn take_update_mark(app: &tauri::AppHandle) -> bool {
 pub fn spawn_watchdog(app: tauri::AppHandle) {
     // qui il log e' gia' pronto: l'esito della registrazione presso Windows Error Reporting resta scritto
     platform::register_wer();
+    if let Some(nuovo) = STDERR_NEW.get() {
+        tracing::warn!("{nuovo}");
+    }
     RUNTIME.touch();
     // la finestra NON si fa battere qui: finche' il suo thread non ha eseguito il primo battito (WebView2 che si prepara, lento la prima volta dopo un
     // aggiornamento o su PC con disco lento) il guardiano la considera in avvio e non segnala blocchi. Prima la finestra risultava «battente» gia' dalla
@@ -728,6 +787,27 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn le_righe_nuove_di_stderr_si_leggono_dal_punto_dell_avvio_prima() {
+        let vecchio = b"vecchio errore\n".to_vec();
+        let mut dati = vecchio.clone();
+        assert_eq!(new_stderr_text(vecchio.len() as u64, &dati), None);
+        dati.extend_from_slice(b"Failed to unregister class Chrome_WidgetWin_0\n");
+        assert_eq!(new_stderr_text(vecchio.len() as u64, &dati), None, "solo righe innocue");
+        dati.extend_from_slice(b"memory allocation of 1048576 bytes failed\n");
+        assert_eq!(new_stderr_text(vecchio.len() as u64, &dati).as_deref(), Some("memory allocation of 1048576 bytes failed"));
+        // file ricominciato: piu' corto di prima, si legge dall'inizio
+        assert_eq!(new_stderr_text(10_000, b"panic\nabort\n").as_deref(), Some("panic | abort"));
+        let lungo = "x".repeat(1000);
+        assert_eq!(new_stderr_text(0, lungo.as_bytes()).map(|s| s.chars().count()), Some(STDERR_NEW_CHARS));
+    }
+
+    #[test]
+    fn l_ora_utc_si_scrive_leggibile() {
+        let t = std::time::UNIX_EPOCH + Duration::from_secs(1_797_206_400 + 3661);
+        assert_eq!(utc_text(t), "2026-12-14 01:01:01");
+    }
 
     #[test]
     fn a_block_is_reported_once_and_again_after_recovery() {

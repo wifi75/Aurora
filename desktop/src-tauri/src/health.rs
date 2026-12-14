@@ -67,6 +67,34 @@ pub fn sample() -> Option<Usage> {
     None
 }
 
+/// La memoria del sistema, per capire un errore di allocazione: memoria impegnata (commit charge) e limite, e RAM libera e totale, in MB.
+#[cfg(windows)]
+pub fn system_memory() -> Option<String> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    const MB: u64 = 1024 * 1024;
+    // SAFETY: la struttura e' di soli numeri, inizializzata a zero con la lunghezza che l'API chiede.
+    unsafe {
+        let mut m: MEMORYSTATUSEX = std::mem::zeroed();
+        m.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+        if GlobalMemoryStatusEx(&mut m) == 0 {
+            return None;
+        }
+        Some(format!(
+            "sistema: {} MB impegnati su {} MB di limite ({} MB ancora disponibili), RAM libera {} MB su {} MB",
+            m.ullTotalPageFile.saturating_sub(m.ullAvailPageFile) / MB,
+            m.ullTotalPageFile / MB,
+            m.ullAvailPageFile / MB,
+            m.ullAvailPhys / MB,
+            m.ullTotalPhys / MB
+        ))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn system_memory() -> Option<String> {
+    None
+}
+
 /// `true` se una misura supera una soglia (il log passa a `warn` ogni minuto; altrimenti una riga `info` ogni 10 minuti).
 pub fn is_heavy(u: &Usage) -> bool {
     u.handles > WARN_HANDLES || u.user_objects > WARN_GUI_OBJECTS || u.gdi_objects > WARN_GUI_OBJECTS || u.private_mb > WARN_PRIVATE_MB
@@ -80,10 +108,14 @@ pub fn spawn_monitor() {
             std::thread::sleep(Duration::from_secs(60));
             minutes += 1;
             let Some(u) = sample() else { return };
-            let line = format!(
+            let mut line = format!(
                 "risorse del processo: {} MB privati, {} MB in memoria, {} maniglie, {} oggetti USER, {} oggetti GDI",
                 u.private_mb, u.working_set_mb, u.handles, u.user_objects, u.gdi_objects
             );
+            if let Some(sistema) = system_memory() {
+                line.push_str("; ");
+                line.push_str(&sistema);
+            }
             if is_heavy(&u) {
                 tracing::warn!("{line}");
             } else if minutes.is_multiple_of(10) {
