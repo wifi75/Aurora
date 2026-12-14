@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.19',
-    released: '2026-12-14T18:00:00Z',
+    released: '2026-12-14T13:36:00Z',
     kind: 'fixed',
     title: [
       "Digimodi: l’errore di trasmissione dice il motivo",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.19',
-    released: '2026-12-14T18:00:00Z',
+    released: '2026-12-14T13:36:00Z',
     kind: 'changed',
     title: [
       "Pacchetto di assistenza più completo",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.19',
-    released: '2026-12-14T18:00:00Z',
+    released: '2026-12-14T13:36:00Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
