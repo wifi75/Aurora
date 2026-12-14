@@ -999,6 +999,11 @@ impl Brain {
     }
 
     fn push(&mut self, at: u64, kind: DecisionKind, call: Option<String>, decode_id: Option<u64>, reason: String) -> Decision {
+        // le scelte che cambiano la sequenza vanno anche nel log del programma, per ricostruire un QSO dal pacchetto di assistenza
+        // (che toglie i nominativi); gli scarti dei singoli messaggi restano solo nell'elenco delle decisioni
+        if matches!(kind, DecisionKind::Reply | DecisionKind::Info | DecisionKind::Halted | DecisionKind::CallCq) {
+            tracing::info!("automazione: {reason}");
+        }
         let decision = Decision { at, kind, call, decode_id, reason };
         self.state.log.push(decision.clone());
         if self.state.log.len() > LOG_CAPACITY {
