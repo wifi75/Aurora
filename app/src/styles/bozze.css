@@ -268,18 +268,21 @@ html[data-theme='light'] .tx-panel .tx-list li[aria-current='true'] { border-col
 .tx-panel .tx-list li .tx-msg-edit:disabled { cursor: inherit; }
 
 /* Tx6: le tre scelte rapide del modificatore del CQ, piccole e piatte; quella accesa si vede bene; colori dal tema */
-.tx-panel .tx-list li .cqmod { position: relative; display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; margin: 0 4px; }
+.tx-panel .tx-list li .cqmod { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; margin: 0 4px; align-self: center; }
 .tx-panel .tx-list li .cqmod-chip {
-  margin: 0; padding: 1px 8px; min-width: 0; height: auto; font: inherit; font-size: .78em; line-height: 1.4; font-weight: 600;
-  color: inherit; opacity: .75; background: transparent; cursor: pointer;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
+  --cqmod-on: #5b45d6; --cqmod-on-text: #fff;
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  margin: 0; padding: 0 9px; min-width: 38px; height: 20px; font: inherit; font-size: .78em; line-height: 1; font-weight: 700;
+  color: inherit; opacity: 1; background: color-mix(in srgb, currentColor 8%, transparent); cursor: pointer;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 999px;
 }
-.tx-panel .tx-list li .cqmod-chip:hover:not(:disabled) { opacity: 1; border-color: color-mix(in srgb, currentColor 60%, transparent); }
+html[data-theme='light'] .tx-panel .tx-list li .cqmod-chip { --cqmod-on: #4a35c4; }
+.tx-panel .tx-list li .cqmod-chip:hover:not(:disabled) { border-color: color-mix(in srgb, currentColor 75%, transparent); background: color-mix(in srgb, currentColor 16%, transparent); }
 .tx-panel .tx-list li .cqmod-chip[data-on='true'] {
-  opacity: 1; font-weight: 800; color: var(--on-accent, #fff); background: var(--accent, #8e7bff); border-color: var(--accent, #8e7bff);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #8e7bff) 35%, transparent);
+  font-weight: 800; color: var(--cqmod-on-text); background: var(--cqmod-on); border-color: var(--cqmod-on);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
 }
-.tx-panel .tx-list li .cqmod-tick { font-size: .7em; margin-right: 4px; vertical-align: 1px; }
+.tx-panel .tx-list li .cqmod-tick { font-size: .7em; margin: 0; line-height: 1; }
 .tx-panel .tx-list li .cqmod-chip:disabled { opacity: .35; cursor: inherit; }
 .tx-panel .tx-list li .cqmod-edit {
   position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px;
