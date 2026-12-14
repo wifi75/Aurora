@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Display della radio: il testo di TUNE e SPLIT stava un po' in alto nel pulsante (misurato a 5 ingrandimenti: spazio sopra la meta' di quello sotto). Ora e' centrato, nei tre punti dove compaiono.
 - Elenco dei messaggi: nelle righe colorate «in QSO» (gialla quando sto chiamando, arancio, verde, azzurra) km, paese e altri testi secondari restavano chiari e sparivano sul fondo chiaro. Ora ogni testo interno della riga e' scuro, in tutti i temi.
 - Tx6: le tre scelte rapide del modificatore del CQ ora sono, di fabbrica, DX, IOTA e POTA (prima POTA, DX, SOTA). Chi le aveva gia' cambiate o salvate le conserva.
 - Tx6 (CQ POTA / DX): i tre pulsanti del modificatore erano disallineati (quello acceso era piu' alto e piu' largo per il pallino) e quello acceso, dello stesso verde della riga, si confondeva. Ora hanno tutti la stessa altezza, quello acceso e' viola con scritta bianca (contrasto buono con tema chiaro e scuro) e quelli spenti hanno bordo e fondo piu' marcati.

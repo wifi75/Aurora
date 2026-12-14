@@ -1141,7 +1141,7 @@ html[data-theme='light'] .rd-compact { background: #ffffff; border-color: #6d5bf
 .rd-slot--mini { position: relative; }
 .rd-tune {
   margin: 0;
-  padding: 0 6px;
+  padding: 2px 6px 0;
   font: 600 9px/1 var(--font-data, monospace);
   /* TUNE e SPLIT: stessa altezza e testo centrato nel pulsante (prima il testo risultava un po' piu' in alto) */
   display: inline-flex;
@@ -1162,8 +1162,8 @@ html[data-theme='light'] .rd-compact { background: #ffffff; border-color: #6d5bf
 .rd-tune--in { position: absolute; left: 41.8%; top: 63.5%; }
 /* SPLIT accanto a TUNE nel display (disposizione unica): stessa altezza, subito a destra; acceso e' giallo come TUNE acceso */
 .rd-split--in { position: absolute; left: calc(41.8% + 42px); top: 63.5%; }
-.rd-split--row { align-self: center; margin-left: 6px; height: 20px; padding: 0 8px; }
-.rd-compact .rd-split { height: 24px; padding: 0 10px; font-size: 11px; border-radius: 6px; }
+.rd-split--row { align-self: center; margin-left: 6px; height: 20px; padding: 2px 8px 0; }
+.rd-compact .rd-split { height: 24px; padding: 2px 10px 0; font-size: 11px; border-radius: 6px; }
 
 /* Radio spenta: la scritta si adatta SEMPRE alla larghezza del display. La misura e' larghezza del display / (numero di caratteri x 1,1), cosi'
    «RADIO NON COLLEGATA» (e le sue traduzioni, piu' lunghe) ci sta tutta senza tagliarsi; `--rd-off-chars` lo scrive RadioDisplayHeader. Si usa
