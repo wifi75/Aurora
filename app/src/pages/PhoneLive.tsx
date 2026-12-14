@@ -25,7 +25,7 @@ import { senderOf } from '../lib/wishlist';
 import { useStation } from '../state/station';
 import { holdControl, useShownControls } from '../lib/pendingControls';
 import { forceFreshUi } from '../lib/freshUi';
-import { ThemeToggle } from '../components/ThemeToggle';
+import { PhoneMenu } from '../components/PhoneMenu';
 import '../styles/phone.css';
 
 /** I modi del telecomando: gli stessi del selettore del PC. */
@@ -248,9 +248,7 @@ export function PhoneLive({ waterfall, decodes, onReply, onQueue, pickBand, pick
         <button type="button" className="phone-refresh" aria-label={t('phone.refresh')} title={t('phone.refresh')} onClick={() => void forceFreshUi()}>
           ⟳
         </button>
-        <span className="phone-theme">
-          <ThemeToggle />
-        </span>
+        <PhoneMenu />
       </div>
       <div className="phone-prog" aria-hidden="true">
         <PeriodFill mode={mode} />

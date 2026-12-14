@@ -42,4 +42,10 @@ export const phoneStrings = {
   'phone.pwr': ['PWR', 'PWR', 'PWR', 'PWR', 'PWR', 'PWR'],
   'phone.km': ['{km} km', '{km} km', '{km} km', '{km} km', '{km} km', '{km} km'],
   'phone.stop': ['STOP', 'STOP', 'STOP', 'STOP', 'STOP', 'STOP'],
+  'phone.menu': ['Menu', 'Menu', 'Menü', 'Menu', 'Menú', 'Menu'],
+  'phone.theme': ['Tema', 'Theme', 'Design', 'Thème', 'Tema', 'Tema'],
+  'phone.rxAudio': ['Audio ricezione', 'RX audio', 'Empfangsaudio', 'Audio réception', 'Audio de recepción', 'Áudio de receção'],
+  'phone.rxAudioBlocked': ['Il browser ha bloccato l’audio: tocca di nuovo l’interruttore.', 'The browser blocked the audio: tap the switch again.', 'Der Browser hat den Ton blockiert: Tippe erneut auf den Schalter.', 'Le navigateur a bloqué le son : touche à nouveau l’interrupteur.', 'El navegador bloqueó el audio: toca de nuevo el interruptor.', 'O navegador bloqueou o áudio: toca de novo no interruptor.'],
+  'phone.rxAudioError': ['Audio non disponibile: serve la rete di casa e Aurora che riceve sul PC.', 'Audio not available: you need the home network and Aurora receiving on the PC.', 'Ton nicht verfügbar: Nötig sind das Heimnetz und Aurora, das am PC empfängt.', 'Son indisponible : il faut le réseau domestique et Aurora en réception sur le PC.', 'Audio no disponible: hace falta la red de casa y Aurora recibiendo en el PC.', 'Áudio indisponível: é preciso a rede de casa e a Aurora a receber no PC.'],
+  'phone.rxAudioResume': ['Audio in pausa: tocca l’interruttore per riprendere.', 'Audio paused: tap the switch to resume.', 'Ton pausiert: Tippe auf den Schalter, um fortzufahren.', 'Son en pause : touche l’interrupteur pour reprendre.', 'Audio en pausa: toca el interruptor para reanudar.', 'Áudio em pausa: toca no interruptor para retomar.'],
 } as const satisfies Record<string, Entry>;
