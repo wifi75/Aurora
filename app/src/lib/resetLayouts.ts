@@ -9,6 +9,7 @@
 const DASH_KEYS = [
   'aurora-board',
   'aurora-board-staccate',
+  'aurora-board-rx',
   'aurora-bottom',
   'aurora-finestre',
   'aurora-finestra-rx',

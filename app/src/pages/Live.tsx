@@ -15,7 +15,8 @@ import { isCallToMe } from '../lib/mycall';
 import { bandRowsWithRxWindow } from '../lib/bandActivity';
 import { TxAlertBar } from '../components/TxAlertBar';
 import { DiagnosisBar } from '../components/DiagnosisBar';
-import { GridBoard, freeCell, type Cell } from '../components/GridBoard';
+import { GridBoard, type Cell } from '../components/GridBoard';
+import { fitsRx, placeRx, splitRx, validRx } from '../lib/rxPlacement';
 import { DetachButton } from '../components/DetachButton';
 import { detachedItems, useGroups } from '../lib/detached';
 import { boardSaveTarget, useBoard, type BoardId } from '../lib/boardLayout';
@@ -521,6 +522,8 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const vhfGroup = useModeGroup(status?.mode ?? '') === 'vhf';
   const groups = useGroups();
   const [awayBoards, setAwayBoards] = useState<Record<string, Record<string, Cell>>>(readAwayBoards);
+  // la Finestra RX spostata da sola (#200): la sua casella nella disposizione di sempre; `null` = sopra il Log come di fabbrica
+  const [baseRx, setBaseRx] = useState<Cell | null>(readBaseRx);
   // sotto i 768 px (o su un tablet in orizzontale, a due colonne): il telecomando compatto, con gli stessi dati e comandi di questa pagina
   // finestra a parte: solo il pannello chiesto, a tutta finestra
   if (soloPanel) {
@@ -585,15 +588,12 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       </div>
     );
   };
-  // con RX acceso il posto del Log si divide: RX sopra (un pannello a se', come Bande aperte e Comandi), Log sotto; la disposizione salvata non cambia
-  const withRx = (cells: Record<string, Cell>): Record<string, Cell> => {
-    const log = cells.log;
+  // con RX acceso il posto del Log si divide: RX sopra (un pannello a se', come Bande aperte e Comandi), Log sotto; la disposizione salvata non cambia.
+  // Log staccato o nascosto: RX resta nella finestra principale come blocco a se', sotto gli altri. Spostata dall'operatore (#200) diventa una
+  // finestra come le altre e sta dove l'ha messa (lib/rxPlacement.ts)
+  const withRx = (cells: Record<string, Cell>, free: Cell | null): Record<string, Cell> => {
     if (!rxOn || soloPanel) return cells;
-    // Log staccato (secondo schermo) o nascosto: RX non ha il suo posto sopra il Log e prima spariva dappertutto (#200); resta nella finestra
-    // principale come blocco a se', sotto gli altri
-    if (!log) return { ...cells, rx: freeCell(cells) };
-    const rxH = Math.max(3, Math.round(log.h * 0.38 * 2) / 2);
-    return { ...cells, rx: { x: log.x, y: log.y, w: log.w, h: rxH }, log: { ...log, y: log.y + rxH, h: log.h - rxH } };
+    return placeRx(cells, free);
   };
   // con la Luna accesa (gruppo VHF/EME) il posto della coda si divide allo stesso modo: Luna sopra, coda sotto; la disposizione salvata non cambia
   const withMoon = (cells: Record<string, Cell>): Record<string, Cell> => {
@@ -606,11 +606,6 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     const { moon, ...rest } = next;
     if (!moon || !rest.cq) return rest;
     return { ...rest, cq: { x: rest.cq.x, w: rest.cq.w, y: Math.min(moon.y, rest.cq.y), h: moon.h + rest.cq.h } };
-  };
-  const withoutRx = (next: Record<string, Cell>): Record<string, Cell> => {
-    const { rx, ...rest } = next;
-    if (!rx || !rest.log) return rest;
-    return { ...rest, log: { x: rest.log.x, w: rest.log.w, y: Math.min(rx.y, rest.log.y), h: rx.h + rest.log.h } };
   };
   const blockBody = (id: BoardId): ReactNode =>
     id === 'dxmap' ? (
@@ -712,6 +707,10 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
     : awayBoards[awayKey]
       ? { ...visibleCells, ...pickCells(awayBoards[awayKey], visibleCells) }
       : fillGaps(visibleCells, Object.entries(boardCells).filter(([id]) => (awayIds as string[]).includes(id)).map(([, c]) => c));
+  const shownCells = withMoon(awayKey ? awayCells : visibleCells);
+  // la RX spostata: quella salvata per questo insieme di schede staccate, se no quella di sempre; solo se non copre nessuna finestra
+  const awayRx = awayKey ? awayBoards[awayKey]?.rx : undefined;
+  const freeRx = fitsRx(shownCells, awayRx) ? awayRx : fitsRx(shownCells, baseRx) ? baseRx : null;
   const saveAwayCells = (next: Record<string, Cell>) => {
     const all = { ...awayBoards, [awayKey]: { ...awayCells, ...next } };
     setAwayBoards(all);
@@ -780,14 +779,19 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       ) : (
         <div className="live-board">
           <GridBoard
-            cells={withRx(withMoon(awayKey ? awayCells : visibleCells))}
+            cells={withRx(shownCells, freeRx)}
             locked={!EDIT_LAYOUT && !awayKey}
             swap
             free
-            linked={RX_WITH_LOG}
+            linked={freeRx ? MOON_WITH_CQ : RX_WITH_LOG}
             onChange={(raw) => {
-              const next = withoutMoon(withoutRx(raw));
-              return boardSaveTarget(awayKey) === 'away' ? saveAwayCells(next) : useBoard.getState().set({ ...boardCells, ...next });
+              // con la RX spenta la casella libera resta quella di prima
+              const split = rxOn ? splitRx(raw, freeRx) : { cells: raw, free: freeRx };
+              const next = withoutMoon(split.cells);
+              if (boardSaveTarget(awayKey) === 'away') return saveAwayCells(split.free ? { ...next, rx: split.free } : next);
+              saveBaseRx(split.free);
+              setBaseRx(split.free);
+              return useBoard.getState().set({ ...boardCells, ...next });
             }}
             render={(id, grip) => id === 'moon' ? (
               <section className="dock-panel dock-panel--moon grid-panel" data-panel="moon">
@@ -830,6 +834,30 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
 
 /** RX sta sopra il Log e ne divide il posto: nello scambio a destra e a sinistra si muovono insieme, da tutte e due le barrette. */
 const RX_WITH_LOG: Record<string, string> = { rx: 'log', log: 'rx', moon: 'cq', cq: 'moon' };
+/** RX spostata dall'operatore (#200): e' una finestra come le altre, legate restano solo Luna e coda. */
+const MOON_WITH_CQ: Record<string, string> = { moon: 'cq', cq: 'moon' };
+
+/** La casella della Finestra RX spostata da sola, nella disposizione di sempre (#200); senza voce la RX sta sopra il Log. */
+const BASE_RX_KEY = 'aurora-board-rx';
+
+function readBaseRx(): Cell | null {
+  try {
+    const raw = browserStorage()?.getItem(BASE_RX_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    return validRx(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBaseRx(cell: Cell | null): void {
+  try {
+    if (cell) browserStorage()?.setItem(BASE_RX_KEY, JSON.stringify(cell));
+    else browserStorage()?.removeItem(BASE_RX_KEY);
+  } catch {
+    // senza archivio vale finche' la finestra resta aperta
+  }
+}
 
 /** Le disposizioni della Stazione con schede staccate, una per ogni insieme (chiave: gli id staccati in ordine, separati da virgola). */
 const AWAY_KEY = 'aurora-board-staccate';
