@@ -1632,6 +1632,11 @@ impl SdrControl for SdrHandle {
         self.0.scanner(action, index)?;
         Ok(self.0.status_now())
     }
+
+    fn tune_free(&self, freq_hz: u64, mode: &str) -> Result<SdrStatus, String> {
+        self.0.tune_free(freq_hz, mode)?;
+        Ok(self.0.status_now())
+    }
 }
 
 /// L'ingresso RTL-SDR aperto: chiuderlo ferma il ricevitore (prima) e poi il passaggio verso cascata e decodificatore.
@@ -2343,6 +2348,30 @@ mod tests {
         assert!(!manager.status().tx_muted);
         // memorie e scansione ferme con questa opzione
         assert_eq!(manager.scanner("tune", Some(0)), Err("rx_split".into()));
+        drop(input);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// #199: la frequenza scritta a mano sposta solo l'SDR (anche con la radio collegata) e `follow` torna alla stazione.
+    #[test]
+    fn a_free_frequency_moves_only_the_sdr_and_follow_comes_back() {
+        let (manager, _, dir) = tool_manager(SdrSettings::default(), 0.0, None);
+        let (input, _rx) = open_input(&manager);
+        wait_for("ricezione", 20, || manager.status().state == SdrState::Connected);
+        manager.on_station(14_074_000, "FT8");
+        manager.tune_free(739_620_000, "usb").unwrap();
+        let st = manager.status();
+        assert_eq!((st.tuning, st.memory, st.dial_hz), (SdrTuning::Memory, None, 739_620_000));
+        // la radio cambia frequenza: l'SDR resta dov'e'
+        assert!(manager.on_station(21_074_000, "FT8").is_empty());
+        assert_eq!(manager.status().dial_hz, 739_620_000);
+        // fuori portata o modo sconosciuto: rifiutata, la sintonia non cambia
+        assert_eq!(manager.tune_free(2_000_000_000, "USB"), Err("bad_action".to_string()));
+        assert_eq!(manager.tune_free(100_000_000, "DSTAR"), Err("bad_action".to_string()));
+        assert_eq!(manager.status().dial_hz, 739_620_000);
+        manager.scanner("follow", None).unwrap();
+        let st = manager.status();
+        assert_eq!((st.tuning, st.dial_hz), (SdrTuning::Station, 21_074_000), "torna a seguire la stazione");
         drop(input);
         let _ = std::fs::remove_dir_all(dir);
     }

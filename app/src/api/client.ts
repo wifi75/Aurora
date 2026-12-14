@@ -1604,6 +1604,11 @@ export async function postSdrCalibrate(reference_hz: number, seconds = 3): Promi
 }
 
 /** Memorie e scansione: `start`, `stop`, `tune` (con l'indice), `follow` (torna alla stazione). */
+/** Sintonia libera (#199): la chiavetta ascolta questa frequenza (Hz) e questo modo senza seguire la radio, finche' non si torna con `postSdrScanner('follow')`. */
+export async function postSdrFree(freqHz: number, mode: string): Promise<SdrStatus> {
+  return (await (await request('/sdr/scanner', { ...jsonInit({ action: 'free', freq_hz: freqHz, mode }), method: 'POST' })).json()) as SdrStatus;
+}
+
 export async function postSdrScanner(action: 'start' | 'stop' | 'tune' | 'follow', index?: number): Promise<SdrStatus> {
   return (await (await request('/sdr/scanner', { ...jsonInit({ action, index: index ?? null }), method: 'POST' })).json()) as SdrStatus;
 }

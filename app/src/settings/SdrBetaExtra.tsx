@@ -5,6 +5,7 @@ import {
   deleteSdrRecording,
   getSdrRecordings,
   postSdrCalibrate,
+  postSdrFree,
   postSdrPlayback,
   postSdrRecord,
   postSdrScanner,
@@ -19,6 +20,7 @@ import {
 } from '../api/client';
 import type { Key, T } from '../i18n';
 import { SDR_BANDS, SDR_GROUPS, SDR_LIMITS, SDR_MEMORY_MODES, tcpMbit, type SdrField, type SdrFieldError } from '../lib/rtlsdr';
+import { parseTypedFrequency } from '../lib/frequencyTuning';
 import { Check } from './common';
 import { Actions, Cell, Cells, Field, Group, Help, Message } from './layout';
 
@@ -440,6 +442,24 @@ export function MemoriesGroup({ t, s, set, errors, status }: ExtraProps) {
     },
     onError: (e) => setNote(refusal(t, e)),
   });
+  const [freeText, setFreeText] = useState('');
+  const [freeMode, setFreeMode] = useState('USB');
+  const free = useMutation({
+    mutationFn: ({ hz, mode }: { hz: number; mode: string }) => postSdrFree(hz, mode),
+    onSuccess: (st) => {
+      setNote(null);
+      client.setQueryData(['sdr-status'], st);
+    },
+    onError: (e) => setNote(refusal(t, e)),
+  });
+  const listenFree = () => {
+    const p = parseTypedFrequency(freeText);
+    if (!p.ok || p.hz < SDR_LIMITS.memoryFreqHz[0] || p.hz > SDR_LIMITS.memoryFreqHz[1]) {
+      setNote(t('sdrb.free.bad'));
+      return;
+    }
+    free.mutate({ hz: p.hz, mode: freeMode });
+  };
   const mems = s.memories;
   const sc = s.scanner;
   const putMem = (i: number, change: Partial<SdrSettings['memories'][number]>) => set({ memories: mems.map((m, j) => (j === i ? { ...m, ...change } : m)) });
@@ -453,6 +473,26 @@ export function MemoriesGroup({ t, s, set, errors, status }: ExtraProps) {
   return (
     <Group title={t('sdrb.grp.memories')} span={3}>
       <Message kind="muted">{t(tuning === 'station' ? 'sdrb.mem.following' : scanning ? (status?.scan_on_signal ? 'sdrb.scan.signal' : 'sdrb.scan.on') : tuning === 'memory' ? 'sdrb.mem.onMemory' : 'sdrb.mem.other')}</Message>
+      <Cells min={14}>
+        <Field label={t('sdrb.free.label')} hint={t('tip.sdrb.free')}>
+          <input type="text" inputMode="decimal" aria-label={t('sdrb.free.label')} placeholder="739.620" value={freeText} onChange={(e) => setFreeText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') listenFree(); }} />
+          <span className="muted">MHz</span>
+        </Field>
+        <Field label={t('sdrb.mem.mode')}>
+          <select aria-label={`${t('sdrb.free.label')} - ${t('sdrb.mem.mode')}`} value={freeMode} onChange={(e) => setFreeMode(e.target.value)}>
+            {SDR_MEMORY_MODES.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Cell>
+          <button type="button" className="glass chip" disabled={blocked || free.isPending || status?.state !== 'connected' || freeText.trim() === ''} onClick={listenFree}>
+            {t('sdrb.free.go')}
+          </button>
+        </Cell>
+      </Cells>
       {mems.length === 0 ? <Message kind="muted">{t('sdrb.mem.none')}</Message> : null}
       {mems.map((m, i) => (
         <div key={i} className={`sdrb-assign${status?.memory === i && tuning !== 'station' ? ' sdrb-assign--on' : ''}`}>

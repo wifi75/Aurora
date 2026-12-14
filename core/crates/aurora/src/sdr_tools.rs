@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use remote_api::sdr_api::{PPM_LIMIT, SdrCalibration, SdrIqFormat, SdrRecStatus, SdrRecordingFile, SdrState, SdrTuning};
+use remote_api::sdr_api::{MEMORY_FREQ_HZ, MEMORY_MODES, PPM_LIMIT, SdrCalibration, SdrIqFormat, SdrRecStatus, SdrRecordingFile, SdrState, SdrTuning};
 use sdr_rtl::calib::CarrierMeter;
 use sdr_rtl::fake::{FileSource, FnFactory, IqFormat};
 use sdr_rtl::record::{IqRecorder, RecState, WavWriter};
@@ -551,6 +551,34 @@ impl SdrManager {
             }
             _ => Err("bad_action".into()),
         }
+    }
+
+    /// Sintonia libera (#199): come `tune` di una memoria ma con frequenza e modo scritti a mano; vale anche con la radio collegata
+    /// (la chiavetta non segue la radio finche' non si torna con `follow`).
+    pub(super) fn tune_free(self: &Arc<Self>, freq_hz: u64, mode: &str) -> Result<(), String> {
+        if !self.enabled() {
+            return Err("sdr_off".into());
+        }
+        let mode = mode.trim().to_uppercase();
+        if !(MEMORY_FREQ_HZ.0..=MEMORY_FREQ_HZ.1).contains(&freq_hz) || !MEMORY_MODES.contains(&mode.as_str()) {
+            return Err("bad_action".into());
+        }
+        if lock(&self.active).as_ref().and_then(|a| a.handle.as_ref()).is_none() {
+            return Err("no_receiver".into());
+        }
+        if self.current_settings().rx_split.enabled {
+            return Err("rx_split".into());
+        }
+        if lock(&self.playback).is_some() {
+            return Err("playback".into());
+        }
+        if self.monitor.muted.load(Ordering::Relaxed) {
+            return Err("transmitting".into());
+        }
+        self.stop_scan_quiet();
+        self.tune_to(SdrTuning::Memory, freq_hz, &mode);
+        *lock(&self.memory) = None;
+        Ok(())
     }
 
     fn start_scan(self: &Arc<Self>, first: usize) -> Result<(), String> {

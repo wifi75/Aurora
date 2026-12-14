@@ -901,6 +901,11 @@ pub trait SdrControl: Send + Sync {
     fn scanner(&self, _action: &str, _index: Option<usize>) -> Result<SdrStatus, String> {
         Err("unavailable".into())
     }
+    /// Sintonia libera (#199): la chiavetta ascolta `freq_hz` in `mode` (uno di [`MEMORY_MODES`]) senza seguire la radio, finche' non si
+    /// torna con `scanner("follow")`. Come una memoria, ma con la frequenza scritta a mano.
+    fn tune_free(&self, _freq_hz: u64, _mode: &str) -> Result<SdrStatus, String> {
+        Err("unavailable".into())
+    }
 }
 
 /// Il motivo di un `400`: la voce sbagliata.
@@ -1075,14 +1080,24 @@ pub(crate) struct SdrScannerBody {
     action: String,
     #[serde(default)]
     index: Option<usize>,
+    /// Per `free`: la frequenza (Hz) e il modo (uno di [`MEMORY_MODES`]).
+    #[serde(default)]
+    freq_hz: Option<u64>,
+    #[serde(default)]
+    mode: Option<String>,
 }
 
-/// Memorie e scansione: `start`, `stop`, `tune` (con `index`), `follow` (torna a seguire la stazione). Solo da questo PC.
+/// Memorie e scansione: `start`, `stop`, `tune` (con `index`), `free` (con `freq_hz` e `mode`: frequenza libera), `follow` (torna a seguire la stazione). Solo da questo PC.
 #[utoipa::path(post, path = "/api/v1/sdr/scanner", responses((status = 200, description = "lo stato"), (status = 403, description = "local_only"), (status = 409, description = "`sdr_refused`, message = no_receiver | no_memories | transmitting | rx_split | playback | bad_action")))]
 pub(crate) async fn sdr_scanner(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, Json(body): Json<SdrScannerBody>) -> Result<Json<Value>, ApiError> {
     let sdr = sdr_of(&state)?;
     crate::routes::settings_only_from_this_pc(peer, &headers)?;
-    let st = blocking(move || sdr.scanner(&body.action, body.index)).await?;
+    let st = if body.action == "free" {
+        let (hz, mode) = (body.freq_hz.unwrap_or(0), body.mode.unwrap_or_default());
+        blocking(move || sdr.tune_free(hz, &mode)).await?
+    } else {
+        blocking(move || sdr.scanner(&body.action, body.index)).await?
+    };
     Ok(Json(json!(st)))
 }
 
