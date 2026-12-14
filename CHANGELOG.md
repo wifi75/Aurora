@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Cascata orizzontale per il meteor scatter (#202, Marcel): in MSK144 (e FSK441, quando ci sara') il tempo scorre in orizzontale (le righe nuove entrano da destra) e la frequenza sta sull'asse verticale, come il grafico veloce di WSJT-X, cosi' si vede quanto dura ogni scia. Barre Rx e Tx orizzontali con clic, tasto destro/Maiusc+clic, trascinamento e frecce su/giu'; scala con gli Hz a sinistra e i secondi passati in basso; ora del periodo in alto. Lo spettro sotto la cascata, il righello e gli spot del cluster non si mostrano in questa vista. Opzione «Cascata orizzontale (MSK144)» in Impostazioni › Aspetto e avvisi › Cascata › Barre e frequenza, accesa di fabbrica; gli altri modi non cambiano. Il canvas si ruota con CSS, i tre renderer (WebGPU, WebGL2, Canvas 2D) restano com'erano.
+
 ### Corretto
 
 - Tx6 (scelte rapide DX, IOTA, POTA): con il tasto destro sul tastino la finestrella per cambiarlo restava tagliata dalla riga (non si vedeva e sembrava che tutto fosse bloccato). Ora si apre sopra tutto, in posizione fissa, e si salva e si chiude come prima. Inoltre chi aveva salvato le scelte di fabbrica vecchie (POTA, DX, SOTA) senza cambiarle passa a DX, IOTA, POTA.

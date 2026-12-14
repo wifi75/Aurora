@@ -142,6 +142,7 @@ export function WaterfallTab() {
           <Check label={t('wfs.periodLine')} hint={t('tip.wfs.periodLine')} checked={prefs.periodLine} onChange={(v) => set({ periodLine: v })} />
           <Check label={t('wft.stamp')} hint={t('tip.wft.stamp')} checked={prefs.timeStamp} onChange={(v) => set({ timeStamp: v })} />
           <Check label={t('wfs.freqOn')} hint={t('tip.wfs.freqOn')} checked={prefs.freq} onChange={(v) => set({ freq: v })} />
+          <Check label={t('wfs.meteorHorizontal')} hint={t('tip.wfs.meteorHorizontal')} checked={prefs.meteorHorizontal} onChange={(v) => set({ meteorHorizontal: v })} />
           <Cell>
             {/* i valori di fabbrica dei due programmi in un clic (WF_STYLES in lib/wfPrefs.ts) */}
             <button type="button" className="glass wfs-style" aria-pressed={activeStyle(prefs) === 'wsjtx'} title={t('tip.wfs.wsjtx')} onClick={() => useWfPrefs.getState().applyStyle('wsjtx')}>

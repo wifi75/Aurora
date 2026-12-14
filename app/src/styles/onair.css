@@ -8208,3 +8208,56 @@ html[data-theme='light'] .freq-picker-menu.glass {
 
 /* SDR (beta): segnale troppo forte all'ingresso della chiavetta, accanto al livello d'ingresso */
 .in-level .sdrb-overload { display: inline-block; padding: 0 4px; border-radius: 4px; border: 1px solid var(--danger); color: var(--danger); font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+
+/* cascata orizzontale (#202, MSK144): frequenza sull'asse verticale, barre Rx/Tx e linee del puntatore orizzontali */
+.wf-markers--vertical .wf-marker {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 1.4rem;
+  margin-left: 0;
+  margin-top: -0.7rem;
+  cursor: ns-resize;
+}
+.wf-markers--vertical .wf-marker--band {
+  margin-top: 0;
+  min-height: 6px;
+  border-left: 0;
+  border-right: 0;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+}
+.wf-markers--vertical .wf-marker--band::after { inset: -8px 0; }
+.wf-markers--vertical .wf-marker--nobars { border-color: transparent; }
+.wf-markers--vertical .wf-marker-line {
+  top: calc(50% - 1px);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 2px;
+}
+/* l'etichetta a sinistra, sopra la scala delle frequenze; la Tx piu' in la' per non coprire la Rx */
+.wf-markers--vertical .wf-marker-tag {
+  top: 50% !important;
+  bottom: auto;
+  left: 3.2rem;
+  transform: translateY(-50%);
+}
+.wf-markers--vertical .wf-marker--tx .wf-marker-tag { left: 7.6rem; }
+.wf-markers--vertical .wf-filter-shade { left: 0; right: 0; }
+.wf-markers--vertical .wf-hover-line {
+  top: auto;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 1px;
+}
+.wf-markers--vertical .wf-hover-freq {
+  top: auto;
+  right: 0.4rem;
+  transform: translateY(-50%);
+}

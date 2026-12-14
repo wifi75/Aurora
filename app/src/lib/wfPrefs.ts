@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_PALETTE, JTDX_PALETTES } from '../render/wfPalettes';
 import { browserStorage } from './theme';
+import { isHorizontalWaterfall } from './wfAxis';
 
 /** Un colore della tavolozza personalizzata: [r, g, b], 0-255. */
 export type PaletteColor = readonly [number, number, number];
@@ -45,6 +46,8 @@ export interface WfPrefs {
   styleApplied: boolean;
   /** Lo spettro sotto la cascata e' tornato su «Attuale» una volta (con «Cumulativo» restava quasi fermo). */
   spectrumLive: boolean;
+  /** «Cascata orizzontale» (#202): nei modi per meteor scatter (MSK144, FSK441) il tempo scorre in orizzontale. Gli altri modi non cambiano. */
+  meteorHorizontal: boolean;
 }
 
 export type WfSpeed = 'wsjtx' | 'jtdx';
@@ -110,6 +113,7 @@ export function defaultWfPrefs(): WfPrefs {
     mainPx: 72,
     styleApplied: true,
     spectrumLive: true,
+    meteorHorizontal: true,
   };
 }
 
@@ -148,7 +152,7 @@ export function readWfPrefs(storage: ReadableStorage): WfPrefs {
     if (!raw) return prefs;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     for (const key of Object.keys(WF_LIMITS) as NumericKey[]) prefs[key] = inRange(key, parsed[key], prefs[key]);
-    for (const key of ['scale', 'flatten', 'bars', 'periodLine', 'freq', 'timeStamp'] as const) {
+    for (const key of ['scale', 'flatten', 'bars', 'periodLine', 'freq', 'timeStamp', 'meteorHorizontal'] as const) {
       if (typeof parsed[key] === 'boolean') prefs[key] = parsed[key];
     }
     if (typeof parsed.mainPx === 'number' && Number.isFinite(parsed.mainPx)) prefs.mainPx = Math.min(600, Math.max(40, Math.round(parsed.mainPx)));
@@ -215,3 +219,9 @@ export const useWfPrefs = create<WfState>((set, get) => ({
     get().set({ ...WF_STYLES[style] });
   },
 }));
+
+/** La cascata del modo in uso e' orizzontale (opzione «Cascata orizzontale» e modo per meteor scatter). */
+export function useWfHorizontal(mode: string | undefined): boolean {
+  const option = useWfPrefs((s) => s.prefs.meteorHorizontal);
+  return isHorizontalWaterfall(mode, option);
+}

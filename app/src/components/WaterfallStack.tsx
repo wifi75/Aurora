@@ -4,9 +4,10 @@ import { getCat, getControls, postRxFrequency, postTxFrequency } from '../api/cl
 import { bandOf } from '../lib/format';
 import { filterWindowHz, signalBandwidthHz, signalStartOffsetHz } from '../lib/markers';
 import { registerSpectrum, spanFromPassband, useSpectrumSpan, visibleRange } from '../lib/spectrumFeed';
-import { useWfPrefs } from '../lib/wfPrefs';
+import { useWfHorizontal, useWfPrefs } from '../lib/wfPrefs';
 import { useStation, useStatusPick } from '../state/station';
 import { FrequencyMarkers } from './FrequencyMarkers';
+import { HorizontalWaterfallScale } from './HorizontalWaterfallScale';
 import { FrequencyRuler } from './FrequencyRuler';
 import { SpotMarkers } from './SpotMarkers';
 import { Waterfall } from './Waterfall';
@@ -27,6 +28,8 @@ export function WaterfallStack() {
   }, [passbandHz]);
   const switches = useQuery({ queryKey: ['controls'], queryFn: getControls, refetchInterval: 3000, retry: false }).data;
   const filterWindow = switches?.filter === true ? filterWindowHz(status?.mode, switches.hound === true) : null;
+  // cascata orizzontale (#202): in MSK144 il tempo scorre in orizzontale e la frequenza sta in verticale
+  const wfHorizontal = useWfHorizontal(status?.mode);
   return (
     <>
       <div className="wf-stack">
@@ -40,12 +43,13 @@ export function WaterfallStack() {
           filter={filterWindow}
           showBars={wf.bars}
           showFreq={wf.freq}
+          vertical={wfHorizontal}
           onRx={(hz) => void postRxFrequency(hz)}
           onTx={(hz) => void postTxFrequency(hz)}
         />
-        <SpotMarkers fMinHz={from} fMaxHz={to} dialHz={status?.dial_hz} onPick={(hz) => void postRxFrequency(hz)} />
+        {wfHorizontal ? <HorizontalWaterfallScale fMinHz={from} fMaxHz={to} /> : <SpotMarkers fMinHz={from} fMaxHz={to} dialHz={status?.dial_hz} onPick={(hz) => void postRxFrequency(hz)} />}
       </div>
-      <FrequencyRuler fMinHz={from} fMaxHz={to} decodes={decodes} rxHz={status?.rx_df} txHz={status?.tx_df} bandwidthHz={signalBandwidthHz(status?.mode)} startOffsetHz={signalStartOffsetHz(status?.mode)} />
+      {wfHorizontal ? null : <FrequencyRuler fMinHz={from} fMaxHz={to} decodes={decodes} rxHz={status?.rx_df} txHz={status?.tx_df} bandwidthHz={signalBandwidthHz(status?.mode)} startOffsetHz={signalStartOffsetHz(status?.mode)} />}
     </>
   );
 }

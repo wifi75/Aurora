@@ -23,6 +23,7 @@ import { BandsOpen } from '../components/BandsOpen';
 import type { ItemId } from '../lib/detached';
 import { useEditLayout } from '../lib/bottomLayout';
 import { FrequencyMarkers } from '../components/FrequencyMarkers';
+import { HorizontalWaterfallScale } from '../components/HorizontalWaterfallScale';
 import { FrequencyRuler } from '../components/FrequencyRuler';
 import { Log4omPanel, LogHeader } from '../components/Log4omPanel';
 import { PotaActivatorPanel } from '../components/PotaActivatorPanel';
@@ -73,7 +74,7 @@ import { PhoneLive } from './PhoneLive';
 import { DxMapPage } from './DxMapPage';
 import { useRadioDisplay } from '../lib/radioDisplay';
 import { registerSpectrum, spanFromPassband, useSpectrumSpan, visibleRange } from '../lib/spectrumFeed';
-import { useWfPrefs } from '../lib/wfPrefs';
+import { useWfHorizontal, useWfPrefs } from '../lib/wfPrefs';
 import { browserStorage } from '../lib/theme';
 import { applyCqPrefs, useCqPrefs } from '../lib/cqPrefs';
 import { useStation, useStatusPick } from '../state/station';
@@ -297,6 +298,8 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const heardCalls = decodes.slice(0, 300).map((d) => senderOf(d.text)?.call ?? '').filter(Boolean);
   const switches = useQuery({ queryKey: ['controls'], queryFn: getControls, refetchInterval: 3000, retry: false }).data;
   const filterWindow = switches?.filter === true ? filterWindowHz(status?.mode, switches.hound === true) : null;
+  // cascata orizzontale (#202): in MSK144 il tempo scorre in orizzontale e la frequenza sta in verticale
+  const wfHorizontal = useWfHorizontal(status?.mode);
   const layout = useLayout();
 
   const titles: Record<PanelId, string> = {
@@ -329,12 +332,13 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
                 filter={filterWindow}
                 showBars={wf.bars}
                 showFreq={wf.freq}
+                vertical={wfHorizontal}
                 onRx={(hz) => void setFrequency('Rx', hz, postRxFrequency)}
                 onTx={(hz) => void setFrequency('Tx', hz, postTxFrequency)}
               />
-              <SpotMarkers fMinHz={F_MIN_HZ} fMaxHz={F_MAX_HZ} dialHz={status?.dial_hz} onPick={(hz) => void setFrequency('Rx', hz, postRxFrequency)} />
+              {wfHorizontal ? <HorizontalWaterfallScale fMinHz={F_MIN_HZ} fMaxHz={F_MAX_HZ} /> : <SpotMarkers fMinHz={F_MIN_HZ} fMaxHz={F_MAX_HZ} dialHz={status?.dial_hz} onPick={(hz) => void setFrequency('Rx', hz, postRxFrequency)} />}
             </div>
-            <FrequencyRuler fMinHz={F_MIN_HZ} fMaxHz={F_MAX_HZ} decodes={decodes} rxHz={status?.rx_df} txHz={status?.tx_df} bandwidthHz={signalBandwidthHz(status?.mode)} startOffsetHz={signalStartOffsetHz(status?.mode)} />
+            {wfHorizontal ? null : <FrequencyRuler fMinHz={F_MIN_HZ} fMaxHz={F_MAX_HZ} decodes={decodes} rxHz={status?.rx_df} txHz={status?.tx_df} bandwidthHz={signalBandwidthHz(status?.mode)} startOffsetHz={signalStartOffsetHz(status?.mode)} />}
           </>
         );
       case 'station':

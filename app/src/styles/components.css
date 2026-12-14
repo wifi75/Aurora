@@ -1038,6 +1038,19 @@ button.primary {
 .wft-range-text { margin-left: auto; letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; }
 .waterfall--bar .wf-controls { display: none; }
 .wf-stamps { position: absolute; left: 0; width: 100%; pointer-events: none; z-index: 2; }
+/* cascata orizzontale (#202, MSK144): il canvas ha i lati scambiati (larga quanto il riquadro e' alto) ed e' ruotato, cosi' le righe nuove
+   entrano da destra e le frequenze basse stanno in basso; il renderer disegna come sempre */
+.wf-hwrap { position: relative; overflow: hidden; container-type: size; min-width: 0; }
+.waterfall .wf-hwrap > .wf-hcanvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100cqh;
+  height: 100cqw;
+  min-height: 0;
+  transform-origin: 0 0;
+  transform: translate(100cqw, 100cqh) matrix(0, -1, -1, 0, 0, 0);
+}
 /* la barra resta su una sola riga (scorre di lato se il pannello e' stretto): la cascata non si schiaccia */
 .wf-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 .wf-toolbar > * { flex: none; }
@@ -1435,3 +1448,20 @@ html:root:root .band-row .mode-switch-btn { height: 28px !important; min-height:
 .agent-card--t-donazioni{border-color:#34c172;box-shadow:0 18px 50px rgb(0 0 0/.55),0 0 26px rgb(52 193 114/.35)}.agent-card--t-donazioni .agent-card-band{background:radial-gradient(circle at 18% 50%,#0f5132,#06231a 72%)}.agent-card--t-donazioni .agent-card-deco:after{content:'\1F49A'}.agent-card--t-donazioni .agent-card-btn--main{background:#15803d;border-color:#15803d;color:#ffffff}
 .agent-card--t-contest{border-color:#27a0f5;box-shadow:0 18px 50px rgb(0 0 0/.55),0 0 26px rgb(39 160 245/.35)}.agent-card--t-contest .agent-card-band{background:repeating-linear-gradient(90deg,#0b2a4a 0 18px,#0a2340 18px 36px)}.agent-card--t-contest .agent-card-deco:after{content:'\1F3C6'}.agent-card--t-contest .agent-card-btn--main{background:#27a0f5;border-color:#27a0f5;color:#04223a}
 @keyframes agent-aurora{from{background-position:0 0}to{background-position:100% 0}}
+
+/* scala della cascata orizzontale (#202): Hz sul bordo sinistro, secondi a ritroso sul bordo basso; la cascata e' scura in entrambi i temi */
+.wf-hscale { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.wf-hscale-hz, .wf-hscale-s { position: absolute; }
+.wf-hscale-hz { left: 0; width: 8px; height: 1px; background: rgba(205, 220, 245, .85); }
+.wf-hscale-s { bottom: 0; width: 1px; height: 8px; background: rgba(205, 220, 245, .85); }
+.wf-hscale em {
+  position: absolute;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wf-bg) 70%, transparent);
+  color: #e1e8f5;
+  font: normal 10px/1.2 var(--font-data);
+  white-space: nowrap;
+}
+.wf-hscale-hz em { left: 10px; top: -0.6em; }
+.wf-hscale-s em { bottom: 9px; transform: translateX(-50%); }

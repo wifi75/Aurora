@@ -8,7 +8,7 @@ import { WATERFALL_WIDTH, rowsPerPixel } from '../render/webgl2';
 import { periodSecs } from '../lib/period';
 import { type SpectrumListener, useSpectrumSpan, visibleRange } from '../lib/spectrumFeed';
 import { useStatusPick } from '../state/station';
-import { ROW_SECS, WF_LIMITS, clampWf, paletteColors, useWfPrefs } from '../lib/wfPrefs';
+import { ROW_SECS, WF_LIMITS, clampWf, paletteColors, useWfHorizontal, useWfPrefs } from '../lib/wfPrefs';
 
 interface Props {
   /** Registra la funzione che riceve ogni riga di spettro; restituisce come annullare. */
@@ -56,13 +56,17 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
   const spanHz = useSpectrumSpan((s) => s.spanHz);
   const range = visibleRange(prefs.startHz, spanHz);
   // come `if(m_h2 > m_h - 30)` di JTDX: la cascata non sparisce mai del tutto
-  const specPercent = bare ? 0 : Math.min(prefs.spectrumPercent, MAX_SPECTRUM_SHARE);
+  // cascata orizzontale (#202, MSK144): il tempo scorre in orizzontale; lo spettro (frequenza in orizzontale) non ci starebbe e si toglie
+  const horizontal = useWfHorizontal(mode) && !bare && !spectrumPx;
+  const specPercent = bare || horizontal ? 0 : Math.min(prefs.spectrumPercent, MAX_SPECTRUM_SHARE);
 
   // le opzioni correnti per il ricevitore delle righe, che vive per tutta la vita del renderer
   // in trasmissione dalla radio non arriva audio: la cascata si ferma invece di scorrere nera (UN7MBV, 2026-11-10)
   const transmitting = useStatusPick(['transmitting'])?.transmitting === true;
-  const live = useRef({ prefs, from: range.from, to: range.to, mode, band, transmitting });
-  live.current = { prefs, from: range.from, to: range.to, mode, band, transmitting };
+  const live = useRef({ prefs, from: range.from, to: range.to, mode, band, transmitting, horizontal });
+  live.current = { prefs, from: range.from, to: range.to, mode, band, transmitting, horizontal };
+  // in orizzontale il canvas sta ruotato dentro questo riquadro, che ne prende il posto nell'impaginazione
+  const hwrapRef = useRef<HTMLDivElement>(null);
   // «Time stamp»: l'ora di ogni inizio di periodo scende con la cascata; `age` conta le righe arrivate dopo
   const stampsRef = useRef<HTMLCanvasElement>(null);
   const marks = useRef<Array<{ label: string; age: number }>>([]);
@@ -70,7 +74,7 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
   // rileggono solo al ridimensionamento (`ResizeObserver`) e quando cambia la quota dello spettro
   const layoutRef = useRef<{ top: number; mainW: number; mainH: number; plotW: number; plotH: number } | null>(null);
   const measure = () => {
-    const main = canvasRef.current;
+    const main = hwrapRef.current ?? canvasRef.current;
     const rect = plotRef.current?.getBoundingClientRect();
     layoutRef.current = { top: main?.offsetTop ?? 0, mainW: main?.clientWidth ?? 0, mainH: main?.clientHeight ?? 0, plotW: rect?.width ?? 0, plotH: rect?.height ?? 0 };
     return layoutRef.current;
@@ -96,6 +100,21 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
     const rpp = rowsPerPixel(main.height);
     ctx.font = `${Math.round(11 * dpr)}px 'IBM Plex Sans', system-ui, sans-serif`;
     ctx.textBaseline = 'top';
+    if (live.current.horizontal) {
+      // le righe scorrono da destra a sinistra: l'ora sta in alto, a sinistra della riga del suo periodo (la riga nuova e' a destra)
+      for (const m of marks.current) {
+        const x = Math.round(w - (m.age / rpp) * (w / Math.max(1, main.height)));
+        if (x < 0) continue;
+        const pad = 3 * dpr;
+        const tw = ctx.measureText(m.label).width;
+        const left = Math.max(0, x - tw - pad * 2 - 2 * dpr);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(left, 2 * dpr, tw + pad * 2, 14 * dpr);
+        ctx.fillStyle = '#e8f1ff';
+        ctx.fillText(m.label, left + pad, 4 * dpr);
+      }
+      return;
+    }
     for (const m of marks.current) {
       const y = Math.round((m.age / rpp) * (h / Math.max(1, main.height)));
       if (y > h) continue;
@@ -195,6 +214,11 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
         });
         const fit = () => {
           const dpr = window.devicePixelRatio || 1;
+          // ruotato, il riquadro di `getBoundingClientRect` ha i lati scambiati: valgono le misure senza la rotazione
+          if (live.current.horizontal) {
+            b.resize(Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr));
+            return;
+          }
           const rect = canvas.getBoundingClientRect();
           b.resize(Math.round(rect.width * dpr), Math.round(rect.height * dpr));
         };
@@ -209,6 +233,7 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
         if (plotRef.current) observer.observe(plotRef.current);
         // il riquadro intero: la barra sopra la cascata puo' spostarla senza cambiarne la misura
         if (boxRef.current) observer.observe(boxRef.current);
+        if (hwrapRef.current) observer.observe(hwrapRef.current);
 
         const pacer = new RowPacer();
         const periodAverage = new PeriodAverage();
@@ -271,7 +296,8 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
       observer?.disconnect();
       backend?.destroy();
     };
-  }, [register, attempt]);
+    // passando da verticale a orizzontale il canvas e' nuovo: si ricrea il renderer (la storia torna dall'anello condiviso)
+  }, [register, attempt, horizontal]);
 
   // Gain, Zero e tavolozza valgono subito su tutta la cascata gia' disegnata
   useEffect(() => {
@@ -330,8 +356,14 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
   // la barra dei comandi sopra la cascata (non sul telefono, dove lo spazio e' poco)
   const bar = !spectrumPx && !bare;
   return (
-    <div ref={boxRef} className={`waterfall${bar ? ' waterfall--bar' : ''}${prefs.spectrumPercent === 0 || bare ? ' waterfall--nospec' : ''}${bare ? ' waterfall--bare' : ''}`} data-backend={kind} data-phase={phase}>
-      <canvas key={attempt.key} ref={canvasRef} className="wf-main" style={{ flex: spectrumPx || specPercent === 0 ? '1 1 0px' : bar ? `0 1 ${prefs.mainPx}px` : `${100 - specPercent} 1 0px` }} role="img" aria-label={t('wf.aria')} title={t('tip.panel.waterfall')} />
+    <div ref={boxRef} className={`waterfall${bar ? ' waterfall--bar' : ''}${prefs.spectrumPercent === 0 || bare || horizontal ? ' waterfall--nospec' : ''}${horizontal ? ' waterfall--horizontal' : ''}${bare ? ' waterfall--bare' : ''}`} data-backend={kind} data-phase={phase}>
+      {horizontal ? (
+        <div ref={hwrapRef} className="wf-main wf-hwrap" style={{ flex: '1 1 0px' }}>
+          <canvas key={`h${attempt.key}`} ref={canvasRef} className="wf-hcanvas" role="img" aria-label={t('wf.aria')} title={t('tip.panel.waterfall')} />
+        </div>
+      ) : (
+        <canvas key={attempt.key} ref={canvasRef} className="wf-main" style={{ flex: spectrumPx || specPercent === 0 ? '1 1 0px' : bar ? `0 1 ${prefs.mainPx}px` : `${100 - specPercent} 1 0px` }} role="img" aria-label={t('wf.aria')} title={t('tip.panel.waterfall')} />
+      )}
       {bar && specPercent > 0 ? (
         <div
           className="wf-splitter"

@@ -2795,6 +2795,7 @@ export const NL_TEXTS: Record<string, string> = {
   "t.q8yimdbdjy": "[[ctl.agc]]: zwakke signalen naast sterke stations",
   "t.q9ba3kic5a": "De balk boven de waterval",
   "t.q9xpjxexiy": "In SSTV zendt F1 en stopt Esc. In PSK · RTTY · CW opent en houdt de RX/TX-knop of de Pause-toets het zenden vast, Esc stopt het en dubbel Esc breekt het meteen af.",
+  "t.qblcndvjtu": "[[wfs.bars]] · [[wfs.meteorHorizontal]] (standaard aan): alleen in MSK144 (en FSK441) loopt de waterval horizontaal: nieuwe regels komen van rechts, de frequentie staat op de verticale as (lage onderaan) met de Hz links en de verstreken seconden onderaan, zoals de snelle grafiek van WSJT-X. Zo zie je hoe lang elke meteorping duurt. De Rx- en Tx-balken worden horizontaal: klik om af te stemmen, rechtermuisknop of Shift+klik voor Tx, slepen en pijltjes omhoog/omlaag zoals altijd. Het spectrum onder de waterval, de liniaal en de clusterspots worden niet getoond. Andere modi veranderen niet; uit, dan ziet ook MSK144 er weer uit als FT8.",
   "t.qdbeun6jt3": "[[wfs.specPct]] (fabriek 30) toont het spectrum onder de waterval; kies in [[wfs.specMode]] [[wfs.current]] of [[wfs.cumulative]] (het gemiddelde van de periode).",
   "t.qe282dzi7r": "Druk na het wijzigen van de vakjes in de tabel op “[[sw.save]]” onderaan: zolang je niet opslaat, veranderen de lijsten niet.",
   "t.qeuatmdqtg": "“[[digi.band.clear]]”: maakt de lijst, de geschiedenis en de roepnamen op de waterval leeg; de signalen die er nog zijn, verschijnen vanzelf opnieuw. Handig na een bandwissel of om schoon te beginnen.",
