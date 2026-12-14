@@ -31,6 +31,8 @@ pub enum SdrError {
     InvalidConfig(String),
     /// Lettura di un file o altro errore di ingresso/uscita.
     Io(String),
+    /// Il PLL del sintonizzatore non si aggancia alla frequenza centrale chiesta (Hz); `tuner` e' il tipo (R820T, R828D, «?» se non noto).
+    PllUnlocked { center_hz: u64, tuner: String },
     /// Qualunque altro errore del pilota.
     Other(String),
 }
@@ -44,6 +46,11 @@ impl std::fmt::Display for SdrError {
             SdrError::Unsupported(s) => write!(f, "non supportato: {s}"),
             SdrError::InvalidConfig(s) => write!(f, "impostazione non valida: {s}"),
             SdrError::Io(s) => write!(f, "errore di lettura: {s}"),
+            SdrError::PllUnlocked { center_hz, tuner } => write!(
+                f,
+                "il sintonizzatore {tuner} non si aggancia a {:.3} MHz (tuner PLL did not lock)",
+                *center_hz as f64 / 1e6
+            ),
             SdrError::Other(s) => write!(f, "errore della chiavetta: {s}"),
         }
     }

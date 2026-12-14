@@ -20,6 +20,8 @@ export function sdrStatusText(s: SdrStatus, t: T): string {
       return t('aud.sdr.noDevice');
     case 'retrying':
       return t('aud.sdr.retrying', { reason });
+    case 'tuner_unlocked':
+      return t('aud.sdr.tunerUnlocked', { freq: (s.dial_hz / 1e6).toFixed(3) });
     case 'failed':
       return t('aud.sdr.failed', { reason });
     case 'disabled':

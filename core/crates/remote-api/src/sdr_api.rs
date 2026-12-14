@@ -645,6 +645,8 @@ pub enum SdrState {
     Retrying,
     /// Fermo per un errore interno: serve scegliere di nuovo l'ingresso.
     Failed,
+    /// Il PLL del sintonizzatore non si aggancia a questa frequenza (provati piu' spostamenti): si riprova al prossimo cambio di frequenza.
+    TunerUnlocked,
 }
 
 /// Come la chiavetta riceve la frequenza scelta.

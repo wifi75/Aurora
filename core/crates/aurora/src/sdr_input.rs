@@ -325,7 +325,11 @@ fn apply_rx_status(st: &mut SdrStatus, s: &RxStatus) {
             st.message = None;
         }
         RxStatus::Retrying(e) => {
-            st.state = if *e == SdrError::NotFound { SdrState::NoDevice } else { SdrState::Retrying };
+            st.state = match e {
+                SdrError::NotFound => SdrState::NoDevice,
+                SdrError::PllUnlocked { .. } => SdrState::TunerUnlocked,
+                _ => SdrState::Retrying,
+            };
             st.branch = None;
             st.message = Some(e.to_string());
         }
@@ -558,6 +562,8 @@ pub struct SdrManager {
     monitor_opener: MonitorOpener,
     /// Gli ultimi errori e avvisi del ricevitore.
     errors: Mutex<VecDeque<SdrErrorEntry>>,
+    /// Il tipo di sintonizzatore dell'ultima chiavetta vista (dal nome in ricezione o dall'errore di aggancio), per la diagnostica.
+    tuner_kind: Mutex<Option<String>>,
     /// Thread avviati da questo gestore (elenco e sintonia): servono alle prove («spento = nessun thread»).
     threads: AtomicUsize,
     /// Chi decide la frequenza adesso e la memoria in uso.
@@ -601,6 +607,7 @@ impl SdrManager {
             status: Mutex::new(SdrStatus::default()),
             devices: Mutex::new(Vec::new()),
             tuner: Mutex::new(Tuner::default()),
+            tuner_kind: Mutex::new(None),
             station: Mutex::new((0, String::new())),
             active: Mutex::new(None),
             stats: Mutex::new(None),
@@ -968,6 +975,18 @@ impl SdrManager {
     }
 
     fn set_rx_status(&self, s: &RxStatus) {
+        match s {
+            RxStatus::Running(info) => {
+                // il nome e' «modello (sintonizzatore)»
+                if let Some(t) = info.name.rsplit_once('(').and_then(|(_, t)| t.strip_suffix(')')) {
+                    *lock(&self.tuner_kind) = Some(t.to_string());
+                }
+            }
+            RxStatus::Retrying(SdrError::PllUnlocked { tuner, .. }) if tuner != "?" => {
+                *lock(&self.tuner_kind) = Some(tuner.clone());
+            }
+            _ => {}
+        }
         match s {
             RxStatus::Retrying(e) => self.push_error(e.to_string()),
             RxStatus::Failed(m) | RxStatus::Warning(m) => self.push_error(m.clone()),
@@ -1354,6 +1373,9 @@ impl SdrManager {
             "cpu_pct": st.cpu_pct,
             "dropped": st.dropped,
             "samples": st.samples,
+            "tuner": lock(&self.tuner_kind).clone(),
+            "center_hz": lock(&self.stats).as_ref().and_then(|s| s.center_hz()),
+            "pll_failures": lock(&self.stats).as_ref().map_or(0, |s| s.pll_failures()),
             "message": st.message,
             "errors": st.errors,
             "monitor": st.monitor.is_some(),

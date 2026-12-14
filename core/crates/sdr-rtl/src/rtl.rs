@@ -36,6 +36,30 @@ fn map_err(e: rtlsdr_nusb::Error) -> SdrError {
     }
 }
 
+/// Il nome del sintonizzatore (per lo stato e la diagnostica).
+fn tuner_name(t: TunerKind) -> &'static str {
+    match t {
+        TunerKind::R820T => "R820T",
+        TunerKind::R828D => "R828D",
+        #[allow(unreachable_patterns)]
+        _ => "?",
+    }
+}
+
+/// Come [`map_err`], ma il mancato aggancio del PLL del sintonizzatore diventa [`SdrError::PllUnlocked`] con la frequenza chiesta.
+///
+/// Nel pilota (`rtlsdr-nusb` 0.3.1, `tuners::set_pll`) il bit di aggancio si legge due volte (la seconda dopo aver alzato la corrente del VCO,
+/// come librtlsdr); se resta spento la configurazione si interrompe prima di scrivere la frequenza intermedia nel demodulatore e la
+/// configurazione resta «sconosciuta». librtlsdr invece lo scrive soltanto nel registro e va avanti: qui non si puo' fare (la configurazione
+/// e' a meta'), quindi si riprova a un'altra frequenza centrale (lo fa il thread di ricezione) e, se non basta, lo si dice chiaro.
+fn map_tune_err(e: rtlsdr_nusb::Error, center_hz: u64, tuner: &str) -> SdrError {
+    if matches!(e, rtlsdr_nusb::Error::PllUnlocked) {
+        SdrError::PllUnlocked { center_hz, tuner: tuner.to_string() }
+    } else {
+        map_err(e)
+    }
+}
+
 fn gain_config(g: Gain) -> GainConfig {
     match g {
         Gain::Auto => GainConfig::Auto,
@@ -91,7 +115,8 @@ impl RtlSource {
             DeviceSelector::Index(i) => builder.index(*i),
             DeviceSelector::Serial(s) => builder.serial(s.clone()),
         };
-        let device = builder.open().wait().map_err(map_err)?;
+        // a 100 MHz il sintonizzatore non e' ancora noto: un mancato aggancio qui riporta 100 MHz e il sintonizzatore «?»
+        let device = builder.open().wait().map_err(|e| map_tune_err(e, 100_000_000, "?"))?;
         let info = device.info().clone();
         let mut src = RtlSource {
             device,
@@ -139,12 +164,7 @@ pub fn direct_sampling_policy(v4: bool, wanted: DirectMode) -> DirectSampling {
 
 impl IqSource for RtlSource {
     fn info(&self) -> SourceInfo {
-        let tuner = match self.tuner {
-            TunerKind::R820T => "R820T",
-            TunerKind::R828D => "R828D",
-            #[allow(unreachable_patterns)]
-            _ => "?",
-        };
+        let tuner = tuner_name(self.tuner);
         let model = if self.v4 {
             "RTL-SDR Blog V4"
         } else {
@@ -169,7 +189,8 @@ impl IqSource for RtlSource {
 
     fn set_center(&mut self, hz: u64) -> Result<(), SdrError> {
         // il ramo (diretto o sintonizzatore) lo sceglie il pilota dalla frequenza: qui basta la frequenza
-        self.device.set_frequency_hz(hz).wait().map_err(map_err)?;
+        let tuner = tuner_name(self.tuner);
+        self.device.set_frequency_hz(hz).wait().map_err(|e| map_tune_err(e, hz, tuner))?;
         self.center_hz = hz;
         Ok(())
     }

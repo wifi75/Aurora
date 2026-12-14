@@ -3341,6 +3341,7 @@ aud.sdr.connected,RTL-SDR connected: {device} ({branch}),RTL-SDR verbonden: {dev
 aud.sdr.opening,RTL-SDR: opening the dongle…,RTL-SDR: de dongle wordt geopend…
 aud.sdr.noDevice,"RTL-SDR: no dongle connected, retrying every 2 seconds","RTL-SDR: geen dongle aangesloten, nieuwe poging elke 2 seconden"
 aud.sdr.retrying,"RTL-SDR disconnected, retrying every 2 seconds: {reason}","RTL-SDR losgekoppeld, nieuwe poging elke 2 seconden: {reason}"
+aud.sdr.tunerUnlocked,RTL-SDR: the tuner cannot lock at {freq} MHz (several center frequencies tried). The dongle cannot receive this frequency: try another band; Aurora retries at the next frequency change.,RTL-SDR: de tuner vergrendelt niet op {freq} MHz (meerdere middenfrequenties geprobeerd). De stick ontvangt deze frequentie niet: probeer een andere band; Aurora probeert opnieuw bij de volgende frequentiewijziging.
 aud.sdr.failed,RTL-SDR stopped by an error: choose the input again. {reason},RTL-SDR gestopt door een fout: kies de ingang opnieuw. {reason}
 aud.sdr.off,RTL-SDR: receiver off,RTL-SDR: ontvanger uit
 aud.sdr.branch.direct_sampling,direct sampling,directe sampling

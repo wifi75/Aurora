@@ -44,6 +44,12 @@ describe('SdrStatusLine', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('RTL-SDR scollegata, riprovo ogni 2 secondi: chiavetta SDR scollegata');
   });
 
+  it('explains a tuner that cannot lock at the frequency instead of retrying forever', async () => {
+    vi.mocked(getSdrStatus).mockResolvedValue({ ...base, state: 'tuner_unlocked', dial_hz: 50_313_000, message: 'il sintonizzatore R820T non si aggancia' });
+    render(<SdrStatusLine input="RTL-SDR (RTL2838UHIDIR)" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('il sintonizzatore non si aggancia a 50.313 MHz');
+  });
+
   it('stays hidden and asks nothing for the other inputs', () => {
     render(<SdrStatusLine input="Microfono USB" />);
     expect(screen.queryByRole('status')).toBeNull();

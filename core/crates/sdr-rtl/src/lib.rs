@@ -26,4 +26,4 @@ pub const DRIVER: &str = "rtlsdr-nusb 0.3.1";
 pub use source::{
     DeviceEntry, DeviceSelector, DirectMode, Gain, IqSource, SdrError, SourceFactory, SourceInfo, Tuning, cu8_to_f32, f32_to_cu8,
 };
-pub use worker::{AudioSink, CLIP_AT, IqTap, RxCommand, RxConfig, RxHandle, RxStats, RxStatus, StatusSink, iq_level, start};
+pub use worker::{AudioSink, CLIP_AT, IqTap, RxCommand, RxConfig, RxHandle, RxStats, RxStatus, StatusSink, iq_level, pll_offsets, start};

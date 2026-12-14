@@ -29,6 +29,12 @@ const RATE_MIN_PART: f64 = 0.9;
 
 /// Ogni quanto si riprova ad aprire la chiavetta dopo un errore o uno scollegamento.
 pub const RETRY_EVERY: Duration = Duration::from_secs(2);
+/// Attesa tra un tentativo e l'altro quando il PLL del sintonizzatore non si aggancia (si prova subito un altro spostamento).
+const PLL_RETRY_WAIT: Duration = Duration::from_millis(200);
+/// Lo spostamento piu' grande provato quando il PLL non si aggancia, come parte della frequenza di campionamento (il segnale resta ben
+/// dentro la banda dell'IQ).
+const PLL_MAX_OFFSET_PART: f64 = 0.35;
+
 /// Attesa massima di una lettura: tiene il thread pronto a fermarsi e a ricevere comandi.
 const READ_TIMEOUT: Duration = Duration::from_millis(100);
 /// Quanto si aspetta, alla chiusura, che il thread finisca prima di lasciarlo andare da solo.
@@ -39,7 +45,8 @@ const STOP_WAIT: Duration = Duration::from_secs(3);
 pub enum RxStatus {
     Opening,
     Running(SourceInfo),
-    /// Errore (chiavetta assente, staccata, occupata...): si riprova da soli.
+    /// Errore (chiavetta assente, staccata, occupata...): si riprova da soli. Con [`SdrError::PllUnlocked`] invece gli spostamenti
+    /// alternativi sono gia' stati provati tutti: il ricevitore aspetta un cambio di frequenza (o di ppm) prima di riprovare.
     Retrying(SdrError),
     /// Il thread si e' fermato per un errore interno.
     Failed(String),
@@ -144,6 +151,10 @@ pub struct RxStats {
     processing: AtomicBool,
     /// Campioni al secondo arrivati nell'ultima finestra di misura (0 = non ancora misurati).
     rate_in: AtomicU32,
+    /// L'ultima frequenza centrale chiesta alla chiavetta (Hz, 0 = nessuna).
+    center_hz: AtomicU64,
+    /// I mancati agganci del PLL del sintonizzatore dall'ultimo cambio di frequenza (0 = nessuno).
+    pll_failures: AtomicU32,
 }
 
 impl RxStats {
@@ -187,6 +198,19 @@ impl RxStats {
             0 => None,
             r => Some(r),
         }
+    }
+
+    /// L'ultima frequenza centrale chiesta alla chiavetta (Hz); `None` prima della prima apertura.
+    pub fn center_hz(&self) -> Option<u64> {
+        match self.center_hz.load(Ordering::Relaxed) {
+            0 => None,
+            c => Some(c),
+        }
+    }
+
+    /// I mancati agganci del PLL dall'ultimo cambio di frequenza (ogni uno e' un tentativo a un'altra frequenza centrale).
+    pub fn pll_failures(&self) -> u32 {
+        self.pll_failures.load(Ordering::Relaxed)
     }
 
     pub fn set_channel_dbfs(&self, db: f32) {
@@ -389,6 +413,30 @@ fn sleep_unless_stopped(d: Duration, stop: &AtomicBool) {
     }
 }
 
+/// Gli spostamenti (Hz) da provare quando il PLL del sintonizzatore non si aggancia: prima quello scelto, poi quello opposto, poi spostamenti
+/// piu' grandi verso il basso e verso l'alto (la frequenza del VCO cambia con la centrale: vicino agli estremi del suo campo un chip puo'
+/// non agganciarsi). Mai 0 (il picco in continua starebbe sul segnale) e mai oltre il 35% del campionamento.
+pub fn pll_offsets(base: i32, sample_rate: u32) -> Vec<i32> {
+    let limit = (f64::from(sample_rate) * PLL_MAX_OFFSET_PART) as i32;
+    let half = limit / 2;
+    let mut out = vec![base];
+    for o in [-base, base - half, base + half, -limit, limit] {
+        if o != 0 && o.abs() <= limit && !out.contains(&o) {
+            out.push(o);
+        }
+    }
+    out
+}
+
+/// La catena per `config`, con de-enfasi, squelch e pulizia.
+fn make_chain(config: &RxConfig) -> Result<RxChain, String> {
+    let mut chain = RxChain::new(config.chain()).map_err(|e| e.to_string())?;
+    chain.set_deemphasis(config.deemphasis_us);
+    chain.set_squelch(config.squelch_db);
+    chain.set_clean(config.clean);
+    Ok(chain)
+}
+
 /// Applica un comando: alla catena subito, alla sorgente se aperta.
 fn apply(
     cmd: RxCommand,
@@ -470,16 +518,21 @@ fn run(
     stats: &RxStats,
     tap: &Mutex<Option<IqTap>>,
 ) {
-    let mut chain = match RxChain::new(config.chain()) {
+    let mut chain = match make_chain(&config) {
         Ok(c) => c,
         Err(e) => {
-            status(&RxStatus::Failed(e.to_string()));
+            status(&RxStatus::Failed(e));
             return;
         }
     };
-    chain.set_deemphasis(config.deemphasis_us);
-    chain.set_squelch(config.squelch_db);
-    chain.set_clean(config.clean);
+    // il PLL del sintonizzatore che non si aggancia: si prova un altro spostamento; finiti tutti si aspetta un cambio di frequenza
+    let base_offset = config.offset_hz;
+    let offsets: Vec<i32> = pll_offsets(base_offset, config.sample_rate)
+        .into_iter()
+        .filter(|&o| make_chain(&RxConfig { offset_hz: o, ..config.clone() }).is_ok())
+        .collect();
+    let mut pll_try = 0usize;
+    let mut parked = false;
     let rate = f64::from(config.sample_rate.max(1));
     let mut buf = vec![Complex32::new(0.0, 0.0); config.block_samples.max(256)];
     let mut out: Vec<f32> = Vec::with_capacity(buf.len() / 40 + 16);
@@ -487,13 +540,39 @@ fn run(
     while !stop.load(Ordering::SeqCst) {
         // i comandi arrivati mentre la chiavetta manca valgono per la prossima apertura
         while let Ok(cmd) = commands.try_recv() {
+            // un'altra frequenza (o un'altra correzione dell'oscillatore) rimette in gioco tutti gli spostamenti
+            if matches!(cmd, RxCommand::Dial(_) | RxCommand::Ppm(_)) {
+                pll_try = 0;
+                parked = false;
+                stats.pll_failures.store(0, Ordering::Relaxed);
+            }
             if let Err(e) = apply(cmd, &mut config, &mut chain, None) {
                 status(&RxStatus::Warning(e.to_string()));
             }
         }
+        if parked {
+            sleep_unless_stopped(READ_TIMEOUT, stop);
+            continue;
+        }
+        if let Some(&want) = offsets.get(pll_try)
+            && want != config.offset_hz
+        {
+            let next = RxConfig { offset_hz: want, ..config.clone() };
+            if let Ok(c) = make_chain(&next) {
+                config = next;
+                chain = c;
+            }
+        }
         status(&RxStatus::Opening);
+        stats.center_hz.store(config.center_hz(), Ordering::Relaxed);
         let mut source = match factory.open(&config.tuning()) {
             Ok(s) => s,
+            Err(e @ SdrError::PllUnlocked { .. }) => {
+                parked = pll_unlocked(&e, &mut pll_try, offsets.len(), stats, status);
+                last_error = Some(e);
+                sleep_unless_stopped(PLL_RETRY_WAIT, stop);
+                continue;
+            }
             Err(e) => {
                 if last_error.as_ref() != Some(&e) {
                     tracing::info!("ricevitore SDR: {e}");
@@ -523,11 +602,16 @@ fn run(
             let mut err = None;
             while let Ok(cmd) = commands.try_recv() {
                 let was_dial = matches!(cmd, RxCommand::Dial(_));
+                if was_dial {
+                    stats.pll_failures.store(0, Ordering::Relaxed);
+                    pll_try = offsets.iter().position(|&o| o == config.offset_hz).unwrap_or(0);
+                }
                 if let Err(e) = apply(cmd, &mut config, &mut chain, Some(&mut source)) {
                     err = Some(e);
                     break;
                 }
                 if was_dial {
+                    stats.center_hz.store(config.center_hz(), Ordering::Relaxed);
                     // la carta del ramo (diretto, convertitore) puo' cambiare con la frequenza
                     status(&RxStatus::Running(source.info()));
                 }
@@ -588,6 +672,11 @@ fn run(
         source.close();
         match failure {
             None => return,
+            Some(e @ SdrError::PllUnlocked { .. }) => {
+                parked = pll_unlocked(&e, &mut pll_try, offsets.len(), stats, status);
+                last_error = Some(e);
+                sleep_unless_stopped(PLL_RETRY_WAIT, stop);
+            }
             Some(e) => {
                 tracing::warn!("ricevitore SDR: {e}, si riprova");
                 status(&RxStatus::Retrying(e.clone()));
@@ -595,6 +684,21 @@ fn run(
                 sleep_unless_stopped(RETRY_EVERY, stop);
             }
         }
+    }
+}
+
+/// Un mancato aggancio del PLL: si conta e si passa allo spostamento dopo. Vero se erano finiti (il ricevitore si ferma e aspetta un cambio di
+/// frequenza: lo stato porta l'errore chiaro invece di riprovare all'infinito).
+fn pll_unlocked(e: &SdrError, pll_try: &mut usize, tries: usize, stats: &RxStats, status: &StatusSink) -> bool {
+    stats.pll_failures.fetch_add(1, Ordering::Relaxed);
+    *pll_try += 1;
+    if *pll_try < tries {
+        tracing::info!("ricevitore SDR: {e}, si prova un altro spostamento ({}/{tries})", *pll_try + 1);
+        false
+    } else {
+        tracing::warn!("ricevitore SDR: {e}; provati {tries} spostamenti, si aspetta un'altra frequenza");
+        status(&RxStatus::Retrying(e.clone()));
+        true
     }
 }
 

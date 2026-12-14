@@ -582,3 +582,125 @@ fn lo_squelch_chiude_il_rumore_e_apre_sul_segnale() {
     let out = run(&mut noise, &mut c, 0.3, 16_384);
     assert!(out[4_800..].iter().any(|v| v.abs() > 1e-6));
 }
+
+fn pll_error(center_hz: u64) -> SdrError {
+    SdrError::PllUnlocked { center_hz, tuner: "R820T".into() }
+}
+
+/// Il PLL non si aggancia alla centrale scelta (dial + 50 kHz): il thread riprova con lo spostamento opposto, riceve e la catena segue
+/// (il tono 1 kHz sopra la portante esce ancora a 1 kHz in USB).
+#[test]
+fn pll_non_agganciato_si_riprova_con_un_altro_spostamento() {
+    let tried: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+    let tried_f = Arc::clone(&tried);
+    let factory = FnFactory(move |t: &sdr_rtl::Tuning| {
+        if let Ok(mut v) = tried_f.lock() {
+            v.push(t.center_hz);
+        }
+        if t.center_hz == DIAL + 50_000 {
+            return Err(pll_error(t.center_hz));
+        }
+        let src = SynthSource::new(t.sample_rate, t.center_hz)
+            .with_signal(SynthSignal::Tone { rf_hz: DIAL as f64 + 1_000.0, amplitude: 0.1 })
+            .realtime(true);
+        Ok(Box::new(src) as Box<dyn IqSource>)
+    });
+    let audio: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
+    let au = Arc::clone(&audio);
+    let statuses: Arc<Mutex<Vec<RxStatus>>> = Arc::new(Mutex::new(Vec::new()));
+    let st = Arc::clone(&statuses);
+    let cfg = RxConfig { dial_hz: DIAL, ..RxConfig::default() };
+    let mut h = match sdr_rtl::start(
+        Box::new(factory),
+        cfg,
+        Arc::new(move |s: &[f32], _| {
+            if let Ok(mut v) = au.lock() {
+                v.extend_from_slice(s);
+            }
+        }),
+        Arc::new(move |s: &RxStatus| {
+            if let Ok(mut v) = st.lock() {
+                v.push(s.clone());
+            }
+        }),
+    ) {
+        Ok(h) => h,
+        Err(e) => panic!("avvio: {e}"),
+    };
+    let stats = h.stats();
+    let t0 = Instant::now();
+    while audio.lock().map_or(0, |v| v.len()) < 48_000 && t0.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    h.stop();
+    let tried = tried.lock().map(|v| v.clone()).unwrap_or_default();
+    assert_eq!(tried, vec![DIAL + 50_000, DIAL - 50_000], "centrali provate");
+    assert_eq!(stats.center_hz(), Some(DIAL - 50_000));
+    assert_eq!(stats.pll_failures(), 1);
+    let v = statuses.lock().map(|v| v.clone()).unwrap_or_default();
+    assert!(v.iter().any(|s| matches!(s, RxStatus::Running(_))), "{v:?}");
+    assert!(!v.iter().any(|s| matches!(s, RxStatus::Retrying(_))), "nessun errore mostrato se il secondo tentativo riesce: {v:?}");
+    // frequenza del tono dall'audio (passaggi per lo zero nell'ultimo mezzo secondo)
+    let a = audio.lock().map(|v| v.clone()).unwrap_or_default();
+    assert!(a.len() >= 48_000, "audio: {}", a.len());
+    let tail = &a[a.len() - 24_000..];
+    let crossings = tail.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count();
+    let hz = crossings as f64 / 2.0 / 0.5;
+    assert!((900.0..1100.0).contains(&hz), "tono a {hz} Hz");
+}
+
+/// Il PLL non si aggancia mai: provati tutti gli spostamenti il thread si ferma con l'errore chiaro (niente giro infinito) e riprova solo
+/// quando cambia la frequenza.
+#[test]
+fn pll_mai_agganciato_non_cicla_e_riprova_al_cambio_di_frequenza() {
+    let opens = Arc::new(AtomicUsize::new(0));
+    let opens_f = Arc::clone(&opens);
+    let factory = FnFactory(move |t: &sdr_rtl::Tuning| {
+        opens_f.fetch_add(1, Ordering::SeqCst);
+        Err(pll_error(t.center_hz))
+    });
+    let statuses: Arc<Mutex<Vec<RxStatus>>> = Arc::new(Mutex::new(Vec::new()));
+    let st = Arc::clone(&statuses);
+    let cfg = RxConfig { dial_hz: 50_313_000, ..RxConfig::default() };
+    let tries = sdr_rtl::pll_offsets(cfg.offset_hz, cfg.sample_rate).len();
+    assert!(tries >= 4, "spostamenti: {tries}");
+    let mut h = match sdr_rtl::start(
+        Box::new(factory),
+        cfg,
+        Arc::new(|_: &[f32], _| {}),
+        Arc::new(move |s: &RxStatus| {
+            if let Ok(mut v) = st.lock() {
+                v.push(s.clone());
+            }
+        }),
+    ) {
+        Ok(h) => h,
+        Err(e) => panic!("avvio: {e}"),
+    };
+    let stats = h.stats();
+    let parked = |v: &Mutex<Vec<RxStatus>>| {
+        v.lock().map_or(0, |v| v.iter().filter(|s| matches!(s, RxStatus::Retrying(SdrError::PllUnlocked { .. }))).count())
+    };
+    let t0 = Instant::now();
+    while parked(&statuses) == 0 && t0.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(opens.load(Ordering::SeqCst), tries, "un tentativo per spostamento");
+    assert_eq!(stats.pll_failures() as usize, tries);
+    // fermo: nessun altro tentativo (prima si riprovava ogni 2 s all'infinito)
+    std::thread::sleep(Duration::from_millis(2_500));
+    assert_eq!(opens.load(Ordering::SeqCst), tries, "nessun tentativo senza un cambio di frequenza");
+    let last = statuses.lock().ok().and_then(|v| v.last().cloned());
+    assert!(matches!(last, Some(RxStatus::Retrying(SdrError::PllUnlocked { .. }))), "{last:?}");
+    if let Some(RxStatus::Retrying(e)) = &last {
+        assert!(e.to_string().contains("R820T"), "{e}");
+    }
+    // un'altra banda: si riprova da capo
+    h.send(RxCommand::Dial(144_174_000));
+    let t1 = Instant::now();
+    while parked(&statuses) < 2 && t1.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    h.stop();
+    assert_eq!(opens.load(Ordering::SeqCst), 2 * tries, "nuovo giro di tentativi al cambio di frequenza");
+}

@@ -1321,7 +1321,7 @@ export async function getAudioDevices(): Promise<AudioDevices> {
 }
 
 /** Lo stato della chiavetta RTL-SDR usata come ingresso (ricevitore SDR diretto). */
-export type SdrState = 'disabled' | 'held' | 'off' | 'opening' | 'connected' | 'no_device' | 'retrying' | 'failed';
+export type SdrState = 'disabled' | 'held' | 'off' | 'opening' | 'connected' | 'no_device' | 'retrying' | 'tuner_unlocked' | 'failed';
 export type SdrBranch = 'direct_sampling' | 'hf_converter' | 'tuner';
 
 export interface SdrStatus {
