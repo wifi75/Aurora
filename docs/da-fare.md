@@ -4,6 +4,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Adesso
 - [ ] 1.6.17 pubblicata (2026-12-14): CAT Hamlib riallineato (pacchetto E91C4EB3), SDR piu' leggero (rapporto 84D403C0), Tx6 DX/IOTA/POTA, colori piu' leggibili; avvisare il Portale - lo fa il proprietario
+- [ ] 1.6.23 pubblicata (2026-12-15): avvisare F1DSZ (#209, #210, suono «QSO a log» dalla finestra principale); Portale da aggiornare con le Statistiche del log.
 - [ ] 1.6.22 pubblicata (2026-12-15): avvisare Sylvian (#191, R828D e SoapySDR), Luc (#199, SoapySDR e filtri di Attivita' di banda), Pere (#200, tasto destro su Auto), Vladimir (#201, manopola IC-820H), IK5PWJ (#205, QSO non importati, totale del Log, decodifiche tenute), Marcel (#207, SNR come WSJT-X e colonne a finestra stretta).
 - [ ] 1.6.16 pubblicata (2026-12-13): avvisare Les (#189, SSTV MP73), Marcel F5DQK (WSPR, paese giusto di chi trasmette, email), Roberto (#196, VFO B con Cat4OM), Sylvian (#191, RTL-SDR in beta) e il Portale - lo fa il proprietario
 - [ ] 1.6.15 pubblicata (2026-12-12): avvisare Marcel F5DQK (email): opzione «Righe compatte» (Impostazioni › Aspetto › Lista e unita', spenta di fabbrica) pubblicata nella 1.6.15, da avvisare (lo fa il proprietario); Guida con cinque pagine nuove per chi comincia.

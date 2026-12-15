@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.23',
-    released: '2026-12-15T21:00:00Z',
+    released: '2026-12-15T20:39:03Z',
     kind: 'new',
     featured: true,
     title: [
@@ -52,7 +52,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.23',
-    released: '2026-12-15T21:00:00Z',
+    released: '2026-12-15T20:39:03Z',
     kind: 'fixed',
     title: [
       "Suono «QSO a log» sempre",
@@ -73,7 +73,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.23',
-    released: '2026-12-15T21:00:00Z',
+    released: '2026-12-15T20:39:03Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
