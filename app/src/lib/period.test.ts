@@ -86,4 +86,14 @@ describe('FST4 and FST4W periods', () => {
     expect(modeBase('FT8')).toBe('FT8');
     expect(modeBase('Q65-30A')).toBe('Q65-30A');
   });
+
+  it('reads the Q65 period from the mode name (#204)', () => {
+    expect(periodSecs('Q65-15A')).toBe(15);
+    expect(periodSecs('Q65-30B')).toBe(30);
+    expect(periodSecs('Q65-60A')).toBe(60);
+    expect(periodSecs('q65-120d')).toBe(120);
+    expect(periodSecs('Q65-300E')).toBe(300);
+    expect(periodSecs('Q65')).toBe(30);
+    expect(periodPosition(Date.UTC(2026, 0, 1, 13, 0, 59), 'Q65-60A')).toMatchObject({ seconds: 59, length: 60 });
+  });
 });

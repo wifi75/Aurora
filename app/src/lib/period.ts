@@ -33,6 +33,9 @@ export function periodSecs(mode: string): number {
   const fst4 = splitFst4(m);
   if (fst4) return fst4.period ?? (fst4.base === 'FST4W' ? 120 : 60);
   if (m === 'FT4') return 7.5;
+  // Q65-15A ... Q65-300E: il periodo e' nel nome; «Q65» da solo e' il Q65-30A
+  const q65 = /^Q65(?:-(15|30|60|120|300)[A-E])?$/.exec(m);
+  if (q65) return q65[1] === undefined ? 30 : Number(q65[1]);
   if (m === 'MSK144') return mskPeriodSecs;
   // WSPR-2: due minuti, dai minuti pari
   if (m === 'WSPR') return 120;
