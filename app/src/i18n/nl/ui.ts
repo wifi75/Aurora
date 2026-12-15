@@ -232,7 +232,7 @@ export const NL_UI: Record<string, string> = {
   "aud.sdr.off": "RTL-SDR: ontvanger uit",
   "aud.sdr.opening": "RTL-SDR: de dongle wordt geopend…",
   "aud.sdr.retrying": "RTL-SDR losgekoppeld, nieuwe poging elke 2 seconden: {reason}",
-  "aud.sdr.tunerUnlocked": "RTL-SDR: de tuner vergrendelt niet op {freq} MHz (meerdere middenfrequenties geprobeerd). De stick ontvangt deze frequentie niet: probeer een andere band; Aurora probeert opnieuw bij de volgende frequentiewijziging.",
+  "aud.sdr.tunerUnlocked": "RTL-SDR: de tuner vergrendelt niet op {freq} MHz (meerdere middenfrequenties geprobeerd). De stick ontvangt deze frequentie niet: probeer een andere band; Aurora probeert opnieuw bij de volgende frequentiewijziging. Gebeurt het op alle banden, probeer dan de SoapySDR-bibliotheek op de SDR-pagina van de Instellingen.",
   "aud.stereo": "stereo",
   "aud.tuneMem.hint": "Zoals het vermogensgeheugen voor Tune in WSJT-X: bij het indrukken van Tune gaat de schuif «TX-niveau» naar het Tune-niveau van die band (de eerste keer blijft het huidige) en na Tune komt het normale niveau terug. Zo kan de draaggolf laag staan zonder het QSO-vermogen te wijzigen. Standaard uit.",
   "aud.tuneMem.on": "Apart niveau voor Tune, per band onthouden",

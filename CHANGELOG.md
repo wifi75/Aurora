@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- SDR (beta), chiavette RTL-SDR con sintonizzatore R828D che non sono una Blog V4 (molte si presentano come «RTL2838UHIDIR»): il pilota integrato usava per il sintonizzatore il quarzo da 28,8 MHz invece dei 16 MHz di queste chiavette e trattava come errore il mancato aggancio durante la calibrazione, quindi il PLL non si agganciava mai su nessuna banda («tuner PLL did not lock»). Ora quarzo, limite del PLL e calibrazione seguono librtlsdr; R820T e Blog V4 restano come prima. Il messaggio sullo stato suggerisce la libreria SoapySDR se succede su tutte le bande (#191).
+
 ## 1.6.21 - 2026-12-15
 
 ### Aggiunto
