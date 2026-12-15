@@ -676,6 +676,11 @@ struct LoopState {
     /// La lettura di ricezione di prima non era un multiplo di 1 kHz: la radio rimanda gli Hz esatti che le abbiamo scritto, e uno scarto piccolo e'
     /// la manopola (e non un arrotondamento).
     read_exact: bool,
+    /// La radio ha rimandato al Hz una ricezione scritta fuori dal passo di 10 Hz: con lei ogni scarto (anche 6 Hz, un clic che porta la
+    /// frequenza sul passo della manopola) e' l'operatore, purche' non sia una scrittura recente rimandata in ritardo (#201).
+    exact_echo: bool,
+    /// Le ultime ricezioni scritte: una lettura uguale a una di queste e' l'eco in ritardo, non la manopola.
+    recent_rx: std::collections::VecDeque<u64>,
     last_tx: Option<u64>,
     split_on: bool,
     /// La radio non accetta il comando di split (Hamlib: «funzione non disponibile»): non lo si riprova ogni secondo e il Doppler della ricezione va avanti lo stesso.
@@ -760,6 +765,7 @@ impl LoopState {
     /// Ricomincia un passaggio: frequenze e modi si riscrivono una volta.
     fn reset_pass(&mut self) {
         self.last_rx = None;
+        self.recent_rx.clear();
         self.last_tx = None;
         self.split_on = false;
         self.last_rx_mode = None;
@@ -807,6 +813,10 @@ const KNOB_MIN_HZ: f64 = 300.0;
 /// ricezione sul chilohertz intero, a meno di `KNOB_MIN_HZ` da quella scritta, il giro non si vedeva e la riscrittura lo annullava (RS-44, #83: «non riesco
 /// a salire di 1 kHz, il programma mi butta indietro»).
 const KNOB_MIN_EXACT_HZ: f64 = 100.0;
+/// Con la radio che rimanda al Hz la ricezione scritta (eco esatta provata) ogni scarto e' la manopola.
+const KNOB_MIN_ECHO_HZ: f64 = 1.0;
+/// Quante ricezioni scritte si ricordano per riconoscere l'eco in ritardo (la radio rimanda la frequenza con qualche secondo di ritardo).
+const RECENT_RX_MAX: usize = 8;
 /// Oltre questo scarto (Hz) non e' una sintonia fine ma un salto (banda, VFO scambiato): non si segue.
 const KNOB_MAX_HZ: f64 = 80_000.0;
 /// Letture di fila entro tanti Hz: la manopola si e' fermata.
@@ -879,14 +889,32 @@ fn knob_step(st: &mut LoopState, ic820h: bool, _held: bool, written: u64, read: 
         return None;
     }
     st.knob_glitches = 0;
+    if read == written && !written.is_multiple_of(10) {
+        st.exact_echo = true;
+    }
+    // una scrittura di prima rimandata in ritardo: non e' la manopola
+    if read != written && st.recent_rx.contains(&read) {
+        return None;
+    }
     let dev = read as f64 - written as f64;
-    // soglia fine se la radio rimanda gli Hz esatti, o se un giro e' gia' in corso; quella larga se arrotonda ai chilohertz
-    let min_hz = if st.read_exact || st.knob_seen.is_some() { KNOB_MIN_EXACT_HZ } else { KNOB_MIN_HZ };
+    // soglia di 1 Hz se la radio rimanda al Hz cio' che le si scrive (pacchetto F4707FF1, #201: scritta 435,646484, un clic la porta a 435,646490,
+    // +6 Hz, e la riscrittura del secondo dopo lo cancellava); fine se le letture non sono arrotondate o un giro e' in corso; larga se arrotonda
+    let min_hz = if st.exact_echo {
+        KNOB_MIN_ECHO_HZ
+    } else if st.read_exact || st.knob_seen.is_some() {
+        KNOB_MIN_EXACT_HZ
+    } else {
+        KNOB_MIN_HZ
+    };
     st.read_exact = read % 1000 != 0;
+    let starting = st.knob_seen.is_none();
     let shift = knob_shift_min(&mut st.knob_seen, written, read, min_hz);
     if shift.is_none() && dev.abs() >= min_hz && dev.abs() <= KNOB_MAX_HZ {
         // la manopola gira ancora: non si riscrive la ricezione
         st.hold_rx = true;
+        if starting && dev.abs() < KNOB_MIN_EXACT_HZ {
+            tracing::info!("satelliti: manopola, clic piccolo visto: scritta {written} Hz, letta {read} Hz, scarto {dev:+.0} Hz (soglia {min_hz:.0} Hz)");
+        }
     }
     shift
 }
@@ -900,6 +928,8 @@ fn drive_radio(radio: &dyn SatRadio, st: &mut LoopState, s: &SatSettings, plan: 
             st.reset_pass();
         }
         st.link_id = Some(id);
+        // un'altra radio: l'eco esatta va provata di nuovo
+        st.exact_echo = false;
     }
     if s.uplink_two_vfo && !st.two_vfo_prev {
         // riacceso dall'operatore: si riprova
@@ -950,7 +980,13 @@ fn drive_radio(radio: &dyn SatRadio, st: &mut LoopState, s: &SatSettings, plan: 
     let rx = plan.rx_hz.round() as u64;
     if !st.hold_rx && st.last_rx.is_none_or(|last| last.abs_diff(rx) >= 5) {
         match radio.set_rx_hz(rx) {
-            Ok(()) => st.last_rx = Some(rx),
+            Ok(()) => {
+                st.last_rx = Some(rx);
+                if st.recent_rx.len() >= RECENT_RX_MAX {
+                    st.recent_rx.pop_front();
+                }
+                st.recent_rx.push_back(rx);
+            }
             Err(e) => {
                 st.radio_error = Some(format!("ricezione: {e}"));
                 ok = false;
@@ -1734,6 +1770,46 @@ mod tests {
         let held = st.hold_rx;
         st.hold_rx = false;
         assert_eq!(knob_step(&mut st, true, held, written, read), Some(213.0));
+    }
+
+    /// Pacchetto F4707FF1 (#201): scritta 435,646484, la radio la rimanda uguale; un clic la porta sul passo di 10 Hz (435,646490, +6 Hz).
+    #[test]
+    fn con_l_eco_esatta_un_clic_di_pochi_hertz_e_la_manopola() {
+        let mut st = LoopState::default();
+        let written = 435_646_484;
+        st.recent_rx.extend([435_646_501, written]);
+        assert_eq!(knob_step(&mut st, true, false, written, written), None);
+        assert!(st.exact_echo && !st.hold_rx);
+        let read = 435_646_490;
+        for _ in 1..KNOB_CONFIRMS {
+            let held = st.hold_rx;
+            st.hold_rx = false;
+            assert_eq!(knob_step(&mut st, true, held, written, read), None);
+            assert!(st.hold_rx, "il clic piccolo ferma la riscrittura");
+        }
+        st.hold_rx = false;
+        assert_eq!(knob_step(&mut st, true, true, written, read), Some(6.0));
+    }
+
+    #[test]
+    fn con_l_eco_esatta_una_scrittura_vecchia_rimandata_in_ritardo_non_e_la_manopola() {
+        let mut st = LoopState { exact_echo: true, ..LoopState::default() };
+        st.recent_rx.extend([435_646_501, 435_646_484]);
+        for _ in 0..8 {
+            assert_eq!(knob_step(&mut st, true, false, 435_646_484, 435_646_501), None);
+            assert!(!st.hold_rx);
+        }
+    }
+
+    #[test]
+    fn una_radio_che_arrotonda_ai_10_hz_non_prova_l_eco_esatta() {
+        // la radio rimanda la scrittura arrotondata al passo di 10 Hz: -4 Hz non e' un clic e il Doppler non si ferma
+        let mut st = LoopState::default();
+        for written in [435_646_484_u64, 435_646_467, 435_646_451] {
+            let read = written / 10 * 10;
+            assert_eq!(knob_step(&mut st, true, false, written, read), None);
+            assert!(!st.exact_echo && !st.hold_rx);
+        }
     }
 
     #[test]
