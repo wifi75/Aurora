@@ -65,6 +65,13 @@
   border-right: var(--border-width) solid var(--grid-col-line);
 }
 
+/* #207: ogni cella nella sua colonna, nell'ordine dei titoli. Le regole vecchie del telefono e del pannello stretto (onair.css
+   «.decode-row > span:last-child { grid-area: 1/4 }», glass.css «grid-column: 4») mandavano l'ultima cella (l'etichetta NUOVO DXCC)
+   nella quarta colonna sotto «Hz»: frequenza sotto «Messaggio» e i nominativi fuori vista con la finestra stretta */
+.decode-list.decode-list--cols > .decode-row > .dl-cell {
+  grid-area: auto !important;
+}
+
 .decode-list--cols > .decode-row > .dl-cell--last {
   border-right: 0;
 }
