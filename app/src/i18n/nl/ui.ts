@@ -5282,7 +5282,7 @@ export const NL_UI: Record<string, string> = {
   "sdrb.soapy.lib.soapy": "SoapySDR (bèta)",
   "sdrb.soapy.loaded": "SoapySDR {version} geladen (ABI {abi}).",
   "sdrb.soapy.missing": "SoapySDR-bibliotheek niet gevonden op deze computer. Aurora installeert ze niet: installeer ze apart en druk daarna op Lijst vernieuwen.",
-  "sdrb.soapy.none": "SoapySDR geladen maar geen ontvanger gevonden (geluidskaarten van de audiomodule tellen niet). Controleer of de dongle niet door een ander programma geopend is en of PothosSDR geïnstalleerd is met de apparaatmodule en met de optie die het aan het PATH toevoegt; herstart daarna Aurora of druk op Lijst vernieuwen.",
+  "sdrb.soapy.none": "SoapySDR geladen maar geen ontvanger gevonden (geluidskaarten van de audiomodule tellen niet). Controleer of de dongle niet door een ander programma geopend is en of PothosSDR geïnstalleerd is met de apparaatmodule en met de optie die het aan het PATH toevoegt; herstart daarna Aurora of druk op Lijst vernieuwen. Verschijnen alleen geluidskaarten (geen driver behalve «audio»), dan vinden de ontvangermodules hun bibliotheken niet: controleer of PothosSDR\\bin in het PATH staat en herstart Aurora.",
   "sdrb.soapy.notLoaded": "SoapySDR nog niet geladen: ze wordt geladen bij de eerste apparaatzoektocht (Lijst vernieuwen) of bij de start van de ontvangst.",
   "sdrb.soapy.rate": "De bemonsteringsfrequentie moet door het apparaat aanvaard worden en een veelvoud van 48 kHz zijn. Sommige apparaten (bijvoorbeeld Airspy, alleen 2,5 of 10 Msps) hebben er geen: die zijn voorlopig niet bruikbaar, de foutmelding noemt hun frequenties.",
   "sdrb.soapy.unused": "SoapySDR niet in gebruik: Aurora zoekt ze op de computer alleen als je ze hierboven kiest.",

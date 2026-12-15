@@ -28,6 +28,27 @@ mod tests {
     use super::fake::{self, FakeConfig, FakeRead};
     use super::*;
 
+    #[test]
+    fn cartelle_della_libreria_e_radice() {
+        let (dir, root) = ffi::library_dirs(r"C:\Program Files\PothosSDR\bin\SoapySDR.dll").unwrap();
+        assert_eq!(dir, r"C:\Program Files\PothosSDR\bin");
+        assert_eq!(root.as_deref(), Some(r"C:\Program Files\PothosSDR"));
+        let (dir, root) = ffi::library_dirs(r"D:\sdr\SoapySDR.dll").unwrap();
+        assert_eq!(dir, r"D:\sdr");
+        assert_eq!(root, None);
+        assert_eq!(ffi::library_dirs("/usr/lib/BIN/libSoapySDR.so").unwrap().1.as_deref(), Some("/usr/lib"));
+        assert!(ffi::library_dirs("SoapySDR.dll").is_none());
+    }
+
+    #[test]
+    fn path_con_la_cartella_in_fondo_una_volta() {
+        let bin = r"C:\Program Files\PothosSDR\bin";
+        assert_eq!(ffi::path_with_dir(r"C:\Windows;C:\x", bin).as_deref(), Some(r"C:\Windows;C:\x;C:\Program Files\PothosSDR\bin"));
+        assert_eq!(ffi::path_with_dir(r"C:\Windows;", bin).as_deref(), Some(r"C:\Windows;C:\Program Files\PothosSDR\bin"));
+        assert_eq!(ffi::path_with_dir("", bin).as_deref(), Some(bin));
+        assert_eq!(ffi::path_with_dir(r"C:\Windows;c:\program files\pothossdr\BIN\", bin), None);
+    }
+
     fn tuning(center_hz: u64) -> Tuning {
         Tuning { center_hz, ..Tuning::default() }
     }

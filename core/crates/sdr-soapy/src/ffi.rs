@@ -324,6 +324,61 @@ fn open_library(path: &str) -> Result<libloading::Library, String> {
     unsafe { libloading::Library::new(path) }.map_err(|e| e.to_string())
 }
 
+/// Cartella della libreria e radice dell'installazione (il genitore di `bin`) per un percorso completo di SoapySDR; `None` per un nome
+/// nudo (cercato dal sistema: la sua cartella e' gia' nel percorso di ricerca). Pura, per le prove.
+pub fn library_dirs(path: &str) -> Option<(String, Option<String>)> {
+    let path = path.trim();
+    let cut = path.rfind(['\\', '/'])?;
+    let dir = path[..cut].trim_end_matches(['\\', '/']);
+    if dir.is_empty() {
+        return None;
+    }
+    let root = dir.rfind(['\\', '/']).and_then(|i| {
+        let (parent, last) = (&dir[..i], &dir[i + 1..]);
+        (last.eq_ignore_ascii_case("bin") && !parent.is_empty()).then(|| parent.to_string())
+    });
+    Some((dir.to_string(), root))
+}
+
+/// `PATH` con `dir` aggiunta in fondo, `None` se c'e' gia' (confronto senza maiuscole e barra finale, come su Windows).
+pub fn path_with_dir(path: &str, dir: &str) -> Option<String> {
+    let norm = |s: &str| s.trim().trim_end_matches(['\\', '/']).to_ascii_lowercase();
+    let want = norm(dir);
+    if want.is_empty() || path.split(';').any(|p| norm(p) == want) {
+        return None;
+    }
+    let base = path.trim_end_matches(';');
+    Some(if base.is_empty() { dir.to_string() } else { format!("{base};{dir}") })
+}
+
+/// Su Windows i moduli di SoapySDR (`lib\SoapySDR\modules0.8\rtlsdrSupport.dll`, `plutoSdrSupport.dll`...) dipendono da DLL che stanno
+/// in `PothosSDR\bin` (rtlsdr.dll, libusb-1.0.dll, libiio.dll...). SoapySDR li carica con il percorso di ricerca normale del processo,
+/// che non contiene `bin` se PothosSDR non e' nel PATH: il caricamento fallisce e SoapySDR salta il modulo, resta solo `audio` (#191, #199).
+/// Prima della prima enumerazione (che carica i moduli) si aggiunge quindi la cartella della libreria in fondo al PATH del processo e si
+/// imposta `SOAPY_SDR_ROOT` se manca. Scelto il PATH invece di `SetDllDirectoryW` (un solo posto per tutto il processo, lo sovrascrive
+/// chiunque) e di `SetDefaultDllDirectories` (toglie il PATH dalla ricerca di ogni DLL del processo): aggiungere in fondo non cambia
+/// nessuna DLL gia' trovata altrove ed e' cio' che fa l'installatore di PothosSDR con l'opzione del PATH. Nessuna chiamata esplicita a
+/// `SoapySDR_loadModules`: i moduli si caricano alla prima enumerazione, che viene dopo.
+#[cfg(windows)]
+fn prepare_module_search(path: &str) {
+    let Some((dir, root)) = library_dirs(path) else {
+        return;
+    };
+    let current = std::env::var("PATH").unwrap_or_default();
+    if let Some(new) = path_with_dir(&current, &dir) {
+        // SAFETY: su Windows le variabili d'ambiente del processo sono protette dal sistema e da std; si scrive una volta, al caricamento
+        unsafe { std::env::set_var("PATH", new) };
+        tracing::info!("SoapySDR: cartella della libreria aggiunta in fondo al PATH del processo per le dipendenze dei moduli");
+    }
+    if let Some(root) = root
+        && std::env::var("SOAPY_SDR_ROOT").map(|v| v.trim().is_empty()).unwrap_or(true)
+    {
+        // SAFETY: come sopra
+        unsafe { std::env::set_var("SOAPY_SDR_ROOT", root) };
+        tracing::info!("SoapySDR: SOAPY_SDR_ROOT impostata sulla radice dell'installazione");
+    }
+}
+
 macro_rules! sym {
     ($lib:expr, $name:literal) => {{
         // SAFETY: il tipo e' quello dell'intestazione ufficiale; la libreria non si scarica mai (vedi `load_from`)
@@ -360,6 +415,8 @@ pub fn load_from(candidates: &[String]) -> Result<&'static Api, String> {
             }
         };
         std::mem::forget(lib);
+        #[cfg(windows)]
+        prepare_module_search(path);
         return Ok(Box::leak(Box::new(api)));
     }
     tracing::info!("SoapySDR non trovata, provati: {}", tried.join("; "));

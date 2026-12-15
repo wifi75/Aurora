@@ -130,7 +130,7 @@ export function SoapyGroup({ t, s, set, errors, status }: ExtraProps) {
               </select>
             </Field>
           </Cells>
-          {st?.loaded && devices.length === 0 ? <Message kind="alert">{t('sdrb.soapy.none')}</Message> : null}
+          {st?.loaded && devices.every((d) => d.driver === 'audio') ? <Message kind="alert">{t('sdrb.soapy.none')}</Message> : null}
           {antennas.length === 0 ? <Message kind="muted">{t('sdrb.soapy.antenna.later')}</Message> : null}
           {st?.gain_range ? <Message kind="muted">{t('sdrb.soapy.gain', { min: st.gain_range[0].toFixed(1), max: st.gain_range[1].toFixed(1), auto: st.gain_auto ? t('sdrb.soapy.gain.auto') : '' })}</Message> : null}
           <Message kind="alert">{t('sdrb.soapy.rate')}</Message>
