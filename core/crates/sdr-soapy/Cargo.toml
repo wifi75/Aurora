@@ -1,0 +1,15 @@
+[package]
+name = "sdr-soapy"
+description = "Ricevitore SDR di Aurora, seconda via: SoapySDR caricata all'avvio della ricezione (Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR, RTL con librtlsdr...). Nessun collegamento in compilazione: se la libreria manca si dice cosa installare."
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+sdr-rtl = { path = "../sdr-rtl" }
+# caricamento della libreria SoapySDR (Boost Software License) solo quando la si sceglie: la compilazione non ne dipende.
+# Versione fissata, la stessa gia' nel workspace del programma Windows.
+libloading = "=0.9.1"
+tracing = { workspace = true }
