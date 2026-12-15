@@ -374,7 +374,7 @@ impl RigctldClient {
     /// Modo e larghezza di banda (Hz) come li da Hamlib («USB», «PKTUSB», «CW»...).
     pub fn mode(&self) -> Result<(String, u32), RigError> {
         let r = self.ask("m", 2)?;
-        Ok((r[0].clone(), r[1].parse().unwrap_or(0)))
+        mode_reply(&r)
     }
 
     /// `passband` 0 = quella predefinita della radio.
@@ -905,8 +905,26 @@ pub fn is_vfo_name(text: &str) -> bool {
     !text.is_empty() && text.len() <= 12 && text.chars().all(|c| c.is_ascii_alphabetic())
 }
 
+/// La risposta a `m`: un numero al posto del modo e' la risposta sfasata di un altro comando dopo un timeout (pacchetto F4707FF1, #201:
+/// «m -> 435610480 | USB», e la `f` seguente leggeva «2300»), non un modo.
+fn mode_reply(r: &[String]) -> Result<(String, u32), RigError> {
+    let mode = r.first().map(|m| m.trim()).unwrap_or_default();
+    if mode.is_empty() || mode.parse::<f64>().is_ok() {
+        return Err(RigError(format!("rigctld: risposta inattesa a «m»: {mode}")));
+    }
+    Ok((mode.to_string(), r.get(1).and_then(|b| b.trim().parse().ok()).unwrap_or(0)))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn un_numero_al_posto_del_modo_e_una_risposta_sfasata() {
+        let r = |a: &str, b: &str| super::mode_reply(&[a.to_string(), b.to_string()]);
+        assert!(r("435610480", "USB").is_err());
+        assert_eq!(r("USB", "2300").ok(), Some(("USB".to_string(), 2300)));
+        assert_eq!(r("C4FM", "0").ok(), Some(("C4FM".to_string(), 0)));
+    }
+
     #[test]
     fn the_appimage_library_folders_are_not_passed_to_the_system_hamlib() {
         use super::without_appdir_libs as clean;
