@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { addLogQso, ApiError, deleteLogQsos, getLogQsos, logExportUrl, saveLogAdif, type LogQso, type ManualQso } from '../api/client';
 import { askConfirm } from '../components/ConfirmHost';
 import { BANDS_FOR_ADD, LogEditDialog, MODE_GROUPS, normalizeState, QslField, StateField, validState } from '../components/LogEditDialog';
-import { useT } from '../i18n';
+import { localeOf, useLang, useT } from '../i18n';
 import { BAND_NAMES } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Help } from '../settings/layout';
@@ -48,6 +48,7 @@ export function filterQsos(qsos: readonly LogQso[], f: ExportFilter): LogQso[] {
 /** Pagina di esportazione del log interno: elenco dei QSO con selezione, filtri e «Salva ADIF…» (finestra di Windows) o il download. */
 export function ExportPage() {
   const t = useT();
+  const lang = useLang((s) => s.lang);
   const log = useQuery({ queryKey: ['log-qsos'], queryFn: getLogQsos, retry: false, refetchOnWindowFocus: false });
   const [filter, setFilter] = useState<ExportFilter>(NO_FILTER);
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -274,10 +275,18 @@ export function ExportPage() {
     );
 
   const hasLog = !!log.data && qsos.length > 0;
+  // il totale accanto al titolo (#205): «30.238 QSO», con un filtro attivo «N di TOT QSO»; i numeri con le convenzioni della lingua
+  const num = (n: number) => n.toLocaleString(localeOf(lang));
+  const totalText = filtered ? t('exp.totalOf', { shown: num(shown.length), total: num(qsos.length) }) : t('exp.total', { n: num(qsos.length) });
   return (
     <div className="export-page">
       <div className="export-head">
         <h1 className="page-title">{t('exp.title')}</h1>
+        {hasLog ? (
+          <span className="muted export-total" aria-live="polite">
+            {totalText}
+          </span>
+        ) : null}
         <button type="button" className="glass glass--on export-add-btn" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
           <span aria-hidden="true">＋</span> 
           {t('exp.add')}

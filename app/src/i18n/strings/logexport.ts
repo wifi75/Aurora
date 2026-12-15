@@ -3,6 +3,8 @@ import type { Entry } from '../core';
 /** Pagina di esportazione del log interno in ADIF. [it, en, de, fr, es, pt] */
 export const logExportStrings = {
   'exp.title': ['Esporta il log ADIF', 'Export the ADIF log', 'ADIF-Log exportieren', 'Exporter le log ADIF', 'Exportar el log ADIF', 'Exportar o log ADIF'],
+  'exp.total': ['{n} QSO', '{n} QSOs', '{n} QSOs', '{n} QSO', '{n} QSO', '{n} QSO'],
+  'exp.totalOf': ['{shown} di {total} QSO', '{shown} of {total} QSOs', '{shown} von {total} QSOs', '{shown} sur {total} QSO', '{shown} de {total} QSO', '{shown} de {total} QSO'],
   'exp.back': ['← Stazione', '← Station', '← Station', '← Station', '← Estación', '← Estação'],
   'exp.help': [
     'Scegli i QSO del log interno di Aurora da salvare come file ADIF (lo stesso formato di wsjtx_log.adi di JTDX). Con «Salva ADIF…» scegli cartella e nome del file. I filtri restringono l’elenco; vengono salvati solo i QSO selezionati.',

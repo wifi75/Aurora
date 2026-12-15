@@ -2680,6 +2680,8 @@ export const NL_UI: Record<string, string> = {
   "exp.selectRow": "Selecteer de QSO met {call}",
   "exp.selectShown": "Selecteer de getoonde QSO’s",
   "exp.title": "ADIF-logboek exporteren",
+  "exp.total": "{n} QSO’s",
+  "exp.totalOf": "{shown} van {total} QSO’s",
   "exp.to": "Tot",
   "exp.unavailable": "Het interne logboek kan nu niet worden gelezen.",
   "extadif.choose": "Kiezen…",

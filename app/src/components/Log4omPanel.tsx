@@ -8,7 +8,7 @@ import { LogEditDialog } from './LogEditDialog';
 import { toast } from '../lib/toast';
 import { findInternalQso } from '../lib/internalQso';
 import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
-import { useT } from '../i18n';
+import { localeOf, useLang, useT } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
 import { playAlert } from '../lib/voice';
@@ -297,11 +297,12 @@ function Log4omPanelInner() {
 /** Nella barra del pannello Log: quanti QSO (l'esportazione ADIF sta nella pagina Log del menu in alto). */
 export function LogHeader() {
   const t = useT();
+  const lang = useLang((s) => s.lang);
   const count = usePrefs((s) => s.prefs.log4omCount);
   const log = useQuery({ queryKey: ['log4om', count], queryFn: () => getLog4om(count), refetchInterval: 10_000, retry: false });
   return (
     <div className="dock-grip-extra dock-grip-extra--right" onPointerDown={(e) => e.stopPropagation()}>
-      {log.data ? <span className="muted log4om-total">{t('log.total', { n: log.data.total })}</span> : null}
+      {log.data ? <span className="muted log4om-total">{t('log.total', { n: log.data.total.toLocaleString(localeOf(lang)) })}</span> : null}
     </div>
   );
 }

@@ -2680,6 +2680,8 @@ export const RU_UI: Record<string, string> = {
   "exp.selectRow": "Выбрать QSO с {call}",
   "exp.selectShown": "Выбрать показанные QSO",
   "exp.title": "Экспорт журнала ADIF",
+  "exp.total": "QSO: {n}",
+  "exp.totalOf": "QSO: {shown} из {total}",
   "exp.to": "По",
   "exp.unavailable": "Внутренний журнал сейчас не читается.",
   "extadif.choose": "Выбрать…",

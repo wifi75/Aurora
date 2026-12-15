@@ -3096,6 +3096,12 @@ html[data-theme='light'] .update-strip--error { color: #a3161b; }
   margin: 0;
 }
 
+/* il totale dei QSO accanto al titolo (#205): sobrio, a cifre allineate */
+.export-head .export-total {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .export-back {
   min-height: 1.8rem;
   padding: 0 0.7rem;
