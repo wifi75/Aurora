@@ -301,6 +301,7 @@ dependencies = [
  "reporting",
  "rig-control",
  "sdr-rtl",
+ "sdr-soapy",
  "serde",
  "serde_json",
  "sha2",
@@ -4362,6 +4363,15 @@ dependencies = [
  "num-complex",
  "rtlsdr-nusb",
  "rustfft",
+ "tracing",
+]
+
+[[package]]
+name = "sdr-soapy"
+version = "1.6.20"
+dependencies = [
+ "libloading",
+ "sdr-rtl",
  "tracing",
 ]
 

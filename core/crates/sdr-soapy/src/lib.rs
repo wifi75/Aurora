@@ -35,7 +35,7 @@ mod tests {
     #[test]
     fn a_missing_library_is_a_clear_error_not_a_panic() {
         let e = ffi::load_from(&["Z:/non/esiste/SoapySDR.dll".to_string(), "libSoapySDR-che-non-esiste.so".to_string()]).err().unwrap_or_default();
-        assert!(e.contains("non trovata") && e.contains("Provati"), "{e}");
+        assert!(e.contains("non trovata") && !e.contains("Z:/non/esiste"), "nessun percorso nel testo (va nel rapporto): {e}");
         assert!(e.contains(ffi::install_hint()), "dice cosa installare: {e}");
         let mut f = SoapyFactory { api: None, args: None, antenna: None };
         // senza SoapySDR installata (la macchina di sviluppo) l'apertura da' un errore, mai un arresto
@@ -138,6 +138,18 @@ mod tests {
             if read == FakeRead::Overflow {
                 assert_eq!(src.dropped(), 1);
             }
+        }
+    }
+
+    /// «Il primo trovato» con un modulo che nasconde i dispositivi aperti: il driver si sa lo stesso e sulle HF parte il campionamento diretto.
+    #[test]
+    fn the_driver_is_known_even_if_the_open_device_leaves_the_list() {
+        for key in [Some("RTLSDR"), None] {
+            let _turn = fake::install(FakeConfig { hide_when_open: true, driver_key: key, ..FakeConfig::default() });
+            let src = SoapySource::open(fake::api(false), None, None, &tuning(7_074_000)).unwrap_or_else(|e| panic!("{e}"));
+            assert!(src.info().direct_sampling, "{key:?}: {:?}", src.info());
+            drop(src);
+            assert!(fake::calls().iter().any(|c| c == "setting direct_samp=2"), "{key:?}");
         }
     }
 

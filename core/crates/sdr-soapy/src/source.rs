@@ -122,6 +122,11 @@ impl SoapySource {
     /// Apre il dispositivo (`args` vuoto = il primo trovato) e lo imposta. Si chiama dal thread di ricezione: puo' bloccarsi.
     pub fn open(api: &'static Api, args: Option<&str>, antenna: Option<&str>, tuning: &Tuning) -> Result<SoapySource, SdrError> {
         let cargs = cstring(args.unwrap_or("")).map_err(SdrError::InvalidConfig)?;
+        // l'elenco si legge prima di aprire: un modulo puo' non mostrare un dispositivo gia' in uso
+        let found = enumerate(api).ok().and_then(|l| {
+            let want = args.unwrap_or("");
+            l.into_iter().find(|d| want.is_empty() || d.args == want || d.serial.as_deref().is_some_and(|s| want.contains(s)))
+        });
         // SAFETY: testo valido; il dispositivo si libera con unmake (Drop)
         let dev = unsafe { (api.make_str)(cargs.as_ptr()) };
         if dev.is_null() {
@@ -129,11 +134,12 @@ impl SoapySource {
             return Err(if e.to_ascii_lowercase().contains("no match") { SdrError::NotFound } else { SdrError::Other(e) });
         }
         let mut src = SoapySource { api, dev, stream: ptr::null_mut(), active: false, rate: tuning.sample_rate, caps: SoapyCaps::default(), direct: tuning.direct, direct_now: None, overflows: 0 };
-        let found = enumerate(api).ok().and_then(|l| {
-            let want = args.unwrap_or("");
-            l.into_iter().find(|d| want.is_empty() || d.args == want || d.serial.as_deref().is_some_and(|s| want.contains(s)))
-        });
-        src.caps.driver = found.as_ref().map_or_else(|| driver_in(args.unwrap_or("")), |d| d.driver.clone());
+        // il driver dal dispositivo aperto se la libreria lo dice (le chiavi dei moduli possono essere maiuscole: «RTLSDR»)
+        src.caps.driver = api
+            .driver_key(dev)
+            .map(|k| k.to_ascii_lowercase())
+            .or_else(|| found.as_ref().map(|d| d.driver.clone()))
+            .unwrap_or_else(|| driver_in(args.unwrap_or("")));
         src.caps.label = found.map_or_else(|| src.caps.driver.clone(), |d| d.label);
         src.read_caps();
         src.set_rate(tuning.sample_rate)?;

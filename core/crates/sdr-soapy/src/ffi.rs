@@ -77,6 +77,8 @@ pub struct Api {
     pub strings_clear: unsafe extern "C" fn(*mut *mut *mut c_char, usize),
     pub make_str: unsafe extern "C" fn(*const c_char) -> Dev,
     pub unmake: unsafe extern "C" fn(Dev) -> c_int,
+    /// Il driver del dispositivo aperto (`SoapySDRDevice_getDriverKey`, testo da liberare con `SoapySDR_free`).
+    pub get_driver_key: Option<unsafe extern "C" fn(Dev) -> *mut c_char>,
     pub set_sample_rate: unsafe extern "C" fn(Dev, c_int, usize, f64) -> c_int,
     pub get_sample_rate: unsafe extern "C" fn(Dev, c_int, usize) -> f64,
     pub get_sample_rate_range: Option<unsafe extern "C" fn(Dev, c_int, usize, *mut usize) -> *mut Range>,
@@ -141,6 +143,16 @@ impl Api {
             // SAFETY: memoria allocata dalla libreria e non ancora liberata
             unsafe { f(p) }
         }
+    }
+
+    /// Il driver del dispositivo aperto, se la libreria lo dice.
+    pub(crate) fn driver_key(&self, dev: Dev) -> Option<String> {
+        let f = self.get_driver_key?;
+        // SAFETY: dispositivo aperto; il testo e' della libreria e si libera con SoapySDR_free
+        let p = unsafe { f(dev) };
+        let s = text(p);
+        self.free_mem(p.cast());
+        s.filter(|s| !s.is_empty())
     }
 
     /// I dispositivi trovati, come elenchi di chiavi e valori.
@@ -295,11 +307,19 @@ pub fn load_from(candidates: &[String]) -> Result<&'static Api, String> {
                 continue;
             }
         };
-        let api = read_api(&lib).map_err(|e| format!("{path}: funzione mancante {e}"))?;
+        let api = match read_api(&lib) {
+            Ok(a) => a,
+            Err(e) => {
+                // il percorso resta nel registro (puo' contenere il nome dell'utente), lo stato e il rapporto hanno solo il motivo
+                tracing::info!("SoapySDR in {path}: funzione mancante {e}");
+                return Err(format!("libreria SoapySDR trovata ma non utilizzabile: funzione mancante {e}"));
+            }
+        };
         std::mem::forget(lib);
         return Ok(Box::leak(Box::new(api)));
     }
-    Err(format!("libreria SoapySDR non trovata: {}. Provati: {}", install_hint(), tried.join("; ")))
+    tracing::info!("SoapySDR non trovata, provati: {}", tried.join("; "));
+    Err(format!("libreria SoapySDR non trovata: {}", install_hint()))
 }
 
 fn read_api(lib: &libloading::Library) -> Result<Api, String> {
@@ -322,6 +342,7 @@ fn read_api(lib: &libloading::Library) -> Result<Api, String> {
         strings_clear: sym!(lib, "SoapySDRStrings_clear"),
         make_str: sym!(lib, "SoapySDRDevice_makeStrArgs"),
         unmake: sym!(lib, "SoapySDRDevice_unmake"),
+        get_driver_key: opt_sym!(lib, "SoapySDRDevice_getDriverKey"),
         set_sample_rate: sym!(lib, "SoapySDRDevice_setSampleRate"),
         get_sample_rate: sym!(lib, "SoapySDRDevice_getSampleRate"),
         get_sample_rate_range: opt_sym!(lib, "SoapySDRDevice_getSampleRateRange"),

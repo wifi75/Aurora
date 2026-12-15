@@ -31,6 +31,10 @@ pub struct FakeConfig {
     pub gain_auto: bool,
     pub read: FakeRead,
     pub abi: &'static str,
+    /// Il driver detto dal dispositivo aperto (`getDriverKey`); `None` = funzione assente.
+    pub driver_key: Option<&'static str>,
+    /// L'elenco non mostra i dispositivi gia' aperti (come alcuni moduli).
+    pub hide_when_open: bool,
 }
 
 impl Default for FakeConfig {
@@ -43,6 +47,8 @@ impl Default for FakeConfig {
             gain_auto: true,
             read: FakeRead::Tone,
             abi: "0.8-3",
+            driver_key: None,
+            hide_when_open: false,
         }
     }
 }
@@ -124,7 +130,8 @@ extern "C" fn last_error() -> *const c_char {
     st().last_error.as_ref().map_or(NO_ERROR.as_ptr().cast(), |c| c.as_ptr())
 }
 extern "C" fn enumerate_str(_args: *const c_char, len: *mut usize) -> *mut Kwargs {
-    let devs = config().devices;
+    let c = config();
+    let devs = if c.hide_when_open && st().open_devices > 0 { Vec::new() } else { c.devices };
     let list: Vec<Kwargs> = devs
         .iter()
         .map(|d| {
@@ -178,6 +185,10 @@ extern "C" fn make_str(args: *const c_char) -> Dev {
     }
     st().open_devices += 1;
     DEV as Dev
+}
+extern "C" fn driver_key(_d: Dev) -> *mut c_char {
+    // il testo resta alla finta (`free` della finta non lo libera): poche byte, solo nelle prove
+    config().driver_key.map_or(ptr::null_mut(), cs)
 }
 extern "C" fn unmake(_d: Dev) -> c_int {
     log("unmake".into());
@@ -314,6 +325,7 @@ pub fn api(abi_07: bool) -> &'static Api {
         strings_clear,
         make_str,
         unmake,
+        get_driver_key: Some(driver_key),
         set_sample_rate,
         get_sample_rate,
         get_sample_rate_range: Some(rate_range),
