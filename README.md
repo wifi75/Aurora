@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.20: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.21: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.21**: Automations: new switch “While I call CQ, answer only stations replying to me” (on by default, like WSJT-X), the closing 73 is no longer replaced and a QSO in progress is no longer interrupted; Digital modes: the lit AutoCQ key and Esc (once) turn Auto CQ off; Q65 period bar follows the submode; SDR (beta): clear message when the tuner PLL does not lock, SoapySDR as a second library (Beta, off by default); IC-820H more stable while turning the knob; lower phone waterfall; minor bug fixes.
 - **1.6.20**: Automations send the 73 of the closing QSO before answering another CQ; JTTY transmits again; horizontal waterfall for MSK144 (time left to right, frequency vertical, like the WSJT-X fast graph); Tx6 DX/IOTA/POTA buttons can be edited again; more stable transmit Doppler with the IC-820H; RX window moves freely (also next to Band activity); DXCC count follows the country written in the log; adjustable squelch for analog SSTV; phone: listen to the PC's received audio (new, not yet tested on a real phone); minor bug fixes.
 - **1.6.19**: Digital modes: the “Transmission interrupted” message now says why (also in the log); more complete support package (last hour of traffic with callsigns hidden, automations and PC memory); minor bug fixes.
 - **1.6.18**: SDR (beta) free tuning without a radio (100 kHz to 1.766 GHz) and free frequency with the radio connected (not yet tested with a real dongle); RX window visible again with the Log on the second screen; minor bug fixes.

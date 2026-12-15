@@ -338,6 +338,14 @@ export const GUIDE_MODI1: readonly GuideSection[] = [
         'Pulsa [[sw.save]] y luego, en la cabecera de la página, [[auto.turnOn]]. El CQ sale solo en [[auto.modeLive]], solo con la transmisión parada y dentro de la eventual franja horaria. En [[auto.modeDry]] el registro escribe cuándo lo habría hecho, sin transmitir.',
         'Carrega em [[sw.save]] e depois, no cabeçalho da página, em [[auto.turnOn]]. O CQ só sai em [[auto.modeLive]], só com a transmissão parada e dentro da eventual faixa horária. Em [[auto.modeDry]] o registo escreve quando o teria feito, sem transmitir.',
       ],
+      [
+        'Nello stesso riquadro, «[[auto.onlyMyCallers]]» è acceso di fabbrica, come WSJT-X: mentre chiami CQ le Automazioni non rispondono ai CQ di altre stazioni e lavori chi risponde a te. Spento, un CQ interessante prende il posto del tuo CQ. Un QSO in corso e il 73 di chiusura non vengono mai interrotti.',
+        'In the same box, “[[auto.onlyMyCallers]]” is on by default, like WSJT-X: while you call CQ the Automations do not answer other stations’ CQs and you work whoever answers you. Off, an interesting CQ takes the place of your CQ. A QSO in progress and the closing 73 are never interrupted.',
+        'Im selben Block ist „[[auto.onlyMyCallers]]“ ab Werk an, wie in WSJT-X: Solange du CQ rufst, antworten die Automatiken nicht auf CQ anderer Stationen, und du arbeitest, wer dir antwortet. Aus: Ein interessanter CQ ersetzt deinen CQ. Ein laufendes QSO und das abschließende 73 werden nie unterbrochen.',
+        'Dans le même bloc, « [[auto.onlyMyCallers]] » est activé d’usine, comme WSJT-X : tant que tu appelles CQ, les automatismes ne répondent pas aux CQ des autres stations et tu contactes qui te répond. Désactivé, un CQ intéressant prend la place de ton CQ. Un QSO en cours et le 73 final ne sont jamais interrompus.',
+        'En el mismo bloque, «[[auto.onlyMyCallers]]» está activado de fábrica, como WSJT-X: mientras llamas CQ las automatizaciones no responden a los CQ de otras estaciones y trabajas a quien te responde. Desactivado, un CQ interesante ocupa el lugar de tu CQ. Un QSO en curso y el 73 final nunca se interrumpen.',
+        'No mesmo bloco, «[[auto.onlyMyCallers]]» está ligado de origem, como o WSJT-X: enquanto chamas CQ as automatizações não respondem aos CQ de outras estações e trabalhas quem te responde. Desligado, um CQ interessante toma o lugar do teu CQ. Um QSO em curso e o 73 final nunca são interrompidos.',
+      ],
     ],
     tip: [
       'Ogni CQ automatico conta come una risposta di fila senza QSO: al tetto fissato sul PC l’automazione si spegne. STOP TX ferma sempre tutto. Resti tu l’operatore responsabile di ogni trasmissione.',

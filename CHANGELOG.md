@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.21 - 2026-12-15
+
 ### Aggiunto
 
 - Automazioni, nuova voce «Mentre chiamo CQ, rispondi solo a chi risponde a me (non ad altri CQ)» (Impostazioni › Modi › FT8 · FT4 › Automazioni, riquadro del CQ; regola `reply_while_calling_cq`), accesa di fabbrica come WSJT-X: mentre si chiama CQ le Automazioni non rispondono ai CQ di altre stazioni. Spenta torna il comportamento di prima (il CQ dell'operatore lascia il posto a un CQ interessante). Il CQ chiamato dalle Automazioni stesse lascia sempre il posto a una risposta (#200).
@@ -15,6 +17,7 @@
 - Satelliti, IC-820H con la manopola seguita: quando la radio rimanda una frequenza rovinata mentre si gira la manopola (l'avviso automatico della radio, «35,6xx MHz»), la ricezione resta ferma come durante il giro; prima, se il primo clic era sotto i 100 Hz, il secondo dopo Aurora riscriveva la ricezione e la radio tornava indietro mentre si sintonizzava (#201).
 - Telefono: la cascata (la striscia blu) e' piu' bassa, da 84 a 52 px, e lascia piu' spazio alle altre schede (richiesta del proprietario dopo la prova dell'audio).
 - SDR (beta), chiavetta RTL-SDR che non riceve a 50 MHz con «tuner PLL did not lock» (#191, Sylvian): quando il PLL del sintonizzatore non si aggancia, Aurora prova da sola altre frequenze centrali (spostamento opposto e spostamenti piu' grandi, fino al 35% del campionamento, con la demodulazione che segue); se nessuna va, si ferma con un messaggio chiaro tradotto (il sintonizzatore non si aggancia a questa frequenza, provare un'altra banda) e riprova al prossimo cambio di frequenza, invece di riprovare ogni 2 secondi all'infinito. Nel pacchetto di assistenza `sdr.json` ha in piu' il tipo di sintonizzatore, l'ultima frequenza centrale chiesta e i tentativi falliti.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.20 - 2026-12-14
 
