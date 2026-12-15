@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-15: versione 1.6.22, PUBBLICATA il 2026-12-15 (FT8: «SNR come WSJT-X» a scelta, spento di fabbrica, #207; Log: elenco dei QSO non importati dall'ADIF con CSV, totale dei QSO nel titolo, decodifiche tenute nella lista 100-1000, #205; tasto destro sul tasto Auto, #200; SDR beta: quarzo da 16 MHz per le R828D non Blog V4, #191, SoapySDR con PothosSDR nel PATH, prima scheda non audio, un solo dispositivo aperto alla volta, #191 #199; IC-820H clic piccoli della manopola e risposte rigctld sfasate, #201; Attivita' di banda: filtri leggibili e colonne a finestra stretta, #199 #207; Guida: tastini del CQ speciale).
+Stato al 2026-12-15: versione 1.6.23, PUBBLICATA il 2026-12-15 (Statistiche: nuova scheda «Statistiche del log» sul PC con filtri Anno/Banda/Modo, carte, mesi, bande, modi, diplomi DXCC/WAZ/WAS, conferme e mappa oraria, conti nel core con GET /api/v1/log/stats; suono «QSO a log» sempre dalla finestra principale e messaggi [suoni] in console, #209, #210).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
