@@ -1,24 +1,31 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { ApiError, importLog, newLogInfo, startNewLog, type NewLogInfo } from '../api/client';
+import { ApiError, importLog, newLogInfo, startNewLog, type LogImportRejected, type LogImportResult, type NewLogInfo } from '../api/client';
 import { useT } from '../i18n';
+import { usePhone } from '../lib/phone';
 import { NewLogDialog } from './NewLogDialog';
 
 /** Porta alla pagina di esportazione del log interno (`#/esporta`) e ci importa un file ADIF senza doppioni. */
 export function LogTransfer() {
   const t = useT();
   const client = useQueryClient();
+  const phone = usePhone();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rejected, setRejected] = useState<LogImportResult | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const input = useRef<HTMLInputElement | null>(null);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
     setNote(t('logio.import.busy'));
+    setRejected(null);
+    setListOpen(false);
     try {
       const r = await importLog(file);
       setNote(t('logio.import.done', { added: r.added, duplicates: r.duplicates, skipped: r.skipped, read: r.read }));
+      if (r.rejected && r.rejected.length > 0) setRejected(r);
       // il log e' cambiato: scheda DXCC e statistiche si rileggono
       await client.invalidateQueries({ queryKey: ['dxcc-matrix'] });
       await client.invalidateQueries({ queryKey: ['stats'] });
@@ -52,6 +59,105 @@ export function LogTransfer() {
           {note}
         </p>
       ) : null}
+      {rejected && !phone ? (
+        <RejectedList
+          report={rejected}
+          open={listOpen}
+          onToggle={() => setListOpen((v) => !v)}
+          onClose={() => {
+            setRejected(null);
+            setListOpen(false);
+            setNote('');
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** `AAAAMMGG` e `HHMMSS` (o `HHMM`) come «AAAA-MM-GG HH:MM:SS»; se non sono nella forma attesa, come sono nel file. */
+function when(date: string, time: string): string {
+  // una data impossibile (mese 13) resta com'e' nel file, per riconoscerla
+  const d = /^\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(date) ? `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}` : date;
+  const tt = /^\d{4,6}$/.test(time) ? time.padEnd(6, '0') : '';
+  const hms = tt ? `${tt.slice(0, 2)}:${tt.slice(2, 4)}:${tt.slice(4, 6)}` : time;
+  return [d, hms].filter(Boolean).join(' ');
+}
+
+function reasonText(t: ReturnType<typeof useT>, r: LogImportRejected): string {
+  if (r.reason === 'duplicate') {
+    return r.existing_date ? t('logio.rej.r.dupOf', { when: when(r.existing_date, r.existing_time_on ?? '') }) : t('logio.rej.r.dup');
+  }
+  return r.reason === 'invalid_date' ? t('logio.rej.r.date') : t('logio.rej.r.missing');
+}
+
+/** Il CSV dell'elenco: punto e virgola e BOM, cosi' Excel lo apre con colonne e lettere accentate giuste. */
+export function rejectedCsv(t: ReturnType<typeof useT>, rows: LogImportRejected[]): string {
+  const cell = (v: string | number) => {
+    const s = String(v);
+    return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const head = [t('logio.rej.c.index'), t('logio.rej.c.when'), t('logio.rej.c.call'), t('logio.rej.c.band'), t('logio.rej.c.mode'), t('logio.rej.c.reason')];
+  const lines = [head, ...rows.map((r) => [r.index, when(r.date, r.time_on), r.call, r.band, r.mode, reasonText(t, r)])];
+  return '﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n') + '\r\n';
+}
+
+function RejectedList({ report, open, onToggle, onClose }: { report: LogImportResult; open: boolean; onToggle: () => void; onClose: () => void }) {
+  const t = useT();
+  const rows = report.rejected ?? [];
+  const total = report.duplicates + report.skipped;
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([rejectedCsv(t, rows)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'qso-non-importati.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="log-rejected">
+      <div className="log-transfer-row">
+        <button type="button" className="glass log-transfer-button" aria-expanded={open} onClick={onToggle}>
+          {t('logio.rej.show', { n: total })}
+        </button>
+        <button type="button" className="glass log-transfer-button" onClick={save}>
+          {t('logio.rej.save')}
+        </button>
+        <button type="button" className="glass log-transfer-button" onClick={onClose}>
+          {t('logio.rej.close')}
+        </button>
+      </div>
+      {open ? (
+        <div className="log-rejected-scroll" role="region" aria-label={t('logio.rej.title')} tabIndex={0}>
+          <table className="log-rejected-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('logio.rej.c.index')}</th>
+                <th scope="col">{t('logio.rej.c.when')}</th>
+                <th scope="col">{t('logio.rej.c.call')}</th>
+                <th scope="col">{t('logio.rej.c.band')}</th>
+                <th scope="col">{t('logio.rej.c.mode')}</th>
+                <th scope="col">{t('logio.rej.c.reason')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.index}>
+                  <td>{r.index}</td>
+                  <td>{when(r.date, r.time_on)}</td>
+                  <td>{r.call}</td>
+                  <td>{r.band}</td>
+                  <td>{r.mode}</td>
+                  <td>{reasonText(t, r)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {open && report.truncated ? <p className="muted settings-hint">{t('logio.rej.truncated', { n: rows.length })}</p> : null}
     </div>
   );
 }

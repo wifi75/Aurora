@@ -1846,6 +1846,25 @@ export interface LogImportResult {
   added: number;
   duplicates: number;
   skipped: number;
+  /** I record non importati, nell'ordine del file (al massimo 5000; `truncated` se erano di piu'). Assente nei motori vecchi. */
+  rejected?: LogImportRejected[];
+  truncated?: boolean;
+}
+
+/** Un record del file ADIF non importato e perche'. */
+export interface LogImportRejected {
+  /** Numero d'ordine del record nel file, da 1. */
+  index: number;
+  reason: 'duplicate' | 'missing_call_band_or_date' | 'invalid_date';
+  call: string;
+  band: string;
+  mode: string;
+  /** `QSO_DATE` e `TIME_ON` come sono nel file. */
+  date: string;
+  time_on: string;
+  /** Per i doppioni: data e ora del QSO gia' presente. */
+  existing_date?: string;
+  existing_time_on?: string;
 }
 
 /** Aggiunge al log interno i QSO di un file ADIF scelto dall’utente, senza doppioni. Solo dalla rete di casa. */

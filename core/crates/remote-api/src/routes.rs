@@ -3611,7 +3611,7 @@ async fn log_pending_answer(State(state): State<AppState>, _: Authed, axum::extr
     Ok(Json(json!({ "ok": true, "discarded": qso.call })))
 }
 
-#[utoipa::path(post, path = "/api/v1/log/import", responses((status = 200, description = "{read, added, duplicates, skipped}"), (status = 400, description = "Corpo vuoto (empty_file)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 413, description = "File troppo grande"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
+#[utoipa::path(post, path = "/api/v1/log/import", responses((status = 200, description = "{read, added, duplicates, skipped, rejected: [{index, reason, call, band, mode, date, time_on, existing_date?, existing_time_on?}], truncated}"), (status = 400, description = "Corpo vuoto (empty_file)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 413, description = "File troppo grande"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
 async fn log_import(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, body: axum::body::Bytes) -> Result<Json<Value>, ApiError> {
     if !from_home_network(peer, &headers) {
         return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));

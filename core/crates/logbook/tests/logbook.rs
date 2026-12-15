@@ -183,6 +183,46 @@ fn importing_twice_or_over_existing_qsos_adds_no_duplicates() {
 }
 
 #[test]
+fn the_report_lists_every_record_not_imported_and_why() {
+    use logbook::RejectReason;
+    let lb = Logbook::open_in_memory().unwrap();
+    lb.add(&timed("JA1XYZ", "FT8", DAY1)).unwrap();
+    let file = "Prova<eoh>\n\
+        <call:6>JA1XYZ <mode:3>FT8 <qso_date:8>20261024 <time_on:6>164700 <band:3>20m <eor>\n\
+        <call:6>IU3ABC <mode:3>FT8 <qso_date:8>20261024 <time_on:6>170000 <band:3>40m <eor>\n\
+        <call:6>IU3ABC <mode:3>FT8 <qso_date:8>20261024 <time_on:6>170045 <band:3>40m <eor>\n\
+        <mode:3>FT8 <qso_date:8>20261024 <time_on:6>171000 <band:3>20m <eor>\n\
+        <call:6>OE1BBB <mode:3>FT8 <band:3>40m <eor>\n\
+        <call:6>OE1CCC <mode:2>CW <qso_date:8>20261345 <time_on:4>1200 <band:3>15m <eor>\n";
+    let r = lb.import_adif(file).unwrap();
+    assert_eq!((r.read, r.added, r.duplicates, r.skipped, r.truncated), (6, 1, 2, 3, false));
+    let got: Vec<(usize, RejectReason, &str)> = r.rejected.iter().map(|x| (x.index, x.reason, x.call.as_str())).collect();
+    assert_eq!(
+        got,
+        vec![
+            (1, RejectReason::Duplicate, "JA1XYZ"),
+            (3, RejectReason::Duplicate, "IU3ABC"),
+            (4, RejectReason::MissingCallBandOrDate, ""),
+            (5, RejectReason::MissingCallBandOrDate, "OE1BBB"),
+            (6, RejectReason::InvalidDate, "OE1CCC"),
+        ]
+    );
+    assert_eq!(r.rejected[1].existing_time_on.as_deref(), Some("170000"), "il doppione dice con quale QSO coincide");
+    assert_eq!(r.rejected[1].existing_date.as_deref(), Some("20261024"));
+    assert_eq!((r.rejected[4].band.as_str(), r.rejected[4].mode.as_str(), r.rejected[4].date.as_str()), ("15m", "CW", "20261345"));
+    assert_eq!(r.rejected[2].existing_date, None);
+    assert_eq!(lb.count().unwrap(), 2);
+}
+
+#[test]
+fn the_list_of_records_not_imported_is_capped() {
+    let lb = Logbook::open_in_memory().unwrap();
+    let file: String = (0..logbook::MAX_REJECTED + 3).map(|_| "<mode:3>FT8 <band:3>20m <eor>\n").collect();
+    let r = lb.import_adif(&file).unwrap();
+    assert_eq!((r.skipped, r.rejected.len(), r.truncated), (logbook::MAX_REJECTED + 3, logbook::MAX_REJECTED, true));
+}
+
+#[test]
 fn other_modes_and_confirmations_survive_the_import() {
     let lb = Logbook::open_in_memory().unwrap();
     let file = "<call:5>K1ABC<mode:3>SSB<band:3>15m<qso_date:8>20261001<time_on:4>1530<qsl_rcvd:1>Y<eor>\n<call:5>K1ABD<mode:2>CW<band:3>15m<qso_date:8>20261001<time_on:4>1540<lotw_qsl_rcvd:1>N<eor>\n";

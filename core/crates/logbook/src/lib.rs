@@ -114,7 +114,7 @@ fn insert_qso(conn: &Connection, q: &QsoRecord, source: &str) -> Result<i64, Log
 }
 
 /// Esito di un'importazione ADIF.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 pub struct ImportReport {
     /// Record trovati nel file.
     pub read: usize,
@@ -124,6 +124,82 @@ pub struct ImportReport {
     pub duplicates: usize,
     /// Record scartati: senza nominativo, banda o data valida.
     pub skipped: usize,
+    /// I record non importati (doppioni e scartati), nell'ordine del file; al massimo [`MAX_REJECTED`] voci.
+    pub rejected: Vec<RejectedRecord>,
+    /// Vero se i record non importati erano piu' di [`MAX_REJECTED`]: l'elenco e' tagliato, i conteggi restano esatti.
+    pub truncated: bool,
+}
+
+/// Quante voci dei record non importati si conservano nel rapporto.
+pub const MAX_REJECTED: usize = 5000;
+
+/// Perche' un record del file non e' stato importato.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RejectReason {
+    /// QSO gia' nel log (o ripetuto prima nello stesso file).
+    Duplicate,
+    /// Manca il nominativo, la banda (o la frequenza) o la data.
+    MissingCallBandOrDate,
+    /// Data o ora non valida.
+    InvalidDate,
+}
+
+/// Un record del file ADIF non importato, con i dati per riconoscerlo.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct RejectedRecord {
+    /// Numero d'ordine del record nel file (da 1).
+    pub index: usize,
+    pub reason: RejectReason,
+    pub call: String,
+    pub band: String,
+    pub mode: String,
+    /// `QSO_DATE` com'e' nel file.
+    pub date: String,
+    /// `TIME_ON` com'e' nel file.
+    pub time_on: String,
+    /// Per i doppioni: data e ora (`AAAAMMGG`, `HHMMSS`) del QSO gia' presente con cui coincide.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub existing_date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub existing_time_on: Option<String>,
+}
+
+impl ImportReport {
+    /// Annota un record non importato; `q` e' il QSO gia' letto (per banda e modo normalizzati), se il record era leggibile.
+    fn reject(
+        &mut self,
+        record: &std::collections::HashMap<String, String>,
+        index: usize,
+        reason: RejectReason,
+        q: Option<&AdifQso>,
+        existing: Option<(String, String)>,
+    ) {
+        if self.rejected.len() >= MAX_REJECTED {
+            self.truncated = true;
+            return;
+        }
+        let get = |k: &str| record.get(k).map(|s| s.trim().to_string()).unwrap_or_default();
+        let (existing_date, existing_time_on) = existing.map_or((None, None), |(d, t)| (Some(d), Some(t)));
+        let (band, mode) = match q {
+            Some(q) => (q.band.clone(), q.mode.clone()),
+            None => {
+                let sub = get("SUBMODE");
+                (get("BAND").to_lowercase(), if sub.is_empty() { get("MODE").to_uppercase() } else { sub.to_uppercase() })
+            }
+        };
+        self.rejected.push(RejectedRecord {
+            index,
+            reason,
+            call: get("CALL").to_uppercase(),
+            band,
+            mode,
+            date: get("QSO_DATE"),
+            time_on: get("TIME_ON"),
+            existing_date,
+            existing_time_on,
+        });
+    }
 }
 
 /// Un QSO del log interno com'e' salvato, con il suo numero: per l'elenco della pagina di esportazione.
@@ -854,20 +930,25 @@ impl Logbook {
                 "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, confirmed, state, qsl_sent, qsl_rcvd)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
             )?;
-            for record in &records {
+            for (i, record) in records.iter().enumerate() {
+                let index = i + 1;
                 let Some(q) = AdifQso::from_fields(record) else {
                     report.skipped += 1;
+                    report.reject(record, index, RejectReason::MissingCallBandOrDate, None, None);
                     continue;
                 };
                 if unix_ms(&q.date, &q.time_on).is_none() {
                     report.skipped += 1;
+                    let reason = if q.date.is_empty() { RejectReason::MissingCallBandOrDate } else { RejectReason::InvalidDate };
+                    report.reject(record, index, reason, Some(&q), None);
                     continue;
                 }
                 let time_on = if q.time_on.is_empty() { "000000".to_string() } else { q.time_on.clone() };
                 let at = seconds_of_day(&time_on);
                 let known: Vec<String> = find.query_map(params![q.call, q.band, q.mode, q.date], |r| r.get(0))?.collect::<Result<_, _>>()?;
-                if known.iter().any(|t| seconds_of_day(t).abs_diff(at) <= DUPLICATE_WINDOW_SECS) {
+                if let Some(t) = known.iter().find(|t| seconds_of_day(t).abs_diff(at) <= DUPLICATE_WINDOW_SECS) {
                     report.duplicates += 1;
+                    report.reject(record, index, RejectReason::Duplicate, Some(&q), Some((q.date.clone(), t.clone())));
                     continue;
                 }
                 let (date_off, time_off) = if q.time_off.is_empty() {

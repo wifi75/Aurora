@@ -20,7 +20,7 @@ vi.mock('../api/client', () => {
   };
 });
 import { ApiError, importLog, newLogInfo, startNewLog } from '../api/client';
-import { LogTransfer, NewLogBox } from './LogTransfer';
+import { LogTransfer, NewLogBox, rejectedCsv } from './LogTransfer';
 
 function show() {
   return render(
@@ -50,6 +50,41 @@ describe('LogTransfer', () => {
     await userEvent.upload(screen.getByLabelText('Importa un file ADIF'), file);
     expect(await screen.findByText(/Importati 7 QSO. Già presenti: 2. Scartati: 1. Record letti: 10./)).toBeInTheDocument();
     expect(vi.mocked(importLog)).toHaveBeenCalledWith(file);
+  });
+
+  it('lists the records not imported, with reasons, and saves them as CSV', async () => {
+    vi.mocked(importLog).mockResolvedValue({
+      read: 4,
+      added: 1,
+      duplicates: 1,
+      skipped: 2,
+      rejected: [
+        { index: 2, reason: 'duplicate', call: 'IU3ABC', band: '20m', mode: 'FT8', date: '20261024', time_on: '170045', existing_date: '20261024', existing_time_on: '170000' },
+        { index: 3, reason: 'missing_call_band_or_date', call: '', band: '20m', mode: 'FT8', date: '20261024', time_on: '1710' },
+        { index: 4, reason: 'invalid_date', call: 'OE1CCC', band: '15m', mode: 'CW', date: '20261345', time_on: '1200' },
+      ],
+      truncated: false,
+    });
+    show();
+    await userEvent.upload(screen.getByLabelText('Importa un file ADIF'), new File(['<eor>'], 'a.adi'));
+    const open = await screen.findByRole('button', { name: 'Vedi i QSO non importati (3)' });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await userEvent.click(open);
+    const table = screen.getByRole('table');
+    expect(table).toHaveTextContent('Già nel log (QSO del 2026-10-24 17:00:00)');
+    expect(table).toHaveTextContent('Manca il nominativo, la banda o la data');
+    expect(table).toHaveTextContent('Data o ora non valida');
+    expect(table).toHaveTextContent('2026-10-24 17:10:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Vedi i QSO/ })).not.toBeInTheDocument();
+  });
+
+  it('builds a CSV for Excel', () => {
+    const t = (k: string) => k;
+    const csv = rejectedCsv(t as never, [{ index: 7, reason: 'invalid_date', call: 'A;B', band: '20m', mode: 'FT8', date: 'x', time_on: '' }]);
+    expect(csv.startsWith('﻿')).toBe(true);
+    expect(csv).toContain('7;x;"A;B";20m;FT8;logio.rej.r.date\r\n');
   });
 
   it('explains the refusals', async () => {
