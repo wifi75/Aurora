@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- SDR (beta), libreria del ricevitore: oltre al pilota integrato per le RTL-SDR si puo' scegliere SoapySDR (Beta, spenta di fabbrica), se installata sul computer (PothosSDR su Windows), per Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR e RTL-SDR con librtlsdr. Impostazioni › SDR › Dispositivo: scelta della libreria, stato e istruzioni se manca, dispositivo e antenna. La libreria si carica solo se scelta; servono frequenze di campionamento multiple di 48 kHz.
+
 ### Corretto
 
 - Q65, barra del periodo in basso (e anello, telefono, eta' delle decodifiche): segue il periodo del modo scelto, 0..59/60 in Q65-60, /30 in Q65-30, /15 in Q65-15 (fino a Q65-300); prima mostrava /15 come in FT8 (#204).

@@ -16,6 +16,8 @@ Aurora (© 2026 Tiziano Cassone, IU3WJQ) e' software libero: si puo' ridistribui
 | [topojson-client](https://github.com/topojson/topojson-client) e [world-atlas](https://github.com/topojson/world-atlas) | ISC (i dati di world-atlas derivano da [Natural Earth](https://www.naturalearthdata.com), dominio pubblico) | i confini della mappa disegnata dal programma |
 | [NASA Earth Observatory](https://earthobservatory.nasa.gov): Blue Marble Next Generation e Black Marble | immagini della NASA ad uso libero con citazione della fonte (dettagli in `docs/mappe.md`) | la mappa «Terra» della pagina Satelliti e la vista «Terra» di Lorenzo (foto di giorno e luci delle citta' di notte) |
 | [flag-icons](https://github.com/lipis/flag-icons) | MIT | le bandiere dei paesi |
+| [SoapySDR](https://github.com/pothosware/SoapySDR) | Boost Software License 1.0 (© Josh Blum e i contributori) | ricevitore SDR, seconda via facoltativa (Beta, spenta di fabbrica): la libreria non e' inclusa ne' collegata in compilazione, Aurora la carica dal computer solo se scelta (`core/crates/sdr-soapy`); i moduli dei dispositivi sono della libreria |
+| [libloading](https://github.com/nagisa/rust_libloading) | ISC | il caricamento a runtime di SoapySDR |
 | [IBM Plex Sans](https://github.com/IBM/plex) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (pacchetti `@fontsource`) | SIL Open Font License 1.1 | i caratteri dell'interfaccia (© IBM Corp.; © The JetBrains Mono Project Authors) |
 
 ## Codice derivato da WSJT-X e JTDX (GPL-3)
