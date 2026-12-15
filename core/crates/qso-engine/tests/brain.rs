@@ -555,3 +555,32 @@ fn enable_tx_is_not_touched_in_dry_run_and_comes_back_on_stop_or_dry_run() {
     b.on_halt(T0 + 7);
     assert_eq!(b.tx_switch_step(Some(false), T0 + 7), Some(false));
 }
+
+/// #200: mentre l'operatore chiama CQ le Automazioni non rispondono ad altri CQ (come WSJT-X), salvo la regola «rispondi anche mentre chiamo CQ».
+#[test]
+fn while_the_operator_calls_cq_other_cqs_get_a_reply_only_with_the_rule_on() {
+    let calling = aurora_core::StationStatus { tx_enabled: true, tx_message: Some("CQ IU3ABC IO91".into()), mode: "FT8".into(), ..aurora_core::StationStatus::default() };
+    for allow in [false, true] {
+        let mut b = live_brain();
+        b.set_rules(Rules { reply_while_calling_cq: allow, ..Rules::default() });
+        b.on_status(&calling);
+        let k = b.on_decode(&cq(7, "AT1AA"), T0 + 1).map(|d| d.kind);
+        if allow {
+            assert_eq!(k, Some(DecisionKind::Reply));
+        } else {
+            assert_ne!(k, Some(DecisionKind::Reply));
+            assert_eq!(b.state().replies_today, 0);
+            // il CQ finisce: si risponde di nuovo
+            b.on_status(&aurora_core::StationStatus { mode: "FT8".into(), ..aurora_core::StationStatus::default() });
+            assert_eq!(kind(&mut b, &cq(8, "AT1AA"), T0 + 20), DecisionKind::Reply);
+        }
+    }
+}
+
+#[test]
+fn an_old_rules_file_without_the_new_field_keeps_the_wsjtx_behaviour() {
+    let mut v = serde_json::to_value(Rules::default()).unwrap();
+    v.as_object_mut().unwrap().remove("reply_while_calling_cq");
+    let r: Rules = serde_json::from_value(v).unwrap();
+    assert!(!r.reply_while_calling_cq);
+}

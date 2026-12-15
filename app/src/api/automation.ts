@@ -31,6 +31,8 @@ export const AutomationStateSchema = z.object({
     auto_cq_after_min: z.number().default(0),
     /** Risposta automatica ai CQ speciali (POTA, SOTA, IOTA, WWFF, QRP; #115): un core piu' vecchio non la manda, vuota. */
     reply_to_special: z.array(z.string()).default([]),
+    /** Risponde ad altri CQ anche mentre l'operatore chiama CQ (#200); spento = come WSJT-X. Un core piu' vecchio non lo manda: spento. */
+    reply_while_calling_cq: z.boolean().default(false),
   }),
   limits: z.object({
     max_consecutive_cycles: z.number(),

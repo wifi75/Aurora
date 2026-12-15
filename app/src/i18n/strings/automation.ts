@@ -328,6 +328,22 @@ export const automationStrings = {
     'Tras estos minutos sin ningún CQ al que responder Aurora llama CQ, pero solo en modo real, con la transmisión parada y dentro de la franja horaria. Cada CQ cuenta como una respuesta seguida sin QSO: en el tope se apaga y detiene su CQ. STOP TX lo detiene todo. En simulacro el registro dice cuándo lo habría hecho.',
     'Após estes minutos sem nenhum CQ a que responder a Aurora chama CQ, mas só em modo real, com a transmissão parada e dentro da faixa horária. Cada CQ conta como uma resposta seguida sem QSO: no limite desliga-se e para o seu CQ. STOP TX para tudo. Em ensaio o registo diz quando o teria feito.',
   ],
+  'auto.onlyMyCallers': [
+    'Mentre chiamo CQ, rispondi solo a chi risponde a me (non ad altri CQ)',
+    'While I call CQ, answer only stations replying to me (not other CQs)',
+    'Während ich CQ rufe, nur Stationen antworten, die mir antworten (keine anderen CQ)',
+    "Pendant que j'appelle CQ, ne répondre qu'aux stations qui me répondent (pas aux autres CQ)",
+    'Mientras llamo CQ, responder solo a quien me responde (no a otros CQ)',
+    'Enquanto chamo CQ, responder só a quem me responde (não a outros CQ)',
+  ],
+  'tip.auto.onlyMyCallers': [
+    'Acceso di fabbrica, come WSJT-X: finché chiami CQ le Automazioni non rispondono ai CQ di altre stazioni e lavori chi risponde a te. Spento, un CQ interessante prende il posto del tuo CQ. Un QSO in corso o il 73 di chiusura non vengono mai interrotti; il CQ chiamato dalle Automazioni stesse lascia sempre il posto a una risposta.',
+    'On by default, like WSJT-X: while you call CQ the automation does not answer other stations\' CQs and you work whoever answers you. Off, an interesting CQ takes the place of your CQ. A QSO in progress or the closing 73 is never interrupted; a CQ called by the automation itself always gives way to a reply.',
+    'Ab Werk an, wie WSJT-X: solange du CQ rufst, antwortet die Automatik nicht auf CQ anderer Stationen, und du arbeitest, wer dir antwortet. Aus: ein interessanter CQ ersetzt deinen CQ. Ein laufendes QSO oder das abschließende 73 wird nie unterbrochen; ein von der Automatik selbst gerufener CQ macht immer einer Antwort Platz.',
+    "Activé d'origine, comme WSJT-X : tant que vous appelez CQ, l'automatisation ne répond pas aux CQ des autres stations et vous contactez qui vous répond. Désactivé, un CQ intéressant prend la place de votre CQ. Un QSO en cours ou le 73 final n'est jamais interrompu ; un CQ lancé par l'automatisation elle-même laisse toujours la place à une réponse.",
+    'Activado de fábrica, como WSJT-X: mientras llamas CQ las automatizaciones no responden a los CQ de otras estaciones y trabajas a quien te responde. Desactivado, un CQ interesante ocupa el lugar de tu CQ. Un QSO en curso o el 73 final nunca se interrumpen; el CQ llamado por las propias automatizaciones siempre deja paso a una respuesta.',
+    'Ligado de fábrica, como o WSJT-X: enquanto chamas CQ as automações não respondem aos CQ de outras estações e trabalhas quem te responde. Desligado, um CQ interessante toma o lugar do teu CQ. Um QSO em curso ou o 73 final nunca são interrompidos; o CQ chamado pelas próprias automações dá sempre lugar a uma resposta.',
+  ],
   'auto.autoCqOn': ['CQ da solo', 'CQ by itself', 'Selbst CQ rufen', 'CQ toute seule', 'CQ sola', 'CQ sozinha'],
   'auto.bandHop': ['Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping'],
   'tip.auto.bandHop': [

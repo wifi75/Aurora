@@ -353,6 +353,9 @@ export function AutomationTab() {
         </Block>
 
         <Block title={t('auto.b5')} tip={t('tip.auto.b5')}>
+          <label className="sw-check" title={t('tip.auto.onlyMyCallers')}>
+            <input type="checkbox" checked={!rules.reply_while_calling_cq} onChange={(e) => edit({ reply_while_calling_cq: !e.target.checked })} /> {t('auto.onlyMyCallers')}
+          </label>
           <div className="au-row">
             <label className="sw-check" title={t('tip.auto.autoCq')}>
               <input type="checkbox" checked={autoCqOn} onChange={(e) => edit({ auto_cq_after_min: e.target.checked ? 5 : 0 })} /> {t('auto.autoCqOn')}

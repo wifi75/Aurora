@@ -94,6 +94,10 @@ pub struct Rules {
     /// gia' stata lavorata su questa banda. Vuoto di fabbrica: nessuna risposta.
     #[serde(default)]
     pub reply_to_special: Vec<String>,
+    /// Risponde ai CQ di altre stazioni anche mentre l'operatore chiama CQ (#200). Spento di fabbrica, come WSJT-X: mentre si chiama CQ si
+    /// risponde solo a chi risponde a noi. Il CQ chiamato dalle Automazioni stesse (`auto_cq_after_min`) lascia sempre il posto a una risposta.
+    #[serde(default)]
+    pub reply_while_calling_cq: bool,
 }
 
 /// I tipi di CQ speciale a cui si puo' rispondere (gli stessi che l'interfaccia riconosce ed etichetta).
@@ -155,6 +159,7 @@ impl Default for Rules {
             window_from_min: default_window_from(),
             window_to_min: default_window_to(),
             excluded_countries: Vec::new(),
+            reply_while_calling_cq: false,
             continents: Vec::new(),
             continents_exclude: false,
             filter_callers_always: false,
@@ -308,6 +313,8 @@ pub struct Brain {
     new_state: Option<NewStateMatcher>,
     /// La trasmissione del motore e' accesa (CQ, QSO in corso): il CQ da solo non parte.
     engine_tx: bool,
+    /// Il motore sta chiamando CQ (Abilita Tx acceso e messaggio in uscita «CQ ...»).
+    engine_cq: bool,
     /// Da quando non c'e' nessun CQ a cui rispondere (secondi UTC): il CQ da solo parte dopo `auto_cq_after_min`.
     idle_since: u64,
     /// Quando l'automazione ha chiamato CQ l'ultima volta, finche' quel CQ e' in onda.
@@ -369,6 +376,7 @@ impl Brain {
             new_mode: None,
             new_state: None,
             engine_tx: false,
+            engine_cq: false,
             idle_since: 0,
             cq_since: None,
             last_block: None,
@@ -490,6 +498,7 @@ impl Brain {
         let mode = s.mode.trim().to_uppercase();
         self.radio_mode = (!mode.is_empty()).then_some(mode);
         self.engine_tx = s.tx_enabled || s.transmitting;
+        self.engine_cq = s.tx_enabled && s.tx_message.as_deref().is_some_and(|m| m.trim_start().to_ascii_uppercase().starts_with("CQ "));
         // il nostro CQ e' finito (fermato dal watchdog, da STOP o da un QSO concluso): da qui non e' piu' nostro
         if !self.engine_tx
             && let Some(since) = self.cq_since
@@ -903,6 +912,10 @@ impl Brain {
         }
         if self.attempts.get(&call).map_or(0, |a| a.0) >= self.state.rules.max_attempts_per_call {
             return Screened::Skipped(self.push(now, DecisionKind::Skipped, call_opt, Some(d.id), format!("{call}: tentativi esauriti senza QSO")));
+        }
+        // l'operatore chiama CQ: come in WSJT-X si risponde solo a chi risponde a noi, salvo la regola «rispondi anche mentre chiamo CQ»
+        if self.engine_cq && self.cq_since.is_none() && !self.state.rules.reply_while_calling_cq {
+            return Screened::Skipped(self.push_block(now, None, None, "Stai chiamando CQ: non rispondo ad altri CQ".into()));
         }
         if let Some((busy, since)) = &self.active
             && now.saturating_sub(*since) < ACTIVE_QSO_SECS

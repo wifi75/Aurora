@@ -249,6 +249,8 @@ export const NL_UI: Record<string, string> = {
   "auto.addCountry": "Een land toevoegen…",
   "auto.attempts": "Pogingen per station",
   "auto.autoCq": "Zelf CQ roepen na (minuten)",
+  "auto.onlyMyCallers": "Terwijl ik CQ roep, alleen stations beantwoorden die mij antwoorden (geen andere CQ)",
+  "tip.auto.onlyMyCallers": "Standaard aan, zoals WSJT-X: zolang je CQ roept, beantwoordt de automatisering geen CQ van andere stations en werk je wie jou antwoordt. Uit: een interessante CQ neemt de plaats van je CQ in. Een lopend QSO of de afsluitende 73 wordt nooit onderbroken; een CQ van de automatisering zelf maakt altijd plaats voor een antwoord.",
   "auto.autoCqOn": "Zelf CQ roepen",
   "auto.b1": "Wie beantwoorden",
   "auto.b2": "Wie eerst",

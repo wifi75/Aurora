@@ -4,10 +4,12 @@
 
 ### Aggiunto
 
+- Automazioni, nuova voce «Mentre chiamo CQ, rispondi solo a chi risponde a me (non ad altri CQ)» (Impostazioni › Modi › FT8 · FT4 › Automazioni, riquadro del CQ; regola `reply_while_calling_cq`), accesa di fabbrica come WSJT-X: mentre si chiama CQ le Automazioni non rispondono ai CQ di altre stazioni. Spenta torna il comportamento di prima (il CQ dell'operatore lascia il posto a un CQ interessante). Il CQ chiamato dalle Automazioni stesse lascia sempre il posto a una risposta (#200).
 - SDR (beta), libreria del ricevitore: oltre al pilota integrato per le RTL-SDR si puo' scegliere SoapySDR (Beta, spenta di fabbrica), se installata sul computer (PothosSDR su Windows), per Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR e RTL-SDR con librtlsdr. Impostazioni › SDR › Dispositivo: scelta della libreria, stato e istruzioni se manca, dispositivo e antenna. La libreria si carica solo se scelta; servono frequenze di campionamento multiple di 48 kHz.
 
 ### Corretto
 
+- Automazioni, il 73 di chiusura sostituito in onda dalla risposta a un altro CQ (#200, la correzione della 1.6.20 non bastava): con l'avvio anticipato il 73 parte in ritrasmissione dopo la decodifica e la tabella del QSO passa subito a «73 mandato/finito»; il controllo del 73 in sospeso guardava solo «RR73/RRR/73 ricevuto» e lasciava passare la risposta, che prendeva il posto del 73 nello stesso periodo. Ora il 73 finisce e l'altra stazione si chiama al periodo dopo. Inoltre una risposta delle Automazioni non interrompe piu' un QSO in corso con chi ha risposto al nostro CQ (rapporto, R+rapporto, RR73): la stazione va in fondo alla coda, dietro chi ci ha chiamato, e si chiama a QSO registrato.
 - Q65, barra del periodo in basso (e anello, telefono, eta' delle decodifiche): segue il periodo del modo scelto, 0..59/60 in Q65-60, /30 in Q65-30, /15 in Q65-15 (fino a Q65-300); prima mostrava /15 come in FT8 (#204).
 - Satelliti, IC-820H con la manopola seguita: quando la radio rimanda una frequenza rovinata mentre si gira la manopola (l'avviso automatico della radio, «35,6xx MHz»), la ricezione resta ferma come durante il giro; prima, se il primo clic era sotto i 100 Hz, il secondo dopo Aurora riscriveva la ricezione e la radio tornava indietro mentre si sintonizzava (#201).
 - Telefono: la cascata (la striscia blu) e' piu' bassa, da 84 a 52 px, e lascia piu' spazio alle altre schede (richiesta del proprietario dopo la prova dell'audio).
