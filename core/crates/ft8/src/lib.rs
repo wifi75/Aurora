@@ -20,6 +20,7 @@ pub mod ldpc;
 pub mod message;
 pub mod modem;
 pub mod pool;
+pub mod snr;
 pub mod subtract;
 pub mod sync;
 

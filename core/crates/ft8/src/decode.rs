@@ -155,6 +155,10 @@ pub struct Options {
     /// Un'attivita' speciale e' attiva (contest, Fox, Hound: `ncontest != 0` di WSJT-X). Spenta, i messaggi con `/R` di tipo 1-3 si scartano
     /// ([`filters::slash_r_outside_contest`]).
     pub special_activity: bool,
+    /// «SNR come WSJT-X» (voce di Aurora, spenta di fabbrica, issue #207): l'SNR mostrato (e quindi il rapporto trasmesso) dei messaggi
+    /// FT8 e "a7" si calcola con la linea di base dello spettro come WSJT-X ([`crate::snr`]) invece che come JTDX. I filtri sui falsi
+    /// restano sulla scala di JTDX ([`filters::jtdx_snr`], calcolato sempre); "a8" tiene la sua stima.
+    pub snr_wsjtx: bool,
 }
 
 impl Default for Options {
@@ -197,6 +201,7 @@ impl Options {
             threads: 1,
             deadline: None,
             special_activity: false,
+            snr_wsjtx: false,
         }
     }
 
@@ -439,6 +444,8 @@ pub fn decode_slot_streaming(
             continue;
         }
         let mut ds = Downsampler::new(&audio);
+        // «SNR come WSJT-X»: la linea di base dello spettro di questa passata, come `sync8` (`ft8_decode.f90:292-298`)
+        let baseline = if options.snr_wsjtx { crate::snr::Baseline::new(&audio, options.f_low_hz, options.f_high_hz) } else { None };
         let mut stale: Vec<f32> = Vec::new();
         let mut pending: Vec<Pending> = Vec::new();
         let mut subtracted = false;
@@ -454,7 +461,7 @@ pub fn decode_slot_streaming(
             let snapshot_qso = qso_decoded;
             let snapshot_hashes = hashes_version;
             let speculative: Vec<Option<(Option<Hit>, Capture)>> = {
-                let ctx = PassContext { ipass, cycles, options, ap: &ap_ctx, qso_decoded, hashes: &*hashes, history: history.as_deref() };
+                let ctx = PassContext { ipass, cycles, options, ap: &ap_ctx, qso_decoded, hashes: &*hashes, history: history.as_deref(), baseline: baseline.as_ref() };
                 let eval = |cand: &PassCandidate| -> Option<(Option<Hit>, Capture)> {
                     let c = cand.candidate;
                     if found.iter().any(|d| (d.decoded.freq_hz - c.freq_hz).abs() < SAME_FREQ_HZ && (d.decoded.dt_s - c.dt_s).abs() < SAME_DT_S) {
@@ -487,7 +494,7 @@ pub fn decode_slot_streaming(
                 let (hit, capture) = match result {
                     Some(r) if !(r.1.used_hashes && hashes_version != snapshot_hashes) => r,
                     _ => {
-                        let ctx = PassContext { ipass, cycles, options, ap: &ap_ctx, qso_decoded, hashes: &*hashes, history: history.as_deref() };
+                        let ctx = PassContext { ipass, cycles, options, ap: &ap_ctx, qso_decoded, hashes: &*hashes, history: history.as_deref(), baseline: baseline.as_ref() };
                         try_candidate(&ds, cand, &ctx)
                     }
                 };
@@ -582,6 +589,8 @@ fn list_decoding(residual: &[f32], options: &Options, hashes: &CallHashes, histo
         return;
     }
     let ds = Downsampler::new(residual);
+    // «SNR come WSJT-X»: "a7" con la linea di base dell'audio rimasto, come `ft8_decode.f90:360` (WSJT-X usa quella dell'ultima passata)
+    let baseline = if options.snr_wsjtx && !a7_entries.is_empty() { crate::snr::Baseline::new(residual, options.f_low_hz, options.f_high_hz) } else { None };
     let dupe = |found: &[DecodedInfo], text: &str, freq: f32| found.iter().any(|d| d.decoded.text == text && (d.decoded.freq_hz - freq).abs() < DUPE_FREQ_HZ);
     let mut try_a8 = true;
     let dxcall = a8.map(|q| q.dxcall.trim().to_uppercase()).unwrap_or_default();
@@ -597,8 +606,12 @@ fn list_decoding(residual: &[f32], options: &Options, hashes: &CallHashes, histo
         if let Some(t) = table.as_mut() {
             t.save(even, hit.dt_s, hit.freq_hz, &hit.text);
         }
+        let snr = match baseline.as_ref().and_then(|b| b.xbase(entry.freq_hz)) {
+            Some(xbase) => crate::snr::wsjtx_snr_a7(hit.signal_power, xbase),
+            None => hit.snr_db,
+        };
         found.push(DecodedInfo {
-            decoded: Decoded { freq_hz: hit.freq_hz, dt_s: hit.dt_s, snr_db: hit.snr_db.round() as i32, text: hit.text, hint: true },
+            decoded: Decoded { freq_hz: hit.freq_hz, dt_s: hit.dt_s, snr_db: snr.round() as i32, text: hit.text, hint: true },
             pass: npass + 1,
             ap_type: 7,
             hard_errors: hit.hard_errors,
@@ -656,6 +669,8 @@ struct PassContext<'a> {
     hashes: &'a CallHashes,
     /// La cronologia tra periodi, per le sottopassate 3-11 (`None` = nessuna, come senza [`decode_slot_with_history`]).
     history: Option<&'a PeriodHistory>,
+    /// La linea di base dello spettro della passata, solo con [`Options::snr_wsjtx`].
+    baseline: Option<&'a crate::snr::Baseline>,
 }
 
 /// Il segnale di questo candidato da tenere per il periodo successivo della stessa parita' (sottopassate 3-11 di
@@ -1236,11 +1251,12 @@ fn try_candidate(ds: &Downsampler, cand: PassCandidate, ctx: &PassContext) -> (O
                     return (None, capture);
                 }
             }
+            let shown = shown_snr(ctx, c.freq_hz, &cd, ibest, &tones, xsnr);
 
             return (
                 Some(Hit {
                     info: DecodedInfo {
-                        decoded: Decoded { freq_hz: refined.freq_hz, dt_s: refined.dt_s, snr_db: xsnr.round() as i32, text, hint: aptype != 0 },
+                        decoded: Decoded { freq_hz: refined.freq_hz, dt_s: refined.dt_s, snr_db: shown.round() as i32, text, hint: aptype != 0 },
                         pass: ipass,
                         ap_type: aptype,
                         hard_errors: quality.hard_errors,
@@ -1284,10 +1300,27 @@ fn try_candidate(ds: &Downsampler, cand: PassCandidate, ctx: &PassContext) -> (O
     (None, capture)
 }
 
+/// L'SNR da mostrare: quello di JTDX (`jtdx_snr`, gia' usato dai filtri) o, con [`Options::snr_wsjtx`], quello di WSJT-X sulla linea di
+/// base della passata alla frequenza del candidato (`xbase` di `ft8_decode.f90:298`) e sui toni del segnale a 200 Hz (`ft8b.f90:480-502`).
+/// Nella ridecodifica (`nagain`) WSJT-X usa i toni opposti invece della linea di base; senza linea di base (banda troppo stretta) resta JTDX.
+fn shown_snr(ctx: &PassContext, cand_freq_hz: f32, cd: &[Complex], ibest: i64, tones: &[u8; NN], jtdx: f32) -> f32 {
+    if !ctx.options.snr_wsjtx {
+        return jtdx;
+    }
+    let (xsig, xnoi) = crate::snr::tone_powers(cd, ibest, tones);
+    if ctx.options.again {
+        return crate::snr::wsjtx_snr(xsig, xnoi, None);
+    }
+    match ctx.baseline.and_then(|b| b.xbase(cand_freq_hz)) {
+        Some(xbase) => crate::snr::wsjtx_snr(xsig, xnoi, Some(xbase)),
+        None => jtdx,
+    }
+}
+
 /// Il decode trovato dalla ridecodifica del messaggio di 30 s fa ([`crate::copies`]): niente a priori, i toni servono alla sottrazione.
 #[allow(clippy::too_many_arguments)]
 fn copy_hit(ctx: &PassContext, c: Candidate, at: &Candidate, text: String, tones: [u8; NN], s8: &[[f32; 8]; NN], cd: Vec<Complex>, i0: i64) -> Option<Hit> {
-    let xsnr = filters::jtdx_snr(s8, &tones, false);
+    let xsnr = shown_snr(ctx, c.freq_hz, &cd, i0, &tones, filters::jtdx_snr(s8, &tones, false));
     Some(Hit {
         info: DecodedInfo {
             decoded: Decoded { freq_hz: at.freq_hz, dt_s: at.dt_s, snr_db: xsnr.round() as i32, text, hint: true },
@@ -1504,6 +1537,43 @@ mod tests {
             }
             eprintln!("ESPLORA {name} snr {snr}: senza {off}/20, con {on}/20");
         }
+    }
+
+    /// Quattro segnali da -18 a +10 dB (SNR in 2500 Hz del generatore di prova).
+    fn four_levels() -> Vec<f32> {
+        slot(&[("CQ K1ABC FN42", 800.0, 0.1, -18.0), ("IU3ABC K1ABC -15", 1500.0, 0.3, -9.0), ("K1ABC IU3ABC RR73", 2200.0, -0.2, 0.0), ("CQ DX IU3ABC IO91", 1200.0, 0.2, 10.0)], 7)
+    }
+
+    #[test]
+    fn snr_come_wsjtx_spento_lascia_tutto_come_prima() {
+        // valori registrati prima dell'opzione «SNR come WSJT-X» (testo, bit di frequenza e ritardo, SNR): spenta, identici bit per bit
+        let want: [(&str, u32, u32, i32); 4] = [
+            ("CQ K1ABC FN42", 1145569280, 1036831944, -18),
+            ("CQ DX IU3ABC IO91", 1150681088, 1045220556, 4),
+            ("IU3ABC K1ABC -15", 1153138688, 1050253720, -9),
+            ("K1ABC IU3ABC RR73", 1158250496, 3192704206, -2),
+        ];
+        assert!(!Options::default().snr_wsjtx && !Options::depth(1).snr_wsjtx && !Options::depth(3).snr_wsjtx);
+        let out = decode(&four_levels());
+        let got: Vec<(&str, u32, u32, i32)> = out.iter().map(|d| (d.text.as_str(), d.freq_hz.to_bits(), d.dt_s.to_bits(), d.snr_db)).collect();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    fn snr_come_wsjtx_acceso_segue_il_livello_anche_sopra_zero() {
+        let on = Options { snr_wsjtx: true, ..Options::default() };
+        let audio = four_levels();
+        let off = decode(&audio);
+        let out = decode_slot(&audio, &on, &mut CallHashes::default());
+        // stessi messaggi, stesse frequenze e ritardi: cambia solo l'SNR mostrato
+        let key = |v: &[Decoded]| v.iter().map(|d| (d.text.clone(), d.freq_hz.to_bits(), d.dt_s.to_bits())).collect::<Vec<_>>();
+        assert_eq!(key(&out), key(&off));
+        for (text, level) in [("CQ K1ABC FN42", -18), ("IU3ABC K1ABC -15", -9), ("K1ABC IU3ABC RR73", 0), ("CQ DX IU3ABC IO91", 10)] {
+            let d = out.iter().find(|d| d.text == text).expect("decodificato");
+            assert!((d.snr_db - level).abs() <= 2, "{text}: livello {level}, SNR come WSJT-X {}", d.snr_db);
+        }
+        println!("SNR JTDX {:?}", off.iter().map(|d| d.snr_db).collect::<Vec<_>>());
+        println!("SNR WSJT-X {:?}", out.iter().map(|d| d.snr_db).collect::<Vec<_>>());
     }
 
     #[test]

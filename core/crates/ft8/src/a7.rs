@@ -145,6 +145,8 @@ pub struct A7Hit {
     pub freq_hz: f32,
     pub dt_s: f32,
     pub snr_db: f32,
+    /// Potenza dei toni del messaggio (`pbest` di `ft8_a7d`), per l'SNR di WSJT-X ([`crate::snr::wsjtx_snr_a7`]).
+    pub signal_power: f32,
     pub hard_errors: u32,
     pub dmin: f32,
     pub tones: [u8; NN],
@@ -401,7 +403,7 @@ pub fn a7_decode(ds: &Downsampler, entry: &A7Entry, hashes: &CallHashes) -> Opti
     }
     let arg = if noi > 0.0 { sig / noi - 1.0 } else { 0.0 };
     let snr = if arg > 0.1 { (10.0 * arg.log10() - 27.0).max(-25.0) } else { -25.0 };
-    Some(A7Hit { text: hyp.text, freq_hz: f1, dt_s: xdt, snr_db: snr, hard_errors: hard, dmin, tones: hyp.tones })
+    Some(A7Hit { text: hyp.text, freq_hz: f1, dt_s: xdt, snr_db: snr, signal_power: sig, hard_errors: hard, dmin, tones: hyp.tones })
 }
 
 #[cfg(test)]
