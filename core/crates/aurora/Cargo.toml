@@ -49,6 +49,8 @@ mode-sat = { path = "../mode-sat" }
 contest = { path = "../contest" }
 # il ricevitore SDR diretto: la chiavetta RTL-SDR come ingresso audio
 sdr-rtl = { path = "../sdr-rtl" }
+# la seconda via del ricevitore SDR: SoapySDR caricata a runtime (in prova, spenta di fabbrica)
+sdr-soapy = { path = "../sdr-soapy" }
 tokio = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }

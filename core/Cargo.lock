@@ -119,6 +119,7 @@ dependencies = [
  "reporting",
  "rig-control",
  "sdr-rtl",
+ "sdr-soapy",
  "serde",
  "serde_json",
  "sha2",

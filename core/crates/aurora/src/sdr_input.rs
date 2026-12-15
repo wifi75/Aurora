@@ -28,7 +28,7 @@ use std::{
 
 use aurora_core::{Event, SpectrumRow};
 pub use remote_api::sdr_api::SdrSettings;
-use remote_api::sdr_api::{SdrAgc, SdrApplied, SdrBranch, SdrCalibration, SdrCheck, SdrControl, SdrDirect, SdrDongle, SdrErrorEntry, SdrGroupsOn, SdrModeGroup, SdrReceiver, SdrRecordingFile, SdrState, SdrStatus, SdrTestReport, SdrTuning};
+use remote_api::sdr_api::{SdrAgc, SdrApplied, SdrBranch, SdrCalibration, SdrCheck, SdrControl, SdrDirect, SdrDongle, SdrErrorEntry, SdrGroupsOn, SdrLibrary, SdrModeGroup, SdrReceiver, SdrRecordingFile, SdrSoapyDevice, SdrSoapyStatus, SdrState, SdrStatus, SdrTestReport, SdrTuning};
 use sdr_rtl::{AgcMode, AudioSink, CleanConfig, Complex32, DeviceEntry, DeviceSelector, DirectMode, Gain, Mode, NotchMode, Passband, RxCommand, RxConfig, RxHandle, RxStats, RxStatus, SdrError, SourceFactory, SourceInfo, StatusSink};
 use serde_json::{Value, json};
 use tokio::sync::broadcast;
@@ -391,6 +391,13 @@ struct Probe {
 pub type FactoryMaker = Box<dyn Fn(&SdrSettings) -> Box<dyn SourceFactory> + Send + Sync>;
 /// Elenca le chiavette collegate.
 pub type DeviceLister = Box<dyn Fn() -> Result<Vec<DeviceEntry>, SdrError> + Send + Sync>;
+/// Chi fa l'elenco dei dispositivi SoapySDR (carica la libreria se serve; nelle prove una finta).
+pub type SoapyLister = Box<dyn Fn() -> Result<Vec<sdr_soapy::SoapyDevice>, SdrError> + Send + Sync>;
+
+fn soapy_list_real() -> Result<Vec<sdr_soapy::SoapyDevice>, SdrError> {
+    let api = sdr_soapy::ffi::library().map_err(SdrError::Unsupported)?;
+    sdr_soapy::enumerate(api)
+}
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|p| p.into_inner())
@@ -538,6 +545,9 @@ pub struct SdrManager {
     file: Mutex<Option<PathBuf>>,
     factory: FactoryMaker,
     lister: DeviceLister,
+    /// SoapySDR (libreria scelta nelle impostazioni): chi fa l'elenco e gli ultimi dispositivi trovati.
+    soapy_lister: Mutex<SoapyLister>,
+    soapy_devices: Mutex<Vec<sdr_soapy::SoapyDevice>>,
     status: Mutex<SdrStatus>,
     devices: Mutex<Vec<DeviceEntry>>,
     tuner: Mutex<Tuner>,
@@ -604,6 +614,8 @@ impl SdrManager {
             file: Mutex::new(None),
             factory,
             lister,
+            soapy_lister: Mutex::new(Box::new(soapy_list_real)),
+            soapy_devices: Mutex::new(Vec::new()),
             status: Mutex::new(SdrStatus::default()),
             devices: Mutex::new(Vec::new()),
             tuner: Mutex::new(Tuner::default()),
@@ -652,7 +664,9 @@ impl SdrManager {
         let manager = SdrManager::new(
             settings,
             Box::new(|s: &SdrSettings| {
-                if s.rtl_tcp.enabled {
+                if s.library == SdrLibrary::Soapy {
+                    Box::new(sdr_soapy::SoapyFactory { api: None, args: s.soapy.device.clone(), antenna: s.soapy.antenna.clone() }) as Box<dyn SourceFactory>
+                } else if s.rtl_tcp.enabled {
                     Box::new(sdr_rtl::tcp::RtlTcpFactory { target: tcp_target(s) }) as Box<dyn SourceFactory>
                 } else {
                     Box::new(sdr_rtl::rtl::RtlFactory { selector: selector_of(s) }) as Box<dyn SourceFactory>
@@ -663,6 +677,11 @@ impl SdrManager {
         manager.save_to(path);
         *lock(&manager.data_dir) = Some(data_dir.to_path_buf());
         manager
+    }
+
+    /// Cambia chi fa l'elenco dei dispositivi SoapySDR (le prove usano la libreria finta).
+    pub fn set_soapy_lister(&self, lister: SoapyLister) {
+        *lock(&self.soapy_lister) = lister;
     }
 
     /// Da qui in poi le impostazioni cambiate si salvano in `path`.
@@ -707,7 +726,21 @@ impl SdrManager {
 
     /// Rifa' l'elenco delle chiavette una volta. Un errore o un arresto del pilota lasciano l'elenco vuoto, mai Aurora ferma.
     pub fn scan_once(&self) {
-        let found = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (self.lister)())) {
+        let soapy = self.current_settings().library == SdrLibrary::Soapy;
+        let list = || {
+            if soapy {
+                let devs = (lock(&self.soapy_lister))()?;
+                let entries = sdr_soapy::source::entries(&devs);
+                *lock(&self.soapy_devices) = devs;
+                Ok(entries)
+            } else {
+                (self.lister)()
+            }
+        };
+        if soapy {
+            lock(&self.soapy_devices).clear();
+        }
+        let found = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(list)) {
             Ok(Ok(list)) => list,
             Ok(Err(SdrError::NotFound)) => Vec::new(),
             Ok(Err(e)) => {
@@ -1291,7 +1324,14 @@ impl SdrManager {
             self.refresh_devices();
             return Ok(SdrApplied::default());
         }
-        if old.offset_hz != new.offset_hz || old.serial != new.serial || old.sample_rate != new.sample_rate || old.direct_sampling != new.direct_sampling || old.rtl_tcp != new.rtl_tcp || old.multi != new.multi {
+        if old.library != new.library {
+            // l'elenco di prima era dell'altra libreria: si rifa'
+            *lock(&self.devices) = Vec::new();
+            lock(&self.soapy_devices).clear();
+            *lock(&self.last_scan) = None;
+            self.refresh_devices();
+        }
+        if old.offset_hz != new.offset_hz || old.serial != new.serial || old.sample_rate != new.sample_rate || old.direct_sampling != new.direct_sampling || old.rtl_tcp != new.rtl_tcp || old.multi != new.multi || old.library != new.library || (new.library == SdrLibrary::Soapy && old.soapy != new.soapy) {
             let reopened = self.reopen();
             return Ok(SdrApplied { live: false, reopened });
         }
@@ -1342,6 +1382,12 @@ impl SdrManager {
             {
                 r.insert("folder".into(), json!("(scelta)"));
             }
+            // gli argomenti di SoapySDR possono avere un indirizzo di rete (moduli remoti) o un numero di serie
+            if let Some(sp) = obj.get_mut("soapy").and_then(Value::as_object_mut)
+                && sp.get("device").is_some_and(|d| !d.is_null())
+            {
+                sp.insert("device".into(), json!("(scelto)"));
+            }
             if let Some(t) = obj.get_mut("rtl_tcp").and_then(Value::as_object_mut) {
                 for k in ["host", "name"] {
                     if t.get(k).and_then(Value::as_str).is_some_and(|v| !v.is_empty()) {
@@ -1357,8 +1403,27 @@ impl SdrManager {
                 m.insert("device".into(), json!("(scelta)"));
             }
         }
+        let soapy = st.soapy.as_ref().map(|sp| {
+            let mut drivers: Vec<&str> = sp.devices.iter().map(|d| d.driver.as_str()).collect();
+            drivers.sort_unstable();
+            drivers.dedup();
+            json!({
+                "loaded": sp.loaded,
+                "version": sp.version,
+                "abi": sp.abi,
+                "error": sp.error,
+                "drivers": drivers,
+                "devices": sp.devices.len(),
+                "antennas": sp.antennas,
+                "antenna": sp.antenna,
+                "gain_range": sp.gain_range,
+                "gain_auto": sp.gain_auto,
+            })
+        });
         json!({
-            "driver": sdr_rtl::DRIVER,
+            "driver": st.driver,
+            "library": st.library,
+            "soapy": soapy,
             "os": std::env::consts::OS,
             "state": st.state,
             "device": st.device,
@@ -1396,6 +1461,26 @@ impl SdrManager {
         let mut st = lock(&self.status).clone();
         st.enabled = settings.enabled;
         st.driver = sdr_rtl::DRIVER.to_string();
+        st.library = settings.library;
+        if settings.library == SdrLibrary::Soapy {
+            let lib = sdr_soapy::library_state();
+            st.driver = match &lib.version {
+                Some(v) => format!("{} {v}", sdr_soapy::DRIVER),
+                None => sdr_soapy::DRIVER.to_string(),
+            };
+            let caps = sdr_soapy::last_caps().unwrap_or_default();
+            st.soapy = Some(SdrSoapyStatus {
+                loaded: lib.loaded,
+                version: lib.version,
+                abi: lib.abi,
+                error: lib.error,
+                devices: lock(&self.soapy_devices).iter().map(|d| SdrSoapyDevice { args: d.args.clone(), label: d.label.clone(), driver: d.driver.clone(), serial: d.serial.clone() }).collect(),
+                antennas: caps.antennas,
+                antenna: caps.antenna,
+                gain_range: caps.gain_range.map(|(a, b)| [a, b]),
+                gain_auto: caps.gain_auto,
+            });
+        }
         st.sample_rate = settings.sample_rate;
         st.errors = lock(&self.errors).iter().cloned().collect();
         if !settings.enabled {
@@ -1523,6 +1608,7 @@ impl SdrManager {
             return r;
         }
         if let Some(want) = settings.serial.as_deref()
+            && settings.library == SdrLibrary::Aurora
             && !connected
             && !network
             && !devices.iter().any(|d| d.serial.as_deref() == Some(want))
@@ -2043,6 +2129,40 @@ mod tests {
         // senza ricevitore il cambio si salva e basta
         assert_eq!(manager.apply_settings(on()), Ok(SdrApplied { live: false, reopened: false }));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// SoapySDR scelta (libreria finta): elenco con driver e serie, prova che apre e legge, stato e rapporto senza argomenti del dispositivo.
+    #[test]
+    fn soapy_library_lists_opens_and_reports() {
+        let _turn = sdr_soapy::fake::install(sdr_soapy::fake::FakeConfig::default());
+        let api = sdr_soapy::fake::api(false);
+        let mut s = on();
+        s.library = SdrLibrary::Soapy;
+        s.soapy.device = Some("driver=rtlsdr,serial=00000001".into());
+        let manager = SdrManager::new(
+            s.clone(),
+            Box::new(move |s: &SdrSettings| Box::new(sdr_soapy::SoapyFactory { api: Some(api), args: s.soapy.device.clone(), antenna: s.soapy.antenna.clone() }) as Box<dyn SourceFactory>),
+            Box::new(|| Ok(Vec::new())),
+        );
+        manager.set_soapy_lister(Box::new(move || sdr_soapy::enumerate(api)));
+        manager.scan_once();
+        let st = manager.status();
+        assert_eq!(st.library, SdrLibrary::Soapy);
+        let sp = st.soapy.clone().unwrap_or_default();
+        assert_eq!(sp.devices.len(), 1);
+        assert_eq!((sp.devices[0].driver.as_str(), sp.devices[0].args.as_str()), ("rtlsdr", "driver=rtlsdr,serial=00000001"));
+        assert_eq!(st.dongles.len(), 1, "il dispositivo compare anche negli ingressi");
+        let r = manager.run_test();
+        assert_eq!((r.found, r.opened, r.samples), (SdrCheck::Ok, SdrCheck::Ok, SdrCheck::Ok), "{r:?}");
+        assert!(r.device.as_deref().is_some_and(|d| d.contains("SoapySDR rtlsdr")));
+        assert_eq!(sdr_soapy::fake::open_counts(), (0, 0), "la prova richiude il dispositivo");
+        let diag = manager.diagnostics_value();
+        assert_eq!(diag["library"], "soapy");
+        assert_eq!(diag["soapy"]["drivers"], json!(["rtlsdr"]));
+        assert_eq!(diag["settings"]["soapy"]["device"], "(scelto)", "argomenti del dispositivo non nel rapporto");
+        // tornare alla libreria integrata: lo stato di SoapySDR sparisce
+        assert!(manager.apply_settings(SdrSettings { library: SdrLibrary::Aurora, ..s }).is_ok());
+        assert!(manager.status().soapy.is_none());
     }
 
     /// La prova senza ricevitore acceso: apre la chiavetta per un attimo e dice a che passo si ferma.

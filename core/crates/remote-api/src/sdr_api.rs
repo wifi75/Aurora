@@ -407,6 +407,31 @@ impl Default for SdrScanner {
     }
 }
 
+/// Con quale libreria si apre il ricevitore.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SdrLibrary {
+    /// Il pilota integrato di Aurora (chiavette RTL-SDR), di base.
+    #[default]
+    Aurora,
+    /// SoapySDR installata sul computer (in prova): Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR, RTL con librtlsdr...
+    Soapy,
+}
+
+/// La scelta del dispositivo con SoapySDR.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SdrSoapy {
+    /// Gli argomenti del dispositivo come li da' l'elenco (per esempio `driver=airspy,serial=...`); `null` = il primo trovato.
+    pub device: Option<String>,
+    /// L'antenna (ingresso) fra quelle del dispositivo; `null` = quella del dispositivo.
+    pub antenna: Option<String>,
+}
+
+/// SoapySDR: lunghezza massima degli argomenti del dispositivo e del nome dell'antenna.
+pub const SOAPY_ARGS_MAX: usize = 256;
+pub const SOAPY_ANTENNA_MAX: usize = 64;
+
 /// Le impostazioni della chiavetta (`sdr.json`). Ogni chiave che manca vale il suo valore di base (`#[serde(default)]`): un file vecchio
 /// o incompleto si legge sempre.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -448,6 +473,9 @@ pub struct SdrSettings {
     pub rx_split: SdrRxSplit,
     pub memories: Vec<SdrMemory>,
     pub scanner: SdrScanner,
+    /// La libreria del ricevitore: quella integrata (di base) o SoapySDR (in prova).
+    pub library: SdrLibrary,
+    pub soapy: SdrSoapy,
 }
 
 impl Default for SdrSettings {
@@ -477,6 +505,8 @@ impl Default for SdrSettings {
             rx_split: SdrRxSplit::default(),
             memories: Vec::new(),
             scanner: SdrScanner::default(),
+            library: SdrLibrary::Aurora,
+            soapy: SdrSoapy::default(),
         }
     }
 }
@@ -595,6 +625,14 @@ impl SdrSettings {
         if !(SCAN_DWELL_MS.0..=SCAN_DWELL_MS.1).contains(&sc.dwell_ms) || !(SCAN_HOLD_MS.0..=SCAN_HOLD_MS.1).contains(&sc.hold_ms) || !in_range(sc.squelch_db, SQUELCH_DB) {
             return Err("scanner".into());
         }
+        // SoapySDR apre un dispositivo solo, in locale: non insieme a rtl_tcp ne' a piu' chiavette
+        let sp = &self.soapy;
+        if sp.device.as_deref().is_some_and(|d| bad_text(d, SOAPY_ARGS_MAX))
+            || sp.antenna.as_deref().is_some_and(|a| bad_text(a, SOAPY_ANTENNA_MAX))
+            || (self.library == SdrLibrary::Soapy && (t.enabled || m.enabled))
+        {
+            return Err("soapy".into());
+        }
         Ok(())
     }
 
@@ -615,6 +653,8 @@ impl SdrSettings {
             mem.name = mem.name.trim().to_string();
             mem.mode = mem.mode.trim().to_ascii_uppercase();
         }
+        self.soapy.device = self.soapy.device.take().map(|d| d.trim().to_string()).filter(|d| !d.is_empty());
+        self.soapy.antenna = self.soapy.antenna.take().map(|a| a.trim().to_string()).filter(|a| !a.is_empty());
         self
     }
 
@@ -815,6 +855,37 @@ pub struct SdrStatus {
     pub tx_muted: bool,
     /// La sorgente e' un server rtl_tcp.
     pub network: bool,
+    /// La libreria scelta per il ricevitore.
+    pub library: SdrLibrary,
+    /// SoapySDR: presente solo se scelta.
+    pub soapy: Option<SdrSoapyStatus>,
+}
+
+/// Un dispositivo visto da SoapySDR.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct SdrSoapyDevice {
+    /// Gli argomenti per riaprirlo (il valore di `soapy.device`).
+    pub args: String,
+    pub label: String,
+    pub driver: String,
+    pub serial: Option<String>,
+}
+
+/// Lo stato di SoapySDR: libreria caricata o no (con l'errore), dispositivi trovati e cosa si e' letto dal dispositivo aperto.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct SdrSoapyStatus {
+    pub loaded: bool,
+    pub version: Option<String>,
+    pub abi: Option<String>,
+    /// Perche' la libreria non si carica (testo grezzo del motore, con cosa installare).
+    pub error: Option<String>,
+    pub devices: Vec<SdrSoapyDevice>,
+    /// Antenne del dispositivo aperto (vuoto finche' non si e' aperto).
+    pub antennas: Vec<String>,
+    pub antenna: Option<String>,
+    /// Limiti del guadagno del dispositivo aperto (dB).
+    pub gain_range: Option<[f64; 2]>,
+    pub gain_auto: bool,
 }
 
 /// L'esito di un passo della prova.
@@ -1180,6 +1251,11 @@ mod tests {
         assert_eq!(with(&|s| { two(s); s.multi.assignments[0].bands = vec!["11m".into()] }), Err("multi".into()));
         assert_eq!(with(&|s| { two(s); s.rtl_tcp.enabled = true; s.rtl_tcp.host = "x".into() }), Err("multi".into()), "non con rtl_tcp");
         assert_eq!(with(&|s| s.multi.enabled = true), Err("multi".into()), "acceso senza chiavette");
+        assert_eq!(with(&|s| { s.library = SdrLibrary::Soapy; s.soapy.device = Some("driver=airspy".into()); s.soapy.antenna = Some("RX".into()) }), Ok(()));
+        assert_eq!(with(&|s| { s.library = SdrLibrary::Soapy; s.rtl_tcp.enabled = true; s.rtl_tcp.host = "x".into() }), Err("soapy".into()), "non con rtl_tcp");
+        assert_eq!(with(&|s| s.soapy.antenna = Some("A\nB".into())), Err("soapy".into()));
+        let old: SdrSettings = serde_json::from_str(r#"{"enabled":true}"#).unwrap_or_default();
+        assert_eq!((old.library, old.soapy.clone()), (SdrLibrary::Aurora, SdrSoapy::default()), "un sdr.json vecchio resta sulla libreria integrata");
         assert_eq!(with(&|s| s.recording.max_mb = 0), Err("recording".into()));
         assert_eq!(with(&|s| s.recording.folder = Some("registrazioni".into())), Err("recording".into()), "cartella non assoluta");
         assert_eq!(with(&|s| s.recording.max_seconds = 3_601), Err("recording".into()));
