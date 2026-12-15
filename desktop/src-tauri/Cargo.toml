@@ -50,3 +50,7 @@ rfd = { version = "0.18.0", default-features = false, features = ["gtk3"] }
 
 [profile.release]
 strip = true
+
+# lo stesso pilota RTL-SDR corretto del motore (vedi core/Cargo.toml)
+[patch.crates-io]
+rtlsdr-nusb = { path = "../../core/vendor/rtlsdr-nusb" }

@@ -2085,8 +2085,6 @@ dependencies = [
 [[package]]
 name = "rtlsdr-nusb"
 version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e094e68ce53fe06c23e3e19872528614115b8c730fb7eb95201458e9859572f8"
 dependencies = [
  "futures-lite",
  "num-complex",
