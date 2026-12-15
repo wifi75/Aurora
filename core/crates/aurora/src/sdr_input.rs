@@ -1462,12 +1462,15 @@ impl SdrManager {
         st.enabled = settings.enabled;
         st.driver = sdr_rtl::DRIVER.to_string();
         st.library = settings.library;
-        if settings.library == SdrLibrary::Soapy {
+        {
+            // sempre presente (la pagina mostra che la libreria esiste anche quando non e' scelta): legge solo cio' che e' gia' noto, non carica
             let lib = sdr_soapy::library_state();
-            st.driver = match &lib.version {
-                Some(v) => format!("{} {v}", sdr_soapy::DRIVER),
-                None => sdr_soapy::DRIVER.to_string(),
-            };
+            if settings.library == SdrLibrary::Soapy {
+                st.driver = match &lib.version {
+                    Some(v) => format!("{} {v}", sdr_soapy::DRIVER),
+                    None => sdr_soapy::DRIVER.to_string(),
+                };
+            }
             let caps = sdr_soapy::last_caps().unwrap_or_default();
             st.soapy = Some(SdrSoapyStatus {
                 loaded: lib.loaded,
@@ -1604,7 +1607,12 @@ impl SdrManager {
         let network = settings.rtl_tcp.enabled;
         if devices.is_empty() && !connected && !network {
             r.found = SdrCheck::Failed;
-            r.message = Some(SdrError::NotFound.to_string());
+            // con SoapySDR che non si carica il motivo e' la libreria, non la chiavetta
+            let lib = sdr_soapy::library_state();
+            r.message = Some(match (settings.library, lib.loaded, lib.error) {
+                (SdrLibrary::Soapy, false, Some(e)) => e,
+                _ => SdrError::NotFound.to_string(),
+            });
             return r;
         }
         if let Some(want) = settings.serial.as_deref()
@@ -2160,9 +2168,11 @@ mod tests {
         assert_eq!(diag["library"], "soapy");
         assert_eq!(diag["soapy"]["drivers"], json!(["rtlsdr"]));
         assert_eq!(diag["settings"]["soapy"]["device"], "(scelto)", "argomenti del dispositivo non nel rapporto");
-        // tornare alla libreria integrata: lo stato di SoapySDR sparisce
+        // tornare alla libreria integrata: il pilota torna quello di Aurora, lo stato di SoapySDR resta visibile
         assert!(manager.apply_settings(SdrSettings { library: SdrLibrary::Aurora, ..s }).is_ok());
-        assert!(manager.status().soapy.is_none());
+        let st = manager.status();
+        assert_eq!((st.library, st.driver.as_str()), (SdrLibrary::Aurora, sdr_rtl::DRIVER));
+        assert!(st.soapy.is_some());
     }
 
     /// La prova senza ricevitore acceso: apre la chiavetta per un attimo e dice a che passo si ferma.
