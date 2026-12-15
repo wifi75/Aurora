@@ -155,6 +155,9 @@ describe('SDR (beta) pages', () => {
     const lib = await screen.findByRole('combobox', { name: 'Libreria' });
     expect(lib).toHaveValue('aurora');
     expect(screen.getByText(/In prova: con SoapySDR installata/)).toBeInTheDocument();
+    expect(screen.getByText(/SoapySDR non in uso/)).toBeInTheDocument();
+    expect(screen.getByText(/installa PothosSDR/)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Antenna' })).toBeNull();
     fireEvent.change(lib, { target: { value: 'soapy' } });
     await waitFor(() => expect(lastSent()?.library).toBe('soapy'));
     view.unmount();

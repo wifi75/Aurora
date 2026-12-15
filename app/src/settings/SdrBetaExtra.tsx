@@ -73,10 +73,10 @@ export function SoapyGroup({ t, s, set, errors, status }: ExtraProps) {
   const soapy = s.soapy ?? { device: null, antenna: null };
   const put = (change: Partial<{ device: string | null; antenna: string | null }>) => set({ soapy: { ...soapy, ...change } });
   const on = library === 'soapy';
-  const st = status?.library === 'soapy' ? status.soapy : null;
-  const devices = st?.devices ?? [];
-  const antennas = st?.antennas ?? [];
-  const missing = on && st !== null && st !== undefined && !st.loaded && st.error !== null;
+  const st = status?.soapy ?? null;
+  const devices = on ? (st?.devices ?? []) : [];
+  const antennas = on ? (st?.antennas ?? []) : [];
+  const missing = st !== null && !st.loaded && st.error !== null;
   return (
     <Group title={t('sdrb.grp.soapy')} span={2}>
       <Message kind="muted">{t('sdrb.soapy.about')}</Message>
@@ -89,23 +89,23 @@ export function SoapyGroup({ t, s, set, errors, status }: ExtraProps) {
         </Field>
       </Cells>
       <Err error={errors.soapy} t={t} />
+      {st?.loaded ? (
+        <Message>{t('sdrb.soapy.loaded', { version: st.version ?? '?', abi: st.abi ?? '?' })}</Message>
+      ) : missing ? (
+        <Message kind={on ? 'alert' : 'muted'}>{t('sdrb.soapy.missing')}</Message>
+      ) : (
+        <Message kind="muted">{on ? t('sdrb.soapy.notLoaded') : t('sdrb.soapy.unused')}</Message>
+      )}
+      {!st?.loaded ? (
+        <>
+          <Message kind="muted">{t('sdrb.soapy.install.win')}</Message>
+          <Message kind="muted">{t('sdrb.soapy.install.linux')}</Message>
+          <Message kind="muted">{t('sdrb.soapy.install.mac')}</Message>
+        </>
+      ) : null}
+      {missing && st?.error ? <Message kind="muted">{t('sdrb.soapy.detail', { error: st.error })}</Message> : null}
       {on ? (
         <>
-          {st?.loaded ? (
-            <Message>{t('sdrb.soapy.loaded', { version: st.version ?? '?', abi: st.abi ?? '?' })}</Message>
-          ) : missing ? (
-            <Message kind="alert">{t('sdrb.soapy.missing')}</Message>
-          ) : (
-            <Message kind="muted">{t('sdrb.soapy.notLoaded')}</Message>
-          )}
-          {!st?.loaded ? (
-            <>
-              <Message kind="muted">{t('sdrb.soapy.install.win')}</Message>
-              <Message kind="muted">{t('sdrb.soapy.install.linux')}</Message>
-              <Message kind="muted">{t('sdrb.soapy.install.mac')}</Message>
-            </>
-          ) : null}
-          {missing && st?.error ? <Message kind="muted">{t('sdrb.soapy.detail', { error: st.error })}</Message> : null}
           <Cells min={16}>
             <Field label={t('sdrb.soapy.device')} hint={t('tip.sdrb.soapy.device')} stack>
               <select aria-label={t('sdrb.soapy.device')} value={soapy.device ?? ''} onChange={(e) => put({ device: e.target.value === '' ? null : e.target.value, antenna: null })}>

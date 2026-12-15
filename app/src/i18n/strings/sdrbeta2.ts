@@ -435,6 +435,14 @@ export const sdrBeta2Strings = {
     'SoapySDR aún no cargada: se carga en la primera búsqueda de dispositivos (Actualizar lista) o al iniciar la recepción.',
     'SoapySDR ainda não carregada: carrega-se na primeira procura de dispositivos (Atualizar lista) ou ao iniciar a receção.',
   ],
+  'sdrb.soapy.unused': [
+    'SoapySDR non in uso: Aurora la cerca sul computer solo quando la scegli qui sopra.',
+    'SoapySDR not in use: Aurora looks for it on the computer only when you choose it above.',
+    'SoapySDR nicht in Gebrauch: Aurora sucht sie auf dem Computer nur, wenn du sie oben auswählst.',
+    'SoapySDR non utilisée : Aurora la cherche sur l’ordinateur seulement quand tu la choisis ci-dessus.',
+    'SoapySDR no en uso: Aurora la busca en el ordenador solo cuando la eliges arriba.',
+    'SoapySDR não está em uso: o Aurora só a procura no computador quando a escolhes acima.',
+  ],
   'sdrb.soapy.missing': [
     'Libreria SoapySDR non trovata su questo computer. Aurora non la installa: va installata a parte, poi premi Aggiorna elenco.',
     'SoapySDR library not found on this computer. Aurora does not install it: install it separately, then press Refresh list.',

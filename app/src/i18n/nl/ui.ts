@@ -5281,6 +5281,7 @@ export const NL_UI: Record<string, string> = {
   "sdrb.soapy.none": "SoapySDR heeft geen apparaat gevonden. Controleer of de apparaatmodule geïnstalleerd is en druk op Lijst vernieuwen.",
   "sdrb.soapy.notLoaded": "SoapySDR nog niet geladen: ze wordt geladen bij de eerste apparaatzoektocht (Lijst vernieuwen) of bij de start van de ontvangst.",
   "sdrb.soapy.rate": "De bemonsteringsfrequentie moet door het apparaat aanvaard worden en een veelvoud van 48 kHz zijn. Sommige apparaten (bijvoorbeeld Airspy, alleen 2,5 of 10 Msps) hebben er geen: die zijn voorlopig niet bruikbaar, de foutmelding noemt hun frequenties.",
+  "sdrb.soapy.unused": "SoapySDR niet in gebruik: Aurora zoekt ze op de computer alleen als je ze hierboven kiest.",
   "sdrb.split.enable": "Aan",
   "sdrb.split.mute": "Stilte tijdens het zenden",
   "sdrb.split.muted": "Zendt: SDR-geluid gedempt.",
