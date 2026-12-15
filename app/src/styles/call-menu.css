@@ -36,3 +36,9 @@
   background: var(--glass-lo);
   outline: none;
 }
+
+/* scelta rapida del tasto Auto (tasto destro): la spunta sulla voce attiva, in una colonna fissa */
+.call-menu .auto-quick-check {
+  display: inline-block;
+  width: 1.1em;
+}

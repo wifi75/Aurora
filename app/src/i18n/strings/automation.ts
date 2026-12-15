@@ -105,6 +105,17 @@ export const automationStrings = {
   'autoSwitch.dry': ['Auto', 'Auto', 'Auto', 'Auto', 'Auto', 'Auto'],
   'autoSwitch.failed': ['Automazioni non accese: controlla le regole in Impostazioni › Modi › FT8 · FT4 › Automazioni (per il modo reale serve confermare l’avviso)', 'Automation not switched on: check the rules in Settings › Modes › FT8 · FT4 › Automation (live mode needs the notice confirmed)', 'Automatik nicht eingeschaltet: Regeln in Einstellungen › Betriebsarten › FT8 · FT4 › Automatik prüfen (Echtbetrieb braucht die Bestätigung)', 'Automatisations non activées : vérifie les règles dans Réglages › Modes › FT8 · FT4 › Automatisations (le mode réel demande de confirmer l’avis)', 'Automatizaciones no encendidas: revisa las reglas en Ajustes › Modos › FT8 · FT4 › Automatizaciones (el modo real requiere confirmar el aviso)', 'Automatizações não ligadas: verifica as regras em Definições › Modos › FT8 · FT4 › Automatizações (o modo real pede confirmação do aviso)'],
   'autoSwitch.off': ['Auto', 'Auto', 'Auto', 'Auto', 'Auto', 'Auto'],
+  'autoSwitch.menu': ['Modo delle Automazioni', 'Automation mode', 'Modus der Automatik', 'Mode des Automatisations', 'Modo de las Automatizaciones', 'Modo das Automatizações'],
+  'autoSwitch.reply': ['Rispondere ai CQ', 'Answer CQs', 'CQ beantworten', 'Répondre aux CQ', 'Responder a los CQ', 'Responder aos CQ'],
+  'autoSwitch.cq': ['Chiamare CQ', 'Call CQ', 'CQ rufen', 'Appeler CQ', 'Llamar CQ', 'Chamar CQ'],
+  'tip.autoSwitch.menu': [
+    'Tasto destro: «Rispondere ai CQ» (Aurora non chiama CQ da sola e risponde agli altri CQ anche mentre chiami) o «Chiamare CQ» (CQ da sola dopo i minuti scelti, rispondendo solo a chi risponde). Cambia solo le regole, non accende le Automazioni.',
+    'Right click: “Answer CQs” (Aurora does not call CQ by itself and answers other CQs even while you call) or “Call CQ” (CQ by itself after the chosen minutes, answering only whoever answers). It only changes the rules, it does not switch Automation on.',
+    'Rechtsklick: „CQ beantworten“ (Aurora ruft nicht selbst CQ und beantwortet andere CQ auch während du rufst) oder „CQ rufen“ (selbst CQ nach den gewählten Minuten, nur Antworten an wer dir antwortet). Ändert nur die Regeln, schaltet die Automatik nicht ein.',
+    'Clic droit : « Répondre aux CQ » (Aurora n’appelle pas CQ seule et répond aux autres CQ même pendant que tu appelles) ou « Appeler CQ » (CQ seule après les minutes choisies, en répondant seulement à qui te répond). Change seulement les règles, n’active pas les Automatisations.',
+    'Clic derecho: «Responder a los CQ» (Aurora no llama CQ sola y responde a otros CQ incluso mientras llamas) o «Llamar CQ» (CQ sola tras los minutos elegidos, respondiendo solo a quien te responde). Solo cambia las reglas, no enciende las Automatizaciones.',
+    'Clique direito: «Responder aos CQ» (o Aurora não chama CQ sozinho e responde a outros CQ mesmo enquanto chamas) ou «Chamar CQ» (CQ sozinho após os minutos escolhidos, respondendo só a quem te responde). Só muda as regras, não liga as Automatizações.',
+  ],
   'tip.autoSwitch': [
     'Accende o spegne le Automazioni con le regole scelte in Impostazioni › Modi › FT8 · FT4 › Automazioni: in modo reale rispondono da sole e Abilita Tx si accende.',
     'Turns Automation on or off with the rules chosen in Settings › Modes › FT8 · FT4 › Automation: in live mode it answers by itself and Enable Tx turns on.',
