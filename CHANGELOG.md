@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- RTL-SDR (#199): se il sintonizzatore non viene riconosciuto, l'errore ora riporta i byte letti sui due indirizzi I2C (R820T e R828D) invece del solo «unsupported tuner», cosi' si distingue una chiavetta diversa da una lettura che non risponde.
+
 ## 1.6.23 - 2026-12-15
 
 ### Aggiunto

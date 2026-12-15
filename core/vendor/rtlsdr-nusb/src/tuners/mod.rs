@@ -54,14 +54,16 @@ impl Tuner {
         }
     }
     pub async fn detect<C: ControlBackend>(com: &Com<'_, C>) -> Result<TunerKind> {
-        for (address, kind) in [(0x34, TunerKind::R820T), (0x74, TunerKind::R828D)] {
+        let mut found = [None, None];
+        for (slot, (address, kind)) in [(0x34, TunerKind::R820T), (0x74, TunerKind::R828D)].into_iter().enumerate() {
             match com.i2c_read(address, 0, 1).await {
                 Ok(data) if data[0] == 0x69 => return Ok(kind),
-                Ok(_) | Err(Error::Transfer(nusb::transfer::TransferError::Stall)) => {}
+                Ok(data) => found[slot] = Some(data[0]),
+                Err(Error::Transfer(nusb::transfer::TransferError::Stall)) => {}
                 Err(error) => return Err(error),
             }
         }
-        Err(Error::UnsupportedTuner)
+        Err(Error::TunerNotRecognized { at_34: found[0], at_74: found[1] })
     }
     pub async fn open<C: ControlBackend>(&mut self, com: &Com<'_, C>) -> Result<()> {
         self.input = None;
@@ -443,7 +445,7 @@ mod tests {
         control.state.tuner_address.store(0, Ordering::SeqCst);
         assert!(matches!(
             futures_lite::future::block_on(Tuner::detect(&Com(&control))),
-            Err(Error::UnsupportedTuner)
+            Err(Error::TunerNotRecognized { .. })
         ));
     }
     #[test]

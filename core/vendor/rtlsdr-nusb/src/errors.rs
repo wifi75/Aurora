@@ -20,6 +20,13 @@ pub enum Error {
     DeviceNotFound,
     /// The connected tuner is not an R820T/R828D-family device.
     UnsupportedTuner,
+    /// No R820T/R828D answered the identification read; carries the byte read at I2C 0x34 and 0x74 (None = transfer stalled).
+    TunerNotRecognized {
+        /// Byte read from the R820T address (0x34).
+        at_34: Option<u8>,
+        /// Byte read from the R828D address (0x74).
+        at_74: Option<u8>,
+    },
     /// The tuner PLL failed to lock after a retry.
     PllUnlocked,
     /// Configuration failed or was canceled; reapply a complete configuration.
@@ -108,7 +115,7 @@ impl Error {
         match self {
             Self::InvalidConfig { .. } => ErrorKind::InvalidConfig,
             Self::DeviceNotFound => ErrorKind::NotFound,
-            Self::UnsupportedTuner => ErrorKind::Unsupported,
+            Self::UnsupportedTuner | Self::TunerNotRecognized { .. } => ErrorKind::Unsupported,
             Self::PllUnlocked | Self::ConfigurationUnknown => ErrorKind::Other,
             Self::DeviceClosed => ErrorKind::DeviceClosed,
             Self::Busy => ErrorKind::Busy,
@@ -139,6 +146,10 @@ impl fmt::Display for Error {
             }
             Self::DeviceNotFound => f.write_str("no matching RTL-SDR device found"),
             Self::UnsupportedTuner => f.write_str("unsupported tuner (R820T/R828D required)"),
+            Self::TunerNotRecognized { at_34, at_74 } => {
+                let hex = |v: &Option<u8>| v.map_or_else(|| "no answer".to_string(), |b| format!("0x{b:02x}"));
+                write!(f, "unsupported tuner (R820T/R828D required): I2C 0x34 {}, I2C 0x74 {}", hex(at_34), hex(at_74))
+            }
             Self::PllUnlocked => f.write_str("tuner PLL did not lock"),
             Self::ConfigurationUnknown => {
                 f.write_str("configuration is unknown; reapply a complete configuration or reopen")
