@@ -136,9 +136,9 @@
 
   /* filtri per etichetta (BFL) acceso */
   :root:not([data-theme='light']) .bfl-pill--on:hover:not(:disabled) {
-    background: color-mix(in srgb, #3fd6c8 80%, #fff) !important;
-    border-color: #3fd6c8 !important;
-    color: #04201c !important;
+    background: color-mix(in srgb, var(--accent) 80%, #fff) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-ink) !important;
   }
 
   /* interruttore del radar (verde) */
