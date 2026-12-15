@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStation } from '../state/station';
 
 vi.mock('../lib/voice', () => ({ playAlert: vi.fn() }));
-vi.mock('../lib/soundAssign', () => ({ ringState: () => ({ volume: 0.8 }), soundFor: () => 'file:jean-claude.mp3' }));
+vi.mock('../lib/soundAssign', () => ({ ringState: () => ({ volume: 0.8 }), soundFor: () => 'file:contatto.mp3' }));
 
 import { playAlert } from '../lib/voice';
 import { QsoLoggedSound } from './QsoLoggedSound';
@@ -19,7 +19,7 @@ describe('QsoLoggedSound (#209, #210)', () => {
     act(() => {
       useStation.getState().apply({ type: 'qso_logged', call: 'IU3ABC', grid: 'IO91', band: '20m', mode: 'FT8', freq_hz: 14_074_000, rst_sent: '-10', rst_rcvd: '-12', time_ms: 1000 });
     });
-    expect(playAlert).toHaveBeenCalledWith('file:jean-claude.mp3', 0.8, { event: 'qso_logged', call: 'IU3ABC' });
+    expect(playAlert).toHaveBeenCalledWith('file:contatto.mp3', 0.8, { event: 'qso_logged', call: 'IU3ABC' });
   });
 
   it('non suona per un QSO vecchio trovato al montaggio', () => {
