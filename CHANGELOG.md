@@ -7,6 +7,7 @@
 - Log: accanto al titolo della pagina del Log il totale dei QSO («30.238 QSO», con le cifre della lingua scelta), «N di TOT QSO» con un filtro attivo; anche il totale nella barra del pannello Log usa le cifre della lingua (#205).
 - Impostazioni › Aspetto › Lista e unita': «Decodifiche tenute nella lista (da scorrere indietro)», 100/200/500/1000, di fabbrica 200 come prima; sul telefono restano 200 (#205).
 - Stazione, tasto Auto delle Automazioni (#200, Pere EA3CUU): con il tasto destro un piccolo menu «Rispondere ai CQ» / «Chiamare CQ», senza aprire le Impostazioni. Commuta le stesse voci del riquadro del CQ: «Rispondere ai CQ» spegne «CQ da solo» e «Mentre chiamo CQ, rispondi solo a chi risponde a me»; «Chiamare CQ» le accende tutte e due (minuti gia' scelti, 5 se spento). La spunta mostra il modo attuale. Il clic semplice accende e spegne le Automazioni come prima; il menu non le accende. Solo sul PC, il telefono non cambia. Con prova.
+- Guida: i tastini del CQ speciale accanto al Tx6 (di fabbrica DX, IOTA, POTA) si possono modificare con doppio clic o tasto destro; la Guida ora dice i valori di fabbrica giusti e porta esempi (WWFF, SOTA, QRP) e il salvataggio. Tutte le lingue.
 
 ### Corretto
 
