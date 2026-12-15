@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'new',
     title: [
       "Automazioni: mentre chiami CQ rispondi solo a chi risponde a te",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "Automazioni: il 73 parte sempre e il QSO non si interrompe",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "Digimodi: il tasto AutoCQ si spegne",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "Q65: barra del periodo giusta",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'new',
     title: [
       "SDR (beta): SoapySDR come seconda libreria, in Beta",
@@ -135,7 +135,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "SDR (beta): «PLL non agganciato» non gira più all’infinito",
@@ -156,7 +156,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "Satelliti con IC-820H: ricezione ferma mentre giri la manopola",
@@ -177,7 +177,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'changed',
     title: [
       "Telefono: cascata più bassa",
@@ -198,7 +198,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.21',
-    released: '2026-12-15T12:00:00Z',
+    released: '2026-12-15T11:51:44Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
