@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.22 - 2026-12-15
+
 ### Aggiunto
 
 - Log interno, importazione di un file ADIF (#205, IK5PWJ): se qualche record non entra, il messaggio di fine importazione resta con «Vedi i QSO non importati (N)», che apre un elenco scorrevole (numero del record nel file, data e ora, nominativo, banda, modo, motivo: gia' nel log con data e ora del QSO presente, manca nominativo/banda/data, data o ora non valida) e «Salva l'elenco (CSV)» per Excel; «Chiudi» lo toglie. I QSO importati sono gli stessi di prima. La risposta di `POST /log/import` ha in piu' `rejected` (al massimo 5000 voci) e `truncated`. Solo sul PC. Con prove.
@@ -20,6 +22,7 @@
 - SDR (beta), libreria SoapySDR con PothosSDR non aggiunta al PATH: comparivano solo le schede audio (modulo `audio`) e nessuna RTL-SDR o PlutoSDR, perche' i moduli dei ricevitori non trovavano le loro librerie (rtlsdr.dll, libusb, libiio) nella cartella `bin` di PothosSDR e SoapySDR li saltava. Ora Aurora aggiunge quella cartella in fondo al PATH del proprio processo e imposta `SOAPY_SDR_ROOT` se manca, prima di cercare i dispositivi; l'avviso «nessun ricevitore» compare anche quando ci sono solo schede audio e suggerisce di controllare il PATH (#191, #199).
 - SDR (beta), libreria SoapySDR: Aurora poteva chiudersi da sola dopo un cambio delle impostazioni del ricevitore. Quando il ricevitore di prima non si fermava in tempo (l'apertura di un dispositivo SoapySDR puo' durare diversi secondi) ne partiva un altro che apriva lo stesso dispositivo mentre il primo lo usava ancora. Ora un solo dispositivo SoapySDR e' aperto alla volta: il nuovo aspetta che il vecchio abbia chiuso flusso e dispositivo, altrimenti riprova piu' tardi; il registro annota apertura, avvio del flusso e chiusura (#199).
 - Attivita' di banda a griglia con la finestra stretta (meno di 640 px): l'etichetta NUOVO DXCC / DXCC BANDA finiva sotto «Hz», la frequenza sotto «Messaggio» e i nominativi uscivano di vista. Una regola vecchia del telefono spostava l'ultima cella della riga nella quarta colonna; ora ogni cella resta nella colonna del suo titolo a qualsiasi larghezza (#207).
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.21 - 2026-12-15
 
