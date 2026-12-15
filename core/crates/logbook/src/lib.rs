@@ -5,6 +5,7 @@ pub mod conferme;
 pub mod log4om;
 pub mod qsl;
 pub mod qsl_manager;
+pub mod statistiche;
 
 pub use qsl::QslStatus;
 

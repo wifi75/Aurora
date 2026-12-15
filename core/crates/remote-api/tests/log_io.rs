@@ -504,3 +504,29 @@ async fn a_hand_written_qso_takes_state_and_paper_qsl_and_refuses_bad_ones() {
         assert_eq!(body_json(resp).await["message"], field, "{body}");
     }
 }
+
+#[tokio::test]
+async fn the_log_stats_are_aggregates_with_filters_countries_and_states() {
+    let s = state()
+        .with_log_station(Arc::new(|| Station { call: "IU3ABC".into(), grid: "IO91wm".into(), tx_power: String::new() }))
+        .with_dxcc_if(Some(Arc::new(|call: &str| {
+            Some(if call.starts_with('K') { serde_json::json!({ "country": "United States", "cq_zone": 5 }) } else { serde_json::json!({ "country": "Japan", "cq_zone": 25 }) })
+        })));
+    let mut k = qso("K1ABC", "FT8", DAY1);
+    k.state = "MA".into();
+    s.logbook.add(&k).unwrap();
+    s.logbook.add(&qso("JA1XYZ", "FT4", DAY2)).unwrap();
+    let v = body_json(get(&s, "/api/v1/log/stats").await).await;
+    assert_eq!(v["total"], 2);
+    assert_eq!(v["by_month"][9], 2);
+    assert_eq!(v["dxcc"]["worked"], 2);
+    assert_eq!(v["dxcc"]["total"], 340);
+    assert_eq!(v["waz"]["worked"], 2);
+    assert_eq!(v["was"]["worked"], 1);
+    assert!(v["farthest"]["km"].as_u64().unwrap() > 4000);
+    assert!(v.get("distinct_calls").is_none());
+    let ft4 = body_json(get(&s, "/api/v1/log/stats?mode=FT4&year=2026&band=all").await).await;
+    assert_eq!(ft4["total"], 1);
+    assert_eq!(ft4["was"]["worked"], 0);
+    status_is(&get(&s, "/api/v1/log/stats?year=abc").await, StatusCode::BAD_REQUEST);
+}
