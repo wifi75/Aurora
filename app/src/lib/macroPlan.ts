@@ -110,6 +110,18 @@ const clean = (s: string) => tidyText(s).replace(/^[\r\n\t ]+|[\r\n\t ]+$/g, '')
  * dell'Auto CQ, che si accende. Restituisce lo script da eseguire subito (quello prima del comando) e la chiamata; `cq` e' `null` se
  * dopo il comando non c'e' niente (allora vale il comando da solo: `<AUTOCQ>` accende o spegne).
  */
+/** La macro comanda l'Auto CQ (`<AUTOCQ>`, `<ACQ>`, `<ASAUTOCQ>`, `<AUTOCQRESUME>`): il suo tasto si vede acceso e lo spegne. */
+export const isAutoCqMacro = (text: string) => /<\s*(AUTOCQ|ACQ|ASAUTOCQ|AUTOCQRESUME)\s*>/i.test(text);
+
+/**
+ * Tasto premuto (o macro lanciata a mano) con l'Auto CQ acceso (#205): se la macro comanda l'Auto CQ lo si spegne e la trasmissione
+ * si ferma, senza eseguire il resto (prima lo riaccendeva e mandava di nuovo la chiamata, e non si poteva piu' spegnere). In pausa o
+ * spento la macro si esegue come sempre (accende o riprende). Il giro automatico non passa di qui.
+ */
+export function autoCqKeyPress(text: string, state: 'off' | 'on' | 'paused'): 'stop' | 'run' {
+  return state === 'on' && isAutoCqMacro(text) ? 'stop' : 'run';
+}
+
 export function splitAutoCq(script: string): { before: string; cq: string | null } {
   const m = /<ASAUTOCQ>/.exec(script);
   if (!m) return { before: script, cq: null };

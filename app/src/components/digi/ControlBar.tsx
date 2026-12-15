@@ -6,6 +6,7 @@ import { MacroFontDialog, type MacroLook, readLook, LOOK_KEY } from './MacroFont
 import '../../styles/digi-macro-style.css';
 import { useT } from '../../i18n';
 import { cssColor, MACRO_ROWS, type Macro } from '../../lib/macroLang';
+import { isAutoCqMacro } from '../../lib/macroPlan';
 import { readMacroColorsNow, themeColor, useThemeName } from '../../lib/macroThemeColors';
 
 
@@ -58,7 +59,6 @@ export function shortKey(name: string): string {
 }
 
 /** Vero se la macro accende o spegne il CQ automatico. */
-const isAutoCqMacro = (text: string) => /<\s*(AUTOCQ|ACQ)\s*>/i.test(text);
 
 
 /** I tasti Ctrl e Shift tenuti premuti: a barra compatta mostrano la riga corrispondente. */

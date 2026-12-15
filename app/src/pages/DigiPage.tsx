@@ -75,7 +75,7 @@ import { bandOf } from '../lib/format';
 import { logBand, saveErrorText } from '../lib/logSaveError';
 import { effectiveMacros, macroNameForKey, macroNeeds, runMacro, type Macro, type MacroAction, type MacroContext, type PrevQso } from '../lib/macroLang';
 import { checkOnRx, macroState, mark, runCommand, sendCat, type MacroDeps } from '../lib/macroRuntime';
-import { planMacro, splitAutoCq } from '../lib/macroPlan';
+import { autoCqKeyPress, planMacro, splitAutoCq } from '../lib/macroPlan';
 import { useListenWhileOpen } from '../lib/listenWhileOpen';
 import { parseSpotSplit } from '../lib/spotSplit';
 import { browserStorage } from '../lib/theme';
@@ -1942,6 +1942,20 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     }
   };
 
+  // l'Auto CQ si spegne e la trasmissione in corso (o in apertura) si ferma: niente riparte da solo (#205)
+  const stopAutoCq = () => {
+    setAutoCq(false);
+    setAutoCqPaused(false);
+    autoCqNow.current = false;
+    macroSeq.current.cancel();
+    if (autoTx.current.opening) autoTx.current.cancel = true;
+    else if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);
+  };
+  // un tasto della barra (clic o F1-F12): con l'Auto CQ acceso il tasto che lo comanda lo spegne
+  const pressMacro = (text: string) => {
+    if (autoCqKeyPress(text, autoCq ? (autoCqPaused ? 'paused' : 'on') : 'off') === 'stop') stopAutoCq();
+    else execute(text);
+  };
   const runMacroByName = (name: string): boolean => {
     const m = live.current.macros.get(name);
     if (!m || (m.label.trim() === '' && m.text.trim() === '')) return false;
@@ -1971,12 +1985,10 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     const onKey = (e: KeyboardEvent) => {
       if (editing !== null || settingsOpen || rttyOpen || macroGuide) return;
       if (e.key === 'Escape') {
-        // Esc una volta ferma la trasmissione; due volte di seguito (entro mezzo secondo) spegne anche il CQ automatico (scelta del
-        // proprietario: non resta in pausa, per ripartire si ripreme Auto CQ)
-        const now = Date.now();
-        const twice = now - lastEsc.current < 600;
-        lastEsc.current = twice ? 0 : now;
-        if (twice && autoCq) {
+        // Esc ferma la trasmissione e spegne anche il CQ automatico (#205: prima con un Esc solo l'Auto CQ ripartiva dopo la pausa;
+        // non resta in pausa, per ripartire si ripreme Auto CQ)
+        lastEsc.current = Date.now();
+        if (autoCq) {
           setAutoCq(false);
           setAutoCqPaused(false);
           toast(t('digi.run.autoCqPaused'), 'info');
@@ -1994,7 +2006,11 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
         return;
       }
       const name = e.code === 'NumpadAdd' ? 'Gray+' : macroNameForKey(e);
-      if (name && runMacroByName(name)) e.preventDefault();
+      const key = name ? live.current.macros.get(name) : undefined;
+      if (key && (key.label.trim() !== '' || key.text.trim() !== '')) {
+        pressMacro(key.text);
+        e.preventDefault();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -2667,7 +2683,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
               else if (macroRows !== 1) setMacroRows(0);
             }}
             rows={macroRows === 5 ? 'auto' : macroRows > 0 ? macroRows : 4}
-            onRun={(m) => execute(m.text)}
+            onRun={(m) => pressMacro(m.text)}
             onMove={moveMacro}
             autoCq={autoCq ? (autoCqPaused ? 'paused' : 'on') : 'off'}
             onEdit={(name) => setEditing({ name, scope: (s.mode_macros[s.mode] ?? []).some((m) => m.name === name) ? 'mode' : 'all' })}
@@ -2945,6 +2961,12 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           onToggleTx={() => {
             // il tasto RX/TX della barra in basso premuto mentre si trasmette ferma subito la trasmissione (come Esc); da fermi la apre
             macroSeq.current.cancel();
+            // fermare la trasmissione spegne anche l'Auto CQ, che altrimenti ripartirebbe da solo dopo la pausa (#205)
+            const busy = autoTx.current.opening || live.current.snap.tx.state === 'sending';
+            if (autoCq && busy) {
+              stopAutoCq();
+              return;
+            }
             // durante un'apertura in viaggio il pulsante vale come Esc: alla risposta la trasmissione si ferma subito
             if (autoTx.current.opening) autoTx.current.cancel = true;
             else if (live.current.snap.tx.state === 'sending') void digiAbort().then(onChanged, onChanged);

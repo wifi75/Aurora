@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELP_CATEGORIES, MACRO_COMMANDS, MACRO_EVENTS, UNMAPPED } from './macroCommands';
 import { EVENT_MACROS, runMacro, type MacroAction, type MacroContext } from './macroLang';
-import { planMacro, splitAutoCq } from './macroPlan';
+import { autoCqKeyPress, planMacro, splitAutoCq } from './macroPlan';
 
 const ctx: MacroContext = {
   mycall: 'iu3abc',
@@ -112,6 +112,16 @@ describe('planMacro: gli altri comandi subito, nell\'ordine', () => {
 });
 
 describe('splitAutoCq', () => {
+  it('#205: con l\'Auto CQ acceso il tasto che lo comanda lo spegne, in pausa o spento lo esegue', () => {
+    const key = '<AUTOCQ>CQ CQ DE <MYCALL> <MYCALL> K<RX>';
+    expect(autoCqKeyPress(key, 'on')).toBe('stop');
+    expect(autoCqKeyPress('<acq>', 'on')).toBe('stop');
+    expect(autoCqKeyPress('<ASAUTOCQ>CQ TEST <MYCALL><RX>', 'on')).toBe('stop');
+    expect(autoCqKeyPress(key, 'off')).toBe('run');
+    expect(autoCqKeyPress(key, 'paused')).toBe('run');
+    expect(autoCqKeyPress('<CALL> 599 <RX>', 'on')).toBe('run');
+  });
+
   it('<AUTOCQ> seguito da testo: il testo e\' la chiamata', () => {
     expect(splitAutoCq('<ASAUTOCQ>CQ CQ DE <MYCALL> K<RX>')).toEqual({ before: '', cq: 'CQ CQ DE <MYCALL> K<RX>' });
     expect(splitAutoCq('<AUTOCQ>CQ TEST')).toEqual({ before: '<AUTOCQ>CQ TEST', cq: null });
