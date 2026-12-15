@@ -64,6 +64,82 @@ function refusal(t: T, e: unknown): string {
 
 /* ---------------------------------------------------------------- Dispositivo */
 
+/**
+ * La libreria del ricevitore: quella integrata (di base) o SoapySDR (Beta, spenta di fabbrica). Sempre visibile, anche quando SoapySDR manca:
+ * stato della libreria, cosa installare, dispositivi trovati e antenne lette dal dispositivo.
+ */
+export function SoapyGroup({ t, s, set, errors, status }: ExtraProps) {
+  const library = s.library ?? 'aurora';
+  const soapy = s.soapy ?? { device: null, antenna: null };
+  const put = (change: Partial<{ device: string | null; antenna: string | null }>) => set({ soapy: { ...soapy, ...change } });
+  const on = library === 'soapy';
+  const st = status?.library === 'soapy' ? status.soapy : null;
+  const devices = st?.devices ?? [];
+  const antennas = st?.antennas ?? [];
+  const missing = on && st !== null && st !== undefined && !st.loaded && st.error !== null;
+  return (
+    <Group title={t('sdrb.grp.soapy')} span={2}>
+      <Message kind="muted">{t('sdrb.soapy.about')}</Message>
+      <Cells min={16}>
+        <Field label={t('sdrb.soapy.lib')} hint={t('tip.sdrb.soapy.lib')} stack>
+          <select aria-label={t('sdrb.soapy.lib')} value={library} onChange={(e) => set({ library: e.target.value === 'soapy' ? 'soapy' : 'aurora' })}>
+            <option value="aurora">{t('sdrb.soapy.lib.aurora')}</option>
+            <option value="soapy">{t('sdrb.soapy.lib.soapy')}</option>
+          </select>
+        </Field>
+      </Cells>
+      <Err error={errors.soapy} t={t} />
+      {on ? (
+        <>
+          {st?.loaded ? (
+            <Message>{t('sdrb.soapy.loaded', { version: st.version ?? '?', abi: st.abi ?? '?' })}</Message>
+          ) : missing ? (
+            <Message kind="alert">{t('sdrb.soapy.missing')}</Message>
+          ) : (
+            <Message kind="muted">{t('sdrb.soapy.notLoaded')}</Message>
+          )}
+          {!st?.loaded ? (
+            <>
+              <Message kind="muted">{t('sdrb.soapy.install.win')}</Message>
+              <Message kind="muted">{t('sdrb.soapy.install.linux')}</Message>
+              <Message kind="muted">{t('sdrb.soapy.install.mac')}</Message>
+            </>
+          ) : null}
+          {missing && st?.error ? <Message kind="muted">{t('sdrb.soapy.detail', { error: st.error })}</Message> : null}
+          <Cells min={16}>
+            <Field label={t('sdrb.soapy.device')} hint={t('tip.sdrb.soapy.device')} stack>
+              <select aria-label={t('sdrb.soapy.device')} value={soapy.device ?? ''} onChange={(e) => put({ device: e.target.value === '' ? null : e.target.value, antenna: null })}>
+                <option value="">{t('sdrb.soapy.first')}</option>
+                {soapy.device !== null && !devices.some((d) => d.args === soapy.device) ? <option value={soapy.device}>{soapy.device}</option> : null}
+                {devices.map((d) => (
+                  <option key={d.args} value={d.args}>
+                    {`${d.label} · ${d.driver}${d.serial ? ` · ${t('rtl.dongle.serial', { serial: d.serial })}` : ''}`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('sdrb.soapy.antenna')} hint={t('tip.sdrb.soapy.antenna')} stack>
+              <select aria-label={t('sdrb.soapy.antenna')} value={soapy.antenna ?? ''} onChange={(e) => put({ antenna: e.target.value === '' ? null : e.target.value })}>
+                <option value="">{t('sdrb.soapy.antenna.default')}</option>
+                {soapy.antenna !== null && !antennas.includes(soapy.antenna) ? <option value={soapy.antenna}>{soapy.antenna}</option> : null}
+                {antennas.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </Cells>
+          {st?.loaded && devices.length === 0 ? <Message kind="alert">{t('sdrb.soapy.none')}</Message> : null}
+          {antennas.length === 0 ? <Message kind="muted">{t('sdrb.soapy.antenna.later')}</Message> : null}
+          {st?.gain_range ? <Message kind="muted">{t('sdrb.soapy.gain', { min: st.gain_range[0].toFixed(1), max: st.gain_range[1].toFixed(1), auto: st.gain_auto ? t('sdrb.soapy.gain.auto') : '' })}</Message> : null}
+          <Message kind="alert">{t('sdrb.soapy.rate')}</Message>
+        </>
+      ) : null}
+    </Group>
+  );
+}
+
 /** Server rtl_tcp: la chiavetta e' su un altro computer della rete. */
 export function TcpGroup({ t, s, set, errors, status }: ExtraProps) {
   const r = s.rtl_tcp;

@@ -40,7 +40,7 @@ import {
 } from '../lib/rtlsdr';
 import { Check } from './common';
 import { Actions, Cell, Cells, Field, Group, Help, Message, Page } from './layout';
-import { CalibrationGroup, CleanGroup, MemoriesGroup, MultiGroup, RecordingGroup, SplitGroup, TcpGroup } from './SdrBetaExtra';
+import { CalibrationGroup, CleanGroup, MemoriesGroup, MultiGroup, RecordingGroup, SoapyGroup, SplitGroup, TcpGroup } from './SdrBetaExtra';
 import { sdrStatusText } from './SdrStatusLine';
 import { useAutosave } from './useAutosave';
 
@@ -352,6 +352,7 @@ export function SdrDevicePage() {
         };
         return (
           <>
+            <SoapyGroup t={t} s={s} set={set} errors={errors} status={status} />
             <Group title={t('rtl.grp.dongle')} span={2}>
               <Actions>
                 <button type="button" className="glass chip" disabled={scan.isPending} onClick={() => scan.mutate()}>

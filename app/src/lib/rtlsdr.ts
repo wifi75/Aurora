@@ -68,7 +68,7 @@ export function resetSection(s: SdrSettings, d: SdrSettings, section: SdrSection
     case 'activation':
       return { ...s, autostart: d.autostart };
     case 'device':
-      return { ...s, serial: d.serial, names: copy(d.names), sample_rate: d.sample_rate, direct_sampling: d.direct_sampling, bias_tee: d.bias_tee, rtl_tcp: copy(d.rtl_tcp), multi: copy(d.multi) };
+      return { ...s, serial: d.serial, names: copy(d.names), sample_rate: d.sample_rate, direct_sampling: d.direct_sampling, bias_tee: d.bias_tee, rtl_tcp: copy(d.rtl_tcp), multi: copy(d.multi), library: d.library, soapy: d.soapy ? copy(d.soapy) : d.soapy };
     case 'reception':
       return { ...s, gain_db: d.gain_db, digital_gain_db: d.digital_gain_db, agc_times: copy(d.agc_times) };
     case 'modes':
@@ -106,7 +106,8 @@ export type SdrField =
   | 'recording'
   | 'rx_split'
   | 'memories'
-  | 'scanner';
+  | 'scanner'
+  | 'soapy';
 
 const HOST_CHARS = /^[A-Za-z0-9.\-:_[\]%]+$/;
 
@@ -155,6 +156,8 @@ function validateMore(s: SdrSettings, out: Partial<Record<SdrField, SdrFieldErro
   }
   const sc = s.scanner;
   if (sc && (!Number.isInteger(sc.dwell_ms) || !inRange(sc.dwell_ms, L.scanDwellMs) || !Number.isInteger(sc.hold_ms) || !inRange(sc.hold_ms, L.scanHoldMs) || !inRange(sc.squelch_db, L.squelchDb))) out.scanner = { key: 'sdrb.err.scanner' };
+  // SoapySDR apre un dispositivo solo, in locale: non insieme a rtl_tcp ne' a piu' chiavette
+  if (s.library === 'soapy' && ((t?.enabled ?? false) || (m?.enabled ?? false))) out.soapy = { key: 'sdrb.err.soapy' };
 }
 
 const range = (min: number, max: number): SdrFieldError => ({ key: 'rtl.err.range', vars: { min, max } });

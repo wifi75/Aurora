@@ -150,6 +150,35 @@ describe('SDR (beta) pages', () => {
     await waitFor(() => expect(lastSent()?.sample_rate).toBe(2_880_000));
   });
 
+  it('device: the SoapySDR library is always offered, off by default, with install steps and its devices', async () => {
+    const view = render(<SdrDevicePage />);
+    const lib = await screen.findByRole('combobox', { name: 'Libreria' });
+    expect(lib).toHaveValue('aurora');
+    expect(screen.getByText(/In prova: con SoapySDR installata/)).toBeInTheDocument();
+    fireEvent.change(lib, { target: { value: 'soapy' } });
+    await waitFor(() => expect(lastSent()?.library).toBe('soapy'));
+    view.unmount();
+    const soapyStatus = { loaded: false, version: null, abi: null, error: 'libreria SoapySDR non trovata', devices: [], antennas: [], antenna: null, gain_range: null, gain_auto: false };
+    vi.mocked(getSdrSettings).mockResolvedValue({ settings: { ...clone(ON), library: 'soapy', soapy: { device: null, antenna: null } }, defaults: clone(DEFAULTS) });
+    vi.mocked(getSdrStatus).mockResolvedValue({ ...STATUS, library: 'soapy', soapy: soapyStatus });
+    const missing = render(<SdrDevicePage />);
+    expect(await screen.findByText(/Libreria SoapySDR non trovata su questo computer/)).toBeInTheDocument();
+    expect(screen.getByText(/installa PothosSDR/)).toBeInTheDocument();
+    missing.unmount();
+    vi.mocked(getSdrStatus).mockResolvedValue({
+      ...STATUS,
+      library: 'soapy',
+      soapy: { ...soapyStatus, loaded: true, version: '0.8.1', abi: '0.8-3', error: null, devices: [{ args: 'driver=airspy,serial=A1', label: 'AirSpy', driver: 'airspy', serial: 'A1' }], antennas: ['RX'], gain_range: [0, 45], gain_auto: false },
+    });
+    render(<SdrDevicePage />);
+    expect(await screen.findByText(/SoapySDR 0.8.1 caricata/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Dispositivo' }), { target: { value: 'driver=airspy,serial=A1' } });
+    await waitFor(() => expect(lastSent()?.soapy).toEqual({ device: 'driver=airspy,serial=A1', antenna: null }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Antenna' }), { target: { value: 'RX' } });
+    await waitFor(() => expect(lastSent()?.soapy?.antenna).toBe('RX'));
+    expect(screen.getByText(/da 0.0 a 45.0 dB/)).toBeInTheDocument();
+  });
+
   it('device: warns about a missing dongle, shared serials and the bias-T', async () => {
     vi.mocked(getSdrSettings).mockResolvedValue({ settings: { ...clone(ON), serial: '00000009' }, defaults: clone(DEFAULTS) });
     vi.mocked(getSdrStatus).mockResolvedValue({ ...STATUS, device: 'Generic', dongles: [STATUS.dongles![0]!, { index: 1, name: 'Generic RTL2832U', serial: '00000001' }] });

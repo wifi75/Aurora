@@ -1380,6 +1380,33 @@ export interface SdrStatus {
   tx_muted?: boolean;
   /** La sorgente e' un server rtl_tcp. */
   network?: boolean;
+  /** La libreria scelta (assente con un motore vecchio = integrata). */
+  library?: SdrLibrary;
+  /** SoapySDR, solo se scelta. */
+  soapy?: SdrSoapyStatus | null;
+}
+
+export type SdrLibrary = 'aurora' | 'soapy';
+
+export interface SdrSoapyDevice {
+  args: string;
+  label: string;
+  driver: string;
+  serial: string | null;
+}
+
+export interface SdrSoapyStatus {
+  loaded: boolean;
+  version: string | null;
+  abi: string | null;
+  /** Perche' la libreria non si carica (testo grezzo del motore). */
+  error: string | null;
+  devices: SdrSoapyDevice[];
+  /** Antenne del dispositivo aperto (vuoto finche' non si apre). */
+  antennas: string[];
+  antenna: string | null;
+  gain_range: [number, number] | null;
+  gain_auto: boolean;
 }
 
 export type SdrTuning = 'station' | 'memory' | 'scan' | 'playback' | 'calibration';
@@ -1495,6 +1522,10 @@ export interface SdrSettings {
   rx_split: { enabled: boolean; shift_hz: number; mute_tx: boolean };
   memories: SdrMemory[];
   scanner: { dwell_ms: number; squelch_stop: boolean; squelch_db: number; hold_ms: number };
+  /** La libreria del ricevitore (assente con un motore vecchio = integrata). */
+  library?: SdrLibrary;
+  /** SoapySDR: argomenti del dispositivo e antenna (`null` = primo trovato / quella del dispositivo). */
+  soapy?: { device: string | null; antenna: string | null };
 }
 
 export type SdrGroupsOn = Record<SdrGroupId, boolean>;

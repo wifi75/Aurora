@@ -1272,6 +1272,31 @@ sdrb.why.no_folder,No folder for recordings.,Нет папки для запис
 sdrb.why.no_input,The RTL-SDR input is not open (Settings › Audio).,Вход RTL-SDR не открыт (Настройки › Аудио).
 sdrb.why.no_samples,No samples received during the measurement.,Во время измерения не получено ни одного отсчёта.
 sdrb.why.other,Failed: {reason},Не удалось: {reason}
+sdrb.grp.soapy,Receiver library (Beta),Библиотека приёмника (бета)
+sdrb.soapy.about,"In testing: with SoapySDR installed on the computer, Aurora can also receive with Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR and with RTL-SDR dongles through librtlsdr. Off by default: the built-in library remains the recommended one.","В тестировании: если на компьютере установлена SoapySDR, Aurora принимает также с Airspy, HackRF, SDRplay, LimeSDR, PlutoSDR и с донглами RTL-SDR через librtlsdr. По умолчанию выключено: рекомендуется встроенная библиотека."
+sdrb.soapy.lib,Library,Библиотека
+tip.sdrb.soapy.lib,"Aurora built-in: Aurora’s driver for RTL-SDR dongles, nothing to install. SoapySDR: uses the SoapySDR library and its modules installed on the computer; needed for other devices or if your RTL-SDR does not work with the built-in driver. Switching reopens the receiver.","Встроенная Aurora: драйвер Aurora для донглов RTL-SDR, ничего устанавливать не нужно. SoapySDR: использует установленную на компьютере библиотеку SoapySDR и её модули; нужна для других устройств или если ваш RTL-SDR не работает со встроенным драйвером. Переключение заново открывает приёмник."
+sdrb.soapy.lib.aurora,Aurora built-in (RTL-SDR dongles),Встроенная Aurora (донглы RTL-SDR)
+sdrb.soapy.lib.soapy,SoapySDR (Beta),SoapySDR (бета)
+sdrb.soapy.loaded,SoapySDR {version} loaded (ABI {abi}).,SoapySDR {version} загружена (ABI {abi}).
+sdrb.soapy.notLoaded,SoapySDR not loaded yet: it loads at the first device search (Refresh list) or when reception starts.,SoapySDR ещё не загружена: она загружается при первом поиске устройств (Обновить список) или при запуске приёма.
+sdrb.soapy.missing,"SoapySDR library not found on this computer. Aurora does not install it: install it separately, then press Refresh list.","Библиотека SoapySDR на этом компьютере не найдена. Aurora её не устанавливает: установите её отдельно, затем нажмите «Обновить список»."
+sdrb.soapy.install.win,Windows: install PothosSDR (it contains SoapySDR and the device modules). Alternatively set the path of SoapySDR.dll in the AURORA_SOAPYSDR environment variable.,Windows: установите PothosSDR (содержит SoapySDR и модули устройств). Либо укажите путь к SoapySDR.dll в переменной окружения AURORA_SOAPYSDR.
+sdrb.soapy.install.linux,Linux: install your distribution’s SoapySDR package (for example libsoapysdr0.8) and the module for your device (for example soapysdr0.8-module-rtlsdr).,Linux: установите пакет SoapySDR вашего дистрибутива (например libsoapysdr0.8) и модуль вашего устройства (например soapysdr0.8-module-rtlsdr).
+sdrb.soapy.install.mac,"macOS: brew install soapysdr and the device module (soapyrtlsdr, soapyairspy, soapyhackrf…).","macOS: brew install soapysdr и модуль устройства (soapyrtlsdr, soapyairspy, soapyhackrf…)."
+sdrb.soapy.detail,Details: {error},Подробности: {error}
+sdrb.soapy.device,Device,Устройство
+tip.sdrb.soapy.device,"The devices found by SoapySDR, with their module (driver) and serial number. “First found” opens the first one in the list.","Устройства, найденные SoapySDR, с модулем (драйвером) и серийным номером. «Первое найденное» открывает первое в списке."
+sdrb.soapy.first,First found,Первое найденное
+sdrb.soapy.none,No device found by SoapySDR. Check that the device module is installed and press Refresh list.,"SoapySDR не нашла ни одного устройства. Проверьте, что модуль устройства установлен, и нажмите «Обновить список»."
+sdrb.soapy.antenna,Antenna,Антенна
+tip.sdrb.soapy.antenna,"The device input, among those it declares. “Device default” keeps its own choice.","Вход устройства из тех, что оно сообщает. «По умолчанию устройства» оставляет его собственный выбор."
+sdrb.soapy.antenna.default,Device default,По умолчанию устройства
+sdrb.soapy.antenna.later,The antenna list appears after reception starts (it is read from the open device).,Список антенн появляется после запуска приёма (он читается с открытого устройства).
+sdrb.soapy.gain,Device gain: from {min} to {max} dB{auto}. The gain chosen on the Reception page is kept within these limits.,"Усиление устройства: от {min} до {max} дБ{auto}. Усиление, выбранное на странице «Приём», остаётся в этих пределах."
+sdrb.soapy.gain.auto,", with automatic",", с автоматическим"
+sdrb.soapy.rate,"The sample rate must be accepted by the device and be a multiple of 48 kHz. Some devices (for example Airspy, only 2.5 or 10 Msps) have none: for now they cannot be used, the error lists their rates.","Частота дискретизации должна поддерживаться устройством и быть кратной 48 кГц. У некоторых устройств (например Airspy, только 2,5 или 10 Мвыб/с) таких нет: пока их использовать нельзя, в ошибке указаны их частоты."
+sdrb.err.soapy,SoapySDR cannot be used together with the rtl_tcp server or with several dongles: turn them off first.,SoapySDR нельзя использовать вместе с сервером rtl_tcp или с несколькими донглами: сначала выключите их.
 auto.title,Automation,Автоматизация
 auto.unavailable,Automation is not available on this Aurora.,Автоматизация недоступна в этой версии Aurora.
 auto.status,Status,Состояние
@@ -3341,6 +3366,7 @@ aud.sdr.connected,RTL-SDR connected: {device} ({branch}),RTL-SDR подключ�
 aud.sdr.opening,RTL-SDR: opening the dongle…,RTL-SDR: открываю донгл…
 aud.sdr.noDevice,"RTL-SDR: no dongle connected, retrying every 2 seconds","RTL-SDR: донгл не подключён, повтор каждые 2 секунды"
 aud.sdr.retrying,"RTL-SDR disconnected, retrying every 2 seconds: {reason}","RTL-SDR отключён, повтор каждые 2 секунды: {reason}"
+aud.sdr.tunerUnlocked,RTL-SDR: the tuner cannot lock at {freq} MHz (several center frequencies tried). The dongle cannot receive this frequency: try another band; Aurora retries at the next frequency change.,RTL-SDR: тюнер не захватывает частоту {freq} МГц (опробовано несколько центральных частот). Донгл не принимает эту частоту: попробуйте другой диапазон; Aurora повторит попытку при следующей смене частоты.
 aud.sdr.failed,RTL-SDR stopped by an error: choose the input again. {reason},RTL-SDR остановлен из-за ошибки: выберите вход заново. {reason}
 aud.sdr.off,RTL-SDR: receiver off,RTL-SDR: приёмник выключен
 aud.sdr.branch.direct_sampling,direct sampling,прямая оцифровка
