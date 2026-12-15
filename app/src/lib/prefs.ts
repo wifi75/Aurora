@@ -28,6 +28,8 @@ export interface Prefs {
   escStop: boolean;
   /** Al cambio di banda o di modo si svuota l'attivita' di banda: i messaggi dell'altra banda non servono piu'. */
   clearOnChange: boolean;
+  /** Quante decodifiche tengono Attivita' di banda e Finestra RX, da scorrere indietro (#205): di fabbrica 200, come prima. Il telefono ne tiene sempre 200. */
+  decodeKeep: number;
   /** Quanti QSO di Log4OM2 mostra la finestra Log (1-200). */
   log4omCount: number;
   /** Per quanti giorni si vedono ancora le DXpedition finite. */
@@ -64,11 +66,15 @@ export interface Prefs {
 
 const KEY = 'aurora-prefs';
 
+/** Le scelte per «Decodifiche tenute nella lista»: oltre 1000 la lista (non virtualizzata) diventerebbe pesante a ogni periodo. */
+export const DECODE_KEEP_CHOICES = [100, 200, 500, 1000] as const;
+export const DEFAULT_DECODE_KEEP = 200;
+
 type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultPrefs(): Prefs {
-  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
+  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: DEFAULT_DECODE_KEEP, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
 }
 
 export function readPrefs(storage: ReadableStorage): Prefs {
@@ -89,6 +95,7 @@ export function readPrefs(storage: ReadableStorage): Prefs {
     }
     if (parsed.gapStyle === 'bold' || parsed.gapStyle === 'thin') prefs.gapStyle = parsed.gapStyle;
     if (parsed.contestOrder === 'valore' || parsed.contestOrder === 'ora') prefs.contestOrder = parsed.contestOrder;
+    if (typeof parsed.decodeKeep === 'number' && (DECODE_KEEP_CHOICES as readonly number[]).includes(parsed.decodeKeep)) prefs.decodeKeep = parsed.decodeKeep;
     if (typeof parsed.dxpedDays === 'number' && Number.isFinite(parsed.dxpedDays)) prefs.dxpedDays = Math.min(90, Math.max(0, Math.round(parsed.dxpedDays)));
   if (typeof parsed.log4omCount === 'number' && Number.isFinite(parsed.log4omCount)) prefs.log4omCount = Math.min(200, Math.max(1, Math.round(parsed.log4omCount)));
   } catch {

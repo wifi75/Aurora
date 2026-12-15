@@ -38,6 +38,18 @@ describe('useStation', () => {
     expect(list[199]?.id).toBe(51);
   });
 
+  it('keeps as many decodes as chosen in the settings (#205)', () => {
+    usePrefs.getState().set({ decodeKeep: 500 });
+    try {
+      const { apply } = useStation.getState();
+      for (let i = 1; i <= 600; i++) apply({ type: 'decode', ...decode(i) });
+      flushDecodes();
+      expect(useStation.getState().decodes).toHaveLength(500);
+    } finally {
+      usePrefs.getState().set({ decodeKeep: 200 });
+    }
+  });
+
   it('tx_halted clears transmitting without waiting for a new status', () => {
     const { apply } = useStation.getState();
     apply({ type: 'status', ...status, transmitting: true });

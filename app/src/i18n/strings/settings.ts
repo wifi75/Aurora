@@ -513,6 +513,22 @@ export const settingsStrings = {
     'Desligada de fábrica. Se a ligares, um duplo clique numa linha da Atividade da banda ou da Janela RX pergunta «Queres chamar…?» antes de chamar a estação.',
   ],
   'callUnseen.call': ['Chiama', 'Call', 'Anrufen', 'Appeler', 'Llamar', 'Chamar'],
+  'gen.decodeKeep': [
+    'Decodifiche tenute nella lista (da scorrere indietro)',
+    'Decodes kept in the list (to scroll back)',
+    'In der Liste behaltene Dekodierungen (zum Zurückscrollen)',
+    'Décodages gardés dans la liste (pour remonter)',
+    'Decodificaciones guardadas en la lista (para desplazarse atrás)',
+    'Descodificações guardadas na lista (para recuar)',
+  ],
+  'tip.gen.decodeKeep': [
+    'Quanti messaggi tengono Attività di banda e Finestra RX: i più vecchi escono dall’elenco. Di fabbrica 200, come prima. Più righe si scorrono più indietro ma rendono l’elenco più pesante. Sul telefono restano 200. I messaggi più vecchi restano nella pagina Storico.',
+    'How many messages Band activity and the RX window keep: the oldest leave the list. 200 by default, as before. More rows let you scroll further back but make the list heavier. On the phone it stays at 200. Older messages remain in the History page.',
+    'Wie viele Meldungen Bandaktivität und RX-Fenster behalten: die ältesten verlassen die Liste. Ab Werk 200, wie bisher. Mehr Zeilen lassen weiter zurückscrollen, machen die Liste aber schwerer. Auf dem Telefon bleiben es 200. Ältere Meldungen bleiben auf der Seite Verlauf.',
+    'Combien de messages gardent l’Activité de bande et la Fenêtre RX : les plus anciens sortent de la liste. 200 par défaut, comme avant. Plus de lignes permettent de remonter plus loin mais alourdissent la liste. Sur le téléphone, cela reste 200. Les messages plus anciens restent dans la page Historique.',
+    'Cuántos mensajes guardan la Actividad de banda y la Ventana RX: los más viejos salen de la lista. 200 de fábrica, como antes. Más filas permiten desplazarse más atrás pero hacen la lista más pesada. En el teléfono se quedan en 200. Los mensajes más viejos siguen en la página Historial.',
+    'Quantas mensagens guardam a Atividade da banda e a Janela RX: as mais antigas saem da lista. 200 de fábrica, como antes. Mais linhas deixam recuar mais mas tornam a lista mais pesada. No telefone ficam 200. As mensagens mais antigas continuam na página Histórico.',
+  ],
   'gen.clearOnChange': [
     'Cambiando banda o modo svuota l’attività di banda',
     'Clear band activity when the band or mode changes',

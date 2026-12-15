@@ -11,7 +11,7 @@ describe('display preferences', () => {
   beforeEach(() => localStorage.clear());
 
   it('start in kilometres with country, flag, distance and DT shown', () => {
-    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false });
+    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: 200, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false });
     expect(readPrefs(memory())).toEqual(defaultPrefs());
     expect(readPrefs(null)).toEqual(defaultPrefs());
   });
@@ -24,6 +24,12 @@ describe('display preferences', () => {
     expect(readPrefs(memory({ 'aurora-prefs': 'non json' }))).toEqual(defaultPrefs());
     expect(readPrefs(broken)).toEqual(defaultPrefs());
     expect(() => savePrefs(broken, defaultPrefs())).not.toThrow();
+  });
+
+  it('keep only the offered decode list sizes (#205)', () => {
+    expect(readPrefs(memory({ 'aurora-prefs': '{"decodeKeep":1000}' })).decodeKeep).toBe(1000);
+    expect(readPrefs(memory({ 'aurora-prefs': '{"decodeKeep":99999}' })).decodeKeep).toBe(200);
+    expect(readPrefs(memory({ 'aurora-prefs': '{"decodeKeep":"500"}' })).decodeKeep).toBe(200);
   });
 
   it('the shared store updates and persists at once', () => {

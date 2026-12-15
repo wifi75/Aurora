@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Log: accanto al titolo della pagina del Log il totale dei QSO («30.238 QSO», con le cifre della lingua scelta), «N di TOT QSO» con un filtro attivo; anche il totale nella barra del pannello Log usa le cifre della lingua (#205).
+- Impostazioni › Aspetto › Lista e unita': «Decodifiche tenute nella lista (da scorrere indietro)», 100/200/500/1000, di fabbrica 200 come prima; sul telefono restano 200 (#205).
+
 ### Corretto
 
 - Satelliti, IC-820H con «segui la manopola» (#201): un clic della manopola di pochi hertz (la radio porta la frequenza sul passo di 10 Hz) non si vedeva e il Doppler lo cancellava al secondo dopo, quindi la sintonia fine sul corrispondente non restava. Con una radio che rimanda al hertz la frequenza scritta ogni scarto e' ora la manopola (le scritture precedenti rimandate in ritardo non contano); le radio che arrotondano restano come prima. Il registro annota il primo clic piccolo con frequenza scritta, letta e soglia. Dopo un timeout di rigctld una risposta sfasata non viene piu' presa per il modo della radio.

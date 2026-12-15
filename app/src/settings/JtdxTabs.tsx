@@ -14,7 +14,7 @@ import { SoundPicker, SoundsGroup, SoundsHelp } from './SoundControls';
 import { NEWDX_POSITIONS, setNewDxPos, useNewDxPos, type NewDxPos } from '../lib/newDxPos';
 import { LOTW_MONTHS, useLotwView } from '../lib/lotw';
 import { useNotifyView, workedLook, type AlertKey, type NotifyView } from '../lib/notifyView';
-import { usePrefs, type Prefs } from '../lib/prefs';
+import { DECODE_KEEP_CHOICES, usePrefs, type Prefs } from '../lib/prefs';
 import { browserStorage } from '../lib/theme';
 import { LanguageSelect } from '../components/LanguageSelect';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -283,6 +283,15 @@ export function ListDisplayExtras() {
       <Check label={t('gen.showDt')} hint={t('tip.gen.dt')} checked={prefs.showDt} onChange={(v) => set({ showDt: v })} />
       <Check label={t('gen.showAge')} hint={t('tip.gen.age')} checked={prefs.showAge} onChange={(v) => set({ showAge: v })} />
       <Check label={t('gen.clearOnChange')} hint={t('tip.gen.clearOnChange')} checked={prefs.clearOnChange} onChange={(v) => set({ clearOnChange: v })} />
+      <Field label={t('gen.decodeKeep')} hint={t('tip.gen.decodeKeep')}>
+        <select value={prefs.decodeKeep} onChange={(e) => set({ decodeKeep: Number(e.target.value) })}>
+          {DECODE_KEEP_CHOICES.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label={t('gen.log4omCount')} hint={t('tip.gen.log4omCount')}>
         <input
           type="number"

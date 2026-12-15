@@ -23,9 +23,14 @@ const colorOrNull = (c: string | null): string | null => (c !== null && COLOR.te
 import type { ConnectionState } from '../api/stream';
 import { bandOf } from '../lib/format';
 import { countryOfCall } from '../lib/dxCountry';
-import { usePrefs } from '../lib/prefs';
+import { DEFAULT_DECODE_KEEP, usePrefs } from '../lib/prefs';
+import { REMOTE_QUERY } from '../lib/phone';
 
-const MAX_DECODES = 200;
+/** Quante decodifiche tiene la lista: la scelta delle Impostazioni (#205); sul telefono (telecomando compatto) sempre quelle di fabbrica. */
+function maxDecodes(): number {
+  const phone = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(REMOTE_QUERY).matches;
+  return phone ? DEFAULT_DECODE_KEEP : usePrefs.getState().prefs.decodeKeep;
+}
 /** Decodifiche arrivate e non ancora aggiunte alla lista (vedi il caso «decode»). */
 let pendingDecodes: DecodedMessage[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -131,7 +136,7 @@ export function flushDecodes(): void {
   flushTimer = null;
   const batch = pendingDecodes;
   pendingDecodes = [];
-  if (batch.length > 0) useStation.setState((s) => ({ decodes: [...batch, ...s.decodes].slice(0, MAX_DECODES), lastDecodeAt: Date.now() }));
+  if (batch.length > 0) useStation.setState((s) => ({ decodes: [...batch, ...s.decodes].slice(0, maxDecodes()), lastDecodeAt: Date.now() }));
 }
 
 export function bandChanged(before: StationStatus | null | undefined, after: StationStatus | null | undefined): boolean {
@@ -336,7 +341,7 @@ export const useStation = create<StationState>((set) => ({
             flushTimer = null;
             const batch = pendingDecodes;
             pendingDecodes = [];
-            set((s) => ({ decodes: [...batch, ...s.decodes].slice(0, MAX_DECODES), lastDecodeAt: Date.now() }));
+            set((s) => ({ decodes: [...batch, ...s.decodes].slice(0, maxDecodes()), lastDecodeAt: Date.now() }));
           }, 60);
         }
         break;
