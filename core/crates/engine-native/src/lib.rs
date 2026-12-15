@@ -1121,6 +1121,8 @@ fn period_options(base: &Options, controls: &rig::NativeControls, de_call: &str,
         // nominativo, DX e punto del QSO per i tipi a priori (in Hound si cerca solo la Fox: niente QSO normale)
         ap: if controls.switch_on("hound") { None } else { ap_options(controls, de_call) },
         special_activity: special_activity(controls),
+        // «SNR come WSJT-X» delle Impostazioni (#207): l'SNR mostrato, scritto in ALL.TXT e mandato come rapporto e' lo stesso numero
+        snr_wsjtx: decode_opts::current().snr_wsjtx,
         ..base.clone()
     };
     // «Fast/Normal/Deep» delle Impostazioni (`NDepth & 7` di WSJT-X): passate e OSD del calendario di JTDX che Aurora usa per FT8

@@ -1356,6 +1356,7 @@ fn apply_decode_settings(d: &remote_api::engine_settings::DecodeOptions) {
         ftol_msk144: d.ftol_msk144,
         ftol_q65: d.ftol_q65,
         no_decode_without_radio: d.no_decode_without_radio,
+        snr_wsjtx: d.snr_wsjtx,
     });
 }
 

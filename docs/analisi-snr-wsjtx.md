@@ -32,7 +32,7 @@ Il denominatore. WSJT-X divide per il rumore di fondo dello spettro, che non con
 
 Il valore di L e' un'ipotesi (dipende da deriva e fading): conta l'andamento, cioe' il tetto intorno a -7/-5 dB riferito da F5DQK.
 
-## Opzione «SNR come WSJT-X» (non implementata)
+## Opzione «SNR come WSJT-X» (realizzata il 2026-12-15: `ft8/src/snr.rs`, voce `SnrWsjtx`; sotto le note di partenza)
 
 - Serve la linea di base: porting di `get_spectrum_baseline` (in `sync8`) nel crate `ft8` (oggi non esiste, vedi nota in `a7.rs`), passata fino a `decode.rs` righe 1228 e 1290; nuova funzione `wsjtx_snr(xsig, xbase)`.
 - `jtdx_snr` resta per i filtri: `MessageCheck.snr` e soglie in `filters.rs` (-20.5, -19, -10 in `grid_is_false`) sono tarate sulla scala JTDX. Cambiare solo `Decoded.snr_db`.
