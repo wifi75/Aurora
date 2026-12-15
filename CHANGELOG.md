@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Statistiche › «Statistiche del log» (solo sul PC): filtri Anno, Banda e Modo; carte con QSO totali, paesi DXCC lavorati, percentuale di confermati e QSO piu' lontano; barre per mese, per banda e per modo; diplomi (DXCC, WAZ, WAS) e conferme (LoTW, QRZ.com, eQSL, carta); mappa oraria giorno x ora UTC. I conti li fa il core (`GET /api/v1/log/stats`), anche con log grandi. Animazioni all'apertura e a ogni filtro, ferme con «riduci movimento» del sistema. Con prove.
+
 ### Corretto
 
 - Suono «QSO a log» (#209, #210): suonava solo con il pannello del log aperto e visibile; ora suona sempre dalla finestra principale. Messaggi nella console per file mancante, riproduzione rifiutata e volume a zero.
