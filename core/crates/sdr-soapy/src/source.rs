@@ -10,8 +10,8 @@
 
 use std::ffi::{c_int, c_longlong, c_void};
 use std::ptr;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use sdr_rtl::rtl::HF_LIMIT_HZ;
 use sdr_rtl::{Complex32, DeviceEntry, DirectMode, Gain, IqSource, SdrError, SourceFactory, SourceInfo, Tuning};
@@ -45,6 +45,49 @@ pub struct SoapyCaps {
 }
 
 static LAST_CAPS: Mutex<Option<SoapyCaps>> = Mutex::new(None);
+
+/// Quanti dispositivi SoapySDR sono aperti nel processo (al massimo uno: vedi [`LiveSlot`]).
+static LIVE: Mutex<u32> = Mutex::new(0);
+static LIVE_FREE: Condvar = Condvar::new();
+/// Quanto aspetta un'apertura che il dispositivo di prima si chiuda.
+pub const OPEN_WAIT: Duration = Duration::from_secs(8);
+
+/// Il posto dell'unico dispositivo SoapySDR aperto (#199). Quando il thread di ricezione non si ferma in tempo lo si lascia andare e ne
+/// parte un altro: senza questo posto il nuovo apriva la stessa chiavetta (o la stessa scheda audio) mentre il vecchio la usava ancora
+/// dentro il modulo, e SoapySDR non protegge un dispositivo usato da due thread: accesso a memoria liberata, Aurora si chiudeva. Ora il
+/// nuovo aspetta che il vecchio abbia chiuso flusso e dispositivo; se non succede entro [`OPEN_WAIT`] l'apertura e' un errore e il thread
+/// di ricezione riprova piu' tardi. Il posto si libera nel `Drop` della sorgente, dopo `unmake`.
+struct LiveSlot;
+
+impl LiveSlot {
+    fn take(wait: Duration) -> Result<LiveSlot, SdrError> {
+        let deadline = Instant::now() + wait;
+        let mut n = LIVE.lock().unwrap_or_else(|p| p.into_inner());
+        while *n > 0 {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                tracing::warn!("SoapySDR: il dispositivo di prima non si e' ancora chiuso, apertura rimandata");
+                return Err(SdrError::Other("SoapySDR: il ricevitore di prima non si e' ancora chiuso, si riprova".into()));
+            }
+            n = LIVE_FREE.wait_timeout(n, left).map(|(g, _)| g).unwrap_or_else(|p| p.into_inner().0);
+        }
+        *n += 1;
+        Ok(LiveSlot)
+    }
+}
+
+impl Drop for LiveSlot {
+    fn drop(&mut self) {
+        let mut n = LIVE.lock().unwrap_or_else(|p| p.into_inner());
+        *n = n.saturating_sub(1);
+        LIVE_FREE.notify_all();
+    }
+}
+
+/// Vero se un dispositivo SoapySDR e' aperto (per le prove e per non enumerare mentre si riceve).
+pub fn device_open() -> bool {
+    *LIVE.lock().unwrap_or_else(|p| p.into_inner()) > 0
+}
 
 /// Le capacita' dell'ultimo dispositivo aperto.
 pub fn last_caps() -> Option<SoapyCaps> {
@@ -89,6 +132,9 @@ pub fn entries(devs: &[SoapyDevice]) -> Vec<DeviceEntry> {
 /// Con la libreria vera: caricata se serve.
 pub fn list_devices() -> Result<Vec<DeviceEntry>, SdrError> {
     let api = ffi::library().map_err(SdrError::Unsupported)?;
+    if device_open() {
+        tracing::info!("SoapySDR: elenco dei dispositivi letto con il ricevitore aperto");
+    }
     Ok(entries(&enumerate(api)?))
 }
 
@@ -117,6 +163,8 @@ pub struct SoapySource {
     /// L'ultimo `direct_samp` scritto (solo rtlsdr).
     direct_now: Option<&'static str>,
     overflows: u64,
+    /// Ultimo campo: si libera dopo flusso e dispositivo (vedi `Drop`).
+    slot: Option<LiveSlot>,
 }
 
 // SAFETY: i puntatori della libreria si usano da un thread alla volta (il thread di ricezione, che possiede la sorgente); SoapySDR permette di
@@ -130,6 +178,12 @@ fn check(api: &Api, rc: c_int, what: &str) -> Result<(), SdrError> {
 impl SoapySource {
     /// Apre il dispositivo (`args` vuoto = il primo trovato) e lo imposta. Si chiama dal thread di ricezione: puo' bloccarsi.
     pub fn open(api: &'static Api, args: Option<&str>, antenna: Option<&str>, tuning: &Tuning) -> Result<SoapySource, SdrError> {
+        Self::open_waiting(api, args, antenna, tuning, OPEN_WAIT)
+    }
+
+    /// Come [`SoapySource::open`], aspettando al massimo `wait` che il dispositivo di prima si chiuda.
+    pub fn open_waiting(api: &'static Api, args: Option<&str>, antenna: Option<&str>, tuning: &Tuning, wait: Duration) -> Result<SoapySource, SdrError> {
+        let slot = LiveSlot::take(wait)?;
         let want = args.unwrap_or("").trim();
         // l'elenco si legge prima di aprire: un modulo puo' non mostrare un dispositivo gia' in uso
         let found = enumerate(api).ok().and_then(|l| {
@@ -145,13 +199,15 @@ impl SoapySource {
             _ => want.to_string(),
         };
         let cargs = cstring(&open_args).map_err(SdrError::InvalidConfig)?;
+        tracing::info!("SoapySDR: apertura del dispositivo (driver {})", driver_in(&open_args));
         // SAFETY: testo valido; il dispositivo si libera con unmake (Drop)
         let dev = unsafe { (api.make_str)(cargs.as_ptr()) };
         if dev.is_null() {
             let e = api.last_error();
+            tracing::info!("SoapySDR: dispositivo non aperto: {e}");
             return Err(if e.to_ascii_lowercase().contains("no match") { SdrError::NotFound } else { SdrError::Other(e) });
         }
-        let mut src = SoapySource { api, dev, stream: ptr::null_mut(), active: false, rate: tuning.sample_rate, caps: SoapyCaps::default(), direct: tuning.direct, direct_now: None, overflows: 0 };
+        let mut src = SoapySource { api, dev, stream: ptr::null_mut(), active: false, rate: tuning.sample_rate, caps: SoapyCaps::default(), direct: tuning.direct, direct_now: None, overflows: 0, slot: Some(slot) };
         // il driver dal dispositivo aperto se la libreria lo dice (le chiavi dei moduli possono essere maiuscole: «RTLSDR»)
         src.caps.driver = api
             .driver_key(dev)
@@ -188,6 +244,7 @@ impl SoapySource {
         }
         src.set_center(tuning.center_hz)?;
         src.start_stream()?;
+        tracing::info!("SoapySDR: {} ({}) aperto, flusso CF32 attivo a {} campioni/s", src.caps.label, src.caps.driver, src.rate);
         Ok(src)
     }
 
@@ -250,6 +307,7 @@ impl SoapySource {
             return Err(SdrError::Other(format!("flusso CF32 non aperto: {}", api.last_error())));
         }
         self.stream = stream;
+        tracing::info!("SoapySDR: flusso CF32 aperto, avvio");
         // SAFETY: flusso appena aperto
         check(api, unsafe { (api.activate_stream)(dev, stream, 0, 0, 0) }, "avvio del flusso")?;
         self.active = true;
@@ -367,6 +425,7 @@ impl IqSource for SoapySource {
 impl Drop for SoapySource {
     fn drop(&mut self) {
         let (api, dev) = (self.api, self.dev);
+        tracing::info!("SoapySDR: chiusura (flusso {}, dispositivo {})", if self.stream.is_null() { "assente" } else { "aperto" }, if dev.is_null() { "assente" } else { "aperto" });
         if !self.stream.is_null() {
             // SAFETY: flusso aperto su questo dispositivo, chiuso una volta sola
             unsafe {
@@ -382,6 +441,9 @@ impl Drop for SoapySource {
             unsafe { (api.unmake)(dev) };
             self.dev = ptr::null_mut();
         }
+        tracing::info!("SoapySDR: dispositivo chiuso");
+        // il posto si libera solo ora, a dispositivo chiuso: un'altra apertura puo' partire
+        self.slot = None;
     }
 }
 

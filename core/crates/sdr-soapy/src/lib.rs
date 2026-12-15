@@ -196,6 +196,34 @@ mod tests {
         assert!(SoapySource::open(fake::api(false), Some("driver=audio"), None, &tuning(7_074_000)).is_ok());
     }
 
+    /// #199: un secondo ricevitore non apre il dispositivo finche' il primo (thread lasciato andare) non l'ha chiuso.
+    #[test]
+    fn a_second_open_waits_for_the_first_to_close() {
+        let _turn = fake::install(FakeConfig::default());
+        let api = fake::api(false);
+        let first = SoapySource::open(api, None, None, &tuning(7_074_000)).unwrap_or_else(|e| panic!("{e}"));
+        assert!(source::device_open());
+        // il primo resta aperto: il secondo aspetta e poi rinuncia, senza toccare la libreria
+        let before = fake::calls().len();
+        assert!(matches!(SoapySource::open_waiting(api, None, None, &tuning(7_074_000), Duration::from_millis(50)), Err(SdrError::Other(_))));
+        assert_eq!(fake::calls().len(), before, "nessuna chiamata alla libreria mentre l'altro e' aperto");
+        assert_eq!(fake::open_counts(), (1, 1));
+        // chiuso il primo da un altro thread, il secondo parte e trova tutto gia' chiuso
+        let closer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop(first);
+        });
+        let second = SoapySource::open_waiting(api, None, None, &tuning(7_074_000), Duration::from_secs(5)).unwrap_or_else(|e| panic!("{e}"));
+        let _ = closer.join();
+        let calls = fake::calls();
+        let unmake = calls.iter().position(|c| c == "unmake").unwrap_or(usize::MAX);
+        let make2 = calls.iter().rposition(|c| c.starts_with("make ")).unwrap_or(0);
+        assert!(unmake < make2, "il secondo make viene dopo l'unmake del primo: {calls:?}");
+        drop(second);
+        assert!(!source::device_open());
+        assert_eq!(fake::open_counts(), (0, 0));
+    }
+
     #[test]
     fn direct_sampling_values() {
         assert_eq!(source::direct_value(7_000_000, DirectMode::Auto, false), "2");
