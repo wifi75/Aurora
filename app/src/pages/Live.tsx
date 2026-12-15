@@ -43,6 +43,7 @@ import { RxControls } from '../components/RxControls';
 import { askCallUnseen } from '../components/CallUnseenDialog';
 import { needsCallConfirm } from '../lib/seenStation';
 import { NewDxAlert } from '../components/NewDxAlert';
+import { QsoLoggedSound } from '../components/QsoLoggedSound';
 import { StatusBar } from '../components/StatusBar';
 import { SpotMarkers } from '../components/SpotMarkers';
 import { StopButton } from '../components/StopButton';
@@ -764,6 +765,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
       <TxAlertBar />
       <DiagnosisBar />
       {phone ? null : <NewDxAlert onReply={(id) => void onReply(id)} />}
+      <QsoLoggedSound />
       {phone ? (
         <PhoneTabs
           titles={titles}

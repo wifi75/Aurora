@@ -69,10 +69,10 @@ function playChain(urls: string[], volume: number): void {
   chain.forEach((a, i) => {
     a.onended = () => {
       const next = chain[i + 1];
-      if (next && queue === chain) void next.play().catch(() => undefined);
+      if (next && queue === chain) void next.play().catch((e: unknown) => console.warn('[suoni] riproduzione rifiutata', e));
     };
   });
-  void chain[0]?.play().catch(() => undefined);
+  void chain[0]?.play().catch((e: unknown) => console.warn('[suoni] riproduzione rifiutata', e));
 }
 
 const base = (): string => import.meta.env.BASE_URL ?? '/';
@@ -178,11 +178,15 @@ async function fileUrl(name: string): Promise<string | null> {
   if (cached) return cached;
   try {
     const blob = (await tx('readonly', (s) => s.get(name))) as Blob | undefined;
-    if (!blob) return null;
+    if (!blob) {
+      console.warn(`[suoni] file mancante: ${name}`);
+      return null;
+    }
     const u = URL.createObjectURL(blob);
     urls.set(name, u);
     return u;
-  } catch {
+  } catch (e) {
+    console.warn(`[suoni] file non leggibile: ${name}`, e);
     return null;
   }
 }
@@ -191,7 +195,11 @@ async function fileUrl(name: string): Promise<string | null> {
 
 /** Suona il suono assegnato a una funzione: un suono di Aurora, la voce o un file dell'utente. */
 export function playAlert(id: string, volume: number, info: { event?: SoundEvent; call?: string } = {}, preview = false): void {
-  if (!(volume > 0)) return;
+  if (!(volume > 0)) {
+    console.warn(`[suoni] ${info.event ?? id}: volume a zero, nessun suono`);
+    return;
+  }
+  if (info.event === 'qso_logged') console.info(`[suoni] QSO registrato${info.call ? ` (${info.call})` : ''}: suono ${id}`);
   if (id === VOICE_ID) {
     speak(info.event ?? 'new_dxcc', info.call, volume);
     return;

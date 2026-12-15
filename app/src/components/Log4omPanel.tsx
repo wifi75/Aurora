@@ -11,8 +11,6 @@ import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { localeOf, useLang, useT } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { useStation } from '../state/station';
-import { playAlert } from '../lib/voice';
-import { ringState, soundFor } from '../lib/soundAssign';
 import type { Log4omQso } from '../api/client';
 import { browserStorage } from '../lib/theme';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from './MovableColumns';
@@ -158,17 +156,14 @@ function Log4omPanelInner() {
   // un QSO nuovo in cima: tutta la riga lampeggia tre volte, piano
   const [flash, setFlash] = useState<string | null>(null);
   // tutto nello stesso istante, appena il QSO va a log (dall'evento di Aurora, non quando Log4OM lo scrive): la riga compare in cima,
-  // lampeggia e suona. La riga di Log4OM che arriva dopo per lo stesso QSO non lampeggia una seconda volta.
+  // e lampeggia. La riga di Log4OM che arriva dopo per lo stesso QSO non lampeggia una seconda volta. Il suono non sta qui ma in
+  // QsoLoggedSound, nella finestra principale: dal pannello taceva quando il pannello non c'era (#209, #210).
   const lastLogged = useStation((st) => st.justLogged[0]);
   useEffect(() => {
     if (!lastLogged || Date.now() - lastLogged.at > 5000) return;
     // si riconosce dal nominativo (la prima riga con quel nominativo): l'ora scritta nel log puo' essere quella di fine QSO, un minuto
     // dopo quella dell'evento, e con l'ora la riga non si trovava (2026-11-09, BG4UCZ: niente animazione)
     setFlash(lastLogged.call.toUpperCase());
-    // il suono scelto in Impostazioni > Avvisi, «QSO a log» (di fabbrica la fanfara; «Nessun suono» lo spegne)
-    const st = ringState(false);
-    const id = soundFor('qso_logged', st);
-    if (id) playAlert(id, st.volume, { event: 'qso_logged', call: lastLogged.call });
     const timer = window.setTimeout(() => setFlash(null), FLASH_MS);
     return () => window.clearTimeout(timer);
   }, [lastLogged]);

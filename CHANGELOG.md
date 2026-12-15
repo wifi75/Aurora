@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Suono «QSO a log» (#209, #210): suonava solo con il pannello del log aperto e visibile; ora suona sempre dalla finestra principale. Messaggi nella console per file mancante, riproduzione rifiutata e volume a zero.
+
 ## 1.6.22 - 2026-12-15
 
 ### Aggiunto
