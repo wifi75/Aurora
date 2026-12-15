@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'new',
     title: [
       "FT8: SNR come WSJT-X, a scelta",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'new',
     title: [
       "Log: elenco dei QSO non importati da un file ADIF",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'new',
     title: [
       "Log: totale dei QSO; lista delle decodifiche più lunga",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'new',
     title: [
       "Automazioni: scelta rapida col tasto destro su Auto",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'fixed',
     title: [
       "SDR (beta): chiavette RTL-SDR con R828D che non si agganciavano",
@@ -135,7 +135,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'fixed',
     title: [
       "SDR (beta): SoapySDR trova i ricevitori e non si chiude più",
@@ -156,7 +156,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'fixed',
     title: [
       "Satelliti: IC-820H, i piccoli clic della manopola restano",
@@ -177,7 +177,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'fixed',
     title: [
       "Attività di banda: filtri leggibili e colonne a finestra stretta",
@@ -198,7 +198,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.22',
-    released: '2026-12-15T19:16:49Z',
+    released: '2026-12-15T19:22:09Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
