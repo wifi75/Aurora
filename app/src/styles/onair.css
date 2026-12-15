@@ -4874,6 +4874,228 @@ html[data-theme='light'] .update-strip--error { color: #a3161b; }
   padding: 0.8rem 1rem;
 }
 
+/* Statistiche del log: filtri, carte, mesi, bande e modi, diplomi, conferme e mappa oraria; colori solo dai token del tema */
+.lstats-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.lstats-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.lstats-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.lstats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.8rem;
+}
+
+.lstats-sub {
+  font-size: 0.72rem;
+}
+
+.lstats-box {
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  background: var(--glass-lo);
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.6rem;
+}
+
+.lstats-h {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+}
+
+.lstats-h .muted {
+  font-weight: normal;
+  font-size: 0.8rem;
+}
+
+.lstats-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .lstats-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lstats-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.4rem;
+  height: 11rem;
+}
+
+.lstats-month {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  text-align: center;
+}
+
+.lstats-month-n {
+  font-size: 0.7rem;
+  min-height: 1rem;
+}
+
+.lstats-month-track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.lstats-vbar {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  background: var(--accent);
+  border-radius: 0.25rem 0.25rem 0 0;
+  transform-origin: bottom;
+  animation: lstats-grow-y 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.lstats-month-l {
+  font-size: 0.72rem;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lstats-hbars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lstats-hbars li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.lstats-hbar-l {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lstats-hbar-track {
+  margin-top: 0;
+  height: 0.55rem;
+}
+
+.lstats-hbar-n {
+  text-align: right;
+}
+
+.lstats-hbar {
+  transform-origin: left;
+  animation: lstats-grow-x 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.lstats-heat {
+  display: grid;
+  grid-template-columns: 2.8rem repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 60rem;
+}
+
+.lstats-heat-row {
+  display: contents;
+}
+
+.lstats-heat-h {
+  font-size: 0.65rem;
+  text-align: left;
+}
+
+.lstats-heat-d {
+  font-size: 0.72rem;
+  align-self: center;
+}
+
+.lstats-cell {
+  display: block;
+  height: 1.1rem;
+  border-radius: 2px;
+  background: var(--glass-edge);
+  animation: lstats-fade 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 2ms);
+}
+
+.lstats-cell--1 {
+  background: color-mix(in srgb, var(--accent) 25%, var(--glass-edge));
+}
+
+.lstats-cell--2 {
+  background: color-mix(in srgb, var(--accent) 50%, var(--glass-edge));
+}
+
+.lstats-cell--3 {
+  background: color-mix(in srgb, var(--accent) 75%, var(--glass-edge));
+}
+
+.lstats-cell--4 {
+  background: var(--accent);
+}
+
+@keyframes lstats-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes lstats-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes lstats-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lstats .lstats-vbar,
+  .lstats .lstats-hbar,
+  .lstats .lstats-cell {
+    animation: none;
+  }
+}
+
 .stats-bands td,
 .stats-bands th {
   padding: 0.25rem 0.5rem;

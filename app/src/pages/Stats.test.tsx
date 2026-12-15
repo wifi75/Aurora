@@ -6,6 +6,7 @@ import type { StatsResponse } from '../api/client';
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   getStats: vi.fn(),
+  getLogStats: vi.fn(() => Promise.reject(new Error('no'))),
   getDxccMatrix: vi.fn(),
   importLog: vi.fn(),
   logExportUrl: (from?: string, to?: string) => `/api/v1/log/export.adi?from=${from ?? ''}&to=${to ?? ''}`,

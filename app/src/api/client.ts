@@ -2125,6 +2125,47 @@ export async function saveLogAdif(choice: { ids: number[] } | { all: true }, for
   return (await (await request('/log/export-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...choice, format }) })).json()) as LogSaveResult;
 }
 
+/** Un conteggio per voce (banda, modo o servizio di conferma). */
+export interface LogStatsCount {
+  key: string;
+  qsos: number;
+}
+
+/** Statistiche del log interno (`GET /api/v1/log/stats`): aggregati calcolati nel core, con i filtri. */
+export interface LogStatsResponse {
+  total: number;
+  confirmed: number;
+  calls: number;
+  /** Da gennaio a dicembre. */
+  by_month: number[];
+  by_band: LogStatsCount[];
+  by_mode: LogStatsCount[];
+  /** 7 righe (0 = lunedi') x 24 ore UTC. */
+  by_hour: number[][];
+  /** `qsl` (carta), `eqsl`, `lotw`, `qrz`. */
+  confirmed_by: LogStatsCount[];
+  farthest?: { call: string; grid: string; km: number; date: string };
+  years: number[];
+  bands: string[];
+  modes: string[];
+  dxcc?: { worked: number; total: number };
+  waz?: { worked: number; total: number };
+  was?: { worked: number; total: number };
+}
+
+export interface LogStatsFilter {
+  year?: string;
+  band?: string;
+  mode?: string;
+}
+
+export async function getLogStats(filter: LogStatsFilter): Promise<LogStatsResponse> {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filter)) if (v) q.set(k, v);
+  const text = q.toString();
+  return (await (await request(`/log/stats${text ? `?${text}` : ''}`)).json()) as LogStatsResponse;
+}
+
 export async function getStats(): Promise<StatsResponse> {
   return (await (await request('/stats')).json()) as StatsResponse;
 }

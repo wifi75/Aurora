@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { getStats, type StatsResponse } from '../api/client';
 import { DxccCard, useDxccMatrix } from '../components/DxccCard';
 import { DxccCountries } from '../components/DxccCountries';
+import { LogStats } from '../components/LogStats';
 import { LogTransfer } from '../components/LogTransfer';
 import { useT } from '../i18n';
 import { subjectBand, subjectMode } from '../lib/dxccCard';
+import { usePhone } from '../lib/phone';
 import { useStation, useStatusPick } from '../state/station';
 
 /**
@@ -18,10 +20,13 @@ export function Stats() {
   const status = useStatusPick(['dial_hz', 'dx_call', 'dx_grid', 'mode']);
   const pendingDx = useStation((st) => st.pendingDx);
   const matrix = useDxccMatrix({});
+  // le statistiche del log (grafici) solo sul PC: sul telefono la pagina resta com'era
+  const phone = usePhone();
 
   return (
     <div className="stats-page">
       <h1 className="page-title">{t('stats.title')}</h1>
+      {phone ? null : <LogStats />}
       {/* mentre il log si legge le schede sono gia' tutte al loro posto (con «…» al posto dei numeri): prima la scheda DXCC compariva
           a sinistra e in alto e poi saltava nella sua colonna quando arrivavano i dati */}
       {query.isError ? <p className="notice">{t('stats.unavailable')}</p> : <Numbers data={query.data} />}

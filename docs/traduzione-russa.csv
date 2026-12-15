@@ -1506,6 +1506,25 @@ stats.bandQsos,QSOs,QSO
 stats.missing,Countries you still need,"Страны, которые ещё нужны"
 stats.missingNone,You have worked every country.,Вы провели связи со всеми странами.
 stats.of,{n} of {total},{n} из {total}
+lstats.title,Log statistics,Статистика журнала
+lstats.year,Year,Год
+lstats.mode,Mode,Вид связи
+lstats.all,All,Все
+lstats.total,Total QSOs,Всего QSO
+lstats.countries,DXCC countries worked,Сработано стран DXCC
+lstats.confirmed,Confirmed,Подтверждено
+lstats.farthest,Farthest QSO,Самая дальняя связь
+lstats.byMonth,QSOs per month,QSO по месяцам
+lstats.allYears,all years together,все годы вместе
+lstats.byMode,By mode,По видам связи
+lstats.awards,Awards progress,Дипломы: прогресс
+lstats.confirms,Confirmations,Подтверждения
+lstats.paper,Paper QSL,Бумажные QSL
+lstats.when,When you operate,Когда вы работаете
+lstats.whenTip,"day and UTC hour, stronger colour = more QSOs","день и час UTC, ярче цвет — больше QSO"
+lstats.cell,{day} {hour} UTC: {n} QSOs,{day} {hour} UTC: {n} QSO
+lstats.empty,No QSOs with these filters.,Нет QSO с этими фильтрами.
+lstats.unavailable,Log statistics not available.,Статистика журнала недоступна.
 tip.stats.award,Progress computed from the log of QSOs already made.,Прогресс вычислен по журналу уже проведённых QSO.
 dxcc.title,DXCC card by band and mode,Карточка DXCC по диапазонам и режимам
 dxcc.unavailable,The DXCC card is not available: Aurora did not find the cty.dat file or the QSO log.,Карточка DXCC недоступна: Aurora не нашла файл cty.dat или журнал QSO.
@@ -8562,6 +8581,7 @@ t.194x3bykp1v,"Numbers about reception: how many stations have received you in t
 t.2fq36v7959,"“[[prop.psk]]” box: the map with a line and a dot for every station that has received you (PSK Reporter) and the table with “[[prop.col.when]]”, “[[prop.col.who]]”, “[[prop.col.band]]”, “[[prop.col.snr]]” and “[[prop.col.distance]]”. With no receptions it says that no station has received you in the last hours. New receptions arrive within a few seconds. On the map the wheel and the + and − buttons zoom in the same smooth way, fixed on the point under the cursor.","Блок «[[prop.psk]]»: карта с линией и точкой для каждой станции, принявшей Вас (PSK Reporter), и таблица со столбцами «[[prop.col.when]]», «[[prop.col.who]]», «[[prop.col.band]]», «[[prop.col.snr]]» и «[[prop.col.distance]]». Если приёмов нет, сообщается, что за последние часы Вас не принимала ни одна станция. Новые приёмы приходят в течение нескольких секунд. На карте колёсико и кнопки + и − масштабируют так же плавно, относительно точки под курсором."
 t.1sik69dc9dg,Statistics and the DXCC card,Статистика и карточка DXCC
 t.2b0ybm69e7k,"The [[nav.stats]] page summarizes the log. If Aurora can’t find the QSO log, it says “[[stats.unavailable]]”.","Страница [[nav.stats]] подводит итоги по журналу. Если Aurora не находит журнал QSO, она пишет «[[stats.unavailable]]»."
+t.5vh8nnyy46,"At the top, on the PC only, “[[lstats.title]]”: with the “[[lstats.year]]”, “[[stats.band]]” and “[[lstats.mode]]” lists you choose which QSOs to count. Four cards (“[[lstats.total]]”, “[[lstats.countries]]”, “[[lstats.confirmed]]” as a percentage, “[[lstats.farthest]]” if there are locators), the bars “[[lstats.byMonth]]” (with no year, all years together), “[[stats.byBand]]” and “[[lstats.byMode]]”, “[[lstats.awards]]” (DXCC, WAZ, WAS), “[[lstats.confirms]]” (LoTW, QRZ.com, eQSL, paper) and “[[lstats.when]]”, one box per day and UTC hour. Aurora does the counting on the log, even with tens of thousands of QSOs; with Windows “reduce motion” the bars are not animated.","Вверху, только на ПК, «[[lstats.title]]»: списками «[[lstats.year]]», «[[stats.band]]» и «[[lstats.mode]]» вы выбираете, какие QSO считать. Четыре карточки («[[lstats.total]]», «[[lstats.countries]]», «[[lstats.confirmed]]» в процентах, «[[lstats.farthest]]», если есть локаторы), столбцы «[[lstats.byMonth]]» (без года — все годы вместе), «[[stats.byBand]]» и «[[lstats.byMode]]», «[[lstats.awards]]» (DXCC, WAZ, WAS), «[[lstats.confirms]]» (LoTW, QRZ.com, eQSL, бумага) и «[[lstats.when]]» — по клетке на день и час UTC. Aurora считает прямо в журнале, даже при десятках тысяч QSO; при «уменьшении движения» в Windows столбцы не анимируются."
 t.1crs18dl35s,"At the top seven boxes with the numbers (hover over them to read how they are calculated): “[[stats.qsos]]”, “[[stats.calls]]”, “[[stats.dxcc]]”, “[[stats.cq]]” and “[[stats.itu]]” (with the progress bar and the total), “[[stats.grids]]” and “[[stats.prefixes]]”.","Вверху семь блоков с цифрами (наведите курсор, чтобы прочитать, как они вычисляются): «[[stats.qsos]]», «[[stats.calls]]», «[[stats.dxcc]]», «[[stats.cq]]» и «[[stats.itu]]» (с полосой прогресса и итогом), «[[stats.grids]]» и «[[stats.prefixes]]»."
 t.1b1a372v7ae,"“[[stats.byBand]]” box: for each band the countries worked and the QSOs, with a bar to see at a glance where you have worked most.","Блок «[[stats.byBand]]»: для каждого диапазона проведённые страны и QSO, с полосой, чтобы с первого взгляда видеть, где проведено больше всего связей."
 t.28ikghd862u,"“[[dxcc.title]]” box: the DXCC card (see “The DXCC card”) with the labels of the station you are calling, the table by mode and band and, inside “[[dxcc.countries.title]]” (it opens with a click), the list of countries with the “[[dxcc.countries.filter]]” field and the drop-down to choose which row of the table (FT8, FT4, DIG or all modes) to show for each country.","Блок «[[dxcc.title]]»: карточка DXCC (см. «Карточка DXCC») с метками станции, которую Вы вызываете, таблица по режимам и диапазонам и, внутри «[[dxcc.countries.title]]» (открывается щелчком), список стран с полем «[[dxcc.countries.filter]]» и выпадающим списком для выбора, какую строку таблицы (FT8, FT4, DIG или все режимы) показывать для каждой страны."
