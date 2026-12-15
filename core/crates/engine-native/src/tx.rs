@@ -729,7 +729,7 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         let mut log = Vec::new();
         // la risposta delle Automazioni non sostituisce il 73 ancora da mandare: la stazione va in coda e le si risponde dopo il 73 (#200)
         let command = match command {
-            TxCommand::AutoReply { decode_id } if self.seq.closing_73_pending(Slot::at(self.mode, now_s)) => {
+            TxCommand::AutoReply { decode_id } if self.seq.qso_in_progress(Slot::at(self.mode, now_s)) => {
                 self.defer_auto_reply(decode_id, Slot::at(self.mode, now_s), &mut log);
                 return log;
             }
@@ -1870,8 +1870,8 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
         }
     }
 
-    /// La risposta delle Automazioni arrivata mentre il QSO in corso deve ancora mandare il 73: la stazione va in testa alla coda, cosi' la
-    /// registrazione del QSO (dopo il 73) apre il turno e le si risponde al periodo dopo (#200).
+    /// La risposta delle Automazioni arrivata durante un QSO (il DX ci ha risposto, o deve ancora partire il nostro 73): la stazione va in fondo
+    /// alla coda, dietro a chi ha risposto al nostro CQ, e le si risponde a QSO registrato (#200).
     fn defer_auto_reply(&mut self, decode_id: u64, now_slot: Slot, log: &mut Vec<String>) {
         let Some(r) = self.recent.iter().find(|r| r.id == decode_id) else {
             log.push(format!("messaggio {decode_id} non piu' in memoria: non e' possibile rispondere"));
@@ -1883,10 +1883,16 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             return;
         };
         let dx = self.seq.dx().unwrap_or_default().to_string();
-        self.queue.retain(|q| !q.call.eq_ignore_ascii_case(&call));
-        self.queue.truncate(QUEUE_MAX.saturating_sub(1));
-        log.push(format!("risposta delle Automazioni a {call} rimandata: prima il 73 a {dx}"));
-        self.queue.push_front(Queued { call, text, snr, freq_hz, slot_start_ms });
+        if self.queue.iter().any(|q| q.call.eq_ignore_ascii_case(&call)) {
+            log.push(format!("risposta delle Automazioni a {call}: e' gia' in coda"));
+        } else if self.queue.len() >= QUEUE_MAX {
+            log.push(format!("risposta delle Automazioni a {call} lasciata: coda piena ({QUEUE_MAX} stazioni)"));
+            return;
+        } else {
+            let what = if self.seq.closing_73_pending(now_slot) { "prima il 73 a" } else { "prima si finisce il QSO con" };
+            log.push(format!("risposta delle Automazioni a {call} rimandata: {what} {dx}"));
+            self.queue.push_back(Queued { call, text, snr, freq_hz, slot_start_ms });
+        }
         // il 73 e' gia' in onda (e il QSO gia' registrato, quando la coda era vuota): il turno si apre con la decodifica di questo periodo,
         // come fa la registrazione; se il 73 deve ancora partire lo apre la registrazione che lo accompagna
         if self.seq.sent_73_in(now_slot) {
@@ -4059,6 +4065,83 @@ mod tests {
             sent.extend(log.into_iter().filter(|l| l.starts_with("trasmetto")));
         }
         (sent, all)
+    }
+
+    /// Fa girare una sequenza di periodi come il ciclo del motore: avvio anticipato a 0,77 s dal nostro periodo, decodifica finita 2,1 s dopo,
+    /// poi le risposte delle Automazioni (`AutoReply`, come le manda `qso-engine`). Ogni voce: inizio del periodo ricevuto (dopo `SLOT_MS`),
+    /// messaggi decodificati, messaggi a cui rispondono le Automazioni. Torna le righe del registro e i QSO.
+    fn run_auto_script(b: &mut Bench, script: &[(u64, Vec<&str>, Vec<(u64, &str)>)]) -> (Vec<String>, Vec<aurora_core::QsoRecord>) {
+        let mut lines = Vec::new();
+        let mut all = Vec::new();
+        for (k, dec, auto) in script {
+            let s = SLOT_MS + k;
+            let base = s as f64 / 1000.0;
+            let (q, l) = b.d.begin_slot(s, base + 15.77, 14_074_000, "80m");
+            all.extend(q);
+            lines.extend(l);
+            for (id, t) in auto {
+                b.d.remember(*id, t, -5, 1379, s);
+            }
+            let list: Vec<(String, i32, u32)> = dec.iter().map(|t| (t.to_string(), -5, 1500)).collect();
+            let (q, l) = b.d.after_slot(s, &list, base + 17.09, 14_074_000, "80m");
+            all.extend(q);
+            lines.extend(l);
+            for (id, _) in auto {
+                lines.extend(b.d.handle(TxCommand::AutoReply { decode_id: *id }, base + 17.45));
+            }
+        }
+        (lines, all)
+    }
+
+    /// Il registro di Pere (#200) ricostruito con i tempi veri: la risposta (dopo l'avvio anticipato) a K1ABC, che manda RR73; il nostro 73
+    /// parte in ritrasmissione 2,1 s dopo l'inizio del periodo e nello stesso momento le Automazioni rispondono al CQ di N5AAA. Prima il 73
+    /// passava la tabella a S73/Fin, il controllo del 73 in sospeso non lo vedeva piu' e la chiamata a N5AAA lo sostituiva in onda.
+    #[test]
+    fn the_73_retransmitted_after_an_early_start_is_not_replaced_by_an_automatic_reply() {
+        let mut b = Bench::new();
+        b.d.remember(7, "CQ K1ABC FN42", -5, 1565, SLOT_MS - 15_000);
+        b.d.handle(TxCommand::AutoReply { decode_id: 7 }, BASE + 2.0);
+        let script = [
+            (0, vec![], vec![]),
+            (15_000, vec!["IU3ABC K1ABC -01"], vec![]),
+            (30_000, vec![], vec![]),
+            (45_000, vec!["IU3ABC K1ABC RR73", "CQ N5AAA EM10"], vec![(9, "CQ N5AAA EM10")]),
+            (60_000, vec![], vec![]),
+            (75_000, vec![], vec![]),
+        ];
+        let (lines, qsos) = run_auto_script(&mut b, &script);
+        let sent: Vec<&String> = lines.iter().filter(|l| l.starts_with("trasmetto") || l.starts_with("ritrasmetto")).collect();
+        let pos_73 = sent.iter().position(|t| t.ends_with(": K1ABC IU3ABC 73")).unwrap_or_else(|| panic!("73 a K1ABC non trasmesso: {lines:#?}"));
+        assert!(!sent[pos_73 + 1..].first().is_some_and(|t| t.starts_with("ritrasmetto") && t.contains("N5AAA")), "il 73 e' stato sostituito in onda: {lines:#?}");
+        let pos_new = sent.iter().position(|t| t.contains("N5AAA IU3ABC")).unwrap_or_else(|| panic!("N5AAA mai chiamata dopo il 73: {lines:#?}"));
+        assert!(pos_73 < pos_new && sent[pos_new].starts_with("trasmetto"), "N5AAA si chiama nel periodo dopo il 73: {lines:#?}");
+        assert_eq!(qsos.iter().filter(|q| q.call == "K1ABC").count(), 1, "{lines:#?}");
+    }
+
+    /// #200: chiamiamo CQ, K1ABC risponde e nello stesso periodo (e in quello dopo) le Automazioni rispondono al CQ di altre stazioni. Il QSO con
+    /// chi ha risposto al nostro CQ non si interrompe (come in WSJT-X, dove nessuna risposta arriva da sola durante un QSO): le altre stazioni
+    /// vanno in coda, dietro, e si chiamano a QSO registrato.
+    #[test]
+    fn an_automatic_reply_does_not_interrupt_a_qso_with_a_caller_of_our_cq() {
+        let mut b = Bench::new();
+        b.d.handle(TxCommand::CallCq { modifier: None }, BASE + 14.9);
+        let script = [
+            (0, vec![], vec![]),
+            (15_000, vec!["IU3ABC K1ABC FN42", "CQ N5AAA EM10"], vec![(9, "CQ N5AAA EM10")]),
+            (30_000, vec![], vec![]),
+            (45_000, vec!["IU3ABC K1ABC R-03", "CQ W1XYZ FN31"], vec![(11, "CQ W1XYZ FN31")]),
+            (60_000, vec![], vec![]),
+            (75_000, vec![], vec![]),
+        ];
+        let (lines, qsos) = run_auto_script(&mut b, &script);
+        let sent: Vec<&String> = lines.iter().filter(|l| l.starts_with("trasmetto") || l.starts_with("ritrasmetto")).collect();
+        let rpt = sent.iter().position(|t| t.contains("K1ABC IU3ABC -")).unwrap_or_else(|| panic!("rapporto a K1ABC non trasmesso: {lines:#?}"));
+        let rr73 = sent.iter().position(|t| t.ends_with("K1ABC IU3ABC RR73")).unwrap_or_else(|| panic!("RR73 a K1ABC non trasmesso: {lines:#?}"));
+        assert!(rpt < rr73, "{lines:#?}");
+        let first_other = sent.iter().position(|t| t.contains("N5AAA IU3ABC") || t.contains("W1XYZ IU3ABC")).unwrap_or_else(|| panic!("nessuna chiamata in coda: {lines:#?}"));
+        assert!(first_other > rr73, "un'altra stazione chiamata prima della fine del QSO con K1ABC: {lines:#?}");
+        assert!(sent[first_other].contains("N5AAA"), "la coda rispetta l'ordine di arrivo: {lines:#?}");
+        assert_eq!(qsos.iter().filter(|q| q.call == "K1ABC").count(), 1, "{lines:#?}");
     }
 
     #[test]

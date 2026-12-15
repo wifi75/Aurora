@@ -513,11 +513,31 @@ impl Sequencer {
             return false;
         }
         let (status, ..) = self.hist.log_data(&self.his_call);
-        if !matches!(status, Status::Rrr | Status::Rrr73 | Status::R73) {
+        // appena il 73 parte (anche in ritrasmissione, dopo l'avvio anticipato) la tabella passa a S73 o a Fin: il 73 e' in onda ma non
+        // ancora finito, e la risposta automatica deve aspettare lo stesso (prima qui valeva solo Rrr/Rrr73/R73 e il 73 veniva sostituito)
+        if !matches!(status, Status::Rrr | Status::Rrr73 | Status::R73 | Status::S73 | Status::Fin) {
             return false;
         }
         // il 73 e' gia' andato in un periodo concluso: il QSO e' finito davvero
         !self.last_tx.as_ref().is_some_and(|(s, tx)| tx.n == 5 && s.0 < slot.0)
+    }
+
+    /// Un QSO e' in corso con il DX, che ci ha gia' risposto: rapporto o R+rapporto da mandare (Tx2/Tx3), RR73 (Tx4) non ancora finito o il
+    /// 73 di chiusura ancora da mandare. Una risposta automatica a un'altra stazione aspetta la fine del QSO invece di sostituirlo (#200):
+    /// in WSJT-X nessuna risposta arriva da sola a interrompere un QSO avviato.
+    pub fn qso_in_progress(&self, slot: Slot) -> bool {
+        if self.closing_73_pending(slot) {
+            return true;
+        }
+        if self.his_call.is_empty() || !self.enabled || self.is_calling() {
+            return false;
+        }
+        match self.ntx {
+            2 | 3 => true,
+            // il nostro RR73 gia' andato in un periodo concluso: il QSO e' a log, si puo' passare oltre (la coda si apre da li')
+            4 => !self.last_tx.as_ref().is_some_and(|(s, tx)| tx.n == 4 && s.0 < slot.0),
+            _ => false,
+        }
     }
 
     /// Il 73 (Tx5) e' partito nel periodo `slot` (e' in onda adesso, se `slot` e' quello in corso).
