@@ -153,6 +153,28 @@ mod tests {
         }
     }
 
+    /// #191: con PothosSDR il modulo `audio` mostra le schede audio; «il primo trovato» non le prende mai.
+    #[test]
+    fn the_first_found_is_never_a_sound_card() {
+        let audio = vec![("driver".into(), "audio".into()), ("label".into(), "Default Device".into())];
+        let mut cfg = FakeConfig::default();
+        cfg.devices.insert(0, audio.clone());
+        let _turn = fake::install(cfg);
+        let src = SoapySource::open(fake::api(false), None, None, &tuning(7_074_000)).unwrap_or_else(|e| panic!("{e}"));
+        assert!(src.info().name.contains("rtlsdr"), "{:?}", src.info());
+        drop(src);
+        assert!(fake::calls().iter().any(|c| c == "make driver=rtlsdr,serial=00000001"), "{:?}", fake::calls());
+        drop(_turn);
+        let _turn = fake::install(FakeConfig { devices: vec![audio], driver_key: Some("audio"), ..FakeConfig::default() });
+        match SoapySource::open(fake::api(false), None, None, &tuning(7_074_000)) {
+            Err(SdrError::Unsupported(m)) => assert!(m.contains("schede audio"), "{m}"),
+            other => panic!("atteso un rifiuto: {:?}", other.map(|_| ())),
+        }
+        assert_eq!(fake::open_counts(), (0, 0), "la scheda audio aperta si richiude");
+        // chiesta per nome si apre lo stesso
+        assert!(SoapySource::open(fake::api(false), Some("driver=audio"), None, &tuning(7_074_000)).is_ok());
+    }
+
     #[test]
     fn direct_sampling_values() {
         assert_eq!(source::direct_value(7_000_000, DirectMode::Auto, false), "2");

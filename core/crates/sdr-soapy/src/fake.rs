@@ -343,6 +343,10 @@ pub fn api(abi_07: bool) -> &'static Api {
         activate_stream: activate,
         deactivate_stream: deactivate,
         read_stream,
+        list_search_paths: None,
+        list_modules: None,
+        get_loader_result: None,
+        kwargs_clear: None,
     };
     if abi_07 { A07.get_or_init(|| make(SetupStream::V07(setup_07))) } else { A08.get_or_init(|| make(SetupStream::V08(setup_08))) }
 }

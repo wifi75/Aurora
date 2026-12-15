@@ -1407,7 +1407,18 @@ impl SdrManager {
             let mut drivers: Vec<&str> = sp.devices.iter().map(|d| d.driver.as_str()).collect();
             drivers.sort_unstable();
             drivers.dedup();
+            // cartelle e moduli della libreria (senza aprire dispositivi), con il nome dell'utente tolto dai percorsi
+            let modules = sdr_soapy::ffi::loaded().and_then(|api| api.modules()).map(|m| {
+                json!({
+                    "search_paths": m.search_paths.iter().map(|p| crate::rapporti::pulisci_percorsi(p)).collect::<Vec<_>>(),
+                    "modules": m.modules.iter().map(|(p, r)| json!({
+                        "path": crate::rapporti::pulisci_percorsi(p),
+                        "drivers": r.iter().map(|(k, e)| json!({ "driver": k, "error": crate::rapporti::pulisci_percorsi(e) })).collect::<Vec<_>>(),
+                    })).collect::<Vec<_>>(),
+                })
+            });
             json!({
+                "modules": modules,
                 "loaded": sp.loaded,
                 "version": sp.version,
                 "abi": sp.abi,

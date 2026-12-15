@@ -487,12 +487,12 @@ export const sdrBeta2Strings = {
   ],
   'sdrb.soapy.first': ['Il primo trovato', 'First found', 'Das erste gefundene', 'Le premier trouvé', 'El primero encontrado', 'O primeiro encontrado'],
   'sdrb.soapy.none': [
-    'Nessun dispositivo trovato da SoapySDR. Controlla che il modulo del dispositivo sia installato e premi Aggiorna elenco.',
-    'No device found by SoapySDR. Check that the device module is installed and press Refresh list.',
-    'SoapySDR hat kein Gerät gefunden. Prüfe, ob das Gerätemodul installiert ist, und drücke Liste aktualisieren.',
-    'Aucun appareil trouvé par SoapySDR. Vérifie que le module de l’appareil est installé et appuie sur Actualiser la liste.',
-    'SoapySDR no encontró ningún dispositivo. Comprueba que el módulo del dispositivo esté instalado y pulsa Actualizar lista.',
-    'O SoapySDR não encontrou nenhum dispositivo. Verifica se o módulo do dispositivo está instalado e carrega em Atualizar lista.',
+    'SoapySDR caricata ma nessun ricevitore trovato (le schede audio del modulo audio non contano). Controlla che la chiavetta non sia aperta da un altro programma, che PothosSDR sia installato con il modulo del dispositivo e con l’opzione che lo aggiunge al PATH, poi riavvia Aurora o premi Aggiorna elenco.',
+    'SoapySDR loaded but no receiver found (sound cards from the audio module do not count). Check that the dongle is not open in another program and that PothosSDR is installed with the device module and with the option that adds it to the PATH, then restart Aurora or press Refresh list.',
+    'SoapySDR geladen, aber kein Empfänger gefunden (Soundkarten des Audio-Moduls zählen nicht). Prüfe, dass der Stick nicht von einem anderen Programm geöffnet ist und dass PothosSDR mit dem Gerätemodul und mit der Option installiert ist, die es zum PATH hinzufügt; starte dann Aurora neu oder drücke Liste aktualisieren.',
+    'SoapySDR chargée mais aucun récepteur trouvé (les cartes son du module audio ne comptent pas). Vérifie que la clé n’est pas ouverte par un autre programme et que PothosSDR est installé avec le module de l’appareil et avec l’option qui l’ajoute au PATH, puis redémarre Aurora ou appuie sur Actualiser la liste.',
+    'SoapySDR cargada pero no se encontró ningún receptor (las tarjetas de sonido del módulo audio no cuentan). Comprueba que el dongle no esté abierto en otro programa y que PothosSDR esté instalado con el módulo del dispositivo y con la opción que lo añade al PATH; luego reinicia Aurora o pulsa Actualizar lista.',
+    'SoapySDR carregada mas nenhum recetor encontrado (as placas de som do módulo audio não contam). Verifica se a pen não está aberta noutro programa e se o PothosSDR está instalado com o módulo do dispositivo e com a opção que o adiciona ao PATH; depois reinicia o Aurora ou carrega em Atualizar lista.',
   ],
   'sdrb.soapy.antenna': ['Antenna', 'Antenna', 'Antenne', 'Antenne', 'Antena', 'Antena'],
   'tip.sdrb.soapy.antenna': [

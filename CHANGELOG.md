@@ -5,6 +5,7 @@
 ### Corretto
 
 - SDR (beta), chiavette RTL-SDR con sintonizzatore R828D che non sono una Blog V4 (molte si presentano come «RTL2838UHIDIR»): il pilota integrato usava per il sintonizzatore il quarzo da 28,8 MHz invece dei 16 MHz di queste chiavette e trattava come errore il mancato aggancio durante la calibrazione, quindi il PLL non si agganciava mai su nessuna banda («tuner PLL did not lock»). Ora quarzo, limite del PLL e calibrazione seguono librtlsdr; R820T e Blog V4 restano come prima. Il messaggio sullo stato suggerisce la libreria SoapySDR se succede su tutte le bande (#191).
+- SDR (beta), libreria SoapySDR con PothosSDR: «Il primo trovato» poteva aprire una scheda audio del modulo audio di PothosSDR invece della chiavetta (errore «RtAudio init error ... creating input buffer (Default Device)»). Ora sceglie solo ricevitori veri e, se trova solo schede audio, lo dice; il messaggio «nessun ricevitore trovato» spiega di controllare che la chiavetta non sia aperta da un altro programma e l'installazione di PothosSDR; la diagnostica riporta le cartelle dei moduli e l'esito di caricamento di ciascun modulo, senza il nome dell'utente (#191).
 
 ## 1.6.21 - 2026-12-15
 

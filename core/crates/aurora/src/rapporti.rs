@@ -133,7 +133,7 @@ fn sostituisci_senza_maiuscole(testo: &str, cosa: &str, con: &str) -> String {
 }
 
 /// `C:\Users\mario\…` → `C:\Users\<utente>\…` (anche con `/`, `\\` raddoppiati come nei JSON, `Documents and Settings` e `/home/`).
-fn pulisci_percorsi(testo: &str) -> String {
+pub(crate) fn pulisci_percorsi(testo: &str) -> String {
     let mut s = testo.to_string();
     for radice in ["users", "documents and settings", "home"] {
         let mut out = String::with_capacity(s.len());

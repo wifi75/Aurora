@@ -96,6 +96,19 @@ pub struct Api {
     pub activate_stream: unsafe extern "C" fn(Dev, Strm, c_int, c_longlong, usize) -> c_int,
     pub deactivate_stream: unsafe extern "C" fn(Dev, Strm, c_int, c_longlong) -> c_int,
     pub read_stream: unsafe extern "C" fn(Dev, Strm, *const *mut c_void, usize, *mut c_int, *mut c_longlong, c_long) -> c_int,
+    /// Diagnostica dei moduli (`SoapySDR/Modules.h`): cartelle cercate, moduli trovati, esito del caricamento di ciascuno.
+    pub list_search_paths: Option<unsafe extern "C" fn(*mut usize) -> *mut *mut c_char>,
+    pub list_modules: Option<unsafe extern "C" fn(*mut usize) -> *mut *mut c_char>,
+    pub get_loader_result: Option<unsafe extern "C" fn(*const c_char) -> Kwargs>,
+    pub kwargs_clear: Option<unsafe extern "C" fn(*mut Kwargs)>,
+}
+
+/// I moduli della libreria, per la diagnostica. I percorsi sono quelli della libreria: chi li mette in un rapporto li rende anonimi.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModulesReport {
+    pub search_paths: Vec<String>,
+    /// Per ogni modulo il percorso e l'esito per driver (`(driver, errore)`, errore vuoto = caricato).
+    pub modules: Vec<(String, Vec<(String, String)>)>,
 }
 
 /// Un testo C della libreria (`None` se nullo).
@@ -173,6 +186,37 @@ impl Api {
         // SAFETY: la lista viene dalla libreria con questa lunghezza
         unsafe { (self.kwargs_list_clear)(list, len) };
         Ok(out)
+    }
+
+    /// Cartelle cercate e moduli trovati con il loro esito (`None` se la libreria non ha queste funzioni). Non apre dispositivi.
+    pub fn modules(&self) -> Option<ModulesReport> {
+        let (paths_f, mods_f) = (self.list_search_paths?, self.list_modules?);
+        let mut len = 0usize;
+        // SAFETY: `len` valido; la lista si libera con SoapySDRStrings_clear
+        let search_paths = self.take_strings(unsafe { paths_f(&mut len) }, len);
+        let mut len = 0usize;
+        // SAFETY: come sopra
+        let paths = self.take_strings(unsafe { mods_f(&mut len) }, len);
+        let modules = paths
+            .into_iter()
+            .map(|p| {
+                let res = match (self.get_loader_result, cstring(&p)) {
+                    (Some(f), Ok(c)) => {
+                        // SAFETY: percorso valido; il risultato si libera con SoapySDRKwargs_clear
+                        let mut kw = unsafe { f(c.as_ptr()) };
+                        let pairs = kwargs_pairs(&kw);
+                        if let Some(clear) = self.kwargs_clear {
+                            // SAFETY: kwargs della libreria, liberati una volta
+                            unsafe { clear(&mut kw) };
+                        }
+                        pairs
+                    }
+                    _ => Vec::new(),
+                };
+                (p, res)
+            })
+            .collect();
+        Some(ModulesReport { search_paths, modules })
     }
 
     /// Una lista di testi della libreria, poi liberata.
@@ -360,6 +404,10 @@ fn read_api(lib: &libloading::Library) -> Result<Api, String> {
         activate_stream: sym!(lib, "SoapySDRDevice_activateStream"),
         deactivate_stream: sym!(lib, "SoapySDRDevice_deactivateStream"),
         read_stream: sym!(lib, "SoapySDRDevice_readStream"),
+        list_search_paths: opt_sym!(lib, "SoapySDR_listSearchPaths"),
+        list_modules: opt_sym!(lib, "SoapySDR_listModules"),
+        get_loader_result: opt_sym!(lib, "SoapySDR_getLoaderResult"),
+        kwargs_clear: opt_sym!(lib, "SoapySDRKwargs_clear"),
     })
 }
 
@@ -381,6 +429,17 @@ pub fn library() -> Result<&'static Api, String> {
             *loaded = Some(api);
             *err = None;
             tracing::info!("SoapySDR {} caricata (ABI {})", api.version(), api.abi_version());
+            if let Some(m) = api.modules() {
+                let each: Vec<String> = m
+                    .modules
+                    .iter()
+                    .map(|(p, r)| {
+                        let r: Vec<String> = r.iter().map(|(k, e)| if e.is_empty() { k.clone() } else { format!("{k}: {e}") }).collect();
+                        format!("{p} [{}]", r.join(", "))
+                    })
+                    .collect();
+                tracing::info!("SoapySDR: cartelle dei moduli {:?}; moduli {}: {}", m.search_paths, m.modules.len(), each.join("; "));
+            }
             Ok(api)
         }
         Err(e) => {

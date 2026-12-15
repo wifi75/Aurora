@@ -67,6 +67,15 @@ pub fn device_of(pairs: &[(String, String)]) -> SoapyDevice {
     SoapyDevice { args, label, driver, serial }
 }
 
+/// Il modulo `audio` di PothosSDR (SoapyAudio) mostra le schede audio come dispositivi: non sono ricevitori SDR.
+pub fn is_sound_card(driver: &str) -> bool {
+    driver.eq_ignore_ascii_case("audio")
+}
+
+/// L'errore quando «il primo trovato» sarebbe solo una scheda audio.
+pub const NO_SDR_ONLY_AUDIO: &str = "SoapySDR non vede nessun ricevitore SDR (solo schede audio del modulo audio): controllare che la chiavetta non sia \
+     aperta da un altro programma e che il modulo del dispositivo sia installato, poi «Aggiorna elenco»";
+
 /// I dispositivi visti dalla libreria.
 pub fn enumerate(api: &Api) -> Result<Vec<SoapyDevice>, SdrError> {
     Ok(api.enumerate().map_err(SdrError::Other)?.iter().map(|p| device_of(p)).collect())
@@ -121,12 +130,21 @@ fn check(api: &Api, rc: c_int, what: &str) -> Result<(), SdrError> {
 impl SoapySource {
     /// Apre il dispositivo (`args` vuoto = il primo trovato) e lo imposta. Si chiama dal thread di ricezione: puo' bloccarsi.
     pub fn open(api: &'static Api, args: Option<&str>, antenna: Option<&str>, tuning: &Tuning) -> Result<SoapySource, SdrError> {
-        let cargs = cstring(args.unwrap_or("")).map_err(SdrError::InvalidConfig)?;
+        let want = args.unwrap_or("").trim();
         // l'elenco si legge prima di aprire: un modulo puo' non mostrare un dispositivo gia' in uso
         let found = enumerate(api).ok().and_then(|l| {
-            let want = args.unwrap_or("");
-            l.into_iter().find(|d| want.is_empty() || d.args == want || d.serial.as_deref().is_some_and(|s| want.contains(s)))
+            if want.is_empty() {
+                // «il primo trovato» non e' mai una scheda audio del modulo `audio` di PothosSDR: un ricevitore vero, se c'e'
+                l.into_iter().find(|d| !is_sound_card(&d.driver))
+            } else {
+                l.into_iter().find(|d| d.args == want || d.serial.as_deref().is_some_and(|s| want.contains(s)))
+            }
         });
+        let open_args = match (&found, want.is_empty()) {
+            (Some(d), true) => d.args.clone(),
+            _ => want.to_string(),
+        };
+        let cargs = cstring(&open_args).map_err(SdrError::InvalidConfig)?;
         // SAFETY: testo valido; il dispositivo si libera con unmake (Drop)
         let dev = unsafe { (api.make_str)(cargs.as_ptr()) };
         if dev.is_null() {
@@ -140,6 +158,10 @@ impl SoapySource {
             .map(|k| k.to_ascii_lowercase())
             .or_else(|| found.as_ref().map(|d| d.driver.clone()))
             .unwrap_or_else(|| driver_in(args.unwrap_or("")));
+        if want.is_empty() && is_sound_card(&src.caps.driver) {
+            // la libreria ha dato solo una scheda audio (i 2,4 MHz di campionamento non li regge): si richiude (Drop) e si dice perche'
+            return Err(SdrError::Unsupported(NO_SDR_ONLY_AUDIO.into()));
+        }
         src.caps.label = found.map_or_else(|| src.caps.driver.clone(), |d| d.label);
         src.read_caps();
         src.set_rate(tuning.sample_rate)?;
