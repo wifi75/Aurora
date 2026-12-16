@@ -14,6 +14,8 @@ export function LogTransfer() {
   const [busy, setBusy] = useState(false);
   const [rejected, setRejected] = useState<LogImportResult | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  // «aggiorna le conferme dei QSO gia' presenti» (#213): spenta a ogni apertura, come di fabbrica
+  const [updateConfirmations, setUpdateConfirmations] = useState(false);
   const input = useRef<HTMLInputElement | null>(null);
 
   const pick = async (file: File | undefined) => {
@@ -23,8 +25,9 @@ export function LogTransfer() {
     setRejected(null);
     setListOpen(false);
     try {
-      const r = await importLog(file);
-      setNote(t('logio.import.done', { added: r.added, duplicates: r.duplicates, skipped: r.skipped, read: r.read }));
+      const r = updateConfirmations ? await importLog(file, { updateConfirmations: true }) : await importLog(file);
+      const done = t('logio.import.done', { added: r.added, duplicates: r.duplicates, skipped: r.skipped, read: r.read });
+      setNote(r.confirmed ? `${done} ${t('logio.import.confirmed', { n: r.confirmed })}` : done);
       if (r.rejected && r.rejected.length > 0) setRejected(r);
       // il log e' cambiato: scheda DXCC e statistiche si rileggono
       await client.invalidateQueries({ queryKey: ['dxcc-matrix'] });
@@ -54,6 +57,9 @@ export function LogTransfer() {
         </button>
         <input ref={input} type="file" accept=".adi,.adif,.txt" className="visually-hidden" tabIndex={-1} aria-label={t('logio.import')} onChange={(e) => void pick(e.target.files?.[0])} />
       </div>
+      <label className="sw-check" title={t('tip.logio.import.updateConfirmations')}>
+        <input type="checkbox" checked={updateConfirmations} disabled={busy} onChange={(e) => setUpdateConfirmations(e.target.checked)} /> {t('logio.import.updateConfirmations')}
+      </label>
       {note ? (
         <p className="live-note" role="status">
           {note}

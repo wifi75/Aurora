@@ -162,3 +162,69 @@ fn a_tqsl_upload_marks_lotw_sent() {
     assert_eq!((svc(&e.services, "lotw").sent.as_str(), svc(&e.services, "lotw").sent_date.as_str()), ("Y", "20261206"));
     assert!(!e.confirmed, "inviata non vuol dire confermata");
 }
+
+/// #213: importare un ADIF per aggiornare le conferme dei QSO gia' presenti (scelta spenta di fabbrica).
+mod import_conferme {
+    use super::svc;
+    use logbook::{ImportOptions, Logbook};
+
+    const BASE: &str = "<call:5>K1ABC <mode:3>FT8 <qso_date:8>20261120 <time_on:6>100000 <band:3>20m <eor>\
+        <call:5>DL1AB <mode:3>FT8 <qso_date:8>20261120 <time_on:6>101000 <band:3>20m <qsl_rcvd:1>Y <qslrdate:8>20261201 <eor>";
+    /// Gli stessi QSO (inizio entro due minuti), con le conferme scaricate da LoTW e una QSL di carta; piu' un QSO nuovo.
+    const WITH_CONFIRMATIONS: &str = "<call:5>K1ABC <mode:3>FT8 <qso_date:8>20261120 <time_on:6>100100 <band:3>20m \
+        <lotw_qsl_rcvd:1>Y <lotw_qslrdate:8>20261210 <eqsl_qsl_rcvd:1>V <eor>\
+        <call:5>DL1AB <mode:3>FT8 <qso_date:8>20261120 <time_on:6>101000 <band:3>20m <qsl_rcvd:1>Y <qslrdate:8>20261215 <eor>\
+        <call:5>F1ABC <mode:3>FT8 <qso_date:8>20261120 <time_on:6>102000 <band:3>20m <lotw_qsl_rcvd:1>Y <eor>";
+
+    fn book() -> Logbook {
+        let book = Logbook::open_in_memory().unwrap();
+        assert_eq!(book.import_adif(BASE).unwrap().added, 2);
+        book
+    }
+
+    fn by(book: &Logbook, call: &str) -> logbook::LogEntry {
+        book.entries().unwrap().into_iter().find(|e| e.call == call).expect("QSO presente")
+    }
+
+    #[test]
+    fn with_the_option_a_duplicate_gets_the_new_confirmations_and_a_new_qso_is_added() {
+        let book = book();
+        let r = book.import_adif_with(WITH_CONFIRMATIONS, ImportOptions { update_confirmations: true }).unwrap();
+        assert_eq!((r.read, r.added, r.duplicates, r.confirmed), (3, 1, 2, 1));
+        let k = by(&book, "K1ABC");
+        assert!(k.confirmed);
+        assert_eq!((svc(&k.services, "lotw").rcvd.as_str(), svc(&k.services, "lotw").rcvd_date.as_str()), ("Y", "20261210"));
+        assert_eq!(svc(&k.services, "eqsl").rcvd, "Y", "V (verificata) conta come ricevuta");
+        // la carta gia' ricevuta resta com'era, data compresa
+        let d = by(&book, "DL1AB");
+        assert_eq!((d.qsl_rcvd.as_str(), svc(&d.services, "qsl").rcvd_date.as_str()), ("Y", "20261201"));
+        // il QSO nuovo entra come prima, con le sue conferme
+        assert!(by(&book, "F1ABC").confirmed);
+        // una seconda volta non c'e' piu' niente da aggiornare
+        let again = book.import_adif_with(WITH_CONFIRMATIONS, ImportOptions { update_confirmations: true }).unwrap();
+        assert_eq!((again.added, again.duplicates, again.confirmed), (0, 3, 0));
+    }
+
+    #[test]
+    fn without_the_option_nothing_changes() {
+        let book = book();
+        let before = book.entries().unwrap();
+        let r = book.import_adif(WITH_CONFIRMATIONS).unwrap();
+        assert_eq!((r.added, r.duplicates, r.confirmed), (1, 2, 0));
+        let k = by(&book, "K1ABC");
+        assert!(!k.confirmed && svc(&k.services, "lotw").rcvd.is_empty());
+        assert_eq!(by(&book, "DL1AB").services, before.iter().find(|e| e.call == "DL1AB").unwrap().services);
+    }
+
+    #[test]
+    fn a_confirmation_is_never_taken_away() {
+        let book = book();
+        // il file dice «non ricevuta» (N) o non dice niente: la carta del log resta
+        let file = "<call:5>DL1AB <mode:3>FT8 <qso_date:8>20261120 <time_on:6>101000 <band:3>20m <qsl_rcvd:1>N <lotw_qsl_rcvd:1>N <eor>";
+        let r = book.import_adif_with(file, ImportOptions { update_confirmations: true }).unwrap();
+        assert_eq!((r.duplicates, r.confirmed), (1, 0));
+        let d = by(&book, "DL1AB");
+        assert!(d.confirmed);
+        assert_eq!((d.qsl_rcvd.as_str(), svc(&d.services, "lotw").rcvd.as_str()), ("Y", ""));
+    }
+}

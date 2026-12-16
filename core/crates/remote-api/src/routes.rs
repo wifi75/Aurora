@@ -3675,8 +3675,22 @@ async fn log_pending_answer(State(state): State<AppState>, _: Authed, axum::extr
     Ok(Json(json!({ "ok": true, "discarded": qso.call })))
 }
 
-#[utoipa::path(post, path = "/api/v1/log/import", responses((status = 200, description = "{read, added, duplicates, skipped, rejected: [{index, reason, call, band, mode, date, time_on, existing_date?, existing_time_on?}], truncated}"), (status = 400, description = "Corpo vuoto (empty_file)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 413, description = "File troppo grande"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
-async fn log_import(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, body: axum::body::Bytes) -> Result<Json<Value>, ApiError> {
+/// Le scelte dell'importazione ADIF, nell'indirizzo (il corpo e' il file).
+#[derive(Debug, Default, Deserialize)]
+struct ImportParams {
+    #[serde(default)]
+    update_confirmations: bool,
+}
+
+#[utoipa::path(post, path = "/api/v1/log/import", params(("update_confirmations" = Option<bool>, Query, description = "Vero: i doppioni non si aggiungono ma prendono le conferme ricevute del file (#213); di fabbrica falso")), responses((status = 200, description = "{read, added, duplicates, confirmed, skipped, rejected: [{index, reason, call, band, mode, date, time_on, existing_date?, existing_time_on?}], truncated}"), (status = 400, description = "Corpo vuoto (empty_file)"), (status = 403, description = "Solo dalla rete di casa (local_only)"), (status = 413, description = "File troppo grande"), (status = 502, description = "Scrittura non riuscita (log_write)")))]
+async fn log_import(
+    State(state): State<AppState>,
+    _: Authed,
+    Peer(peer): Peer,
+    headers: HeaderMap,
+    axum::extract::Query(p): axum::extract::Query<ImportParams>,
+    body: axum::body::Bytes,
+) -> Result<Json<Value>, ApiError> {
     if !from_home_network(peer, &headers) {
         return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
     }
@@ -3684,14 +3698,16 @@ async fn log_import(State(state): State<AppState>, _: Authed, Peer(peer): Peer, 
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "empty_file"));
     }
     let book = state.logbook.clone();
-    let report = tokio::task::spawn_blocking(move || book.import_adif(&String::from_utf8_lossy(&body)))
+    let options = logbook::ImportOptions { update_confirmations: p.update_confirmations };
+    let report = tokio::task::spawn_blocking(move || book.import_adif_with(&String::from_utf8_lossy(&body), options))
         .await
         .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "log_task"))?
         .map_err(|e| {
             tracing::warn!("log non importato: {e}");
             ApiError::new(StatusCode::BAD_GATEWAY, "log_write")
         })?;
-    if report.added > 0
+    // anche le sole conferme nuove cambiano «non confermato» e le statistiche
+    if (report.added > 0 || report.confirmed > 0)
         && let Some(changed) = state.log_changed.clone()
     {
         let _ = tokio::task::spawn_blocking(move || changed()).await;

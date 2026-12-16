@@ -52,6 +52,18 @@ describe('LogTransfer', () => {
     expect(vi.mocked(importLog)).toHaveBeenCalledWith(file);
   });
 
+  it('with the box ticked asks to update the confirmations and says how many changed (#213)', async () => {
+    vi.mocked(importLog).mockResolvedValue({ read: 3, added: 0, duplicates: 3, skipped: 0, confirmed: 2 });
+    show();
+    const box = screen.getByRole('checkbox', { name: /Aggiorna le conferme/ });
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    const file = new File(['<eor>'], 'lotw.adi', { type: 'text/plain' });
+    await userEvent.upload(screen.getByLabelText('Importa un file ADIF'), file);
+    expect(await screen.findByText(/Conferme aggiornate in 2 QSO già presenti\./)).toBeInTheDocument();
+    expect(vi.mocked(importLog)).toHaveBeenCalledWith(file, { updateConfirmations: true });
+  });
+
   it('lists the records not imported, with reasons, and saves them as CSV', async () => {
     vi.mocked(importLog).mockResolvedValue({
       read: 4,

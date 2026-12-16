@@ -94,7 +94,33 @@ async fn the_import_adds_the_qsos_once_and_tells_the_log_changed() {
     assert_eq!(changed.load(Ordering::SeqCst), 1);
     // di nuovo lo stesso file: niente di nuovo, nessun segnale di cambiamento
     let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import").cookie(&cookie).json(file)).await;
-    assert_eq!(body_json(resp).await["added"], 0);
+    let v = body_json(resp).await;
+    assert_eq!((v["added"].as_u64(), v["confirmed"].as_u64()), (Some(0), Some(0)));
+    assert_eq!(changed.load(Ordering::SeqCst), 1);
+}
+
+/// #213: con `update_confirmations` un doppione prende le conferme del file, il rapporto le conta e il log segnala il cambiamento.
+#[tokio::test]
+async fn the_import_can_update_the_confirmations_of_qsos_already_in_the_log() {
+    let changed = Arc::new(AtomicU32::new(0));
+    let c = Arc::clone(&changed);
+    let s = state().with_log_changed(Arc::new(move || {
+        c.fetch_add(1, Ordering::SeqCst);
+    }));
+    s.logbook.add(&qso("K1ABC", "FT8", DAY1)).unwrap();
+    let file = "<call:5>K1ABC <mode:3>FT8 <qso_date:8>20261024 <time_on:6>164650 <band:3>20m <lotw_qsl_rcvd:1>Y <eor>";
+    let cookie = cookie_for(&s);
+    // senza la scelta: doppione e basta
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import").cookie(&cookie).json(file)).await;
+    let v = body_json(resp).await;
+    assert_eq!((v["duplicates"].as_u64(), v["confirmed"].as_u64()), (Some(1), Some(0)));
+    assert_eq!(changed.load(Ordering::SeqCst), 0);
+    // con la scelta: conferma aggiunta
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import?update_confirmations=true").cookie(&cookie).json(file)).await;
+    status_is(&resp, StatusCode::OK);
+    let v = body_json(resp).await;
+    assert_eq!((v["added"].as_u64(), v["duplicates"].as_u64(), v["confirmed"].as_u64()), (Some(0), Some(1), Some(1)));
+    assert!(s.logbook.entries().unwrap()[0].confirmed);
     assert_eq!(changed.load(Ordering::SeqCst), 1);
 }
 

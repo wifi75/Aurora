@@ -1847,6 +1847,8 @@ export interface LogImportResult {
   read: number;
   added: number;
   duplicates: number;
+  /** Doppioni a cui sono state aggiunte conferme (solo con «aggiorna le conferme», #213); assente nei motori vecchi. */
+  confirmed?: number;
   skipped: number;
   /** I record non importati, nell'ordine del file (al massimo 5000; `truncated` se erano di piu'). Assente nei motori vecchi. */
   rejected?: LogImportRejected[];
@@ -1870,8 +1872,10 @@ export interface LogImportRejected {
 }
 
 /** Aggiunge al log interno i QSO di un file ADIF scelto dall’utente, senza doppioni. Solo dalla rete di casa. */
-export async function importLog(file: Blob): Promise<LogImportResult> {
-  return (await (await request('/log/import', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: file })).json()) as LogImportResult;
+/** `updateConfirmations`: i QSO gia' nel log non si aggiungono ma prendono le conferme ricevute del file (#213). */
+export async function importLog(file: Blob, options?: { updateConfirmations?: boolean }): Promise<LogImportResult> {
+  const path = options?.updateConfirmations ? '/log/import?update_confirmations=true' : '/log/import';
+  return (await (await request(path, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: file })).json()) as LogImportResult;
 }
 
 /** Per la finestra di «Nuovo log vuoto»: quanti QSO ha il log interno, il suo file e la cartella dove va l'archivio. */

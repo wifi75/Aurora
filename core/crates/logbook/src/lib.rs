@@ -114,6 +114,34 @@ fn insert_qso(conn: &Connection, q: &QsoRecord, source: &str) -> Result<i64, Log
     Ok(conn.last_insert_rowid())
 }
 
+/// Le scelte di un'importazione ADIF; di fabbrica tutto spento (come prima).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ImportOptions {
+    /// I doppioni aggiornano le conferme del QSO gia' presente (#213).
+    pub update_confirmations: bool,
+}
+
+/// Porta nel QSO `id` le conferme ricevute del record ADIF (`Y` o `V`) per i servizi che confermano (QSL, eQSL, LoTW, QRZ.com) e che nel
+/// log non sono ancora `Y`; data e via si scrivono solo se il log non le ha. Non toglie mai nulla. Vero se almeno una conferma e' nuova.
+/// La colonna `confirmed` la ricalcolano i trigger.
+fn add_confirmations(conn: &Connection, id: i64, record: &std::collections::HashMap<String, String>) -> Result<bool, LogError> {
+    let get = |k: &str| if k.is_empty() { String::new() } else { record.get(k).map(|v| v.trim().to_string()).unwrap_or_default() };
+    let mut changed = false;
+    for svc in qsl::SERVICES.iter().filter(|s| s.confirms && !s.rcvd.is_empty()) {
+        if !matches!(get(svc.rcvd).to_ascii_uppercase().as_str(), "Y" | "V") {
+            continue;
+        }
+        let sql = format!(
+            "UPDATE qso SET {k}_rcvd = 'Y', {k}_rdate = CASE WHEN {k}_rdate = '' THEN ?1 ELSE {k}_rdate END, {k}_rvia = CASE WHEN {k}_rvia = '' THEN ?2 ELSE {k}_rvia END
+             WHERE id = ?3 AND {k}_rcvd <> 'Y'",
+            k = svc.key
+        );
+        let via = if svc.rcvd_via.is_empty() { "" } else { qsl::via_flag(&get(svc.rcvd_via)) };
+        changed |= conn.execute(&sql, params![qsl::date_flag(&get(svc.rcvd_date)), via, id])? > 0;
+    }
+    Ok(changed)
+}
+
 /// Esito di un'importazione ADIF.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 pub struct ImportReport {
@@ -123,6 +151,9 @@ pub struct ImportReport {
     pub added: usize,
     /// QSO gia' presenti (o ripetuti nel file): non aggiunti.
     pub duplicates: usize,
+    /// Doppioni a cui l'importazione ha aggiunto conferme (LoTW, QSL, eQSL, QRZ.com) che il log non aveva; sempre 0 se la scelta
+    /// «aggiorna le conferme dei QSO gia' presenti» e' spenta (#213).
+    pub confirmed: usize,
     /// Record scartati: senza nominativo, banda o data valida.
     pub skipped: usize,
     /// I record non importati (doppioni e scartati), nell'ordine del file; al massimo [`MAX_REJECTED`] voci.
@@ -921,12 +952,19 @@ impl Logbook {
     /// stesso giorno, inizio entro due minuti) non si aggiunge, neppure se e' ripetuto nel file; un record senza nominativo, banda o data valida
     /// si scarta. Tutto o niente: se la scrittura fallisce il log resta com'era.
     pub fn import_adif(&self, text: &str) -> Result<ImportReport, LogError> {
+        self.import_adif_with(text, ImportOptions::default())
+    }
+
+    /// Come [`Self::import_adif`], con le scelte dell'importazione. Con `update_confirmations` un doppione (stessa regola) non si aggiunge ma
+    /// porta nel QSO gia' presente le conferme ricevute che il file ha (`Y` o `V`) e il log no, con data e via se il log non le ha; una
+    /// conferma gia' presente non si tocca e non se ne toglie mai nessuna (#213).
+    pub fn import_adif_with(&self, text: &str, options: ImportOptions) -> Result<ImportReport, LogError> {
         let records = parse_records(text);
         let mut report = ImportReport { read: records.len(), ..ImportReport::default() };
         let mut conn = self.conn()?;
         let tx = conn.transaction()?;
         {
-            let mut find = tx.prepare("SELECT time_on FROM qso WHERE call = ?1 AND band = ?2 AND mode = ?3 AND date = ?4")?;
+            let mut find = tx.prepare("SELECT id, time_on FROM qso WHERE call = ?1 AND band = ?2 AND mode = ?3 AND date = ?4")?;
             let mut insert = tx.prepare(
                 "INSERT INTO qso (call, grid, band, mode, freq_hz, rst_sent, rst_rcvd, time_ms, date, time_on, date_off, time_off, confirmed, state, qsl_sent, qsl_rcvd)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
@@ -946,9 +984,12 @@ impl Logbook {
                 }
                 let time_on = if q.time_on.is_empty() { "000000".to_string() } else { q.time_on.clone() };
                 let at = seconds_of_day(&time_on);
-                let known: Vec<String> = find.query_map(params![q.call, q.band, q.mode, q.date], |r| r.get(0))?.collect::<Result<_, _>>()?;
-                if let Some(t) = known.iter().find(|t| seconds_of_day(t).abs_diff(at) <= DUPLICATE_WINDOW_SECS) {
+                let known: Vec<(i64, String)> = find.query_map(params![q.call, q.band, q.mode, q.date], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+                if let Some((id, t)) = known.iter().find(|(_, t)| seconds_of_day(t).abs_diff(at) <= DUPLICATE_WINDOW_SECS) {
                     report.duplicates += 1;
+                    if options.update_confirmations && add_confirmations(&tx, *id, record)? {
+                        report.confirmed += 1;
+                    }
                     report.reject(record, index, RejectReason::Duplicate, Some(&q), Some((q.date.clone(), t.clone())));
                     continue;
                 }
