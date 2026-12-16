@@ -14,6 +14,7 @@
 ### Corretto
 
 - Radio senza CAT (Hamlib Dummy) con PTT su RTS o DTR (#216): con la stessa porta COM per la radio e per il PTT la linea non commutava mai, anche se Hamlib rispondeva che il comando era andato a buon fine. Ora Aurora da' la porta solo al PTT, come WSJT-X con «None».
+- «Importa un file ADIF» nel programma Windows apre la finestra «Apri file» di Windows (#200, #213): il selettore della pagina a volte non si apriva e il pulsante non faceva niente. Il motore legge il file scelto e lo importa come prima (stesso messaggio, stesso elenco dei QSO non importati, anche con «Aggiorna le conferme»); dal browser e dal telefono resta il selettore di sempre.
 
 ## 1.6.24 - 2026-12-16
 
