@@ -42,3 +42,10 @@
   display: inline-block;
   width: 1.1em;
 }
+
+/* separatore fra il modo (Rispondere / Chiamare CQ) e le caselle che si aggiungono */
+.call-menu hr {
+  margin: 0.25rem 0.4rem;
+  border: 0;
+  border-top: var(--border-width) solid var(--border);
+}

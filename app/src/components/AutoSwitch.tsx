@@ -13,7 +13,8 @@ import '../styles/call-menu.css';
 /**
  * Le Automazioni a portata di mano nella barra in alto (richiesta di ON7KEC): un clic le accende in modo reale o le spegne, senza aprire
  * le Impostazioni. Acceso = verde; in prova a vuoto = arancio. Se il modo reale non e' consentito (trasmissione chiusa) resta la prova a vuoto.
- * Tasto destro (solo sul PC, #200 Pere): «Rispondere ai CQ» o «Chiamare CQ», che commutano le stesse voci del riquadro del CQ.
+ * Tasto destro (solo sul PC, #200 Pere): «Rispondere ai CQ» o «Chiamare CQ», che commutano le stesse voci del riquadro del CQ, e la casella
+ * «Anche a chi chiude (73 / RR73)» (#214, spenta di fabbrica).
  */
 export function AutoSwitch() {
   const t = useT();
@@ -49,6 +50,13 @@ export function AutoSwitch() {
       .then((next) => qc.setQueryData(['automation'], next))
       .catch(() => toast(t('auto.rejected'), 'error'));
   };
+  // «anche a chi chiude (73 / RR73)» (#214): una casella a parte, non cambia il modo scelto sopra
+  const toggleClosings = () => {
+    void getAutomation()
+      .then((fresh) => putAutomation({ rules: { ...fresh.rules, reply_to_closings: !fresh.rules.reply_to_closings } }))
+      .then((next) => qc.setQueryData(['automation'], next))
+      .catch(() => toast(t('auto.rejected'), 'error'));
+  };
   // solo il pulsante: sta in fondo alla barra di Ferma e Decodifica (RxControls)
   return (
     <>
@@ -71,12 +79,26 @@ export function AutoSwitch() {
       >
         {live ? t('autoSwitch.live') : dry ? t('autoSwitch.dry') : t('autoSwitch.off')}
       </button>
-      {phone ? null : <AutoQuickMenu at={menuAt} current={current} onChoose={choose} onClose={closeMenu} />}
+      {phone ? null : <AutoQuickMenu at={menuAt} current={current} closings={a.rules.reply_to_closings} onChoose={choose} onToggleClosings={toggleClosings} onClose={closeMenu} />}
     </>
   );
 }
 
-function AutoQuickMenu({ at, current, onChoose, onClose }: { at: { x: number; y: number } | null; current: AutoQuickMode | null; onChoose(m: AutoQuickMode): void; onClose(): void }) {
+function AutoQuickMenu({
+  at,
+  current,
+  closings,
+  onChoose,
+  onToggleClosings,
+  onClose,
+}: {
+  at: { x: number; y: number } | null;
+  current: AutoQuickMode | null;
+  closings: boolean;
+  onChoose(m: AutoQuickMode): void;
+  onToggleClosings(): void;
+  onClose(): void;
+}) {
   const t = useT();
   const item = (mode: AutoQuickMode, label: string) => (
     <button
@@ -93,9 +115,23 @@ function AutoQuickMenu({ at, current, onChoose, onClose }: { at: { x: number; y:
     </button>
   );
   return (
-    <PopupMenu at={at} onClose={onClose} className="call-menu" width={260} height={80} label={t('autoSwitch.menu')}>
+    <PopupMenu at={at} onClose={onClose} className="call-menu" width={260} height={120} label={t('autoSwitch.menu')}>
       {item('reply', t('autoSwitch.reply'))}
       {item('cq', t('autoSwitch.cq'))}
+      <hr />
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={closings}
+        title={t('tip.auto.replyToClosings')}
+        onClick={() => {
+          onToggleClosings();
+          onClose();
+        }}
+      >
+        <span className="auto-quick-check" aria-hidden="true">{closings ? '✓' : ''}</span>
+        {t('autoSwitch.closings')}
+      </button>
     </PopupMenu>
   );
 }

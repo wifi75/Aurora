@@ -98,6 +98,12 @@ pub struct Rules {
     /// risponde solo a chi risponde a noi. Il CQ chiamato dalle Automazioni stesse (`auto_cq_after_min`) lascia sempre il posto a una risposta.
     #[serde(default)]
     pub reply_while_calling_cq: bool,
+    /// Tratta come un CQ la chiusura di un QSO fra altre stazioni («W1AW K1ABC RR73», «W1AW K1ABC 73»): chi ha appena chiuso e' libero e gli si
+    /// risponde con le stesse regole dei CQ (#214). Solo RR73 e 73 (RRR non e' una chiusura, come `message_is_73` di WSJT-X), mai una chiusura
+    /// diretta a noi, mai senza il proprio nominativo noto. Non fa chiamare CQ. Spento di fabbrica. E' la «ricerca tra i CQ e i 73» di JTDX
+    /// (AutoSeq 6/7 con il marcatore 73/RR73), portata nelle Automazioni.
+    #[serde(default)]
+    pub reply_to_closings: bool,
 }
 
 /// I tipi di CQ speciale a cui si puo' rispondere (gli stessi che l'interfaccia riconosce ed etichetta).
@@ -160,6 +166,7 @@ impl Default for Rules {
             window_to_min: default_window_to(),
             excluded_countries: Vec::new(),
             reply_while_calling_cq: false,
+            reply_to_closings: false,
             continents: Vec::new(),
             continents_exclude: false,
             filter_callers_always: false,
@@ -315,6 +322,8 @@ pub struct Brain {
     engine_tx: bool,
     /// Il motore sta chiamando CQ (Abilita Tx acceso e messaggio in uscita «CQ ...»).
     engine_cq: bool,
+    /// Il proprio nominativo (dallo stato del motore), per riconoscere le chiusure dirette a noi.
+    my_call: String,
     /// Da quando non c'e' nessun CQ a cui rispondere (secondi UTC): il CQ da solo parte dopo `auto_cq_after_min`.
     idle_since: u64,
     /// Quando l'automazione ha chiamato CQ l'ultima volta, finche' quel CQ e' in onda.
@@ -377,6 +386,7 @@ impl Brain {
             new_state: None,
             engine_tx: false,
             engine_cq: false,
+            my_call: String::new(),
             idle_since: 0,
             cq_since: None,
             last_block: None,
@@ -499,6 +509,9 @@ impl Brain {
         self.radio_mode = (!mode.is_empty()).then_some(mode);
         self.engine_tx = s.tx_enabled || s.transmitting;
         self.engine_cq = s.tx_enabled && s.tx_message.as_deref().is_some_and(|m| m.trim_start().to_ascii_uppercase().starts_with("CQ "));
+        if !s.de_call.trim().is_empty() {
+            self.my_call = s.de_call.trim().to_ascii_uppercase();
+        }
         // il nostro CQ e' finito (fermato dal watchdog, da STOP o da un QSO concluso): da qui non e' piu' nostro
         if !self.engine_tx
             && let Some(since) = self.cq_since
@@ -856,13 +869,15 @@ impl Brain {
         if !self.state.in_window {
             return Screened::Ignore;
         }
+        // con «Rispondi anche a chi chiude un QSO» la chiusura fra altre stazioni vale come un CQ (#214); senza, tutto come prima
+        let cq_like = parsed.is_cq || (self.state.rules.reply_to_closings && parsed.sender.is_some() && is_closing_to_others(&d.text, &self.my_call));
         let tag_wanted = d.tag.is_some_and(|t| self.state.rules.reply_to.contains(&t));
-        let list_reason = if self.state.rules.reply_to_wanted && parsed.is_cq { self.wanted.as_ref().and_then(|m| m(d, self.dial_hz)) } else { None };
+        let list_reason = if self.state.rules.reply_to_wanted && cq_like { self.wanted.as_ref().and_then(|m| m(d, self.dial_hz)) } else { None };
         let new_mode = self.state.rules.reply_to_new_mode
-            && parsed.is_cq
+            && cq_like
             && parsed.sender.as_deref().is_some_and(|call| self.new_mode.as_ref().is_some_and(|m| m(call, self.radio_mode.as_deref())));
         let rules = &self.state.rules;
-        let new_state = if parsed.is_cq && (rules.reply_to_new_state || rules.reply_to_new_state_band) {
+        let new_state = if cq_like && (rules.reply_to_new_state || rules.reply_to_new_state_band) {
             parsed
                 .sender
                 .as_deref()
@@ -877,7 +892,7 @@ impl Brain {
         } else {
             None
         };
-        if !(tag_wanted || list_reason.is_some() || new_mode || new_state.is_some() || special.is_some()) || !parsed.is_cq {
+        if !(tag_wanted || list_reason.is_some() || new_mode || new_state.is_some() || special.is_some()) || !cq_like {
             return Screened::Ignore;
         }
         let Some(call) = parsed.sender else {
@@ -935,6 +950,7 @@ impl Brain {
             _ if special.is_some() => format!("CQ speciale {}", special.as_deref().unwrap_or_default()),
             _ => "CQ di interesse".to_string(),
         };
+        let why = if parsed.is_cq { why } else { format!("{why}, ha appena chiuso un QSO") };
         let tag_rank = if tag_wanted { d.tag.map_or(0, rank_of) } else { 0 };
         let mode_rank = if new_mode { NEW_MODE_RANK } else { 0 }.max(match &new_state {
             Some((_, true)) => NEW_MODE_RANK,
@@ -1087,6 +1103,17 @@ fn rank_of(tag: DecodeTag) -> u8 {
         DecodeTag::NewGrid => 1,
         _ => 0,
     }
+}
+
+/// «DESTINATARIO MITTENTE RR73» o «... 73» fra altre stazioni: la chiusura di un QSO in cui non siamo noi il destinatario. Senza il proprio
+/// nominativo, con un destinatario abbreviato («<...>», potremmo essere noi) o in una riga DXpedition (con «;») non e' una chiusura utile.
+fn is_closing_to_others(text: &str, my_call: &str) -> bool {
+    let tokens: Vec<String> = text.split_whitespace().map(str::to_ascii_uppercase).collect();
+    let [to, _, last] = tokens.as_slice() else {
+        return false;
+    };
+    let base = |c: &str| c.split('/').max_by_key(|p| p.len()).unwrap_or_default().to_string();
+    !my_call.is_empty() && matches!(last.as_str(), "RR73" | "73") && !to.starts_with('<') && to != "CQ" && base(to) != base(my_call)
 }
 
 fn tag_text(tag: DecodeTag) -> &'static str {

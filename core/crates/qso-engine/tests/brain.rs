@@ -584,3 +584,81 @@ fn an_old_rules_file_without_the_new_field_keeps_the_wsjtx_behaviour() {
     let r: Rules = serde_json::from_value(v).unwrap();
     assert!(!r.reply_while_calling_cq);
 }
+
+/// #214: «Rispondi anche a chi chiude un QSO». Lo stato del motore con il proprio nominativo.
+fn me() -> aurora_core::StationStatus {
+    aurora_core::StationStatus { de_call: "IU3ABC".into(), mode: "FT8".into(), ..aurora_core::StationStatus::default() }
+}
+
+fn closing_brain(on: bool) -> Brain {
+    let mut b = live_brain();
+    b.set_rules(Rules { reply_to_closings: on, ..Rules::default() });
+    b.on_status(&me());
+    b
+}
+
+#[test]
+fn with_the_rule_off_a_closing_between_others_is_ignored_as_today() {
+    let mut b = closing_brain(false);
+    for text in ["W1AW K1ABC RR73", "W1AW K1ABC 73"] {
+        assert!(b.on_decode(&decode(1, text, Some(DecodeTag::NewDxcc), -10), T0 + 1).is_none(), "{text}");
+    }
+    assert_eq!(b.state().replies_today, 0);
+}
+
+#[test]
+fn with_the_rule_on_a_closing_between_others_gets_a_reply_like_a_cq() {
+    for text in ["W1AW K1ABC RR73", "W1AW K1ABC 73"] {
+        let mut b = closing_brain(true);
+        let d = b.on_decode(&decode(1, text, Some(DecodeTag::NewDxcc), -10), T0 + 1).expect("doveva rispondere");
+        assert_eq!(d.kind, DecisionKind::Reply, "{text}");
+        assert_eq!(d.call.as_deref(), Some("K1ABC"));
+        assert_eq!(d.decode_id, Some(1));
+    }
+}
+
+#[test]
+fn a_closing_still_has_to_pass_the_rules_of_the_cqs() {
+    let mut b = closing_brain(true);
+    // gia' lavorata (o comunque senza una novita' scelta): nessuna risposta, come per un CQ
+    assert!(b.on_decode(&decode(1, "W1AW K1ABC RR73", Some(DecodeTag::WorkedCall), -10), T0 + 1).is_none());
+    assert!(b.on_decode(&decode(2, "W1AW K1ABC RR73", None, -10), T0 + 2).is_none());
+    // esclusa
+    b.set_rules(Rules { reply_to_closings: true, excluded_calls: vec!["K1ABC".into()], ..Rules::default() });
+    assert_eq!(kind(&mut b, &decode(3, "W1AW K1ABC RR73", Some(DecodeTag::NewDxcc), -10), T0 + 3), DecisionKind::Skipped);
+    assert_eq!(b.state().replies_today, 0);
+}
+
+#[test]
+fn a_closing_to_me_rrr_or_without_my_call_is_never_a_cq() {
+    let mut b = closing_brain(true);
+    for text in ["IU3ABC K1ABC RR73", "IU3ABC/P K1ABC 73", "W1AW K1ABC RRR", "W1AW K1ABC R-05", "<...> K1ABC RR73", "W1AW RR73; K1ABC <AA1AA> -10"] {
+        assert!(b.on_decode(&decode(1, text, Some(DecodeTag::NewDxcc), -10), T0 + 1).is_none(), "{text}");
+    }
+    // senza il proprio nominativo dal motore non si puo' sapere se la chiusura e' per noi: niente
+    let mut b = live_brain();
+    b.set_rules(Rules { reply_to_closings: true, ..Rules::default() });
+    assert!(b.on_decode(&decode(1, "W1AW K1ABC RR73", Some(DecodeTag::NewDxcc), -10), T0 + 1).is_none());
+}
+
+#[test]
+fn replying_to_closings_never_calls_cq_by_itself() {
+    let mut b = closing_brain(true);
+    for k in 0..40u64 {
+        let now = T0 + 15 * k;
+        for d in b.on_batch(&[decode(k, "W1AW K1ABC 73", None, -10)], now) {
+            assert!(!matches!(d.kind, DecisionKind::CallCq | DecisionKind::WouldCallCq));
+        }
+        if let Some(d) = b.tick(now, 1) {
+            assert!(!matches!(d.kind, DecisionKind::CallCq | DecisionKind::WouldCallCq));
+        }
+    }
+}
+
+#[test]
+fn an_old_rules_file_without_reply_to_closings_keeps_it_off() {
+    let mut v = serde_json::to_value(Rules::default()).unwrap();
+    v.as_object_mut().unwrap().remove("reply_to_closings");
+    let r: Rules = serde_json::from_value(v).unwrap();
+    assert!(!r.reply_to_closings);
+}

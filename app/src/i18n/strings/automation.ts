@@ -355,6 +355,23 @@ export const automationStrings = {
     'Activado de fábrica, como WSJT-X: mientras llamas CQ las automatizaciones no responden a los CQ de otras estaciones y trabajas a quien te responde. Desactivado, un CQ interesante ocupa el lugar de tu CQ. Un QSO en curso o el 73 final nunca se interrumpen; el CQ llamado por las propias automatizaciones siempre deja paso a una respuesta.',
     'Ligado de fábrica, como o WSJT-X: enquanto chamas CQ as automações não respondem aos CQ de outras estações e trabalhas quem te responde. Desligado, um CQ interessante toma o lugar do teu CQ. Um QSO em curso ou o 73 final nunca são interrompidos; o CQ chamado pelas próprias automações dá sempre lugar a uma resposta.',
   ],
+  'auto.replyToClosings': [
+    'Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)',
+    'Also answer stations closing a QSO (73 / RR73 as a CQ)',
+    'Auch Stationen antworten, die ein QSO beenden (73 / RR73 wie ein CQ)',
+    'Répondre aussi aux stations qui terminent un QSO (73 / RR73 comme un CQ)',
+    'Responder también a quien cierra un QSO (73 / RR73 como un CQ)',
+    'Responder também a quem fecha um QSO (73 / RR73 como um CQ)',
+  ],
+  'tip.auto.replyToClosings': [
+    'Spento di fabbrica. Acceso, il 73 o RR73 con cui una stazione chiude il QSO con un\'altra vale come un suo CQ: è libera e le Automazioni le rispondono con le stesse regole dei CQ (novità scelte, esclusioni, segnale minimo, tentativi). Mai a chi chiude con te, mai dopo un RRR; non fa chiamare CQ alle Automazioni.',
+    'Off by default. On, the 73 or RR73 with which a station closes its QSO with another counts as its CQ: it is free and the automation answers it with the same rules as CQs (chosen novelties, exclusions, minimum signal, attempts). Never to a station closing with you, never after an RRR; it does not make the automation call CQ.',
+    'Ab Werk aus. An: das 73 oder RR73, mit dem eine Station ihr QSO mit einer anderen beendet, zählt wie ihr CQ: sie ist frei, und die Automatik antwortet ihr mit denselben Regeln wie bei CQ (gewählte Neuheiten, Ausschlüsse, Mindestsignal, Versuche). Nie an eine Station, die mit dir beendet, nie nach einem RRR; die Automatik ruft dadurch nicht CQ.',
+    "Désactivé d'origine. Activé, le 73 ou RR73 par lequel une station termine son QSO avec une autre compte comme son CQ : elle est libre et l'automatisation lui répond avec les mêmes règles que pour les CQ (nouveautés choisies, exclusions, signal minimum, tentatives). Jamais à une station qui termine avec vous, jamais après un RRR ; l'automatisation n'appelle pas CQ pour autant.",
+    'Desactivado de fábrica. Activado, el 73 o RR73 con el que una estación cierra su QSO con otra vale como su CQ: está libre y las automatizaciones le responden con las mismas reglas que a los CQ (novedades elegidas, exclusiones, señal mínima, intentos). Nunca a quien cierra contigo, nunca tras un RRR; no hace llamar CQ a las automatizaciones.',
+    'Desligado de fábrica. Ligado, o 73 ou RR73 com que uma estação fecha o QSO com outra vale como o seu CQ: está livre e as automações respondem-lhe com as mesmas regras dos CQ (novidades escolhidas, exclusões, sinal mínimo, tentativas). Nunca a quem fecha contigo, nunca depois de um RRR; não faz as automações chamar CQ.',
+  ],
+  'autoSwitch.closings': ['Anche a chi chiude (73 / RR73)', 'Also stations closing (73 / RR73)', 'Auch beendende Stationen (73 / RR73)', 'Aussi qui termine (73 / RR73)', 'También a quien cierra (73 / RR73)', 'Também a quem fecha (73 / RR73)'],
   'auto.autoCqOn': ['CQ da solo', 'CQ by itself', 'Selbst CQ rufen', 'CQ toute seule', 'CQ sola', 'CQ sozinha'],
   'auto.bandHop': ['Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping', 'Band Hopping'],
   'tip.auto.bandHop': [

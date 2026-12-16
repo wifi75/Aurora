@@ -2889,6 +2889,20 @@ mod tests {
         assert!(cq.iter().any(|l| l.contains("CQ IU3ABC")), "CQ delle Automazioni non partito: {cq:?}");
     }
 
+    /// Issue #214, «Rispondi anche a chi chiude un QSO»: la risposta delle Automazioni a «W1AW K1ABC RR73» chiama K1ABC dal Tx1, come da un CQ
+    /// (il motore non ha bisogno di altro: la scelta e' tutta in `qso-engine`).
+    #[test]
+    fn an_automatic_reply_to_a_closing_between_others_calls_the_station_that_closed() {
+        let (mut d, _port, controls) = driver();
+        controls.automation_live.store(true, Ordering::Relaxed);
+        d.remember(5, "W1AW K1ABC RR73", -5, 1200, SLOT_MS - 15_000);
+        let mut log = d.handle(TxCommand::AutoReply { decode_id: 5 }, BASE + 2.0);
+        log.extend(d.after_slot(SLOT_MS, &[], SLOT_MS as f64 / 1000.0 + 14.2, 14_074_000, "20m").1);
+        assert_eq!(d.seq.dx(), Some("K1ABC"), "{log:#?}");
+        assert!(log.iter().any(|l| l.contains("in onda") && l.contains("K1ABC IU3ABC")), "{log:#?}");
+        assert!(log.iter().all(|l| !l.contains("W1AW IU3ABC") && !l.contains("CQ IU3ABC")), "{log:#?}");
+    }
+
     /// A QSO chiuso il DX attuale e' gia' azzerato: l'avviso nomina l'ultimo collegamento registrato, non un trattino.
     #[test]
     fn the_stop_alert_names_the_station_of_the_finished_qso() {

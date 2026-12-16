@@ -33,6 +33,8 @@ export const AutomationStateSchema = z.object({
     reply_to_special: z.array(z.string()).default([]),
     /** Risponde ad altri CQ anche mentre l'operatore chiama CQ (#200); spento = come WSJT-X. Un core piu' vecchio non lo manda: spento. */
     reply_while_calling_cq: z.boolean().default(false),
+    /** Il 73/RR73 di chi chiude un QSO con un'altra stazione vale come un CQ (#214); spento di fabbrica, un core piu' vecchio non lo manda. */
+    reply_to_closings: z.boolean().default(false),
   }),
   limits: z.object({
     max_consecutive_cycles: z.number(),
