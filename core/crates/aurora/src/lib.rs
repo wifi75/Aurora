@@ -2718,10 +2718,14 @@ pub async fn run(
             get: Arc::new(move || {
                 rig_control::Rig::controls(reader.as_ref()).ok().and_then(|all| all.into_iter().find(|(id, _)| id == "enable_tx").map(|(_, on)| on))
             }),
-            set: Arc::new(move |on| rig_control::Rig::set_control(rig.as_ref(), "enable_tx", Some(on)).is_ok()),
+            set: Arc::new(move |on| rig.set_enable_tx_by_automation(on).is_ok()),
             live: {
                 let controls = Arc::clone(&native_controls);
                 Arc::new(move |on| controls.automation_live.store(on, std::sync::atomic::Ordering::Relaxed))
+            },
+            calls_cq: {
+                let controls = Arc::clone(&native_controls);
+                Arc::new(move |on| controls.automation_cq.store(on, std::sync::atomic::Ordering::Relaxed))
             },
         });
     }

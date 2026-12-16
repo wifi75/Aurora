@@ -195,6 +195,9 @@ pub enum TxCommand {
     FreeText { text: String, send: bool },
     /// «Abilita Tx» (`m_enableTx`): permette di trasmettere. Spento, non parte niente.
     Enable(bool),
+    /// «Abilita Tx» cambiato dalle Automazioni: come `Enable`, ma il CQ della sequenza conta come chiesto solo se le Automazioni chiamano CQ
+    /// da sole (`NativeControls::automation_cq`, #214).
+    EnableByAutomation(bool),
     /// «AutoTX» (`m_autoTx`, impostazione `QuickCall`, di fabbrica acceso): serve solo al doppio clic (e alla risposta via comando), che accende
     /// «Abilita Tx». Da solo non fa trasmettere e non lo spegne nessun altro comando (verificato in `jtdx.exe`: `on_AutoTxButton_clicked` 0x4aa4d0).
     AutoTx(bool),
@@ -907,17 +910,19 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                 }
             }
             // con Tune acceso Abilita Tx non si accende (manuale o automatico): prima si spegne il Tune
-            TxCommand::Enable(true) if self.controls.is_tuning() => {
+            TxCommand::Enable(true) | TxCommand::EnableByAutomation(true) if self.controls.is_tuning() => {
                 log.push("Tune in corso: Abilita Tx non si accende finche' il Tune non si spegne".to_string());
             }
-            TxCommand::Enable(on) => {
+            TxCommand::Enable(on) | TxCommand::EnableByAutomation(on) => {
+                let by_automation = matches!(command, TxCommand::EnableByAutomation(_));
                 self.seq.set_enabled(on);
                 if on {
                     self.controls.clear_alert(aurora_core::TxAlertKind::TxStopped);
                 }
                 // l'operatore accende Abilita Tx con il messaggio 6 (CQ) scelto: il CQ lo ha chiesto lui, anche con AutoTX spento
-                // (segnalazione #86: «Enable TX» si spegneva da solo e non partiva niente)
-                if on && self.seq.ntx() == 6 {
+                // (segnalazione #86: «Enable TX» si spegneva da solo e non partiva niente). Riacceso dalle Automazioni a fine QSO il CQ conta
+                // come chiesto solo se loro chiamano CQ: in «solo risposte» Abilita Tx resta acceso per rispondere e basta (#214)
+                if on && self.seq.ntx() == 6 && (!by_automation || self.controls.automation_cq.load(Ordering::Relaxed)) {
                     self.cq_by_user = true;
                 }
                 // nel modo Fox la trasmissione la decide la Fox a ogni periodo pari: la sequenza normale non parte (senza un DX si
@@ -2814,6 +2819,74 @@ mod tests {
         assert!(aired.iter().all(|l| !l.contains("K1ABC")), "{aired:?}");
         // chi chiama me viene servito
         assert_eq!(d.seq.dx(), Some("DL1AAA"), "{aired:?}");
+    }
+
+    /// Issue #214: Automazioni in «solo risposte» (`auto_cq_after_min` 0). A fine QSO la sequenza torna al CQ e le Automazioni riaccendono
+    /// «Abilita Tx»: il CQ non deve partire (prima si ripeteva a ogni periodo); a un CQ scelto dalle Automazioni si risponde. Il CQ chiesto
+    /// dall'operatore (pulsante CQ o Abilita Tx acceso da lui) e quello con le Automazioni in «Chiamare CQ» partono come prima.
+    #[test]
+    fn automations_replying_only_do_not_call_cq_when_they_switch_enable_tx_back_on() {
+        // le righe «in onda» dei periodi dopo `start` (comando incluso)
+        fn aired(d: &mut TxDriver<FakePort>, first: Vec<String>, start: u64, periods: u64) -> Vec<String> {
+            let mut out: Vec<String> = first.into_iter().filter(|l| l.contains("in onda")).collect();
+            for i in 0..periods {
+                let slot = start + 15_000 * i;
+                let (_, log) = d.after_slot(slot, &[], slot as f64 / 1000.0 + 14.2, 14_074_000, "20m");
+                out.extend(log.into_iter().filter(|l| l.contains("in onda")));
+            }
+            out
+        }
+        let setup = |calls_cq: bool| {
+            let (mut d, _port, controls) = driver();
+            controls.automation_live.store(true, Ordering::Relaxed);
+            controls.automation_cq.store(calls_cq, Ordering::Relaxed);
+            // come nel registro di #214: AutoTX spento, l'operatore aveva chiamato CQ a mano prima di accendere le Automazioni
+            d.handle(TxCommand::AutoTx(false), BASE - 30.0);
+            d.handle(TxCommand::CallCq { modifier: None }, BASE - 29.0);
+            d.handle(TxCommand::Enable(false), BASE - 28.0);
+            // un QSO vero risposto dalle Automazioni: a fine QSO nessun DX, la sequenza sul CQ, Abilita Tx spento dal motore
+            d.remember(7, "CQ K1ABC FN42", -5, 1200, SLOT_MS - 15_000);
+            let mut log = d.handle(TxCommand::AutoReply { decode_id: 7 }, BASE + 2.0);
+            log.extend(d.handle(TxCommand::EnableByAutomation(true), BASE + 2.1));
+            for (k, text) in [(0u64, ""), (15_000, "IU3ABC K1ABC R-01"), (30_000, ""), (45_000, "IU3ABC K1ABC 73"), (60_000, ""), (75_000, "")] {
+                let list: Vec<(String, i32, u32)> = if text.is_empty() { Vec::new() } else { vec![(text.to_string(), -5, 1200)] };
+                let slot = SLOT_MS + k;
+                log.extend(d.after_slot(slot, &list, slot as f64 / 1000.0 + 14.2, 14_074_000, "20m").1);
+            }
+            assert_eq!((d.seq.dx(), d.seq.is_enabled(), d.cq_by_user, d.auto_tx), (None, false, false, false), "{log:#?}");
+            (d, controls)
+        };
+        // i periodi dopo il QSO
+        const T0: u64 = SLOT_MS + 90_000;
+        let at0 = T0 as f64 / 1000.0;
+        // «solo risposte»: riacceso dalle Automazioni, nessun CQ nei periodi seguenti
+        let (mut d, _controls) = setup(false);
+        let first = d.handle(TxCommand::EnableByAutomation(true), at0 + 1.0);
+        let none = aired(&mut d, first, T0, 4);
+        assert!(none.is_empty(), "CQ partito da solo: {none:?}");
+        assert!(d.seq.is_enabled(), "Abilita Tx resta acceso per rispondere");
+        // arriva un CQ e le Automazioni rispondono: la risposta parte
+        let at = T0 + 60_000;
+        d.remember(9, "CQ DL1AAA JO62", -5, 1200, at);
+        let first = d.handle(TxCommand::AutoReply { decode_id: 9 }, at as f64 / 1000.0 + 14.3);
+        let reply = aired(&mut d, first, at + 15_000, 2);
+        assert!(reply.iter().any(|l| l.contains("DL1AAA IU3ABC")), "risposta non partita: {reply:?}");
+        assert!(reply.iter().all(|l| !l.contains("CQ IU3ABC")), "{reply:?}");
+        // il CQ dell'operatore parte ancora: pulsante CQ...
+        let (mut d, _controls) = setup(false);
+        let first = d.handle(TxCommand::CallCq { modifier: None }, at0 + 1.0);
+        let cq = aired(&mut d, first, T0, 2);
+        assert!(cq.iter().any(|l| l.contains("CQ IU3ABC")), "CQ dell'operatore non partito: {cq:?}");
+        // ... e Abilita Tx acceso da lui con il CQ scelto
+        let (mut d, _controls) = setup(false);
+        let first = d.handle(TxCommand::Enable(true), at0 + 1.0);
+        let cq = aired(&mut d, first, T0, 2);
+        assert!(cq.iter().any(|l| l.contains("CQ IU3ABC")), "Abilita Tx dell'operatore senza CQ: {cq:?}");
+        // «Chiamare CQ»: riacceso dalle Automazioni il CQ parte come prima
+        let (mut d, _controls) = setup(true);
+        let first = d.handle(TxCommand::EnableByAutomation(true), at0 + 1.0);
+        let cq = aired(&mut d, first, T0, 2);
+        assert!(cq.iter().any(|l| l.contains("CQ IU3ABC")), "CQ delle Automazioni non partito: {cq:?}");
     }
 
     /// A QSO chiuso il DX attuale e' gia' azzerato: l'avviso nomina l'ultimo collegamento registrato, non un trattino.

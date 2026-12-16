@@ -25,6 +25,9 @@ pub struct TxSwitch {
     /// Avvisa il motore se le automazioni trasmettono (accese in modo reale): finche' e' vero non spegne «Abilita Tx» a fine QSO e
     /// non risponde a chi le regole escludono.
     pub live: Arc<dyn Fn(bool) + Send + Sync>,
+    /// Avvisa il motore se le automazioni chiamano CQ da sole (`auto_cq_after_min` > 0): se no, riaccendere «Abilita Tx» a fine QSO non
+    /// deve far ripartire il CQ della sequenza (#214).
+    pub calls_cq: Arc<dyn Fn(bool) + Send + Sync>,
 }
 
 pub struct AutomationConfig {
@@ -273,6 +276,7 @@ fn sync_tx_switch(inner: &Inner) {
     let change = {
         let mut brain = lock(&inner.brain);
         (switch.live)(brain.transmitting());
+        (switch.calls_cq)(brain.state().rules.auto_cq_after_min > 0);
         if !brain.tx_switch_pending() {
             return;
         }

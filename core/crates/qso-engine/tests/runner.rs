@@ -180,6 +180,7 @@ fn fake_switch(start: bool) -> (qso_engine::TxSwitch, Arc<std::sync::atomic::Ato
             true
         }),
         live: Arc::new(|_| {}),
+        calls_cq: Arc::new(|_| {}),
     };
     (switch, on)
 }

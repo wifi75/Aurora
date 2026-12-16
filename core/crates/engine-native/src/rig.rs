@@ -361,6 +361,9 @@ pub type PotaParkHook = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 pub struct NativeControls {
     /// Le Automazioni sono accese in modo reale: a fine QSO «Abilita Tx» resta acceso anche con AutoTX spento.
     pub automation_live: AtomicBool,
+    /// Le Automazioni chiamano CQ da sole (`auto_cq_after_min` > 0). Spento («solo risposte»), quando sono loro a riaccendere «Abilita Tx» a
+    /// fine QSO la sequenza tornata al CQ non parte: Abilita Tx resta acceso solo per rispondere (segnalazione #214).
+    pub automation_cq: AtomicBool,
     /// Il filtro delle Automazioni su chi risponde al nostro CQ (regole e filtri di Attivita' di banda); vale solo con `automation_live`.
     caller_filter: Mutex<Option<CallerFilter>>,
     /// Lo stato della stazione si sta gia' pubblicando (lo avvia `publish_status`, anche senza ingresso audio): il motore non ne avvia un secondo.
@@ -485,7 +488,7 @@ impl Default for NativeControls {
             .filter(|c| c.kind == Kind::Toggle && c.id != "monitor")
             .map(|c| (c.id.to_string(), matches!(c.id, "autoseq" | "agc" | "show_wanted" | "tx_period" | "auto_tx" | "split" | "ap_list" | "mtd")))
             .collect();
-        NativeControls { automation_live: AtomicBool::new(false), caller_filter: Mutex::new(None), monitor: AtomicBool::new(true), decoding: AtomicBool::new(false), rx_df: AtomicU32::new(1500), tx_df: AtomicU32::new(1500), mode_code: AtomicU8::new(0), redecode: AtomicBool::new(false), attenuation: AtomicU32::new(DEFAULT_ATTENUATION_TENTHS), levels: Mutex::new(BandLevels::default()), switches: Mutex::new(switches), tx_view: Mutex::new(TxView::default()), fox_view: Mutex::new(aurora_core::FoxSnapshot::default()), transmitting: AtomicBool::new(false), sender: Mutex::new(None), meters: Mutex::new(None), s_estimate: Mutex::new(None), band_memory: AtomicBool::new(false), tune_memory: AtomicBool::new(false), tuning: AtomicBool::new(false), halt_now: Mutex::new(None), on_air: Mutex::new(None), attenuation_hook: Mutex::new(None), sequence: Mutex::new(None), contest: Mutex::new(None), all_txt: AtomicU8::new(1), session_grid: Mutex::new(None), swr_limit: AtomicU32::new(DEFAULT_SWR_LIMIT_HUNDREDTHS), alerts: Mutex::new(Vec::new()), tx_chain: Mutex::new(None), decoder_start: AtomicU8::new(crate::features::DecoderStart::Normal.code()), full_duplex: AtomicBool::new(false), hound_auto: AtomicBool::new(true), wait_features: AtomicBool::new(false), pounce_policy: AtomicU8::new(crate::features::PouncePolicy::First.code()), otp: Mutex::new(crate::features::OtpSettings::default()), otp_hook: Mutex::new(None), fox_verification: Mutex::new(None), ultrafox_seen_ms: AtomicU64::new(0), status_published: AtomicBool::new(false), split_probe: Mutex::new(None), tx_audio_planned: AtomicU32::new(0), erase_hook: Mutex::new(None), tx_audio_hook: Mutex::new(None), ptt_lead_ms: AtomicU32::new(DEFAULT_PTT_LEAD_MS), ptt_lead_hook: Mutex::new(None), pota_park_hook: Mutex::new(None), radio_gate: crate::radio_gate::RadioGate::default() }
+        NativeControls { automation_live: AtomicBool::new(false), automation_cq: AtomicBool::new(false), caller_filter: Mutex::new(None), monitor: AtomicBool::new(true), decoding: AtomicBool::new(false), rx_df: AtomicU32::new(1500), tx_df: AtomicU32::new(1500), mode_code: AtomicU8::new(0), redecode: AtomicBool::new(false), attenuation: AtomicU32::new(DEFAULT_ATTENUATION_TENTHS), levels: Mutex::new(BandLevels::default()), switches: Mutex::new(switches), tx_view: Mutex::new(TxView::default()), fox_view: Mutex::new(aurora_core::FoxSnapshot::default()), transmitting: AtomicBool::new(false), sender: Mutex::new(None), meters: Mutex::new(None), s_estimate: Mutex::new(None), band_memory: AtomicBool::new(false), tune_memory: AtomicBool::new(false), tuning: AtomicBool::new(false), halt_now: Mutex::new(None), on_air: Mutex::new(None), attenuation_hook: Mutex::new(None), sequence: Mutex::new(None), contest: Mutex::new(None), all_txt: AtomicU8::new(1), session_grid: Mutex::new(None), swr_limit: AtomicU32::new(DEFAULT_SWR_LIMIT_HUNDREDTHS), alerts: Mutex::new(Vec::new()), tx_chain: Mutex::new(None), decoder_start: AtomicU8::new(crate::features::DecoderStart::Normal.code()), full_duplex: AtomicBool::new(false), hound_auto: AtomicBool::new(true), wait_features: AtomicBool::new(false), pounce_policy: AtomicU8::new(crate::features::PouncePolicy::First.code()), otp: Mutex::new(crate::features::OtpSettings::default()), otp_hook: Mutex::new(None), fox_verification: Mutex::new(None), ultrafox_seen_ms: AtomicU64::new(0), status_published: AtomicBool::new(false), split_probe: Mutex::new(None), tx_audio_planned: AtomicU32::new(0), erase_hook: Mutex::new(None), tx_audio_hook: Mutex::new(None), ptt_lead_ms: AtomicU32::new(DEFAULT_PTT_LEAD_MS), ptt_lead_hook: Mutex::new(None), pota_park_hook: Mutex::new(None), radio_gate: crate::radio_gate::RadioGate::default() }
     }
 }
 
@@ -1323,6 +1326,13 @@ pub struct NativeRig {
 impl NativeRig {
     pub fn new(controls: Arc<NativeControls>, radio: Option<Arc<dyn Rig>>) -> NativeRig {
         NativeRig { controls, radio }
+    }
+
+    /// «Abilita Tx» cambiato dalle Automazioni, non dall'operatore: riacceso con la sequenza sul CQ non conta come un CQ chiesto da lui
+    /// (con le Automazioni in «solo risposte» Aurora non chiamava piu' CQ a mano ma lo ripeteva da sola a ogni QSO finito, #214).
+    pub fn set_enable_tx_by_automation(&self, on: bool) -> Result<(), RigError> {
+        self.controls.set_switch("enable_tx", on);
+        self.controls.send(TxCommand::EnableByAutomation(on))
     }
 
     fn radio(&self) -> Result<&Arc<dyn Rig>, RigError> {
