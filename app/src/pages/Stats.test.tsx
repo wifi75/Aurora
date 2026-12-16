@@ -9,6 +9,8 @@ vi.mock('../api/client', () => ({
   getLogStats: vi.fn(() => Promise.reject(new Error('no'))),
   getDxccMatrix: vi.fn(),
   importLog: vi.fn(),
+  importLogChosen: vi.fn(),
+  logImportCapabilities: vi.fn(() => Promise.resolve({ dialog: false })),
   logExportUrl: (from?: string, to?: string) => `/api/v1/log/export.adi?from=${from ?? ''}&to=${to ?? ''}`,
 }));
 import { getDxccMatrix, getStats } from '../api/client';

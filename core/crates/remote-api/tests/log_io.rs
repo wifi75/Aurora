@@ -137,6 +137,77 @@ async fn the_import_refuses_an_empty_body_and_a_proxied_request() {
     assert_eq!(s.logbook.count().unwrap(), 0);
 }
 
+/// Una finestra «Apri file» finta che sceglie sempre `path` (o annulla con `None`) e ricorda il titolo.
+fn chooser(path: Option<std::path::PathBuf>, title: Arc<std::sync::Mutex<String>>) -> remote_api::OpenFileDialog {
+    Arc::new(move |t: &str| {
+        *title.lock().unwrap() = t.to_string();
+        path.clone()
+    })
+}
+
+fn temp_file(name: &str, content: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("aurora-import-choose-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("log.adi");
+    std::fs::write(&path, content).unwrap();
+    path
+}
+
+/// #200/#213: la finestra nativa sceglie il file, il motore lo legge e lo importa come il corpo di `/api/v1/log/import`.
+#[tokio::test]
+async fn the_native_dialog_imports_the_chosen_file() {
+    let title = Arc::new(std::sync::Mutex::new(String::new()));
+    let path = temp_file("ok", "<call:6>IU3ABC <gridsquare:4>IO91 <mode:3>FT8 <qso_date:8>20261024 <time_on:6>164650 <band:3>20m <eor>");
+    let s = state().with_open_dialog_if(Some(chooser(Some(path.clone()), Arc::clone(&title))));
+    let cookie = cookie_for(&s);
+    let v = body_json(call(&router(&s), req(Method::GET, "/api/v1/log/import/capabilities").cookie(&cookie).via_loopback()).await).await;
+    assert_eq!(v["dialog"], true);
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie).via_loopback()).await;
+    status_is(&resp, StatusCode::OK);
+    let v = body_json(resp).await;
+    assert_eq!((v["read"].as_u64(), v["added"].as_u64()), (Some(1), Some(1)));
+    assert!(title.lock().unwrap().contains("ADIF"));
+    assert_eq!(s.logbook.count().unwrap(), 1);
+    // di nuovo, con le conferme: il doppione prende la conferma del file
+    std::fs::write(&path, "<call:6>IU3ABC <mode:3>FT8 <qso_date:8>20261024 <time_on:6>164650 <band:3>20m <lotw_qsl_rcvd:1>Y <eor>").unwrap();
+    let v = body_json(call(&router(&s), req(Method::POST, "/api/v1/log/import/choose?update_confirmations=true").cookie(&cookie).via_loopback()).await).await;
+    assert_eq!((v["added"].as_u64(), v["duplicates"].as_u64(), v["confirmed"].as_u64()), (Some(0), Some(1), Some(1)));
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[tokio::test]
+async fn the_native_dialog_cancelled_missing_or_empty_and_not_from_this_pc() {
+    let title = Arc::new(std::sync::Mutex::new(String::new()));
+    let s = state().with_open_dialog_if(Some(chooser(None, Arc::clone(&title))));
+    let cookie = cookie_for(&s);
+    let v = body_json(call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie).via_loopback()).await).await;
+    assert_eq!(v["cancelled"], true);
+    // da un altro indirizzo: niente finestra
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie)).await;
+    status_is(&resp, StatusCode::FORBIDDEN);
+    assert_eq!(body_json(resp).await["error"], "local_only");
+    let v = body_json(call(&router(&s), req(Method::GET, "/api/v1/log/import/capabilities").cookie(&cookie)).await).await;
+    assert_eq!(v["dialog"], false);
+    // file vuoto
+    let empty = temp_file("empty", " \r\n");
+    let s = state().with_open_dialog_if(Some(chooser(Some(empty.clone()), Arc::clone(&title))));
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie_for(&s)).via_loopback()).await;
+    status_is(&resp, StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(resp).await["error"], "empty_file");
+    // file sparito
+    let missing = empty.with_file_name("sparito.adi");
+    let s = state().with_open_dialog_if(Some(chooser(Some(missing), Arc::clone(&title))));
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie_for(&s)).via_loopback()).await;
+    status_is(&resp, StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(resp).await["error"], "read_failed");
+    let _ = std::fs::remove_dir_all(empty.parent().unwrap());
+    // senza finestra (servizio, Linux senza schermo)
+    let s = state();
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/log/import/choose").cookie(&cookie_for(&s)).via_loopback()).await;
+    status_is(&resp, StatusCode::NOT_FOUND);
+    assert_eq!(body_json(resp).await["error"], "open_unavailable");
+}
+
 #[tokio::test]
 async fn the_list_has_every_qso_newest_first_with_its_number_and_country() {
     let s = state().with_dxcc_if(Some(Arc::new(|call: &str| call.starts_with('K').then(|| serde_json::json!({ "country": "United States" })))));

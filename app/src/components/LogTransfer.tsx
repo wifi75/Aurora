@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { ApiError, importLog, newLogInfo, startNewLog, type LogImportRejected, type LogImportResult, type NewLogInfo } from '../api/client';
+import { ApiError, importLog, importLogChosen, logImportCapabilities, newLogInfo, startNewLog, type LogImportRejected, type LogImportResult, type NewLogInfo } from '../api/client';
 import { useT } from '../i18n';
 import { usePhone } from '../lib/phone';
 import { NewLogDialog } from './NewLogDialog';
@@ -18,14 +18,31 @@ export function LogTransfer() {
   const [updateConfirmations, setUpdateConfirmations] = useState(false);
   const input = useRef<HTMLInputElement | null>(null);
 
+  // nel programma Windows (dal PC stesso) si usa la finestra «Apri file» di Windows: il selettore HTML nascosto nella WebView2
+  // a volte non si apre (#200, #213). Si sa prima del clic, perche' dopo un'attesa il clic sull'<input> non apre piu' niente.
+  const native = useQuery({ queryKey: ['log-import-capabilities'], queryFn: logImportCapabilities, retry: false, staleTime: Infinity }).data?.dialog === true;
+
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    await run(() => (updateConfirmations ? importLog(file, { updateConfirmations: true }) : importLog(file)));
+  };
+
+  const choose = async () => {
+    await run(() => (updateConfirmations ? importLogChosen({ updateConfirmations: true }) : importLogChosen()));
+  };
+
+  const run = async (task: () => Promise<LogImportResult | { cancelled: true }>) => {
     setBusy(true);
     setNote(t('logio.import.busy'));
     setRejected(null);
     setListOpen(false);
     try {
-      const r = updateConfirmations ? await importLog(file, { updateConfirmations: true }) : await importLog(file);
+      const r = await task();
+      if ('cancelled' in r) {
+        // annullata nella finestra: non e' un errore
+        setNote('');
+        return;
+      }
       const done = t('logio.import.done', { added: r.added, duplicates: r.duplicates, skipped: r.skipped, read: r.read });
       setNote(r.confirmed ? `${done} ${t('logio.import.confirmed', { n: r.confirmed })}` : done);
       if (r.rejected && r.rejected.length > 0) setRejected(r);
@@ -52,7 +69,7 @@ export function LogTransfer() {
         </a>
       </div>
       <div className="log-transfer-row">
-        <button type="button" className="glass log-transfer-button" disabled={busy} title={t('logio.import.tip')} onClick={() => input.current?.click()}>
+        <button type="button" className="glass log-transfer-button" disabled={busy} title={t('logio.import.tip')} onClick={() => (native ? void choose() : input.current?.click())}>
           {t('logio.import')}
         </button>
         <input ref={input} type="file" accept=".adi,.adif,.txt" className="visually-hidden" tabIndex={-1} aria-label={t('logio.import')} onChange={(e) => void pick(e.target.files?.[0])} />

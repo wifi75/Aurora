@@ -15,11 +15,13 @@ vi.mock('../api/client', () => {
   return {
     ApiError,
     importLog: vi.fn(),
+    importLogChosen: vi.fn(),
+    logImportCapabilities: vi.fn(),
     newLogInfo: vi.fn(),
     startNewLog: vi.fn(),
   };
 });
-import { ApiError, importLog, newLogInfo, startNewLog } from '../api/client';
+import { ApiError, importLog, importLogChosen, logImportCapabilities, newLogInfo, startNewLog } from '../api/client';
 import { LogTransfer, NewLogBox, rejectedCsv } from './LogTransfer';
 
 function show() {
@@ -33,6 +35,8 @@ function show() {
 
 beforeEach(() => {
   vi.mocked(importLog).mockReset();
+  vi.mocked(importLogChosen).mockReset();
+  vi.mocked(logImportCapabilities).mockReset().mockResolvedValue({ dialog: false });
   vi.mocked(startNewLog).mockReset();
   vi.mocked(newLogInfo).mockReset().mockResolvedValue({ qsos: 1234, file: 'C:\Aurora\logbook.db', folder: 'C:\Aurora' });
 });
@@ -97,6 +101,46 @@ describe('LogTransfer', () => {
     const csv = rejectedCsv(t as never, [{ index: 7, reason: 'invalid_date', call: 'A;B', band: '20m', mode: 'FT8', date: 'x', time_on: '' }]);
     expect(csv.startsWith('﻿')).toBe(true);
     expect(csv).toContain('7;x;"A;B";20m;FT8;logio.rej.r.date\r\n');
+  });
+
+  it('in the Windows program opens the native dialog instead of the hidden file input (#200)', async () => {
+    vi.mocked(logImportCapabilities).mockResolvedValue({ dialog: true });
+    vi.mocked(importLogChosen).mockResolvedValue({ read: 1, added: 1, duplicates: 0, skipped: 0 });
+    show();
+    const input = screen.getByLabelText<HTMLInputElement>('Importa un file ADIF', { selector: 'input' });
+    const inputClick = vi.spyOn(input, 'click');
+    await waitFor(() => expect(vi.mocked(logImportCapabilities)).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('checkbox', { name: /Aggiorna le conferme/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Importa un file ADIF' }));
+    expect(await screen.findByText(/Importati 1 QSO/)).toBeInTheDocument();
+    expect(vi.mocked(importLogChosen)).toHaveBeenCalledWith({ updateConfirmations: true });
+    expect(inputClick).not.toHaveBeenCalled();
+    expect(vi.mocked(importLog)).not.toHaveBeenCalled();
+  });
+
+  it('a cancelled native dialog is not an error, a failed one shows its code', async () => {
+    vi.mocked(logImportCapabilities).mockResolvedValue({ dialog: true });
+    vi.mocked(importLogChosen).mockResolvedValueOnce({ cancelled: true }).mockRejectedValueOnce(new ApiError(400, 'read_failed'));
+    show();
+    await waitFor(() => expect(vi.mocked(logImportCapabilities)).toHaveBeenCalled());
+    const button = screen.getByRole('button', { name: 'Importa un file ADIF' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    await waitFor(() => expect(vi.mocked(importLogChosen)).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await userEvent.click(button);
+    expect(await screen.findByText(/\(400 read_failed\)/)).toBeInTheDocument();
+  });
+
+  it('without the native dialog the button opens the file input as before', async () => {
+    show();
+    const input = screen.getByLabelText<HTMLInputElement>('Importa un file ADIF', { selector: 'input' });
+    const inputClick = vi.spyOn(input, 'click');
+    await waitFor(() => expect(vi.mocked(logImportCapabilities)).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: 'Importa un file ADIF' }));
+    expect(inputClick).toHaveBeenCalled();
+    expect(vi.mocked(importLogChosen)).not.toHaveBeenCalled();
   });
 
   it('explains the refusals', async () => {

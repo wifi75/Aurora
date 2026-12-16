@@ -1878,6 +1878,17 @@ export async function importLog(file: Blob, options?: { updateConfirmations?: bo
   return (await (await request(path, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: file })).json()) as LogImportResult;
 }
 
+/** Se si puo' importare con la finestra «Apri file» del programma Windows (solo dal PC stesso, #200). */
+export async function logImportCapabilities(): Promise<{ dialog: boolean }> {
+  return (await (await request('/log/import/capabilities')).json()) as { dialog: boolean };
+}
+
+/** Sceglie il file ADIF con la finestra «Apri file» del programma Windows e lo importa nel motore; annullata: `{cancelled: true}`. */
+export async function importLogChosen(options?: { updateConfirmations?: boolean }): Promise<LogImportResult | { cancelled: true }> {
+  const path = options?.updateConfirmations ? '/log/import/choose?update_confirmations=true' : '/log/import/choose';
+  return (await (await request(path, { method: 'POST' })).json()) as LogImportResult | { cancelled: true };
+}
+
 /** Per la finestra di «Nuovo log vuoto»: quanti QSO ha il log interno, il suo file e la cartella dove va l'archivio. */
 export interface NewLogInfo {
   qsos: number;
