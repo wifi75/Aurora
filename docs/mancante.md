@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-16, versione 1.6.25, PUBBLICATA il 2026-12-16 (Automazioni: nuova opzione «Rispondi anche a chi chiude un QSO», spenta di fabbrica, #214; Log: importazione ADIF con «Aggiorna le conferme dei QSO gia' presenti», spenta di fabbrica, #213, e finestra «Apri file» di Windows nel programma Windows, #200, #213; RTL-SDR: «Guadagno automatico» regolato da Aurora sui campioni IQ invece dell'AGC del chip, #191; Hamlib Dummy: porta COM solo al PTT, RTS/DTR commutano, #216).
+Stato al 2026-12-16, versione 1.6.26, PUBBLICATA il 2026-12-16 (SSTV, ricezione: cursori «Luminosita'» e «Contrasto» del visore sotto «Vista», con «Ripristina luminosita'», solo vista, valori ricordati, #218).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
