@@ -5,6 +5,7 @@
 ### Corretto
 
 - Automazioni (#200): con «Ferma il Tx se l'operatore che stai chiamando ha risposto ad un altro» la trasmissione si fermava, ma le Automazioni riaccendevano «Abilita Tx» dopo pochi secondi e Aurora richiamava la stessa stazione sull'altro QSO. Ora, con le Automazioni accese, la stazione che risponde a un altro viene liberata e non si richiama; chi chiama me viene ancora servito.
+- Automazioni (#214): con la scelta rapida «Rispondere ai CQ» del tasto Auto (CQ da solo spento) Aurora chiamava ancora CQ: all'accensione di Auto e a ogni QSO finito le Automazioni riaccendevano «Abilita Tx» con la sequenza sul CQ, e il CQ partiva come se lo avesse chiesto l'operatore. Ora, quando sono le Automazioni ad accendere «Abilita Tx», il CQ parte solo se chiamano CQ da sole («Chiamare CQ»); in «Rispondere ai CQ» Abilita Tx resta acceso solo per rispondere. Il pulsante CQ e «Abilita Tx» premuto dall'operatore chiamano CQ come prima. Con prova.
 - Hound automatico (#200): una stazione normale che risponde con la riga doppia «A RR73; IO <DX> -08» (risposte multiple di MSHV/JTDX) veniva presa per una Fox e Aurora accendeva Hound e lo Split da sola. Ora, se chiamo da sotto i 1000 Hz e il DX mi risponde, il DX non e' una Fox (in Fox/Hound i Hound chiamano solo fra 1000 e 3000 Hz) e Hound resta spento.
 - RTL-SDR (#199): se il sintonizzatore non viene riconosciuto, l'errore ora riporta i byte letti sui due indirizzi I2C (R820T e R828D) invece del solo «unsupported tuner», cosi' si distingue una chiavetta diversa da una lettura che non risponde.
 
