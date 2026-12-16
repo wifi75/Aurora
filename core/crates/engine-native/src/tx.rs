@@ -1533,6 +1533,12 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                                 }
                             }
                         }
+                        // con le Automazioni accese in modo reale «Abilita Tx» si riaccende da solo dopo pochi secondi: se il DX ha risposto a
+                        // un altro la stazione si libera (come in gara), altrimenti la sequenza la richiamava sull'altro QSO (segnalazione #200)
+                        if matches!(reason, StopReason::ReplyOther) && self.controls.automation_live.load(Ordering::Relaxed) {
+                            self.seq.clear_dx();
+                            log.push("Automazioni: il DX ha risposto a un altro, stazione liberata (non si richiama)".to_string());
+                        }
                         if self.let_started_tx_finish(reason) {
                             // l'ultimo messaggio del DX e' stato decodificato dopo l'inizio del periodo e la nostra trasmissione era gia' partita: si
                             // lascia finire (nessun'altra partira': Abilita Tx e' spento). Fermarla subito faceva scattare il PTT e lo spegneva
@@ -2742,6 +2748,31 @@ mod tests {
         assert_eq!(shown().as_deref(), Some("reply_other|K1ABC"));
         d.handle(TxCommand::Enable(true), BASE + 31.0);
         assert_eq!(shown(), None, "Abilita Tx toglie l'avviso");
+    }
+
+    /// Issue #200: con le Automazioni accese «Abilita Tx» si riaccende da solo dopo lo stop; se il DX ha risposto a un altro la stazione si
+    /// libera, cosi' non la si richiama sull'altro QSO, mentre chi chiama davvero me viene ancora servito.
+    #[test]
+    fn with_automations_a_dx_answering_another_is_released_and_not_called_again() {
+        let (mut d, _port, controls) = driver();
+        controls.automation_live.store(true, Ordering::Relaxed);
+        d.handle(TxCommand::SetDx { call: Some("K1ABC".into()), grid: None, generate: true }, BASE + 1.0);
+        d.handle(TxCommand::Enable(true), BASE + 1.5);
+        d.after_slot(SLOT_MS, &[], BASE + 14.2, 14_074_000, "20m");
+        let (_, log) = d.after_slot(SLOT_MS + 15_000, &[("W9XYZ K1ABC -10".to_string(), -10, 1500)], BASE + 29.2, 14_074_000, "20m");
+        assert!(!d.seq.is_enabled(), "{log:?}");
+        assert_eq!(d.seq.dx(), None, "la stazione si libera: {log:?}");
+        // le Automazioni riaccendono Abilita Tx: a K1ABC non si trasmette piu', nemmeno nei periodi successivi
+        d.handle(TxCommand::Enable(true), BASE + 32.0);
+        let mut aired = Vec::new();
+        for (i, decoded) in [vec![("W9XYZ K1ABC R-12".to_string(), -10, 1500)], vec![], vec![("IU3ABC DL1AAA JO62".to_string(), -5, 1500)], vec![]].into_iter().enumerate() {
+            let slot = SLOT_MS + 30_000 + 15_000 * i as u64;
+            let (_, log) = d.after_slot(slot, &decoded, slot as f64 / 1000.0 + 14.2, 14_074_000, "20m");
+            aired.extend(log.into_iter().filter(|l| l.contains("in onda")));
+        }
+        assert!(aired.iter().all(|l| !l.contains("K1ABC")), "{aired:?}");
+        // chi chiama me viene servito
+        assert_eq!(d.seq.dx(), Some("DL1AAA"), "{aired:?}");
     }
 
     /// A QSO chiuso il DX attuale e' gia' azzerato: l'avviso nomina l'ultimo collegamento registrato, non un trattino.
