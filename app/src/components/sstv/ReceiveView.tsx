@@ -7,6 +7,7 @@ import { useSstvMode } from '../../lib/sstvMode';
 import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
 import { saveLayout } from '../../lib/sstvLayout';
+import { clampLook, loadLook, LOOK_MAX, LOOK_MIN, lookFilter, NEUTRAL_LOOK, saveLook, type SstvLook } from '../../lib/sstvLook';
 import { Movable } from './Movable';
 import { SstvSquelch } from './SstvSquelch';
 import { useSstvGrid } from './useSstvGrid';
@@ -84,6 +85,14 @@ export function ReceiveView({
       }
       return !on;
     });
+  // luminosita' e contrasto (#218): solo come si guarda l'immagine, il file salvato e la decodifica non cambiano; si ricordano
+  const [look, setLookState] = useState<SstvLook>(loadLook);
+  const setLook = (next: SstvLook) => {
+    setLookState(next);
+    saveLook(next);
+  };
+  const filter = lookFilter(look);
+  const lookNeutral = filter === undefined;
   const [order, setOrder] = useState(3);
   const [level, setLevel] = useState(0.4);
   const [applied, setApplied] = useState({ order: 3, level: 0.4 });
@@ -297,6 +306,21 @@ export function ReceiveView({
           >
             {t('sstv.layout.reset')}
           </button>
+          <label className="sstv-slider">
+            <span>
+              {t('sstv.look.brightness')} {Math.round(look.brightness * 100)}%
+            </span>
+            <input type="range" min={LOOK_MIN} max={LOOK_MAX} step={0.05} value={look.brightness} aria-label={t('sstv.look.brightness')} onChange={(e) => setLook({ ...look, brightness: clampLook(Number(e.target.value)) })} />
+          </label>
+          <label className="sstv-slider">
+            <span>
+              {t('sstv.look.contrast')} {Math.round(look.contrast * 100)}%
+            </span>
+            <input type="range" min={LOOK_MIN} max={LOOK_MAX} step={0.05} value={look.contrast} aria-label={t('sstv.look.contrast')} onChange={(e) => setLook({ ...look, contrast: clampLook(Number(e.target.value)) })} />
+          </label>
+          <button type="button" className="sstv-layout-reset" disabled={lookNeutral} title={t('sstv.look.resetTip')} onClick={() => setLook(NEUTRAL_LOOK)}>
+            {t('sstv.look.reset')}
+          </button>
           {clean ? (
             <>
               <label className="sstv-slider">
@@ -325,7 +349,7 @@ export function ReceiveView({
       <div className="sstv-stage">
         <Movable id="img" layout={shown} onCommit={commitLayout} measure={measure}>
         <div className={native ? 'sstv-screen sstv-screen--native' : 'sstv-screen'} style={native ? { width: size.w, height: size.h, aspectRatio: `${size.w} / ${size.h}` } : { aspectRatio: `${size.w} / ${size.h}` }}>
-          <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} aria-label={t('sstv.view.rx')} />
+          <canvas ref={canvas} width={size.w} height={size.h} className={smooth ? 'sstv-canvas' : 'sstv-canvas sstv-canvas--crisp'} style={filter ? { filter } : undefined} aria-label={t('sstv.view.rx')} />
           {clean && hasImage ? (
             <canvas
               ref={cleanCanvas}
@@ -333,6 +357,7 @@ export function ReceiveView({
               height={size.h}
               role="img"
               aria-label={t('sstv.clean.cleaned')}
+              style={filter ? { filter } : undefined}
               className={`sstv-canvas sstv-canvas--clean${smooth ? '' : ' sstv-canvas--crisp'}${cleanBusy ? ' sstv-busy' : ''}`}
             />
           ) : null}

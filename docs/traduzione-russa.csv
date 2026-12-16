@@ -5007,6 +5007,10 @@ sstv.tx.toTip,Callsign of the station you are calling: it goes into the text wit
 sstv.menu.freq,Frequency,Частота
 sstv.menu.mode,Mode,Режим
 sstv.menu.view,View,Вид
+sstv.look.brightness,Brightness,Яркость
+sstv.look.contrast,Contrast,Контраст
+sstv.look.reset,Reset brightness,Сбросить яркость
+sstv.look.resetTip,Puts brightness and contrast of the received picture back to their defaults. They only change the view: the saved file stays as it is,Возвращает яркость и контраст принятого изображения к заводским значениям. Меняется только вид: сохранённый файл остаётся как есть
 sstv.layout.reset,Reset layout,Сбросить расположение
 sstv.layout.resetTip,Puts the picture and the tuning panel back to their default width and place,Возвращает изображение и настройку на стандартную ширину и место
 sstv.layout.move,Drag to move this panel,"Перетащите, чтобы переместить панель"

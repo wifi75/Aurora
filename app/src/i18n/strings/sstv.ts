@@ -222,6 +222,17 @@ export const sstvStrings = {
   'sstv.menu.freq': ['Frequenza', 'Frequency', 'Frequenz', 'Fréquence', 'Frecuencia', 'Frequência'],
   'sstv.menu.mode': ['Modo', 'Mode', 'Modus', 'Mode', 'Modo', 'Modo'],
   'sstv.menu.view': ['Vista', 'View', 'Ansicht', 'Vue', 'Vista', 'Vista'],
+  'sstv.look.brightness': ['Luminosità', 'Brightness', 'Helligkeit', 'Luminosité', 'Brillo', 'Brilho'],
+  'sstv.look.contrast': ['Contrasto', 'Contrast', 'Kontrast', 'Contraste', 'Contraste', 'Contraste'],
+  'sstv.look.reset': ['Ripristina luminosità', 'Reset brightness', 'Helligkeit zurücksetzen', 'Rétablir la luminosité', 'Restablecer brillo', 'Repor brilho'],
+  'sstv.look.resetTip': [
+    'Riporta luminosità e contrasto dell’immagine ricevuta ai valori di fabbrica. Cambiano solo la vista: il file salvato resta com’è',
+    'Puts brightness and contrast of the received picture back to their defaults. They only change the view: the saved file stays as it is',
+    'Setzt Helligkeit und Kontrast des empfangenen Bildes auf die Standardwerte zurück. Sie ändern nur die Ansicht: die gespeicherte Datei bleibt, wie sie ist',
+    'Remet la luminosité et le contraste de l’image reçue aux valeurs d’origine. Ils ne changent que l’affichage : le fichier enregistré reste tel quel',
+    'Devuelve el brillo y el contraste de la imagen recibida a los valores de fábrica. Solo cambian la vista: el archivo guardado queda como está',
+    'Repõe o brilho e o contraste da imagem recebida nos valores de origem. Só mudam a vista: o ficheiro guardado fica como está',
+  ],
   'sstv.layout.reset': ['Ripristina disposizione', 'Reset layout', 'Anordnung zurücksetzen', 'Rétablir la disposition', 'Restablecer disposición', 'Repor disposição'],
   'sstv.layout.resetTip': [
     'Riporta l’immagine e la sintonia alla larghezza e al posto di fabbrica',
