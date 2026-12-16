@@ -512,22 +512,29 @@ impl RigConfig {
         if self.model == 0 {
             return Err(RigError("scegli prima il modello della radio".into()));
         }
-        let serial = is_serial_port(&self.port);
+        // Il Dummy (solo PTT, senza CAT) non apre la porta della radio: con `-r COMx` uguale alla porta del PTT Hamlib 4.7 usa per il
+        // PTT il descrittore della porta della radio, mai aperto, e `T 1` risponde RPRT 0 senza muovere RTS/DTR (#216). Al Dummy non si
+        // da' ne' la porta ne' le impostazioni seriali della radio: la porta va solo in `ptt_pathname`, come fa WSJT-X con «None».
+        let dummy = DUMMY_MODELS.contains(&self.model);
+        let serial = !dummy && is_serial_port(&self.port);
         let mut conf: Vec<(String, String)> = Vec::new();
-        if self.data_bits != 0 {
-            conf.push(("data_bits".into(), self.data_bits.to_string()));
-        }
-        if self.stop_bits != 0 {
-            conf.push(("stop_bits".into(), self.stop_bits.to_string()));
-        }
-        match self.handshake {
-            Handshake::Default => {}
-            Handshake::None => conf.push(("serial_handshake".into(), "None".into())),
-            Handshake::Xonxoff => conf.push(("serial_handshake".into(), "XONXOFF".into())),
-            Handshake::Hardware => conf.push(("serial_handshake".into(), "Hardware".into())),
-        }
-        if self.civ_address != 0 {
-            conf.push(("civaddr".into(), self.civ_address.to_string()));
+        // data_bits, stop_bits, handshake e civaddr sono della porta della radio, che il Dummy non ha
+        if !dummy {
+            if self.data_bits != 0 {
+                conf.push(("data_bits".into(), self.data_bits.to_string()));
+            }
+            if self.stop_bits != 0 {
+                conf.push(("stop_bits".into(), self.stop_bits.to_string()));
+            }
+            match self.handshake {
+                Handshake::Default => {}
+                Handshake::None => conf.push(("serial_handshake".into(), "None".into())),
+                Handshake::Xonxoff => conf.push(("serial_handshake".into(), "XONXOFF".into())),
+                Handshake::Hardware => conf.push(("serial_handshake".into(), "Hardware".into())),
+            }
+            if self.civ_address != 0 {
+                conf.push(("civaddr".into(), self.civ_address.to_string()));
+            }
         }
         let ptt_on_cat_port = |same: bool| same && matches!(self.ptt, PttMethod::Dtr | PttMethod::Rts);
         let ptt_same_port = self.ptt_port.is_empty() || self.ptt_port == self.port;
@@ -556,10 +563,13 @@ impl RigConfig {
                 // percorso vuoto (PTT morto con «solo RTS, senza CAT»). La porta del PTT gli si da' sempre.
                 if !ptt_same_port {
                     conf.push(("ptt_pathname".into(), hamlib_port(&self.ptt_port)));
-                } else if DUMMY_MODELS.contains(&self.model) && !self.port.is_empty() {
+                } else if dummy && !self.port.is_empty() {
                     conf.push(("ptt_pathname".into(), hamlib_port(&self.port)));
                 }
-                conf.push(("ptt_share".into(), "1".into()));
+                // condividere la porta con la radio ha senso solo se c'e' una radio seriale
+                if !dummy {
+                    conf.push(("ptt_share".into(), "1".into()));
+                }
             }
         }
         // «meno scatti» negli split delle Icom. Solo per le Icom (modelli 3xxx): e' un'impostazione del loro driver, e Hamlib 4.5
@@ -575,8 +585,8 @@ impl RigConfig {
         Ok(RigctldConfig {
             exe: exe.to_path_buf(),
             model: self.model,
-            port: (!self.port.is_empty()).then(|| hamlib_port(&self.port)),
-            baud: (self.baud != 0).then_some(self.baud),
+            port: (!dummy && !self.port.is_empty()).then(|| hamlib_port(&self.port)),
+            baud: (!dummy && self.baud != 0).then_some(self.baud),
             conf,
             tcp_port: self.share_enabled.then_some(self.share_port),
             // condividendo la radio, i programmi che leggono i due VFO (Log4OM con «VFO MODE») chiedono rigctld con --vfo
@@ -978,7 +988,7 @@ mod tests {
 
     #[test]
     fn dtr_and_rts_are_kept_low_unless_they_are_the_ptt() {
-        let mut c = RigConfig { model: 1, port: "COM4".into(), handshake: Handshake::None, ..RigConfig::default() };
+        let mut c = RigConfig { model: 1022, port: "COM4".into(), handshake: Handshake::None, ..RigConfig::default() };
         let conf = |c: &RigConfig| c.to_rigctld(Path::new("x")).expect("config").conf.into_iter().collect::<std::collections::BTreeMap<_, _>>();
         let m = conf(&c);
         assert_eq!((m.get("dtr_state").map(String::as_str), m.get("rts_state").map(String::as_str)), (Some("OFF"), Some("OFF")));
@@ -1012,6 +1022,41 @@ mod tests {
         let long = RigConfig { model: 3070, port: "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_IC-7100_02012345-if00-port0".into(), ..RigConfig::default() };
         assert!(long.validate().is_ok());
         assert!(long.to_rigctld(Path::new("x")).is_ok());
+    }
+
+    #[test]
+    fn dummy_with_rts_ptt_gets_no_rig_port_so_hamlib_opens_the_ptt_port() {
+        // #216: Dummy + PTT RTS su COM6 (stessa porta in «porta» e «porta PTT»). Con `-r COM6` Hamlib 4.7 usava per il PTT il
+        // descrittore della porta della radio, mai aperto dal Dummy: `T 1` dava RPRT 0 e la linea RTS non si muoveva.
+        let dummy = RigConfig {
+            model: 1,
+            port: "COM6".into(),
+            ptt_port: "COM6".into(),
+            baud: 4800,
+            data_bits: 8,
+            stop_bits: 2,
+            handshake: Handshake::None,
+            ptt: PttMethod::Rts,
+            ..RigConfig::default()
+        };
+        let r = dummy.to_rigctld(Path::new("x")).expect("config");
+        assert_eq!((r.port, r.baud), (None, None), "niente -r/-s per il Dummy");
+        let m = r.conf.into_iter().collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(m.get("ptt_type").map(String::as_str), Some("RTS"));
+        assert_eq!(m.get("ptt_pathname").map(String::as_str), Some(hamlib_port("COM6").as_str()));
+        for key in ["ptt_share", "data_bits", "stop_bits", "serial_handshake", "dtr_state", "rts_state"] {
+            assert_eq!(m.get(key), None, "{key} non va al Dummy");
+        }
+        // anche con la porta del PTT diversa (o vuota) la porta va solo al PTT
+        let other = RigConfig { ptt_port: "COM7".into(), ..dummy.clone() };
+        let r = other.to_rigctld(Path::new("x")).expect("config");
+        assert_eq!(r.port, None);
+        assert_eq!(r.conf.iter().find(|(k, _)| k == "ptt_pathname").map(|(_, v)| v.clone()), Some(hamlib_port("COM7")));
+        // le radio vere tengono porta, velocita' e condivisione del PTT
+        let real = RigConfig { model: 2004, ..dummy };
+        let r = real.to_rigctld(Path::new("x")).expect("config");
+        assert_eq!((r.port, r.baud), (Some(hamlib_port("COM6")), Some(4800)));
+        assert!(r.conf.iter().any(|(k, v)| k == "ptt_share" && v == "1"));
     }
 
     #[test]
