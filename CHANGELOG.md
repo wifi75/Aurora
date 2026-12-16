@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Radio senza CAT (Hamlib Dummy) con PTT su RTS o DTR (#216): con la stessa porta COM per la radio e per il PTT la linea non commutava mai, anche se Hamlib rispondeva che il comando era andato a buon fine. Ora Aurora da' la porta solo al PTT, come WSJT-X con «None».
+
 ## 1.6.24 - 2026-12-16
 
 ### Corretto
