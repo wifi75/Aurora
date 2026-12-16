@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.24',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T12:27:44Z',
     kind: 'fixed',
     title: [
       "Automazioni: chi risponde a un altro non si richiama",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.24',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T12:27:44Z',
     kind: 'fixed',
     title: [
       "«Rispondere ai CQ» non chiama più CQ",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.24',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T12:27:44Z',
     kind: 'fixed',
     title: [
       "Hound automatico: niente Fox finte",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.24',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T12:27:44Z',
     kind: 'fixed',
     title: [
       "RTL-SDR: errore del sintonizzatore più chiaro",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.24',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T12:27:44Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
