@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.25 - 2026-12-16
+
 ### Aggiunto
 
 - Log, importazione ADIF: casella «Aggiorna le conferme dei QSO gia' presenti» (#213), spenta di fabbrica. Accesa, un QSO del file che e' gia' nel log (stessa regola dei doppioni) non si aggiunge ma prende le conferme ricevute (Y o V) di QSL di carta, eQSL, LoTW e QRZ.com che il log non ha; nessuna conferma viene mai tolta. Il messaggio finale dice in quanti QSO le conferme sono state aggiornate.
@@ -15,6 +17,7 @@
 
 - Radio senza CAT (Hamlib Dummy) con PTT su RTS o DTR (#216): con la stessa porta COM per la radio e per il PTT la linea non commutava mai, anche se Hamlib rispondeva che il comando era andato a buon fine. Ora Aurora da' la porta solo al PTT, come WSJT-X con «None».
 - «Importa un file ADIF» nel programma Windows apre la finestra «Apri file» di Windows (#200, #213): il selettore della pagina a volte non si apriva e il pulsante non faceva niente. Il motore legge il file scelto e lo importa come prima (stesso messaggio, stesso elenco dei QSO non importati, anche con «Aggiorna le conferme»); dal browser e dal telefono resta il selettore di sempre.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.24 - 2026-12-16
 

@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-16: versione 1.6.24, PUBBLICATA il 2026-12-16 (Automazioni: il DX che risponde a un altro si libera e non si richiama dopo la riaccensione di Abilita Tx, #200; in «Rispondere ai CQ» la riaccensione di Abilita Tx non fa piu' partire il CQ, #214; Hound automatico: chi risponde alla mia chiamata da sotto i 1000 Hz non e' una Fox, #200; RTL-SDR: errore «unsupported tuner» con i byte letti sui due indirizzi I2C, #199).
+Stato al 2026-12-16: versione 1.6.25, PUBBLICATA il 2026-12-16 (Automazioni: nuova opzione «Rispondi anche a chi chiude un QSO», spenta di fabbrica, #214; Log: importazione ADIF con «Aggiorna le conferme dei QSO gia' presenti», spenta di fabbrica, #213, e finestra «Apri file» di Windows nel programma Windows, #200, #213; RTL-SDR: «Guadagno automatico» regolato da Aurora sui campioni IQ invece dell'AGC del chip, #191; Hamlib Dummy: porta COM solo al PTT, RTS/DTR commutano, #216).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
