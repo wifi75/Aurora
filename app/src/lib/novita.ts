@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'new',
     title: [
       "Automazioni: rispondi anche a chi chiude un QSO",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'new',
     title: [
       "Log: conferme aggiornate dall’ADIF",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'changed',
     title: [
       "RTL-SDR: guadagno automatico regolato da Aurora",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'fixed',
     title: [
       "Radio senza CAT: PTT su RTS/DTR",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'fixed',
     title: [
       "Importa ADIF: finestra «Apri file» di Windows",
@@ -135,7 +135,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.25',
-    released: '2026-12-16T12:00:00Z',
+    released: '2026-12-16T20:54:51Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
