@@ -1670,6 +1670,28 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
                 }
             }
         }
+        // la stessa regola per la mia chiamata (#200): se chiamo da sotto i 1000 Hz (Hound spento) e il DX mi risponde, anche con la riga doppia
+        // «A RR73; IO <DX> -nn» di MSHV/JTDX in modo normale, il DX lavora chi chiama da sotto i 1000 Hz e non e' una Fox
+        if !self.opts.hound && self.controls.tx_df.load(Ordering::Relaxed) < crate::features::HOUND_MIN_TX_HZ && !self.my_call.is_empty() {
+            for (text, _, _) in decoded {
+                let to_me = text.split_whitespace().any(|w| w.trim_matches(|c| c == '<' || c == '>' || c == ';').eq_ignore_ascii_case(&self.my_call));
+                if !to_me {
+                    continue;
+                }
+                let sender = crate::features::fox_sender(text).or_else(|| match qso_native::message::parse(text) {
+                    qso_native::message::Message::Directed { to, from, .. } if to.eq_ignore_ascii_case(&self.my_call) => Some(from),
+                    _ => None,
+                });
+                if let Some(call) = sender
+                    && !self.not_foxes.iter().any(|x| x.eq_ignore_ascii_case(&call))
+                {
+                    self.not_foxes.push_back(call);
+                    if self.not_foxes.len() > 200 {
+                        self.not_foxes.pop_front();
+                    }
+                }
+            }
+        }
         let not_foxes = &self.not_foxes;
         self.foxes.retain(|f| !not_foxes.iter().any(|x| x.eq_ignore_ascii_case(f)));
         let dx = self.seq.dx().map(str::to_string);
@@ -2715,6 +2737,25 @@ mod tests {
         d.handle(TxCommand::SetDx { call: Some("V26JJ".into()), grid: None, generate: true }, BASE + 1.0);
         d.after_slot(SLOT_MS, &[("R2PA V26JJ RR73".to_string(), -6, 480), ("R7RDE V26JJ -04".to_string(), -6, 480)], BASE + 14.2, 14_090_000, "20m");
         assert!(!controls.switch_on("hound"));
+    }
+
+    /// Issue #200: chiamo da 776 Hz una stazione normale che risponde con la riga doppia «A RR73; IU3ABC <DX> -08» (MSHV/JTDX in modo normale):
+    /// Hound resta spento e lo Split non si accende. La riga di una Fox vera rivolta a un altro Hound accende ancora Hound.
+    #[test]
+    fn a_normal_station_answering_my_call_below_1000_hz_is_not_a_fox() {
+        for (second, fox) in [("F4ABC RR73; IU3ABC <K1XYZ> -08", false), ("F4ABC RR73; W9XYZ <K1XYZ> -08", true)] {
+            let (mut d, _port, controls) = driver();
+            controls.tx_df.store(776, Ordering::Relaxed);
+            controls.set_switch("split", false);
+            d.handle(TxCommand::SetDx { call: Some("K1XYZ".into()), grid: None, generate: true }, BASE + 1.0);
+            let mut log = Vec::new();
+            for (text, slot) in [("F4ABC K1XYZ -08", SLOT_MS), (second, SLOT_MS + 30_000)] {
+                log.extend(d.after_slot(slot, &[(text.to_string(), -2, 776)], slot as f64 / 1000.0 + 14.2, 14_074_000, "20m").1);
+            }
+            assert_eq!(controls.switch_on("hound"), fox, "{second}: {log:?}");
+            assert_eq!(controls.switch_on("split"), fox, "{second}");
+            assert_eq!(controls.tx_alerts().iter().any(|a| a.kind == aurora_core::TxAlertKind::FoxDetected), fox, "{second}");
+        }
     }
 
     /// Issue #103 (AB7R, Hound): l'RR73 della Fox arriva nella riga DXpedition «IU3ABC RR73; W9XYZ <KH1/KH7Z> -08» e il QSO va a log.
