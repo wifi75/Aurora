@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Automazioni (#200): con «Ferma il Tx se l'operatore che stai chiamando ha risposto ad un altro» la trasmissione si fermava, ma le Automazioni riaccendevano «Abilita Tx» dopo pochi secondi e Aurora richiamava la stessa stazione sull'altro QSO. Ora, con le Automazioni accese, la stazione che risponde a un altro viene liberata e non si richiama; chi chiama me viene ancora servito.
 - RTL-SDR (#199): se il sintonizzatore non viene riconosciuto, l'errore ora riporta i byte letti sui due indirizzi I2C (R820T e R828D) invece del solo «unsupported tuner», cosi' si distingue una chiavetta diversa da una lettura che non risponde.
 
 ## 1.6.23 - 2026-12-15
