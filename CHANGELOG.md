@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Automazioni, «Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)» (#214): una stazione che chiude il QSO con un'altra con 73 o RR73 e' libera, e le Automazioni le rispondono con le stesse regole dei CQ (novita' scelte, esclusioni, segnale minimo, tentativi). Mai a chi chiude con te, mai dopo un RRR, e non fa chiamare CQ. Spenta di fabbrica: in Impostazioni › Modi › FT8 · FT4 › Automazioni e nel menu del tasto destro su Auto.
+
 ### Cambiato
 
 - RTL-SDR, «Guadagno automatico» (#191): non e' piu' l'AGC del chip del sintonizzatore, che con una buona antenna faceva saturare la chiavetta, ma un regolatore di Aurora che misura i campioni IQ e sceglie il guadagno manuale a gradini (giu' subito se satura, su piano se il segnale e' debole); il valore scelto si vede accanto al cursore. Il guadagno manuale non cambia; SoapySDR e i sintonizzatori diversi da R820T/R828D in rtl_tcp restano con l'automatico dell'hardware.
