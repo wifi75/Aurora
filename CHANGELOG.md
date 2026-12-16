@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- SSTV, ricezione: cursori «Luminosita'» e «Contrasto» nel menu laterale, sotto «Vista», con il pulsante «Ripristina luminosita'» (#218). Schiariscono o contrastano l'immagine ricevuta rovinata dal rumore, sia l'originale sia la vista «Pulita»; cambiano solo come si guarda: la decodifica e il file salvato restano come prima. Di fabbrica 100% (nessun cambio), da 50% a 150%; i valori si ricordano.
+
 ## 1.6.25 - 2026-12-16
 
 ### Aggiunto
