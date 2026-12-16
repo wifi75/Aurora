@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Cambiato
+
+- RTL-SDR, «Guadagno automatico» (#191): non e' piu' l'AGC del chip del sintonizzatore, che con una buona antenna faceva saturare la chiavetta, ma un regolatore di Aurora che misura i campioni IQ e sceglie il guadagno manuale a gradini (giu' subito se satura, su piano se il segnale e' debole); il valore scelto si vede accanto al cursore. Il guadagno manuale non cambia; SoapySDR e i sintonizzatori diversi da R820T/R828D in rtl_tcp restano con l'automatico dell'hardware.
+
 ### Corretto
 
 - Radio senza CAT (Hamlib Dummy) con PTT su RTS o DTR (#216): con la stessa porta COM per la radio e per il PTT la linea non commutava mai, anche se Hamlib rispondeva che il comando era andato a buon fine. Ora Aurora da' la porta solo al PTT, come WSJT-X con «None».
