@@ -13,6 +13,7 @@ pub mod dsp;
 pub mod fake;
 pub mod record;
 pub mod rtl;
+pub mod soft_agc;
 pub mod source;
 pub mod tcp;
 pub mod worker;

@@ -1348,6 +1348,8 @@ export interface SdrStatus {
   overload?: boolean;
   /** Parte di un core usata dalla catena DSP (percentuale). */
   cpu_pct?: number | null;
+  /** Il guadagno (dB) scelto ora dal guadagno automatico di Aurora (RTL-SDR con «Automatico»), `null` se non attivo. */
+  auto_gain_db?: number | null;
   /** Blocchi di campioni persi secondo il pilota. */
   dropped?: number;
   /** Gli ultimi errori e avvisi (al massimo 10). */

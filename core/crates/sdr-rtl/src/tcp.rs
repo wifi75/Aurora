@@ -173,6 +173,11 @@ impl IqSource for RtlTcpSource {
         }
     }
 
+    fn gain_steps(&self) -> Option<&'static [f32]> {
+        // solo con il R820T/R828D dall'altra parte (la tabella e' la sua); con gli altri sintonizzatori resta l'automatico del server
+        matches!(self.tuner, 5 | 6).then_some(&crate::rtl::GAIN_STEPS_DB[..])
+    }
+
     fn set_ppm(&mut self, ppm: i32) -> Result<(), SdrError> {
         self.send(CMD_PPM, ppm as u32)
     }

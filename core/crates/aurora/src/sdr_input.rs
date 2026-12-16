@@ -1523,6 +1523,7 @@ impl SdrManager {
                     st.overload = level_hint(db, clip) == "high";
                 }
                 st.cpu_pct = stats.load().map(|l| l * 100.0);
+                st.auto_gain_db = stats.auto_gain_db();
             }
         }
         st.monitor = lock(&self.monitor.out).as_ref().map(|m| m.name.clone());

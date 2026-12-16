@@ -61,7 +61,8 @@ impl std::error::Error for SdrError {}
 /// Guadagno della chiavetta.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Gain {
-    /// Automatico del sintonizzatore.
+    /// Automatico: sulle chiavette RTL-SDR lo regola Aurora dai campioni (l'AGC del chip resta spento), sulle altre sorgenti e' quello
+    /// dell'hardware.
     #[default]
     Auto,
     /// Manuale, in dB (0 - 52,5 sul R820T).
@@ -147,6 +148,11 @@ pub trait IqSource: Send {
     fn set_center(&mut self, hz: u64) -> Result<(), SdrError>;
     fn set_gain(&mut self, gain: Gain) -> Result<(), SdrError>;
     fn set_ppm(&mut self, ppm: i32) -> Result<(), SdrError>;
+    /// I guadagni manuali (dB, crescenti) tra cui sceglie il guadagno automatico di Aurora; `None` = la sorgente non lo usa e «Automatico»
+    /// resta quello dell'hardware.
+    fn gain_steps(&self) -> Option<&'static [f32]> {
+        None
+    }
     fn set_bias_tee(&mut self, on: bool) -> Result<(), SdrError>;
     /// Blocchi di campioni persi finora (dati arrivati dall'USB ma non consegnati); 0 se la sorgente non lo sa.
     fn dropped(&self) -> u64 {

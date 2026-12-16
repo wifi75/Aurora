@@ -150,12 +150,12 @@ export const rtlSdrStrings = {
   ],
   'rtl.gain.auto': ['Guadagno automatico', 'Automatic gain', 'Automatische Verstärkung', 'Gain automatique', 'Ganancia automática', 'Ganho automático'],
   'tip.rtl.gain.auto': [
-    'Acceso: il sintonizzatore sceglie da solo. Spento: lo scegli tu con il cursore; di solito va meglio, perché l’automatico tende a saturare con un’antenna buona. Vale subito.',
-    'On: the tuner chooses by itself. Off: you choose it with the slider; usually better, because automatic tends to saturate with a good antenna. Applies at once.',
-    'Ein: der Tuner wählt selbst. Aus: du wählst mit dem Regler; meist besser, weil die Automatik mit einer guten Antenne zum Übersteuern neigt. Gilt sofort.',
-    'Activé : le tuner choisit tout seul. Désactivé : tu choisis avec le curseur ; c’est en général mieux, car l’automatique a tendance à saturer avec une bonne antenne. S’applique tout de suite.',
-    'Activada: el sintonizador elige solo. Apagada: eliges tú con el control; suele ir mejor, porque la automática tiende a saturar con una buena antena. Se aplica al instante.',
-    'Ligado: o sintonizador escolhe sozinho. Desligado: escolhes tu com o cursor; costuma ser melhor, porque o automático tende a saturar com uma boa antena. Aplica-se logo.',
+    'Acceso: Aurora misura il segnale e regola il guadagno da sola, a gradini: lo abbassa subito se satura e lo alza piano se è debole (accanto si vede il valore scelto). Spento: lo scegli tu con il cursore. Vale subito.',
+    'On: Aurora measures the signal and sets the gain by itself, in steps: it lowers it at once if it saturates and raises it slowly if it is weak (the chosen value is shown alongside). Off: you choose it with the slider. Applies at once.',
+    'Ein: Aurora misst das Signal und regelt die Verstärkung selbst in Stufen: bei Übersteuerung sofort herunter, bei schwachem Signal langsam herauf (der gewählte Wert steht daneben). Aus: du wählst mit dem Regler. Gilt sofort.',
+    'Activé : Aurora mesure le signal et règle le gain toute seule, par paliers : elle le baisse tout de suite s’il sature et le monte lentement s’il est faible (la valeur choisie s’affiche à côté). Désactivé : tu choisis avec le curseur. S’applique tout de suite.',
+    'Activada: Aurora mide la señal y ajusta la ganancia sola, por pasos: la baja enseguida si satura y la sube despacio si es débil (al lado se ve el valor elegido). Apagada: eliges tú con el control. Se aplica al instante.',
+    'Ligado: o Aurora mede o sinal e ajusta o ganho sozinho, por degraus: baixa-o logo se saturar e sobe-o devagar se for fraco (ao lado vê-se o valor escolhido). Desligado: escolhes tu com o cursor. Aplica-se logo.',
   ],
   'rtl.gain': ['Guadagno', 'Gain', 'Verstärkung', 'Gain', 'Ganancia', 'Ganho'],
   'tip.rtl.gain': [

@@ -472,7 +472,13 @@ export function SdrReceptionPage() {
                     aria-valuetext={auto ? t('rtl.gain.auto') : t('rtl.gain.value', { db: (s.gain_db ?? 0).toFixed(1) })}
                     onChange={(e) => set({ gain_db: num(e.target.value) })}
                   />
-                  <span className="rtl-value">{auto ? '—' : t('rtl.gain.value', { db: (s.gain_db ?? 0).toFixed(1) })}</span>
+                  <span className="rtl-value">
+                    {auto
+                      ? typeof status?.auto_gain_db === 'number'
+                        ? t('rtl.gain.value', { db: status.auto_gain_db.toFixed(1) })
+                        : '—'
+                      : t('rtl.gain.value', { db: (s.gain_db ?? 0).toFixed(1) })}
+                  </span>
                   <FieldError error={errors.gain_db} t={t} />
                 </Field>
                 <Cell label={t('rtl.level')} hint={t('tip.rtl.level')} wide>

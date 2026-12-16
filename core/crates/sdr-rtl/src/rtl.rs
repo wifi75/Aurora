@@ -60,6 +60,13 @@ fn map_tune_err(e: rtlsdr_nusb::Error, center_hz: u64, tuner: &str) -> SdrError 
     }
 }
 
+/// I guadagni manuali distinti del R820T/R828D (dB) secondo il pilota: ogni 3,5 dB un gradino dell'LNA e del mixer, e a meta' (da 2,3 dB
+/// in su dentro il gradino) l'LNA un passo avanti. Sono i gradini del guadagno automatico di Aurora ([`crate::soft_agc`]).
+pub const GAIN_STEPS_DB: [f32; 31] = [
+    0.0, 2.5, 3.5, 6.0, 7.0, 9.5, 10.5, 13.0, 14.0, 16.5, 17.5, 20.0, 21.0, 23.5, 24.5, 27.0, 28.0, 30.5, 31.5, 34.0, 35.0, 37.5, 38.5, 41.0,
+    42.0, 44.5, 45.5, 48.0, 49.0, 51.5, 52.5,
+];
+
 fn gain_config(g: Gain) -> GainConfig {
     match g {
         Gain::Auto => GainConfig::Auto,
@@ -200,6 +207,10 @@ impl IqSource for RtlSource {
             .set_gain(gain_config(gain))
             .wait()
             .map_err(map_err)
+    }
+
+    fn gain_steps(&self) -> Option<&'static [f32]> {
+        Some(&GAIN_STEPS_DB)
     }
 
     fn set_ppm(&mut self, ppm: i32) -> Result<(), SdrError> {

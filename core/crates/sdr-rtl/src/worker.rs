@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use num_complex::Complex32;
 
 use crate::dsp::{AUDIO_RATE, AgcMode, ChainConfig, CleanConfig, Mode, Passband, RxChain};
+use crate::soft_agc::SoftAgc;
 use crate::source::{DirectMode, Gain, IqSource, SdrError, SourceFactory, SourceInfo, Tuning};
 
 /// Riceve l'audio demodulato: campioni mono e la loro frequenza (sempre 48000). Stessa forma del ricevitore TCI di Aurora.
@@ -155,6 +156,8 @@ pub struct RxStats {
     center_hz: AtomicU64,
     /// I mancati agganci del PLL del sintonizzatore dall'ultimo cambio di frequenza (0 = nessuno).
     pll_failures: AtomicU32,
+    /// Il guadagno scelto dal guadagno automatico di Aurora, in decimi di dB piu' uno (0 = non attivo).
+    auto_gain: AtomicU32,
 }
 
 impl RxStats {
@@ -211,6 +214,19 @@ impl RxStats {
     /// I mancati agganci del PLL dall'ultimo cambio di frequenza (ogni uno e' un tentativo a un'altra frequenza centrale).
     pub fn pll_failures(&self) -> u32 {
         self.pll_failures.load(Ordering::Relaxed)
+    }
+
+    /// Il guadagno (dB) scelto ora dal guadagno automatico di Aurora; `None` se non e' attivo (manuale, o sorgente senza tabella).
+    pub fn auto_gain_db(&self) -> Option<f32> {
+        match self.auto_gain.load(Ordering::Relaxed) {
+            0 => None,
+            v => Some((v - 1) as f32 / 10.0),
+        }
+    }
+
+    fn set_auto_gain_db(&self, db: Option<f32>) {
+        let v = db.filter(|d| d.is_finite()).map_or(0, |d| (d.clamp(0.0, 1000.0) * 10.0).round() as u32 + 1);
+        self.auto_gain.store(v, Ordering::Relaxed);
     }
 
     pub fn set_channel_dbfs(&self, db: f32) {
@@ -593,6 +609,7 @@ fn run(
             return;
         }
         chain.reset();
+        let mut soft = soft_agc_for(&config, &mut source, stats);
         status(&RxStatus::Running(source.info()));
         let (mut window_t, mut window_n, mut slow_said) = (Instant::now(), 0u64, false);
         let failure = loop {
@@ -602,6 +619,7 @@ fn run(
             let mut err = None;
             while let Ok(cmd) = commands.try_recv() {
                 let was_dial = matches!(cmd, RxCommand::Dial(_));
+                let was_gain = matches!(cmd, RxCommand::Gain(_));
                 if was_dial {
                     stats.pll_failures.store(0, Ordering::Relaxed);
                     pll_try = offsets.iter().position(|&o| o == config.offset_hz).unwrap_or(0);
@@ -609,6 +627,10 @@ fn run(
                 if let Err(e) = apply(cmd, &mut config, &mut chain, Some(&mut source)) {
                     err = Some(e);
                     break;
+                }
+                if was_gain {
+                    // manuale: il valore passa com'e' e il regolatore si ferma; automatico: riparte il regolatore
+                    soft = soft_agc_for(&config, &mut source, stats);
                 }
                 if was_dial {
                     stats.center_hz.store(config.center_hz(), Ordering::Relaxed);
@@ -631,6 +653,14 @@ fn run(
                 Ok(n) => {
                     let t0 = Instant::now();
                     stats.record(&buf[..n]);
+                    if let Some(agc) = soft.as_mut()
+                        && agc.feed(&buf[..n], config.sample_rate).is_some()
+                    {
+                        match source.set_gain(Gain::Manual(agc.gain_db())) {
+                            Ok(()) => stats.set_auto_gain_db(Some(agc.gain_db())),
+                            Err(e) => tracing::debug!("ricevitore SDR: guadagno automatico non impostato: {e}"),
+                        }
+                    }
                     if let Ok(mut slot) = tap.try_lock()
                         && let Some(f) = slot.as_mut()
                         && !f(&buf[..n], config.center_hz(), config.sample_rate)
@@ -687,6 +717,31 @@ fn run(
     }
 }
 
+/// Il guadagno automatico di Aurora per la sorgente aperta: attivo solo con «Automatico» e una sorgente che ha la tabella dei guadagni
+/// (RTL-SDR). Imposta subito il primo gradino manuale, cosi' l'AGC del chip resta spento. Se il pilota lo rifiuta resta l'automatico del chip.
+fn soft_agc_for(config: &RxConfig, source: &mut Box<dyn IqSource>, stats: &RxStats) -> Option<SoftAgc> {
+    let agc = match config.gain {
+        Gain::Auto => source.gain_steps().and_then(SoftAgc::new),
+        Gain::Manual(_) => None,
+    };
+    let Some(mut agc) = agc else {
+        stats.set_auto_gain_db(None);
+        return None;
+    };
+    match source.set_gain(Gain::Manual(agc.gain_db())) {
+        Ok(()) => {
+            agc.settle(config.sample_rate);
+            stats.set_auto_gain_db(Some(agc.gain_db()));
+            Some(agc)
+        }
+        Err(e) => {
+            tracing::warn!("ricevitore SDR: guadagno automatico di Aurora non avviato ({e}), resta quello del sintonizzatore");
+            stats.set_auto_gain_db(None);
+            None
+        }
+    }
+}
+
 /// Un mancato aggancio del PLL: si conta e si passa allo spostamento dopo. Vero se erano finiti (il ricevitore si ferma e aspetta un cambio di
 /// frequenza: lo stato porta l'errore chiaro invece di riprovare all'infinito).
 fn pll_unlocked(e: &SdrError, pll_try: &mut usize, tries: usize, stats: &RxStats, status: &StatusSink) -> bool {
@@ -705,6 +760,76 @@ fn pll_unlocked(e: &SdrError, pll_try: &mut usize, tries: usize, stats: &RxStats
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Una chiavetta finta con la tabella dei guadagni: segnale sempre saturo, registra i guadagni chiesti.
+    struct Hot(Arc<Mutex<Vec<Gain>>>);
+
+    impl IqSource for Hot {
+        fn info(&self) -> SourceInfo {
+            SourceInfo::default()
+        }
+        fn sample_rate(&self) -> u32 {
+            240_000
+        }
+        fn read(&mut self, out: &mut [Complex32], _timeout: Duration) -> Result<usize, SdrError> {
+            std::thread::sleep(Duration::from_millis(5));
+            out.fill(Complex32::new(1.0, -1.0));
+            Ok(out.len())
+        }
+        fn set_center(&mut self, _hz: u64) -> Result<(), SdrError> {
+            Ok(())
+        }
+        fn set_gain(&mut self, gain: Gain) -> Result<(), SdrError> {
+            self.0.lock().unwrap().push(gain);
+            Ok(())
+        }
+        fn set_ppm(&mut self, _ppm: i32) -> Result<(), SdrError> {
+            Ok(())
+        }
+        fn set_bias_tee(&mut self, _on: bool) -> Result<(), SdrError> {
+            Ok(())
+        }
+        fn gain_steps(&self) -> Option<&'static [f32]> {
+            Some(&crate::rtl::GAIN_STEPS_DB)
+        }
+    }
+
+    struct HotFactory(Arc<Mutex<Vec<Gain>>>);
+
+    impl SourceFactory for HotFactory {
+        fn open(&mut self, _tuning: &Tuning) -> Result<Box<dyn IqSource>, SdrError> {
+            Ok(Box::new(Hot(Arc::clone(&self.0))))
+        }
+    }
+
+    #[test]
+    fn automatic_gain_is_set_by_aurora_and_manual_passes_through() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let config = RxConfig { sample_rate: 240_000, block_samples: 2_400, offset_hz: 30_000, ..RxConfig::default() };
+        let mut rx = start(Box::new(HotFactory(Arc::clone(&log))), config, Arc::new(|_: &[f32], _| {}), Arc::new(|_: &RxStatus| {})).unwrap();
+        let stats = rx.stats();
+        let t0 = Instant::now();
+        while log.lock().unwrap().len() < 3 && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let seen = log.lock().unwrap().clone();
+        // subito un gradino manuale (mai l'AGC del chip), poi giu' perche' satura
+        assert_eq!(seen[0], Gain::Manual(28.0), "{seen:?}");
+        assert!(matches!(seen[1], Gain::Manual(g) if g < 28.0), "{seen:?}");
+        assert!(!seen.contains(&Gain::Auto));
+        assert!(stats.auto_gain_db().is_some_and(|g| g < 28.0));
+        // il manuale passa com'e' e ferma il regolatore
+        rx.send(RxCommand::Gain(Gain::Manual(40.0)));
+        let t0 = Instant::now();
+        while stats.auto_gain_db().is_some() && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        std::thread::sleep(Duration::from_millis(1_500));
+        let seen = log.lock().unwrap().clone();
+        assert_eq!(seen.last(), Some(&Gain::Manual(40.0)), "{seen:?}");
+        assert_eq!(stats.auto_gain_db(), None);
+        rx.stop();
+    }
 
     #[test]
     fn the_level_of_a_block_is_in_dbfs_and_counts_the_clipped_samples() {

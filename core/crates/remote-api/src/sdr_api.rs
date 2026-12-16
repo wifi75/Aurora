@@ -821,6 +821,8 @@ pub struct SdrStatus {
     pub overload: bool,
     /// Parte di un core usata dalla catena DSP (percentuale), solo in ricezione.
     pub cpu_pct: Option<f32>,
+    /// Il guadagno (dB) scelto ora dal guadagno automatico di Aurora, solo in ricezione con «Automatico» su una chiavetta RTL-SDR.
+    pub auto_gain_db: Option<f32>,
     /// Blocchi di campioni persi secondo il pilota da quando il ricevitore e' acceso.
     pub dropped: u64,
     /// Gli ultimi errori e avvisi del ricevitore (al massimo 10, il piu' recente in fondo).
