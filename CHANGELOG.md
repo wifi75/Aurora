@@ -4,6 +4,7 @@
 
 ### Aggiunto
 
+- Log, importazione ADIF: casella «Aggiorna le conferme dei QSO gia' presenti» (#213), spenta di fabbrica. Accesa, un QSO del file che e' gia' nel log (stessa regola dei doppioni) non si aggiunge ma prende le conferme ricevute (Y o V) di QSL di carta, eQSL, LoTW e QRZ.com che il log non ha; nessuna conferma viene mai tolta. Il messaggio finale dice in quanti QSO le conferme sono state aggiornate.
 - Automazioni, «Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)» (#214): una stazione che chiude il QSO con un'altra con 73 o RR73 e' libera, e le Automazioni le rispondono con le stesse regole dei CQ (novita' scelte, esclusioni, segnale minimo, tentativi). Mai a chi chiude con te, mai dopo un RRR, e non fa chiamare CQ. Spenta di fabbrica: in Impostazioni › Modi › FT8 · FT4 › Automazioni e nel menu del tasto destro su Auto.
 
 ### Cambiato
