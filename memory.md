@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-15: versione 1.6.23, PUBBLICATA il 2026-12-15 (Statistiche: nuova scheda «Statistiche del log» sul PC con filtri Anno/Banda/Modo, carte, mesi, bande, modi, diplomi DXCC/WAZ/WAS, conferme e mappa oraria, conti nel core con GET /api/v1/log/stats; suono «QSO a log» sempre dalla finestra principale e messaggi [suoni] in console, #209, #210).
+Stato al 2026-12-16: versione 1.6.24, PUBBLICATA il 2026-12-16 (Automazioni: il DX che risponde a un altro si libera e non si richiama dopo la riaccensione di Abilita Tx, #200; in «Rispondere ai CQ» la riaccensione di Abilita Tx non fa piu' partire il CQ, #214; Hound automatico: chi risponde alla mia chiamata da sotto i 1000 Hz non e' una Fox, #200; RTL-SDR: errore «unsupported tuner» con i byte letti sui due indirizzi I2C, #199).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
