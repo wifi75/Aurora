@@ -7,7 +7,7 @@ import { useSstvMode } from '../../lib/sstvMode';
 import { base64ToBytes, modeLabel, rgbIntoRgba } from '../../lib/sstv';
 import { onSstv } from '../../lib/sstvBus';
 import { saveLayout } from '../../lib/sstvLayout';
-import { clampLook, loadLook, LOOK_MAX, LOOK_MIN, lookFilter, NEUTRAL_LOOK, saveLook, type SstvLook } from '../../lib/sstvLook';
+import { clampLook, loadLook, LOOK_MAX, LOOK_MIN, DEFAULT_LOOK, lookFilter, saveLook, type SstvLook } from '../../lib/sstvLook';
 import { Movable } from './Movable';
 import { SstvSquelch } from './SstvSquelch';
 import { useSstvGrid } from './useSstvGrid';
@@ -92,7 +92,8 @@ export function ReceiveView({
     saveLook(next);
   };
   const filter = lookFilter(look);
-  const lookNeutral = filter === undefined;
+  // «Ripristina» riporta ai valori di fabbrica (115 %): spento quando ci si e' gia'
+  const lookNeutral = look.brightness === DEFAULT_LOOK.brightness && look.contrast === DEFAULT_LOOK.contrast;
   const [order, setOrder] = useState(3);
   const [level, setLevel] = useState(0.4);
   const [applied, setApplied] = useState({ order: 3, level: 0.4 });
@@ -318,7 +319,7 @@ export function ReceiveView({
             </span>
             <input type="range" min={LOOK_MIN} max={LOOK_MAX} step={0.05} value={look.contrast} aria-label={t('sstv.look.contrast')} onChange={(e) => setLook({ ...look, contrast: clampLook(Number(e.target.value)) })} />
           </label>
-          <button type="button" className="sstv-layout-reset" disabled={lookNeutral} title={t('sstv.look.resetTip')} onClick={() => setLook(NEUTRAL_LOOK)}>
+          <button type="button" className="sstv-layout-reset" disabled={lookNeutral} title={t('sstv.look.resetTip')} onClick={() => setLook(DEFAULT_LOOK)}>
             {t('sstv.look.reset')}
           </button>
           {clean ? (

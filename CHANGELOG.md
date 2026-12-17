@@ -8,6 +8,10 @@
 - Finestra a parte che si riapriva a ogni avvio dopo averla rimessa al suo posto (#222): le preferenze dell'interfaccia si copiano anche nel motore, che all'avvio vince. Rimettendo il pannello dalla finestra a parte, la finestra si chiudeva prima di salvare il cambio (pausa di 0,4 s); chiudendola con la X, la finestra principale rimetteva il pannello ma non salvava se non vi si era ancora cliccato. Ora la finestra salva prima di chiudersi e la principale salva sempre la chiusura.
 - SSTV, striscia «Ricevute»: le immagini parziali (salvate dal 30 %) si vedono al loro posto, in ordine di arrivo, con il segno «parziale» e il bordo tratteggiato (#221). Prima andavano in fondo alla fila, dietro fino a 200 immagini complete, e sembrava che mancassero.
 
+### Modificato
+
+- SSTV, ricezione: luminosita' e contrasto del visore partono da 115 % invece di 100 % (#218, Luc): l'immagine somiglia a quella degli altri programmi SSTV. «Ripristina luminosita'» torna a 115 %; chi aveva gia' scelto un valore lo conserva; 100 % si sceglie a mano e si ricorda. Cambia solo la vista: decodifica e file salvato restano come prima.
+
 ## 1.6.27 - 2026-12-17
 
 ### Corretto
