@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- SSTV, ricezione: con l'ascolto SSTV acceso la regolazione automatica del volume d'ingresso (AUTO) sta ferma. Nel pacchetto di #218 cambiava il volume di Windows oltre nove volte al minuto durante la ricezione (118 scalini in 13 minuti, contro 0,2 al minuto di media) e ogni interruzione dell'immagine arrivava subito dopo uno scalino. Fuori dall'SSTV non cambia nulla.
+
 ## 1.6.26 - 2026-12-16
 
 ### Aggiunto
