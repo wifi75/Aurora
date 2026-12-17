@@ -108,6 +108,8 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
+- 🟡 Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.
+
 - ⚪ DECISO NO per ora dal proprietario (2026-12-17): isolare SoapySDR in un processo separato (crash 0xc0000005 nel modulo PothosSDR su #199 e su un pacchetto olandese, 10 crash). Si aspetta l'output di `rtl_test -t` e `SoapySDRUtil --find` di Luc; se i casi aumentano se ne riparla.
 
 - ⚪ DECISO NO dal proprietario (2026-12-16: non c'e' spazio), issue chiusa: IK5PWJ (Alex), #205: i 13 QSO «mancanti» dell'importazione erano doppioni nel suo Logger32 (cancellati da lui: log ora uguale, 30.257 QSO): niente da correggere. Chiede di nuovo la colonna col numero progressivo del QSO prima di «Data UTC» nel Log (già rifiutata il 15/12: il numero cambia con ordinamento e filtri). Da decidere: eventuale colonna opzionale «N.» spenta di fabbrica. Risposto senza promettere.
