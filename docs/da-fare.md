@@ -108,7 +108,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
-- 🟡 Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.
+- 🟢 (deciso dal proprietario il 2026-12-17, FATTO in locale, ef81f1dbd) Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.
 
 - ⚪ DECISO NO per ora dal proprietario (2026-12-17): isolare SoapySDR in un processo separato (crash 0xc0000005 nel modulo PothosSDR su #199 e su un pacchetto olandese, 10 crash). Si aspetta l'output di `rtl_test -t` e `SoapySDRUtil --find` di Luc; se i casi aumentano se ne riparla.
 
