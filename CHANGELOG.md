@@ -5,6 +5,7 @@
 ### Corretto
 
 - Modo Fox acceso senza saperlo (#219, #223, #220): l'interruttore Fox resta acceso tra un avvio e l'altro (come WSJT-X) e nella pagina principale non si vedeva. Ora il pannello Trasmissione mostra l'etichetta rossa «FOX» (un clic porta alla pagina Fox) e, quando la frequenza e' in una zona protetta (frequenze FT8 standard o sottobanda WSPR) e Fox non trasmette, l'avviso con il motivo e il pulsante «Spegni Fox». Le regole di Fox non cambiano.
+- Finestra a parte che si riapriva a ogni avvio dopo averla rimessa al suo posto (#222): le preferenze dell'interfaccia si copiano anche nel motore, che all'avvio vince. Rimettendo il pannello dalla finestra a parte, la finestra si chiudeva prima di salvare il cambio (pausa di 0,4 s); chiudendola con la X, la finestra principale rimetteva il pannello ma non salvava se non vi si era ancora cliccato. Ora la finestra salva prima di chiudersi e la principale salva sempre la chiusura.
 
 ## 1.6.27 - 2026-12-17
 

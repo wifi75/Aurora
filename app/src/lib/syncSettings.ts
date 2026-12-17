@@ -99,6 +99,31 @@ async function putChanges(kind: DeviceKind, changes: Map<string, string | null>,
 
 export type SyncOptions = { storage?: Storage; target?: EventTarget };
 
+/** Arma il `keepSynced` attivo come dopo un gesto (null se non ce n'e'). */
+let armActive: (() => void) | null = null;
+
+/**
+ * Una scrittura che e' la conseguenza di un gesto fatto in un'altra finestra (la X di una finestra a parte: la principale rimette i
+ * pannelli al loro posto) va salvata anche se in questa finestra non si e' ancora cliccato niente (#222).
+ */
+export function armSync(): void {
+  armActive?.();
+}
+
+/** Il salvataggio delle voci in attesa del `keepSynced` attivo (null se non ce n'e'). */
+let pendingFlush: (() => Promise<void>) | null = null;
+
+/**
+ * Manda subito al server le voci cambiate e non ancora salvate, senza aspettare la pausa. Serve a una finestra che sta per chiudersi:
+ * una finestra a parte che si chiude subito dopo aver rimesso il pannello al suo posto perdeva il cambio, il server teneva la finestra
+ * a parte e all'avvio dopo la riapriva (#222). Non aspetta oltre `limitMs`.
+ */
+export async function flushPending(limitMs = 1500): Promise<void> {
+  const run = pendingFlush;
+  if (!run) return;
+  await Promise.race([run().catch(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, limitMs))]);
+}
+
 /**
  * Dopo ogni modifica di una preferenza manda al server solo le voci cambiate, senza martellarlo a ogni tasto. Si arma al primo gesto
  * dell'utente (clic o tasto): quello che l'interfaccia scrive da sola all'apertura non parte. Un client remoto salva solo la sua
@@ -123,10 +148,12 @@ export function keepSynced(kind: DeviceKind, doFetch: Fetch = fetch, options: Sy
   target.addEventListener('keydown', arm, true);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const changes = new Map<string, string | null>();
-  const flush = () => {
+  const flush = (): Promise<void> => {
+    clearTimeout(timer);
+    if (changes.size === 0) return Promise.resolve();
     const batch = new Map(changes);
     changes.clear();
-    void putChanges(kind, batch, doFetch)
+    return putChanges(kind, batch, doFetch)
       .then((ok) => {
         // il server non risponde: le voci si rimandano al prossimo cambio (senza scavalcare quelle nel frattempo piu' nuove)
         if (!ok) for (const [k, v] of batch) if (!changes.has(k)) changes.set(k, v);
@@ -135,12 +162,14 @@ export function keepSynced(kind: DeviceKind, doFetch: Fetch = fetch, options: Sy
         for (const [k, v] of batch) if (!changes.has(k)) changes.set(k, v);
       });
   };
+  pendingFlush = flush;
+  armActive = arm;
   const schedule = (key: string, value: string | null) => {
     if (!armed || !isAuroraKey(key)) return;
     if (kind === 'mobile' && !isPhoneOwn(key)) return;
     changes.set(key, value);
     clearTimeout(timer);
-    timer = setTimeout(flush, SAVE_DELAY_MS);
+    timer = setTimeout(() => void flush(), SAVE_DELAY_MS);
   };
   const { setItem, removeItem } = Storage.prototype;
   Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
@@ -155,6 +184,8 @@ export function keepSynced(kind: DeviceKind, doFetch: Fetch = fetch, options: Sy
   };
   return () => {
     clearTimeout(timer);
+    if (pendingFlush === flush) pendingFlush = null;
+    if (armActive === arm) armActive = null;
     arm();
     Storage.prototype.setItem = setItem;
     Storage.prototype.removeItem = removeItem;

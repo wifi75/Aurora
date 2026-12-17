@@ -3,6 +3,7 @@ import { BandsOpen } from './BandsOpen';
 import { DisplayFit } from './DisplayFit';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useT, type Key } from '../i18n';
+import { flushPending } from '../lib/syncSettings';
 import { attach, groupFromUrl, markClosed, restoreGroup, updateGroup, useGroups, type ItemId } from '../lib/detached';
 import { Live } from '../pages/Live';
 import { QslManagerPage } from '../pages/QslManagerPage';
@@ -93,9 +94,13 @@ export function SoloWindow({ id }: { id: string }) {
         return;
       }
     }
-    window.close();
-    // nel programma per Windows window.close() non basta: il guscio chiude la finestra quando la pagina chiede questo indirizzo
-    location.href = `${location.origin}/__chiudi-finestra`;
+    // #222: prima si manda al server il pannello rimesso al suo posto (la copia del server vince all'avvio: chiudendo subito, la
+    // finestra a parte restava salvata li' e si riapriva a ogni avvio), poi si chiude
+    void flushPending().finally(() => {
+      window.close();
+      // nel programma per Windows window.close() non basta: il guscio chiude la finestra quando la pagina chiede questo indirizzo
+      location.href = `${location.origin}/__chiudi-finestra`;
+    });
   }, [group, id]);
   if (!group) return null;
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isRemoteHost } from './phone';
-import { collect, deviceKind, hydrate, isPhoneOwn, keepSynced } from './syncSettings';
+import { armSync, collect, deviceKind, flushPending, hydrate, isPhoneOwn, keepSynced } from './syncSettings';
 
 function memory(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -123,6 +123,27 @@ describe('syncSettings', () => {
       await vi.advanceTimersByTimeAsync(1000);
       expect(puts).toEqual([['/api/v1/ui-settings/mobile', { 'aurora-layout': '[1]' }]]);
       expect(puts.some(([url]) => url.endsWith('/desktop'))).toBe(false);
+    });
+
+    it('#222: a window about to close sends the pending change at once (the panel put back is not lost)', async () => {
+      const target = new EventTarget();
+      const { puts, fetcher } = server({ 'aurora-finestre': '[{"id":"dash","items":["tx"]}]' });
+      stop = keepSynced('desktop', fetcher, { storage: localStorage, target });
+      target.dispatchEvent(new Event('pointerdown'));
+      localStorage.setItem('aurora-finestre', '[]');
+      await flushPending();
+      expect(puts).toEqual([['/api/v1/ui-settings/desktop', { 'aurora-finestre': '[]' }]]);
+    });
+
+    it('#222: a write caused by a gesture in another window is saved even before any click here', async () => {
+      vi.useFakeTimers();
+      const target = new EventTarget();
+      const { puts, fetcher } = server({ 'aurora-finestre': '[{"id":"dash","items":["tx"],"open":false}]' });
+      stop = keepSynced('desktop', fetcher, { storage: localStorage, target });
+      armSync();
+      localStorage.setItem('aurora-finestre', '[]');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(puts).toEqual([['/api/v1/ui-settings/desktop', { 'aurora-finestre': '[]' }]]);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PanelId } from './layout';
 import { browserStorage } from './theme';
+import { armSync } from './syncSettings';
 import { arrange, freeCell, type Cell } from '../components/GridBoard';
 
 /** Cosa si puo' portare in una finestra a parte (secondo schermo): i pannelli della Stazione, la Mappa, la Propagazione e le pagine (SSTV, WEFAX, QSL Manager...). */
@@ -144,7 +145,10 @@ export function markClosed(id: string): void {
 /** Dalla finestra principale: le finestre chiuse con la X tornano dentro; le altre si riaprono all'avvio. */
 export function dropClosed(): void {
   const groups = readGroups();
-  if (groups.some((g) => !g.open)) writeGroups(groups.filter((g) => g.open));
+  if (!groups.some((g) => !g.open)) return;
+  // la finestra a parte e' stata chiusa dall'utente: il cambio va salvato anche sul server, che all'avvio vince (#222)
+  armSync();
+  writeGroups(groups.filter((g) => g.open));
 }
 
 /** Tutto torna nella finestra principale e le finestre a parte si chiudono (ognuna si chiude da sola quando resta vuota). */
