@@ -3437,6 +3437,8 @@ pub async fn run(
         let digi = Arc::clone(&digi);
         // l'ascolto dal telefono: senza ascoltatori `feed` esce subito
         let rx_audio = Arc::clone(&state.rx_audio);
+        // con l'ascolto SSTV acceso la regolazione automatica del volume d'ingresso sta ferma (#218)
+        let level_hold = input_level.clone();
         let spawned = std::thread::Builder::new().name("aurora-audio-tap".into()).spawn(move || {
             use audio_spectrum::queue::ChunkSource as _;
             loop {
@@ -3445,6 +3447,9 @@ pub async fn run(
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
                     Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
                 };
+                if let Some(level) = &level_hold {
+                    level.set_held(sstv.is_listening());
+                }
                 sstv.feed(chunk.rate, &chunk.samples);
                 wefax.feed(chunk.rate, &chunk.samples);
                 digi.feed(chunk.rate, &chunk.samples);

@@ -147,6 +147,18 @@ fn auto_stays_still_while_the_station_transmits() {
 }
 
 #[test]
+fn auto_stays_still_while_sstv_listens_and_resumes_after() {
+    let (s, fake, path) = service("sstv", 0.9);
+    s.set_auto(true);
+    s.set_held(true);
+    assert!(s.on_level(&level(1.0, LevelState::Overdrive), 0).is_none());
+    assert_eq!(*fake.0.lock().unwrap(), 0.9, "con l'ascolto SSTV il volume non si tocca");
+    s.set_held(false);
+    assert!(s.on_level(&level(1.0, LevelState::Overdrive), 1000).is_some(), "finito l'ascolto la regolazione riparte");
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn the_service_follows_the_device_when_the_input_is_changed() {
     let (service, first, _) = service("follows", 0.4);
     assert_eq!(service.status().expect("stato").volume_pct, 40);

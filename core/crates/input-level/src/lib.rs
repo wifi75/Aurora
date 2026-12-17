@@ -8,7 +8,10 @@ mod auto;
 
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Instant,
 };
 
@@ -85,6 +88,8 @@ pub struct InputLevelService {
     control: Mutex<Arc<dyn VolumeControl>>,
     path: PathBuf,
     state: Mutex<State>,
+    /// Un modo con segnale continuo (SSTV) e' in ascolto: la regolazione automatica sta ferma, come in trasmissione.
+    held: AtomicBool,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -99,7 +104,7 @@ impl InputLevelService {
     /// Apre il servizio sul dispositivo dato; la scelta AUTO si ricorda in `path`.
     pub fn open(control: Arc<dyn VolumeControl>, path: &Path) -> Arc<InputLevelService> {
         let saved: Saved = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        Arc::new(InputLevelService { control: Mutex::new(control), path: path.to_path_buf(), state: Mutex::new(State { auto: saved.auto, gain: AutoGain::new(), transmitting: false }) })
+        Arc::new(InputLevelService { control: Mutex::new(control), path: path.to_path_buf(), state: Mutex::new(State { auto: saved.auto, gain: AutoGain::new(), transmitting: false }), held: AtomicBool::new(false) })
     }
 
     fn control(&self) -> Arc<dyn VolumeControl> {
@@ -142,6 +147,9 @@ impl InputLevelService {
 
     /// Una misura dell'audio: con AUTO acceso puo' cambiare il volume. Restituisce il nuovo volume (0-1) se l'ha cambiato.
     pub fn on_level(&self, level: &AudioLevel, now_ms: u64) -> Option<f32> {
+        if self.held.load(Ordering::Relaxed) {
+            return None;
+        }
         let transmitting = {
             let state = lock(&self.state);
             if !state.auto {
@@ -161,6 +169,12 @@ impl InputLevelService {
                 None
             }
         }
+    }
+
+    /// Con l'ascolto SSTV acceso il volume non si tocca: l'immagine dura minuti e ogni scalino cambia il livello a meta' riga
+    /// (rapporto #218: oltre nove cambi al minuto durante la ricezione, e ogni interruzione veniva subito dopo uno scalino).
+    pub fn set_held(&self, on: bool) {
+        self.held.store(on, Ordering::Relaxed);
     }
 
     pub fn set_transmitting(&self, on: bool) {
