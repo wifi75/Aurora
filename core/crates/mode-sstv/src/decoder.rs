@@ -108,6 +108,9 @@ struct Rx {
     /// Quanto il sincronismo si e' visto nelle ultime righe (media mobile: 1 sincronismo pieno, 1/2 debole, 0 perso). Le righe di solo
     /// fruscio contano come perse solo se poi il segnale torna (evanescenza): durante un buco dice com'era il segnale prima.
     strength: f32,
+    /// Costanza media dell'inviluppo nelle ultime righe con segnale (media mobile, 1 segnale pulito). Un segnale rumoroso ma continuo sta
+    /// poco sopra la soglia del fruscio: un tratto un po' piu' sporco non e' la stazione che ha smesso (#218).
+    steadiness: f32,
     /// Primo gruppo letto sul ritmo di riga senza sincronismo da piu' righe (#145): diventa buono quando il sincronismo ricompare; se
     /// non ricompare (fine della trasmissione) le righe da qui in poi non entrano nell'immagine salvata.
     guess_from: Option<u32>,
@@ -395,6 +398,7 @@ impl Decoder {
             missed: 0,
             seen: 0,
             strength: 1.0,
+            steadiness: 1.0,
             guess_from: None,
             quiet: 0,
             phase_known: !forced,
@@ -586,6 +590,9 @@ impl Decoder {
                 rx.strength *= (1.0 - STRENGTH_ALPHA).powi(rx.quiet.min(64) as i32);
             }
             rx.quiet = 0;
+            if let Some(env) = group_steadiness(rx, g) {
+                rx.steadiness = (1.0 - STRENGTH_ALPHA) * rx.steadiness + STRENGTH_ALPHA * env;
+            }
             let hit = match rx.missed {
                 0 if rx.syncs.last().is_some_and(|s| s.0 == f64::from(g)) => 1.0,
                 0 => 0.5,
@@ -686,11 +693,13 @@ impl Rx {
     /// Abbastanza gruppi di fila senza sincronismo e senza segnale SSTV: la trasmissione e' finita.
     /// Con un segnale forte che sparisce di colpo la trasmissione e' finita e si chiude subito. Con un segnale gia' debole (sincronismo
     /// visto poco nelle ultime righe) un tratto di solo fruscio e' quasi sempre un'evanescenza: un'immagine agganciata, lontana dalla fine,
-    /// aspetta [`WEAK_END_QUIET_S`] secondi che il segnale torni.
+    /// aspetta [`WEAK_END_QUIET_S`] secondi che il segnale torni. Lo stesso con un segnale rumoroso (inviluppo poco costante anche con il
+    /// sincronismo visto in ogni riga): li' qualche riga piu' sporca scende sotto la soglia del fruscio senza che la stazione abbia smesso.
     fn quiet_ended(&self) -> bool {
         let confirmed = !self.auto_sync || self.syncs.len() >= UNCONFIRMED_SYNCS;
         let far_from_end = self.next_group * 10 < self.spec.groups() * 9;
-        let need = if confirmed && far_from_end && self.strength < WEAK_STRENGTH { WEAK_END_QUIET_S } else { END_QUIET_S };
+        let weak = self.strength < WEAK_STRENGTH || self.steadiness < CLEAN_ENVELOPE;
+        let need = if confirmed && far_from_end && weak { WEAK_END_QUIET_S } else { END_QUIET_S };
         self.quiet >= END_QUIET_GROUPS && f64::from(self.quiet) * self.spec.group_seconds() >= need
     }
 
@@ -722,6 +731,9 @@ const ENVELOPE_BLOCK: usize = 120;
 /// Robot 36): segnale pulito 1,00, con rumore a 22 dB 0,99, debole a 10 dB 0,87-0,90; solo fruscio 0,50-0,58 a qualunque volume,
 /// silenzio 0.
 const MIN_ENVELOPE: f32 = 0.7;
+/// Sopra questa costanza media (nelle ultime righe) il segnale e' pulito: se scende di colpo al fruscio la stazione ha smesso. Sotto
+/// (segnale rumoroso, 0,70-0,80 nella registrazione di #218) il fruscio e il segnale si distinguono poco riga per riga.
+const CLEAN_ENVELOPE: f32 = 0.85;
 /// Peso di ogni riga nella media mobile del sincronismo visto (circa le ultime 5 righe).
 const STRENGTH_ALPHA: f32 = 0.2;
 /// Sotto questa media il segnale e' debole o a tratti: il sincronismo manca in piu' di una riga su sette (un segnale pulito sta a 1).
@@ -754,10 +766,15 @@ fn envelope_steadiness(buf: &[[f32; 2]]) -> f32 {
 /// Nel tratto del gruppo `g` (posizione prevista dalla retta) c'e' un segnale SSTV: inviluppo costante come quello di una portante
 /// modulata in frequenza. Il fruscio (anche forte) e il silenzio no.
 fn has_sstv_content(rx: &Rx, g: u32) -> bool {
+    group_steadiness(rx, g).is_some_and(|e| e >= MIN_ENVELOPE)
+}
+
+/// Costanza dell'inviluppo nel tratto del gruppo `g` (posizione prevista dalla retta), se il tratto e' gia' in memoria.
+fn group_steadiness(rx: &Rx, g: u32) -> Option<f32> {
     let (a, b) = rx.fit;
     let start = (a + b * f64::from(g) - rx.spec.sync_offset() * f64::from(RATE)).max(0.0) as usize;
     let end = ((start as f64 + b) as usize).min(rx.buf.len());
-    end > start && envelope_steadiness(&rx.buf[start..end]) >= MIN_ENVELOPE
+    (end > start).then(|| envelope_steadiness(&rx.buf[start..end]))
 }
 
 /// Cerca il sincronismo del gruppo `g` vicino alla posizione prevista e aggiorna la retta.
