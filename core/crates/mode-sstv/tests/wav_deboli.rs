@@ -12,7 +12,7 @@ fn read_wav(path: &str) -> (u32, Vec<f32>) {
         let n = u32::from_le_bytes([b[i + 4], b[i + 5], b[i + 6], b[i + 7]]) as usize;
         if id == b"data" {
             let d = &b[i + 8..(i + 8 + n).min(b.len())];
-            return (rate, d.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect());
+            return (rate, d.as_chunks::<2>().0.iter().map(|c| i16::from_le_bytes(*c) as f32 / 32768.0).collect());
         }
         i += 8 + n + (n & 1);
     }
