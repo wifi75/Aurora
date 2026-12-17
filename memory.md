@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-16: versione 1.6.26, PUBBLICATA il 2026-12-16 (SSTV, ricezione: cursori «Luminosita'» e «Contrasto» del visore sotto «Vista», con «Ripristina luminosita'», solo vista, valori ricordati, #218).
+Stato al 2026-12-17: versione 1.6.27, PUBBLICATA il 2026-12-17 (SSTV, ricezione: regolazione AUTO del volume d'ingresso ferma durante l'ascolto SSTV; segnali deboli, l'immagine non si abbandona per un'evanescenza di qualche secondo, #218).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

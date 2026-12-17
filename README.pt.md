@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.26: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.27: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.27**: SSTV: com a escuta SSTV ligada, o ajuste AUTO do volume de entrada fica parado, e com sinais fracos a imagem já não é abandonada por um desvanecimento de alguns segundos (#218); correções de erros menores.
 - **1.6.26**: SSTV: cursores «Brilho» e «Contraste» para a imagem recebida, em «Vista» no menu à esquerda, com «Repor brilho»; só mudam a vista, o ficheiro guardado fica como está (#218); correções de erros menores.
 - **1.6.25**: Automatismos: nova opção «Responder também a quem fecha um QSO (73 / RR73 como um CQ)», desligada de fábrica (#214); Log: a importação ADIF pode atualizar as confirmações dos QSO já presentes, desligada de fábrica (#213), e no programa Windows abre a janela «Abrir ficheiro» do Windows (#200, #213); RTL-SDR: o «Ganho automático» é ajustado pelo Aurora com as amostras IQ em vez do AGC do chip que saturava (#191); Hamlib Dummy: o PTT por RTS/DTR volta a comutar (#216); correções menores.
 - **1.6.24**: Automatismos: um DX que responde a outro é libertado e já não é chamado de novo ao religar Ativar Tx, e em «Responder aos CQ» religar Ativar Tx já não lança um CQ (#200, #214); o Hound automático já não toma por Fox uma estação normal que responde à minha chamada abaixo de 1000 Hz (#200); RTL-SDR: o erro «sintonizador não reconhecido» indica os bytes lidos nos dois endereços I2C (#199); correções de erros menores.

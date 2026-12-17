@@ -2,10 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.27 - 2026-12-17
+
 ### Corretto
 
 - SSTV, ricezione: con l'ascolto SSTV acceso la regolazione automatica del volume d'ingresso (AUTO) sta ferma. Nel pacchetto di #218 cambiava il volume di Windows oltre nove volte al minuto durante la ricezione (118 scalini in 13 minuti, contro 0,2 al minuto di media) e ogni interruzione dell'immagine arrivava subito dopo uno scalino. Fuori dall'SSTV non cambia nulla.
 - SSTV, ricezione con segnali deboli: l'immagine non si abbandona piu' per un'evanescenza di qualche secondo (#218). Un sincronismo debole proprio dove lo vuole il ritmo di riga, con un segnale SSTV nella riga, conta come visto (senza spostare la retta ne' la sintonia); con un segnale debole o a tratti un buco di solo fruscio lontano dalla fine aspetta fino a 8 secondi che il segnale torni, invece di chiudere l'immagine dopo un secondo; il livello di riferimento dei sincronismi segue i cali del segnale; un VIS arrivato durante l'immagine tiene conto anche dei sincronismi deboli prima di chiuderla. Con un segnale forte che smette, l'immagine si chiude e si salva come prima.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.26 - 2026-12-16
 

@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.26: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.27: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.27**: SSTV: con l’ascolto SSTV acceso la regolazione AUTO del volume d’ingresso sta ferma, e con i segnali deboli l’immagine non si abbandona più per un’evanescenza di qualche secondo (#218); correzioni di bug minori.
 - **1.6.26**: SSTV: cursori «Luminosità» e «Contrasto» per l’immagine ricevuta, sotto «Vista» nel menu a sinistra, con «Ripristina luminosità»; cambiano solo la vista, il file salvato resta com’è (#218); correzioni di bug minori.
 - **1.6.25**: Automazioni: nuova opzione «Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)», spenta di fabbrica (#214); Log: l’importazione ADIF può aggiornare le conferme dei QSO già presenti, spenta di fabbrica (#213), e nel programma Windows apre la finestra «Apri file» di Windows (#200, #213); RTL-SDR: il «Guadagno automatico» lo regola Aurora sui campioni IQ invece dell’AGC del chip che saturava (#191); Hamlib Dummy: il PTT su RTS/DTR commuta di nuovo (#216); correzioni di bug minori.
 - **1.6.24**: Automazioni: il DX che risponde a un altro si libera e non si richiama dopo la riaccensione di Abilita Tx, e in «Rispondere ai CQ» la riaccensione di Abilita Tx non fa più partire il CQ (#200, #214); l'Hound automatico non scambia più per Fox una stazione normale che risponde alla mia chiamata da sotto i 1000 Hz (#200); RTL-SDR: l'errore «sintonizzatore non riconosciuto» riporta i byte letti sui due indirizzi I2C (#199); correzioni di bug minori.
