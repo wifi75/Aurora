@@ -58,6 +58,16 @@ describe('History: strisce con freccette', () => {
     expect(scrollBy).toHaveBeenCalledWith({ left: 340, behavior: 'smooth' });
   });
 
+  it('#221: una ricezione parziale recente resta al suo posto in testa alla striscia, con il segno «parziale»', () => {
+    const complete = Array.from({ length: 30 }, (_, i) => ({ ...img(`c${i}`, 'rx', 'IU3ABC'), time_ms: 1_000 + i }));
+    const partial = { ...img('p', 'rx', 'IU3ABC'), time_ms: 5_000, complete: false };
+    const { container } = render(<History images={[partial, ...complete]} modes={MODES} onChanged={() => undefined} onReuse={() => undefined} />);
+    const thumbs = container.querySelectorAll('.sstv-thumb');
+    expect(thumbs[0]?.classList.contains('sstv-thumb--partial')).toBe(true);
+    expect(container.querySelectorAll('.sstv-thumb--partial')).toHaveLength(1);
+    expect(container.querySelector('.sstv-thumb-tag')).not.toBeNull();
+  });
+
   it('le frecce della tastiera sulla striscia scorrono', () => {
     draw();
     fireEvent.keyDown(first(screen.getAllByRole('list')), { key: 'ArrowLeft' });

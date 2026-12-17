@@ -140,6 +140,7 @@
 .sstv-thumb-meta { display: flex; flex-direction: column; padding: 0.4rem 0.55rem; font-size: 0.8rem; }
 .sstv-thumb-meta b { font-family: var(--font-data); font-size: 0.92rem; }
 .sstv-thumb-meta span { color: var(--text-muted); font-family: var(--font-data); }
+.sstv-thumb--partial { outline: 2px dashed var(--warn); outline-offset: -2px; }
 .sstv-thumb--partial img { opacity: 0.55; filter: saturate(0.6); }
 .sstv-thumb-tag { position: absolute; top: 0.35rem; left: 0.35rem; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--warn); color: #000; }
 /* visore: scheda larga quanto serve (al massimo 860px, mai oltre lo schermo), centrata; se non sta in altezza si scorre */
