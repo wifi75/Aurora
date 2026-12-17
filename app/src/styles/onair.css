@@ -5661,6 +5661,27 @@ html[data-theme='light'] .update-strip--error { color: #a3161b; }
   opacity: 1;
 }
 
+/* #219: Fox acceso, ben visibile; un clic porta alla pagina Fox dove si spegne */
+.fox-tag {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  opacity: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fox-off-btn {
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .tx-queue-label {
   color: #1f6feb;
   font-weight: 700;

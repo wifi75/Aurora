@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Modo Fox acceso senza saperlo (#219, #223, #220): l'interruttore Fox resta acceso tra un avvio e l'altro (come WSJT-X) e nella pagina principale non si vedeva. Ora il pannello Trasmissione mostra l'etichetta rossa «FOX» (un clic porta alla pagina Fox) e, quando la frequenza e' in una zona protetta (frequenze FT8 standard o sottobanda WSPR) e Fox non trasmette, l'avviso con il motivo e il pulsante «Spegni Fox». Le regole di Fox non cambiano.
+
 ## 1.6.27 - 2026-12-17
 
 ### Corretto

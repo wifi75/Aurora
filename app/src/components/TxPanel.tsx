@@ -9,6 +9,7 @@ import type { DecodedMessage, StationStatus, TxAlert } from '../api/schemas';
 import { useT, type Key } from '../i18n';
 import { useEngineTx } from '../state/engineTx';
 import { useStation } from '../state/station';
+import { useFox } from '../state/fox';
 import { InputLevel } from './InputLevel';
 import { OutputLevel } from './OutputLevel';
 import { QsoSwitches } from './QsoSwitches';
@@ -176,6 +177,8 @@ export function TxPanel({ txAllowed, status: statusProp, decodes = [], part = 'a
   const [note, setNote] = useState('');
   const { messages, selected, active, next, hound, skipTx1, pendingDx } = useTxSequence(status, decodes);
   const client = useQueryClient();
+  const foxOn = useFox((s) => s.fox?.enabled === true);
+  const foxGuard = useFox((s) => s.fox?.guard ?? null);
 
   /** Il testo scritto a mano nel campo di un messaggio: resta finche' i messaggi non si rigenerano. */
   const commitText = (i: number, text: string) =>
@@ -240,6 +243,12 @@ export function TxPanel({ txAllowed, status: statusProp, decodes = [], part = 'a
                 {status.super_hound ? 'Super Hound' : 'Hound'}
               </span>
             ) : null}
+            {/* #219/#223: il modo Fox resta acceso tra un avvio e l'altro (come WSJT-X): l'etichetta dice che e' acceso e dove si spegne */}
+            {foxOn ? (
+              <a className="hound-tag fox-tag" href="#/fox" role="status" title={t('tip.tx.foxTag')}>
+                FOX
+              </a>
+            ) : null}
             <TxChainDots />
             {/* Tx/Rx Split, Log QSO e Canc DX stanno nei Comandi */}
           </div>
@@ -251,6 +260,17 @@ export function TxPanel({ txAllowed, status: statusProp, decodes = [], part = 'a
                   {alertText(a, t)}
                 </p>
               ))}
+            </div>
+          ) : null}
+          {/* Fox acceso in una zona protetta (frequenza FT8 standard o WSPR): il motore non trasmette, qui si dice perche' */}
+          {foxOn && foxGuard ? (
+            <div className="tx-alerts" role="alert">
+              <p className="tx-alert" title={t('tip.tx.foxTag')}>
+                {t('tx.alert.foxGuard', { g: foxGuard })}{' '}
+                <button type="button" className="fox-off-btn" onClick={() => void postControl('fox', false).catch((error: unknown) => toast(replyErrorMessage(error, t), 'error'))}>
+                  {t('tx.foxOff')}
+                </button>
+              </p>
             </div>
           ) : null}
           {/* Hound: il Fox ha mandato un codice OTP e il servizio ha risposto (verde verificato, rosso non valido) */}

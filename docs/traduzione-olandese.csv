@@ -386,6 +386,9 @@ tip.row.queuedPos,"Queued, position {n}: you will answer it as soon as the curre
 tx.alert.unrepresentable,"Message not sent: “{text}” cannot be encoded exactly in FT8/FT4 (callsign, prefix or report). Transmission disabled.","Bericht niet verzonden: “{text}” kan niet exact worden gecodeerd in FT8/FT4 (roepnaam, prefix of rapport). Zenden uitgeschakeld."
 tx.alert.highSwr,Transmission stopped: SWR {swr} above the {limit} limit. Check your antenna.,Zenden gestopt: SWR {swr} boven de limiet van {limit}. Controleer je antenne.
 tx.alert.inhibited,TX inhibited by an external controller: {holder},TX geblokkeerd door een externe controller: {holder}
+tx.alert.foxGuard,Fox mode is on: no transmission on this frequency (protected zone {g}). Turn Fox off in the Fox page.,Fox staat aan: op deze frequentie (beschermde zone {g}) wordt niet uitgezonden. Zet Fox uit op de Fox-pagina.
+tx.foxOff,Turn Fox off,Fox uitzetten
+tip.tx.foxTag,Fox (DXpedition) mode is on: transmission follows the Fox rules. Turn it off in the Fox page (FT8 menu > Fox).,De Fox-modus (DXpeditie) staat aan: uitzenden volgt de Fox-regels. Zet hem uit op de Fox-pagina (menu FT8 > Fox).
 tx.pttStuck.title,The PTT did not turn off: the radio may be transmitting. Check it or switch it off by hand.,De PTT is niet uitgegaan: de radio zendt mogelijk. Controleer hem of schakel hem met de hand uit.
 tx.pttStuck.detail,Reason: {reason} ({attempts} attempts in {secs} s). Transmitting stays blocked until the PTT is confirmed off.,Reden: {reason} ({attempts} pogingen in {secs} s). Zenden blijft geblokkeerd tot de PTT als uit is bevestigd.
 tx.pttAbandoned.title,The PTT of the previous radio is not confirmed off: check the radio by hand.,De PTT van de vorige radio is niet als uit bevestigd: controleer de radio met de hand.

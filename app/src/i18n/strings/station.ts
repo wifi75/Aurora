@@ -316,6 +316,23 @@ export const stationStrings = {
     'TX bloqueada por un controlador externo: {holder}',
     'TX bloqueada por um controlador externo: {holder}',
   ],
+  'tx.alert.foxGuard': [
+    'Fox acceso: in questa frequenza (zona protetta {g}) non si trasmette. Spegni Fox nella pagina Fox.',
+    'Fox mode is on: no transmission on this frequency (protected zone {g}). Turn Fox off in the Fox page.',
+    'Fox ist an: auf dieser Frequenz (Schutzbereich {g}) wird nicht gesendet. Fox auf der Fox-Seite ausschalten.',
+    'Fox activé : pas d’émission sur cette fréquence (zone protégée {g}). Désactivez Fox dans la page Fox.',
+    'Fox activado: en esta frecuencia (zona protegida {g}) no se transmite. Apaga Fox en la página Fox.',
+    'Fox ligado: nesta frequência (zona protegida {g}) não se transmite. Desligue o Fox na página Fox.',
+  ],
+  'tx.foxOff': ['Spegni Fox', 'Turn Fox off', 'Fox ausschalten', 'Désactiver Fox', 'Apagar Fox', 'Desligar Fox'],
+  'tip.tx.foxTag': [
+    'Il modo Fox (DXpedition) e\' acceso: la trasmissione segue le regole di Fox. Si spegne nella pagina Fox (menu FT8 > Fox).',
+    'Fox (DXpedition) mode is on: transmission follows the Fox rules. Turn it off in the Fox page (FT8 menu > Fox).',
+    'Der Fox-Modus (DXpedition) ist an: das Senden folgt den Fox-Regeln. Ausschalten auf der Fox-Seite (Menü FT8 > Fox).',
+    'Le mode Fox (DXpédition) est activé : l’émission suit les règles Fox. Désactivez-le dans la page Fox (menu FT8 > Fox).',
+    'El modo Fox (DXpedición) está activado: la transmisión sigue las reglas de Fox. Se apaga en la página Fox (menú FT8 > Fox).',
+    'O modo Fox (DXpedição) está ligado: a transmissão segue as regras do Fox. Desliga-se na página Fox (menu FT8 > Fox).',
+  ],
   'tx.pttStuck.title': [
     'Il PTT non si è spento: la radio potrebbe essere in trasmissione. Controllala o spegnila a mano.',
     'The PTT did not turn off: the radio may be transmitting. Check it or switch it off by hand.',

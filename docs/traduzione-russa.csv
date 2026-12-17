@@ -386,6 +386,9 @@ tip.row.queuedPos,"Queued, position {n}: you will answer it as soon as the curre
 tx.alert.unrepresentable,"Message not sent: “{text}” cannot be encoded exactly in FT8/FT4 (callsign, prefix or report). Transmission disabled.","Сообщение не отправлено: «{text}» нельзя точно закодировать в FT8/FT4 (позывной, префикс или рапорт). Передача отключена."
 tx.alert.highSwr,Transmission stopped: SWR {swr} above the {limit} limit. Check your antenna.,Передача остановлена: КСВ {swr} выше предела {limit}. Проверьте антенну.
 tx.alert.inhibited,TX inhibited by an external controller: {holder},Передача заблокирована внешним контроллером: {holder}
+tx.alert.foxGuard,Fox mode is on: no transmission on this frequency (protected zone {g}). Turn Fox off in the Fox page.,Fox включён: на этой частоте (защищённая зона {g}) передача не идёт. Выключите Fox на странице Fox.
+tx.foxOff,Turn Fox off,Выключить Fox
+tip.tx.foxTag,Fox (DXpedition) mode is on: transmission follows the Fox rules. Turn it off in the Fox page (FT8 menu > Fox).,Режим Fox (DX-экспедиция) включён: передача идёт по правилам Fox. Выключается на странице Fox (меню FT8 > Fox).
 tx.pttStuck.title,The PTT did not turn off: the radio may be transmitting. Check it or switch it off by hand.,PTT не выключился: радио может передавать. Проверьте его или выключите вручную.
 tx.pttStuck.detail,Reason: {reason} ({attempts} attempts in {secs} s). Transmitting stays blocked until the PTT is confirmed off.,"Причина: {reason} ({attempts} попыток за {secs} с). Передача остаётся заблокированной, пока выключение PTT не подтверждено."
 tx.pttAbandoned.title,The PTT of the previous radio is not confirmed off: check the radio by hand.,Выключение PTT предыдущего радио не подтверждено: проверьте радио вручную.

@@ -3,8 +3,10 @@ import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-librar
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../api/client', () => ({ ApiError: class ApiError extends Error {}, getControls: vi.fn().mockResolvedValue({}), postControl: vi.fn(), getOutputLevel: vi.fn().mockResolvedValue({ attenuation_db: 0, min_db: 0, max_db: 45 }), putOutputLevel: vi.fn(), getInputLevel: vi.fn().mockRejectedValue(new Error('sin ingresso')), putInputLevel: vi.fn(), postCq: vi.fn().mockResolvedValue(undefined), postFreeText: vi.fn().mockResolvedValue(undefined), postTxFrequency: vi.fn().mockResolvedValue(undefined), postTxMessage: vi.fn().mockResolvedValue(undefined) }));
-import { getControls, postCq, postFreeText, postTxFrequency, postTxMessage } from '../api/client';
+vi.mock('../api/client', () => ({ ApiError: class ApiError extends Error {}, getControls: vi.fn().mockResolvedValue({}), postControl: vi.fn().mockResolvedValue(undefined), getOutputLevel: vi.fn().mockResolvedValue({ attenuation_db: 0, min_db: 0, max_db: 45 }), putOutputLevel: vi.fn(), getInputLevel: vi.fn().mockRejectedValue(new Error('sin ingresso')), putInputLevel: vi.fn(), postCq: vi.fn().mockResolvedValue(undefined), postFreeText: vi.fn().mockResolvedValue(undefined), postTxFrequency: vi.fn().mockResolvedValue(undefined), postTxMessage: vi.fn().mockResolvedValue(undefined) }));
+import { useFox } from '../state/fox';
+import type { FoxSnapshot } from '../api/schemas';
+import { getControls, postControl, postCq, postFreeText, postTxFrequency, postTxMessage } from '../api/client';
 import { useEngineTx } from '../state/engineTx';
 import type { StationStatus } from '../api/schemas';
 import { TxPanel } from './TxPanel';
@@ -132,4 +134,27 @@ describe('TxPanel', () => {
   });
 
   // le frequenze Tx e Rx non stanno piu' qui: sono nel pannello Comandi (TxCommands.test)
+
+  it('#219: with Fox on in a protected zone shows the FOX tag and the warning with the switch-off button', () => {
+    useFox.setState({ fox: { ...foxBase, enabled: true, guard: 'FT8 14074000' } });
+    render(<TxPanel txAllowed status={status} />);
+    expect(screen.getByText('FOX')).toHaveAttribute('href', '#/fox');
+    expect(screen.getByRole('alert').textContent).toContain('FT8 14074000');
+    fireEvent.click(screen.getByRole('button', { name: /fox/i }));
+    expect(vi.mocked(postControl)).toHaveBeenCalledWith('fox', false);
+    useFox.setState({ fox: null });
+  });
+
+  it('#219: with Fox off nothing about Fox is shown, even with a stale guard', () => {
+    useFox.setState({ fox: { ...foxBase, enabled: false, guard: 'FT8 14074000' } });
+    render(<TxPanel txAllowed status={status} />);
+    expect(screen.queryByText('FOX')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    useFox.setState({ fox: null });
+  });
 });
+
+const foxBase: FoxSnapshot = {
+  enabled: false, slots: 1, more_cqs: false, cq: '', auto_queue: false, ultra: false, callers: [], queue: [], in_progress: [], tx: [],
+  periods: 0, logged: 0, otp: false, otp_interval: 1, otp_code: null, guard: null, log: [], params: { strikes: 3, wait: 3, cq_every: 10, queue_max: 10 },
+};
