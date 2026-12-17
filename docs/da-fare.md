@@ -4,6 +4,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Adesso
 - [ ] 1.6.17 pubblicata (2026-12-14): CAT Hamlib riallineato (pacchetto E91C4EB3), SDR piu' leggero (rapporto 84D403C0), Tx6 DX/IOTA/POTA, colori piu' leggibili; avvisare il Portale - lo fa il proprietario
+- [ ] 1.6.28 pubblicata (2026-12-17): avvisare CO3TJ (#219, #220, #223 etichetta FOX e «Spegni Fox»; #222 finestra a parte che non si riapre), #221 (parziali in «Ricevute»), Luc (#218, 115 % e segnale rumoroso che non chiude l'immagine); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.27 pubblicata (2026-12-17): avvisare Luc (#218, regolazione AUTO del volume d'ingresso ferma durante l'ascolto SSTV; immagine che non si chiude per un'evanescenza con i segnali deboli); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.26 pubblicata (2026-12-16): avvisare Luc (#218, cursori Luminosita' e Contrasto dell'immagine SSTV ricevuta; il sync resta da analizzare); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.25 pubblicata (2026-12-16): avvisare Pere (#216, PTT RTS/DTR con Hamlib Dummy; #200, «Importa un file ADIF» con la finestra di Windows), Sylvian (#191, guadagno automatico regolato da Aurora), G0JEI (#214, «Rispondi anche a chi chiude un QSO»), Flaviano (#213, #215, conferme dall'ADIF e finestra «Apri file») e il Portale - lo fa il proprietario.
@@ -108,7 +109,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
-- 🟢 (deciso dal proprietario il 2026-12-17, FATTO in locale, ef81f1dbd) Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.
+- 🟢 (deciso dal proprietario il 2026-12-17, PUBBLICATO nella 1.6.28) Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.
 
 - ⚪ DECISO NO per ora dal proprietario (2026-12-17): isolare SoapySDR in un processo separato (crash 0xc0000005 nel modulo PothosSDR su #199 e su un pacchetto olandese, 10 crash). Si aspetta l'output di `rtl_test -t` e `SoapySDRUtil --find` di Luc; se i casi aumentano se ne riparla.
 

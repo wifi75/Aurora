@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-17, versione 1.6.27, PUBBLICATA il 2026-12-17 (SSTV, ricezione: regolazione AUTO del volume d'ingresso ferma durante l'ascolto SSTV; segnali deboli, l'immagine non si abbandona per un'evanescenza di qualche secondo, #218).
+Stato al 2026-12-17, versione 1.6.28, PUBBLICATA il 2026-12-17 (pannello Trasmissione: etichetta FOX e avviso «Spegni Fox» in zona protetta, #219/#220/#223; finestra a parte che non si riapre a ogni avvio, #222; SSTV: immagini parziali al loro posto in «Ricevute», #221; luminosita'/contrasto da 115 %, segnale rumoroso ma continuo che non chiude l'immagine, #218).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

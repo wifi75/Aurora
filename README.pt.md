@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.27: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.28: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.28**: painel Transmissão: etiqueta vermelha «FOX» e, nas frequências protegidas, um aviso com o botão «Desligar Fox» (#219, #220, #223); uma janela à parte reposta no seu lugar já não se reabre a cada arranque (#222); SSTV: um sinal com ruído mas contínuo já não fecha a imagem após 2 s de linhas sujas, brilho e contraste começam em 115 %, as imagens parciais ficam no seu lugar em «Recebidas» (#218, #221); correções de erros menores.
 - **1.6.27**: SSTV: com a escuta SSTV ligada, o ajuste AUTO do volume de entrada fica parado, e com sinais fracos a imagem já não é abandonada por um desvanecimento de alguns segundos (#218); correções de erros menores.
 - **1.6.26**: SSTV: cursores «Brilho» e «Contraste» para a imagem recebida, em «Vista» no menu à esquerda, com «Repor brilho»; só mudam a vista, o ficheiro guardado fica como está (#218); correções de erros menores.
 - **1.6.25**: Automatismos: nova opção «Responder também a quem fecha um QSO (73 / RR73 como um CQ)», desligada de fábrica (#214); Log: a importação ADIF pode atualizar as confirmações dos QSO já presentes, desligada de fábrica (#213), e no programa Windows abre a janela «Abrir ficheiro» do Windows (#200, #213); RTL-SDR: o «Ganho automático» é ajustado pelo Aurora com as amostras IQ em vez do AGC do chip que saturava (#191); Hamlib Dummy: o PTT por RTS/DTR volta a comutar (#216); correções menores.

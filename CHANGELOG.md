@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.28 - 2026-12-17
+
 ### Corretto
 
 - Modo Fox acceso senza saperlo (#219, #223, #220): l'interruttore Fox resta acceso tra un avvio e l'altro (come WSJT-X) e nella pagina principale non si vedeva. Ora il pannello Trasmissione mostra l'etichetta rossa «FOX» (un clic porta alla pagina Fox) e, quando la frequenza e' in una zona protetta (frequenze FT8 standard o sottobanda WSPR) e Fox non trasmette, l'avviso con il motivo e il pulsante «Spegni Fox». Le regole di Fox non cambiano.
@@ -12,6 +14,7 @@
 ### Modificato
 
 - SSTV, ricezione: luminosita' e contrasto del visore partono da 115 % invece di 100 % (#218, Luc): l'immagine somiglia a quella degli altri programmi SSTV. «Ripristina luminosita'» torna a 115 %; chi aveva gia' scelto un valore lo conserva; 100 % si sceglie a mano e si ricorda. Cambia solo la vista: decodifica e file salvato restano come prima.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.27 - 2026-12-17
 

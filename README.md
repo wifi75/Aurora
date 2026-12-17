@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.27: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.28: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.28**: Transmit panel: red “FOX” label and, on protected frequencies, a warning with a “Turn Fox off” button (#219, #220, #223); a detached window put back in place no longer reopens at every start (#222); SSTV: a noisy but continuous signal no longer closes the picture after 2 s of dirty lines, brightness and contrast start at 115 %, partial pictures stay in their place in “Received” (#218, #221); minor bug fixes.
 - **1.6.27**: SSTV: with SSTV listening on, the AUTO input volume adjustment stays still, and with weak signals the picture is no longer abandoned because of a few seconds of fading (#218); minor bug fixes.
 - **1.6.26**: SSTV: “Brightness” and “Contrast” sliders for the received picture, under “View” in the left menu, with “Reset brightness”; they only change the view, the saved file stays as it is (#218); minor bug fixes.
 - **1.6.25**: Automations: new option “Also answer stations closing a QSO (73 / RR73 as a CQ)”, off by default (#214); Log: ADIF import can update the confirmations of QSOs already present, off by default (#213), and in the Windows program opens the Windows “Open file” window (#200, #213); RTL-SDR: “Automatic gain” is set by Aurora on the IQ samples instead of the chip AGC that saturated (#191); Hamlib Dummy: PTT on RTS/DTR switches again (#216); minor bug fixes.

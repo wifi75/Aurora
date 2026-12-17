@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.27: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.28: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.28**: pannello Trasmissione: etichetta rossa «FOX» e, sulle frequenze protette, avviso con il pulsante «Spegni Fox» (#219, #220, #223); una finestra a parte rimessa al suo posto non si riapre più a ogni avvio (#222); SSTV: un segnale rumoroso ma continuo non chiude più l’immagine dopo 2 s di righe sporche, luminosità e contrasto partono da 115 %, le immagini parziali restano al loro posto in «Ricevute» (#218, #221); correzioni di bug minori.
 - **1.6.27**: SSTV: con l’ascolto SSTV acceso la regolazione AUTO del volume d’ingresso sta ferma, e con i segnali deboli l’immagine non si abbandona più per un’evanescenza di qualche secondo (#218); correzioni di bug minori.
 - **1.6.26**: SSTV: cursori «Luminosità» e «Contrasto» per l’immagine ricevuta, sotto «Vista» nel menu a sinistra, con «Ripristina luminosità»; cambiano solo la vista, il file salvato resta com’è (#218); correzioni di bug minori.
 - **1.6.25**: Automazioni: nuova opzione «Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)», spenta di fabbrica (#214); Log: l’importazione ADIF può aggiornare le conferme dei QSO già presenti, spenta di fabbrica (#213), e nel programma Windows apre la finestra «Apri file» di Windows (#200, #213); RTL-SDR: il «Guadagno automatico» lo regola Aurora sui campioni IQ invece dell’AGC del chip che saturava (#191); Hamlib Dummy: il PTT su RTS/DTR commuta di nuovo (#216); correzioni di bug minori.
