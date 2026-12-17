@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.28',
-    released: '2026-12-17T20:00:00Z',
+    released: '2026-12-17T21:13:07Z',
     kind: 'fixed',
     title: [
       "Fox acceso: etichetta FOX e pulsante «Spegni Fox»",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.28',
-    released: '2026-12-17T20:00:00Z',
+    released: '2026-12-17T21:13:07Z',
     kind: 'fixed',
     title: [
       "SSTV: un segnale rumoroso non chiude più l’immagine",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.28',
-    released: '2026-12-17T20:00:00Z',
+    released: '2026-12-17T21:13:07Z',
     kind: 'changed',
     title: [
       "SSTV: luminosità e contrasto partono da 115 %",
@@ -93,7 +93,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.28',
-    released: '2026-12-17T20:00:00Z',
+    released: '2026-12-17T21:13:07Z',
     kind: 'fixed',
     title: [
       "SSTV: le immagini parziali al loro posto in «Ricevute»",
@@ -114,7 +114,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.28',
-    released: '2026-12-17T20:00:00Z',
+    released: '2026-12-17T21:13:07Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
