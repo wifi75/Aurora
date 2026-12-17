@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.27',
-    released: '2026-12-17T12:00:00Z',
+    released: '2026-12-17T13:19:32Z',
     kind: 'fixed',
     title: [
       "SSTV: volume d’ingresso AUTO fermo durante l’ascolto",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.27',
-    released: '2026-12-17T12:00:00Z',
+    released: '2026-12-17T13:19:32Z',
     kind: 'fixed',
     title: [
       "SSTV: segnali deboli, l’immagine resiste alle evanescenze",
@@ -72,7 +72,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.27',
-    released: '2026-12-17T12:00:00Z',
+    released: '2026-12-17T13:19:32Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
