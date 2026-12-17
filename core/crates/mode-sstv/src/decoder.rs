@@ -102,6 +102,12 @@ struct Rx {
     groups: Vec<Option<GroupVals>>,
     image: RgbImage,
     missed: u32,
+    /// Sincronismi visti, compresi quelli deboli al loro posto (che non correggono la retta): dice se l'immagine c'e' ancora quando arriva
+    /// un VIS nuovo.
+    seen: u32,
+    /// Quanto il sincronismo si e' visto nelle ultime righe (media mobile: 1 sincronismo pieno, 1/2 debole, 0 perso). Le righe di solo
+    /// fruscio contano come perse solo se poi il segnale torna (evanescenza): durante un buco dice com'era il segnale prima.
+    strength: f32,
     /// Primo gruppo letto sul ritmo di riga senza sincronismo da piu' righe (#145): diventa buono quando il sincronismo ricompare; se
     /// non ricompare (fine della trasmissione) le righe da qui in poi non entrano nell'immagine salvata.
     guess_from: Option<u32>,
@@ -213,7 +219,7 @@ pub struct Decoder {
     /// modi lenti, o con l'immagine finita prima del previsto, l'ID e' gia' passato): si consegna appena l'immagine si chiude.
     held_call: Option<String>,
     /// Un VIS arrivato durante un'immagine con il sincronismo: (VIS, sincronismi e gruppi dell'immagine in quel momento).
-    pending: Option<(VisHit, usize, u32)>,
+    pending: Option<(VisHit, u32, u32)>,
     /// Correzione di sintonia a mano (Hz, multipla di [`TUNE_STEP_HZ`]); 0 = sintonia dell'AFC.
     tune_hz: f32,
     /// L'ultima immagine finita con il suo segnale: la correzione a mano la ridisegna anche dopo la fine.
@@ -387,6 +393,8 @@ impl Decoder {
             retune: None,
             image: RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] },
             missed: 0,
+            seen: 0,
+            strength: 1.0,
             guess_from: None,
             quiet: 0,
             phase_known: !forced,
@@ -431,7 +439,7 @@ impl Decoder {
                 // il modo agganciato resta: il VIS aspetta di vedere se l'immagine in corso ha davvero smesso
                 Some(rx) if !rx.lost_for(NEW_VIS_AFTER_S) => {
                     tracing::debug!("SSTV: VIS di {} durante la ricezione, in attesa", hit.mode.spec().name);
-                    self.pending = Some((hit, rx.syncs.len(), rx.next_group));
+                    self.pending = Some((hit, rx.seen, rx.next_group));
                 }
                 _ => {
                     if let Some(ev) = self.finish(false) {
@@ -507,14 +515,14 @@ impl Decoder {
     /// a caso puo' venire dai sincronismi della trasmissione nuova), o l'immagine e' finita, la nuova parte dal punto del VIS, se e'
     /// ancora in memoria.
     fn check_pending(&mut self, events: &mut Vec<DecoderEvent>) {
-        let Some((hit, syncs_then, groups_then)) = self.pending else { return };
+        let Some((hit, seen_then, groups_then)) = self.pending else { return };
         if self.history_since(hit.end_sample).is_none() {
             self.pending = None;
             return;
         }
         match &self.rx {
             Some(rx) => {
-                let found = rx.syncs.len().saturating_sub(syncs_then) as u32;
+                let found = rx.seen.saturating_sub(seen_then);
                 let groups = rx.next_group.saturating_sub(groups_then);
                 let seconds = f64::from(groups) * rx.spec.group_seconds();
                 if found >= 3 && found * 2 >= groups {
@@ -573,7 +581,17 @@ impl Decoder {
                 }
                 continue;
             }
+            // un tratto di solo fruscio dopo il quale il segnale e' tornato era un'evanescenza: conta come righe perse
+            if rx.quiet > 0 {
+                rx.strength *= (1.0 - STRENGTH_ALPHA).powi(rx.quiet.min(64) as i32);
+            }
             rx.quiet = 0;
+            let hit = match rx.missed {
+                0 if rx.syncs.last().is_some_and(|s| s.0 == f64::from(g)) => 1.0,
+                0 => 0.5,
+                _ => 0.0,
+            };
+            rx.strength = (1.0 - STRENGTH_ALPHA) * rx.strength + STRENGTH_ALPHA * hit;
             // senza sincronismo da qualche riga la riga si legge comunque dove la mette il ritmo di riga (retta dei sincronismi buoni, con la
             // deriva misurata), se nella riga c'e' segnale: un impulso coperto da evanescenza o disturbo non lascia la riga nera (#145). Senza
             // segnale (silenzio) la riga resta nera; la posizione avanza comunque con l'orologio, cosi' al ritorno le righe vanno al loro posto
@@ -666,8 +684,14 @@ impl Rx {
     }
 
     /// Abbastanza gruppi di fila senza sincronismo e senza segnale SSTV: la trasmissione e' finita.
+    /// Con un segnale forte che sparisce di colpo la trasmissione e' finita e si chiude subito. Con un segnale gia' debole (sincronismo
+    /// visto poco nelle ultime righe) un tratto di solo fruscio e' quasi sempre un'evanescenza: un'immagine agganciata, lontana dalla fine,
+    /// aspetta [`WEAK_END_QUIET_S`] secondi che il segnale torni.
     fn quiet_ended(&self) -> bool {
-        self.quiet >= END_QUIET_GROUPS && f64::from(self.quiet) * self.spec.group_seconds() >= END_QUIET_S
+        let confirmed = !self.auto_sync || self.syncs.len() >= UNCONFIRMED_SYNCS;
+        let far_from_end = self.next_group * 10 < self.spec.groups() * 9;
+        let need = if confirmed && far_from_end && self.strength < WEAK_STRENGTH { WEAK_END_QUIET_S } else { END_QUIET_S };
+        self.quiet >= END_QUIET_GROUPS && f64::from(self.quiet) * self.spec.group_seconds() >= need
     }
 
     /// L'immagine e' senza sincronismo da almeno `seconds` secondi.
@@ -698,6 +722,12 @@ const ENVELOPE_BLOCK: usize = 120;
 /// Robot 36): segnale pulito 1,00, con rumore a 22 dB 0,99, debole a 10 dB 0,87-0,90; solo fruscio 0,50-0,58 a qualunque volume,
 /// silenzio 0.
 const MIN_ENVELOPE: f32 = 0.7;
+/// Peso di ogni riga nella media mobile del sincronismo visto (circa le ultime 5 righe).
+const STRENGTH_ALPHA: f32 = 0.2;
+/// Sotto questa media il segnale e' debole o a tratti: il sincronismo manca in piu' di una riga su sette (un segnale pulito sta a 1).
+const WEAK_STRENGTH: f32 = 0.85;
+/// Secondi di solo fruscio che chiudono un'immagine agganciata con segnale debole (evanescenza lunga), invece di [`END_QUIET_S`].
+const WEAK_END_QUIET_S: f64 = 8.0;
 /// Gruppi di fila senza sincronismo e senza segnale SSTV che chiudono la ricezione (la stazione ha smesso)...
 const END_QUIET_GROUPS: u32 = 4;
 /// ...e almeno questi secondi: nei modi veloci (righe da 150 ms) un buco di evanescenza di qualche riga non chiude l'immagine.
@@ -775,10 +805,18 @@ fn measure_sync(rx: &mut Rx, g: u32) {
         }
     }
     if score < 0.6 {
-        rx.missed += 1;
+        // sincronismo debole proprio dove lo mette il ritmo di riga: l'immagine c'e' ancora (segnale debole), ma la retta non si tocca. Non
+        // con una nuova sintonia in prova (VFO girato): li' conta la conferma del riaggancio
+        if rx.retune.is_none() && weak_sync_in_place(rx, g, len) {
+            rx.missed = 0;
+            rx.seen += 1;
+        } else {
+            rx.missed += 1;
+        }
         return;
     }
     rx.missed = 0;
+    rx.seen += 1;
     rx.retune = None;
     let pos = (lo + best_at) as f64;
     let run = &window[best_at..best_at + len];
@@ -798,6 +836,10 @@ fn measure_sync(rx: &mut Rx, g: u32) {
             }
         }
         rx.sync_mag = if rx.sync_mag == 0.0 { mag } else { 0.9 * rx.sync_mag + 0.1 * mag };
+    } else if coherence >= MIN_COHERENCE && rx.phase_known && (pos - (a + b * gf)).abs() <= WEAK_SYNC_WINDOW_S * rate {
+        // tono pulito al suo posto ma molto piu' debole: il livello e' sceso (evanescenza, CAG, volume d'ingresso). La misura del livello lo
+        // segue piano, altrimenti dopo un calo il segnale vero sembrerebbe silenzio per sempre
+        rx.sync_mag = 0.8 * rx.sync_mag + 0.2 * mag;
     }
     if !rx.phase_known {
         rx.phase_known = true;
@@ -805,6 +847,27 @@ fn measure_sync(rx: &mut Rx, g: u32) {
     }
     rx.syncs.push((gf, pos));
     refit(rx);
+}
+
+/// Tolleranza (secondi) sulla posizione di un sincronismo debole rispetto al ritmo di riga.
+const WEAK_SYNC_WINDOW_S: f64 = 0.003;
+/// Somiglianza minima di un sincronismo debole. Nel fruscio, alla posizione prevista, si resta sotto (il massimo su tutta la riga sta
+/// intorno a 0,2-0,4 e cade lontano dal posto giusto).
+const WEAK_SYNC_SCORE: f32 = 0.45;
+
+/// Con un'immagine gia' agganciata (VIS o abbastanza sincronismi) c'e' un sincronismo debole esattamente dove lo vuole la retta: con un
+/// segnale debole il rumore abbassa la somiglianza sotto la soglia piena, ma la posizione resta quella giusta riga dopo riga
+fn weak_sync_in_place(rx: &Rx, g: u32, len: usize) -> bool {
+    if !rx.phase_known || rx.syncs.len() < 3 || (rx.auto_sync && rx.syncs.len() < UNCONFIRMED_SYNCS) {
+        return false;
+    }
+    let rate = f64::from(RATE);
+    let p = rx.fit.0 + rx.fit.1 * f64::from(g);
+    let w = WEAK_SYNC_WINDOW_S * rate;
+    let lo = (p - w).max(0.0) as usize;
+    let end = ((p + w) as usize + len + 1).min(rx.buf.len());
+    // e nella riga c'e' un segnale SSTV (inviluppo costante): nel fruscio o nel silenzio dopo la fine un punteggio cosi' capita per caso
+    end > lo + len && sync_score(&rx.buf[lo..end], len, rx.offset).0 >= WEAK_SYNC_SCORE && has_sstv_content(rx, g)
 }
 
 /// Frequenza del sincronismo.
