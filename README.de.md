@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.28: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.29: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.29**: SSTV: die Synchronisationsspitze bei 1200 Hz ist im Tonhistogramm gut zu sehen, mit eigener begrenzter Skala (Anzeige „×Verstärkung“), gehaltener Spitze und grüner Markierung; ohne Synchronisation wird das Rauschen nicht vergrößert (#218); kleinere Fehlerbehebungen.
 - **1.6.28**: Sendefeld: rotes „FOX“-Kennzeichen und auf geschützten Frequenzen ein Hinweis mit der Taste „Fox ausschalten“ (#219, #220, #223); ein zurückgesetztes separates Fenster öffnet sich nicht mehr bei jedem Start (#222); SSTV: ein verrauschtes, aber durchgehendes Signal schließt das Bild nicht mehr nach 2 s unsauberer Zeilen, Helligkeit und Kontrast starten bei 115 %, Teilbilder bleiben an ihrem Platz in „Empfangen“ (#218, #221); kleinere Fehlerbehebungen.
 - **1.6.27**: SSTV: Bei eingeschaltetem SSTV-Empfang bleibt die AUTO-Regelung der Eingangslautstärke stehen, und bei schwachen Signalen wird das Bild nicht mehr wegen eines Fadings von ein paar Sekunden aufgegeben (#218); kleinere Fehlerbehebungen.
 - **1.6.26**: SSTV: Regler „Helligkeit“ und „Kontrast“ für das empfangene Bild, unter „Ansicht“ im linken Menü, mit „Helligkeit zurücksetzen“; sie ändern nur die Ansicht, die gespeicherte Datei bleibt, wie sie ist (#218); kleinere Fehlerbehebungen.
