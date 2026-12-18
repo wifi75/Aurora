@@ -4,7 +4,7 @@ import type { SstvRxStatus } from '../../api/client';
 
 vi.mock('../../api/client', () => ({ sstvTune: vi.fn(() => Promise.resolve()) }));
 import { sstvTune } from '../../api/client';
-import { SstvTuning, curveAt, findPeak, hzToLevel, levelToHz, smoothHist, stepsForSyncAt, tuneMarks } from './SstvTuning';
+import { SstvTuning, boostSync, curveAt, findPeak, hzToLevel, levelToHz, smoothHist, stepsForSyncAt, tuneMarks } from './SstvTuning';
 
 const RX: SstvRxStatus = { listening: true, receiving: true, mode: 'm1', width: 320, height: 256, rows: 20, sync: 1, offset_hz: 0, level_db: -30, last_image: null, tune_hz: 0, hist: [] };
 
@@ -59,5 +59,46 @@ describe('SstvTuning', () => {
     // livello 32 = 1300 Hz: il sincronismo a +100 Hz
     fireEvent.click(canvas, { clientX: 32.5 });
     expect(sstvTune).toHaveBeenLastCalledWith(16);
+  });
+});
+
+describe('boostSync (#218)', () => {
+  // spettro realistico: sincronismo ~2 % del tempo a 1200 Hz, toni dell'immagine 1500-2300 Hz molto piu' presenti
+  const spectrum = (sync: number) => {
+    const v = new Array<number>(256).fill(0.3);
+    for (let i = 0; i < 256; i += 1) {
+      const hz = levelToHz(i);
+      if (hz >= 1500 && hz <= 2300) v[i] = 40 + 20 * Math.sin(i / 7);
+      v[i] = (v[i] ?? 0) + sync * Math.exp(-(((hz - 1200) / 20) ** 2));
+    }
+    return smoothHist(v);
+  };
+
+  it('raises a real sync peak to a readable height, still below the image tones, and keeps its position', () => {
+    const s = spectrum(4);
+    const c = hzToLevel(1200);
+    const b = boostSync(s, c);
+    expect(b.found).toBe(true);
+    expect(b.gain).toBeGreaterThan(1);
+    const top = Math.max(...s);
+    const pk = findPeak(b.vals, c);
+    expect(pk?.level).toBe(findPeak(s.map((v, i) => (Math.abs(i - c) <= 16 ? v : 0)), c)?.level);
+    expect(pk!.v).toBeGreaterThan(0.4 * top);
+    expect(pk!.v).toBeLessThanOrEqual(top);
+  });
+
+  it('does not invent a sync peak from noise and leaves the rest of the curve untouched', () => {
+    const s = spectrum(0);
+    const b = boostSync(s, hzToLevel(1200));
+    expect(b.found).toBe(false);
+    expect(b.vals).toEqual(s);
+    const withSync = boostSync(spectrum(4), hzToLevel(1200));
+    expect(withSync.vals.slice(60)).toEqual(spectrum(4).slice(60));
+    expect(findPeak(withSync.vals, hzToLevel(1500))?.level).toBe(findPeak(spectrum(4), hzToLevel(1500))?.level);
+  });
+
+  it('limits the gain on a very weak sync', () => {
+    const b = boostSync(spectrum(2.2), hzToLevel(1200));
+    expect(b.gain).toBeLessThanOrEqual(12);
   });
 });

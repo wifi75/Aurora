@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Modificato
+
+- SSTV, ricezione: nell'istogramma dei toni il picco del sincronismo a 1200 Hz si vede bene: la sua fascia ha una scala propria (indicata con «×guadagno») solo quando il sincronismo c'e' davvero, con un picco tenuto e il segno che diventa verde; il resto della curva non cambia (#218).
+
 ## 1.6.28 - 2026-12-17
 
 ### Corretto

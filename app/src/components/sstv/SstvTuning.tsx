@@ -91,6 +91,54 @@ export function findPeak(vals: readonly number[], centre: number, half = PEAK_SE
   return best >= 0 && bestV >= Math.max(PEAK_FLOOR, PEAK_MIN * top) ? { level: best, v: bestV } : null;
 }
 
+/** Sincronismo (#218): dura ~2 % della riga e nell'istogramma del tempo resta basso; nella sua fascia ha una scala propria. */
+export const SYNC_BAND_LEVELS = 16;
+/** Altezza a cui si porta la punta del sincronismo, come frazione della punta piu' alta fuori dalla fascia. */
+const SYNC_TARGET = 0.6;
+/** Guadagno massimo della fascia del sincronismo (oltre si gonfierebbe il rumore). */
+const SYNC_MAX_GAIN = 12;
+/** Il sincronismo c'e' se la sua punta vale almeno PEAK_FLOOR e SYNC_CONTRAST volte la media della fascia attorno. */
+const SYNC_CONTRAST = 2.5;
+/** Il picco tenuto del sincronismo dimezza in questo tempo. */
+const SYNC_HOLD_MS = 1500;
+
+/**
+ * Rialza la fascia del sincronismo (±SYNC_BAND_LEVELS attorno a `centre`) con un guadagno limitato, solo se li' c'e' una punta netta:
+ * senza sincronismo la curva resta com'e' (nessun rumore gonfiato). Ai bordi della fascia il guadagno sfuma a 1. Fuori non cambia nulla.
+ */
+export function boostSync(vals: readonly number[], centre: number): { vals: number[]; gain: number; found: boolean } {
+  const out = vals.slice();
+  const lo = Math.max(0, Math.round(centre - SYNC_BAND_LEVELS));
+  const hi = Math.min(vals.length - 1, Math.round(centre + SYNC_BAND_LEVELS));
+  let peak = 0;
+  let sum = 0;
+  let n = 0;
+  for (let i = lo; i <= hi; i += 1) {
+    const v = vals[i] ?? 0;
+    peak = Math.max(peak, v);
+    sum += v;
+    n += 1;
+  }
+  let outside = 0;
+  vals.forEach((v, i) => {
+    if (i < lo || i > hi) outside = Math.max(outside, v);
+  });
+  const mean = n > 0 ? sum / n : 0;
+  const found = peak >= PEAK_FLOOR && peak >= SYNC_CONTRAST * mean;
+  if (!found || outside <= 0) return { vals: out, gain: 1, found };
+  const gain = Math.max(1, Math.min(SYNC_MAX_GAIN, (SYNC_TARGET * outside) / peak));
+  if (gain <= 1) return { vals: out, gain: 1, found };
+  const halfW = Math.max(1, (hi - lo) / 2);
+  const mid = (lo + hi) / 2;
+  for (let i = lo; i <= hi; i += 1) {
+    // piatto nella meta' centrale, poi sfuma a coseno fino al bordo
+    const d = Math.abs(i - mid) / halfW;
+    const w = d <= 0.5 ? 1 : 0.5 + 0.5 * Math.cos(((d - 0.5) / 0.5) * Math.PI);
+    out[i] = (vals[i] ?? 0) * (1 + (gain - 1) * w);
+  }
+  return { vals: out, gain, found };
+}
+
 /**
  * La sintonia SSTV in un riquadro: l'istogramma dei livelli del segnale degli ultimi secondi (linea accesa su fondo scuro, interpolata
  * e con riempimento sfumato), tre segni (sincronismo 1200, nero 1500, bianco 2300 Hz) con linea tratteggiata e un pallino sulla punta piu'
@@ -107,6 +155,7 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
   const scale = useRef({ top: SCALE_FLOOR, at: 0 });
   const shown = useRef<number[]>([]);
   const shownAt = useRef(0);
+  const syncHold = useRef({ v: 0, at: 0 });
   const [steps, setSteps] = useState(Math.round((rx.tune_hz ?? 0) / TUNE_STEP_HZ));
   const pending = useRef(0);
 
@@ -187,7 +236,9 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
         cur[i] = nv;
       }
       shown.current = cur;
-      const smooth = smoothHist(cur);
+      const syncLv = hzToLevel(1200 + tuneRef.current);
+      const boosted = boostSync(smoothHist(cur), syncLv);
+      const smooth = boosted.vals;
       const want = Math.max(SCALE_FLOOR, smooth.reduce((m, v) => Math.max(m, v), 0) * SCALE_HEADROOM);
       // scende con un dimezzamento ogni 0,6 s, in tempo e non a fotogrammi
       const fall = scale.current.top * 0.5 ** ((now - scale.current.at) / SCALE_FALL_MS);
@@ -246,6 +297,7 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
       ctx.font = `700 ${Math.round(9 * dpr)}px ui-monospace, Consolas, monospace`;
       ctx.textBaseline = 'top';
       ctx.textAlign = 'center';
+      let holding = false;
       for (const m of tuneMarks(tuneRef.current)) {
         const lv = hzToLevel(m.hz);
         const x = Math.round(xOfLevel(lv));
@@ -259,7 +311,8 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = mark;
+        // il triangolino del sincronismo si accende quando il sincronismo c'e'
+        ctx.fillStyle = m.kind === 'sync' && boosted.found ? okCol : mark;
         ctx.beginPath();
         ctx.moveTo(x - 4 * dpr, top - 5 * dpr);
         ctx.lineTo(x + 4 * dpr, top - 5 * dpr);
@@ -282,10 +335,35 @@ export function SstvTuning({ rx, onChanged }: { rx: SstvRxStatus; onChanged?: ()
           ctx.arc(px, Math.max(top + 3 * dpr, py), 3 * dpr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+          if (m.kind === 'sync') {
+            // picco tenuto: una lineetta che scende piano (dimezza in SYNC_HOLD_MS)
+            const held = syncHold.current.v * 0.5 ** ((now - syncHold.current.at) / SYNC_HOLD_MS);
+            syncHold.current = pk.v >= held ? { v: pk.v, at: now } : syncHold.current;
+          }
+        }
+        if (m.kind === 'sync') {
+          const held = syncHold.current.v * 0.5 ** ((now - syncHold.current.at) / SYNC_HOLD_MS);
+          if (held >= PEAK_FLOOR) {
+            const hy = Math.max(top + dpr, yOf(held));
+            ctx.strokeStyle = okCol;
+            ctx.lineWidth = Math.max(1, 1.5 * dpr);
+            ctx.beginPath();
+            ctx.moveTo(x - 6 * dpr, hy);
+            ctx.lineTo(x + 6 * dpr, hy);
+            ctx.stroke();
+            holding = true;
+          }
+          if (boosted.gain > 1) {
+            // dichiara la scala propria della fascia: niente inganno sull'altezza
+            ctx.fillStyle = text;
+            ctx.textAlign = 'left';
+            ctx.fillText(`×${boosted.gain.toFixed(1)}`, x + 6 * dpr, top + 2 * dpr);
+            ctx.textAlign = 'center';
+          }
         }
       }
       // finche' la curva non ha raggiunto l'ultimo istogramma o la scala sta ancora scendendo, un altro fotogramma
-      if (typeof requestAnimationFrame !== 'undefined' && (moving || scale.current.top > want * 1.01 + 0.01)) schedule();
+      if (typeof requestAnimationFrame !== 'undefined' && (moving || holding || scale.current.top > want * 1.01 + 0.01)) schedule();
     };
     // un solo disegno per fotogramma, anche se gli eventi arrivano piu' fitti
     let frame = 0;
