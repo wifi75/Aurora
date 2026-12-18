@@ -81,7 +81,7 @@ import { browserStorage } from '../lib/theme';
 import { applyCqPrefs, useCqPrefs } from '../lib/cqPrefs';
 import { useStation, useStatusPick } from '../state/station';
 import { toast, useToasts } from '../lib/toast';
-import { txAudioWarning } from '../lib/txAudio';
+import { txAudioEdgeHz, txAudioWarning } from '../lib/txAudio';
 import { stickyRxWindowRows } from '../lib/rxWindowRows';
 import { useNotifyView } from '../lib/notifyView';
 import { afterMark, markNow, NO_MARK, type ClearMark } from '../lib/windowClear';
@@ -175,7 +175,7 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   const transmittingNow = status?.transmitting ?? false;
   useEffect(() => {
     const warn = txAudioWarning(status?.tx_df, status?.mode);
-    if (transmittingNow && warn) toast(t(warn === 'high' ? 'tx.audioHigh' : 'tx.audioLow', { hz: status?.tx_df ?? 0 }), 'error');
+    if (transmittingNow && warn) toast(t(warn === 'high' ? 'tx.audioHigh' : 'tx.audioLow', { hz: status?.tx_df ?? 0, edge: txAudioEdgeHz(status?.tx_df, status?.mode, warn) }), 'error');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transmittingNow]);
   const decodes = useStation((s) => s.decodes);

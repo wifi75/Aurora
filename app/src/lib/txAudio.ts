@@ -17,3 +17,14 @@ export function txAudioWarning(txHz: number | null | undefined, mode: string | u
   if (start < TX_AUDIO_LOW_HZ) return 'low';
   return null;
 }
+
+/**
+ * Il bordo del segnale che ha fatto scattare l'avviso, in Hz interi: dove finisce (`high`) o dove comincia (`low`). Serve al testo dell'avviso:
+ * la frequenza Tx e' l'inizio del segnale, ma il segnale e' largo (FT8 circa 50 Hz), quindi con Tx a 2673 Hz arriva a 2723 Hz e l'avviso scatta
+ * anche se 2673 non supera 2700 (#225): dire solo la frequenza Tx faceva sembrare l'avviso sbagliato.
+ */
+export function txAudioEdgeHz(txHz: number | null | undefined, mode: string | undefined, warn: 'high' | 'low'): number {
+  const tx = txHz != null && Number.isFinite(txHz) ? txHz : 0;
+  const start = tx + signalStartOffsetHz(mode);
+  return Math.round(warn === 'high' ? start + signalBandwidthHz(mode) : start);
+}
