@@ -4,6 +4,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Adesso
 - [ ] 1.6.17 pubblicata (2026-12-14): CAT Hamlib riallineato (pacchetto E91C4EB3), SDR piu' leggero (rapporto 84D403C0), Tx6 DX/IOTA/POTA, colori piu' leggibili; avvisare il Portale - lo fa il proprietario
+- [ ] 1.6.31 in pubblicazione (2026-12-18): avvisare CT1BXX (#226, filtri del cluster nella finestra delle opzioni); Portale da aggiornare - avvisato dalla sessione di sviluppo
 - [ ] 1.6.30 pubblicata (2026-12-18): avvisare EA3CUU (#225, avviso dei 2700 Hz che ora dice dove arriva il segnale), rispondere a CT1BXX (#226, e' una richiesta da decidere); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.29 pubblicata (2026-12-18): avvisare Luc (#218, picco del sincronismo a 1200 Hz ben visibile nell'istogramma dei toni); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.28 pubblicata (2026-12-17): avvisare CO3TJ (#219, #220, #223 etichetta FOX e «Spegni Fox»; #222 finestra a parte che non si riapre), #221 (parziali in «Ricevute»), Luc (#218, 115 % e segnale rumoroso che non chiude l'immagine); Portale da aggiornare - lo fa il proprietario
@@ -111,7 +112,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Richieste da mostrare al proprietario
 
-- 🟡 (nuova, 2026-12-18, DA DECIDERE) CT1BXX (Manuel), #226 «DX Cluster options»: propone di nascondere le opzioni del cluster nella finestra e spostarle nella finestra «DX Cluster Options» che c'e' gia', per avere meno confusione e piu' spazio (due screenshot). Non implementata.
+- 🟢 (deciso dal proprietario il 2026-12-18, nella 1.6.31) CT1BXX (Manuel), #226 «DX Cluster options»: chiedeva meno comandi nel pannello DX Cluster e piu' spazio. Fatto: restano Banda, Modo, «Solo nuovi» e ricerca; Spotter, «I miei spot», «Senza skimmer» e «Apri la pagina del modo» sono nella finestra «Opzioni del DX Cluster», con «Filtri nelle opzioni: N» in alto se uno e' acceso. Manuel aveva avuto risposta (2026-12-18): da avvisare a versione pubblicata.
 - 🟢 (deciso dal proprietario il 2026-12-18, PUBBLICATO nella 1.6.29) Luc, #218 (2026-12-18): con la 1.6.27/1.6.28 dice che la ricezione SSTV e' molto piu' stabile (provera' stasera sugli 80 m). Chiede che nella cascata/istogramma SSTV il picco del sincronismo a 1200 Hz si veda piu' forte, come nell'altro programma (nel suo screenshot Aurora quasi non lo mostra). E' solo la vista: l'istogramma dei toni in `SstvTuning.tsx` mostra il tempo passato su ogni frequenza e il sincronismo (9 ms su ~430 ms di riga) pesa poco; il decodificatore NON usa quella vista. Idea: pesare o evidenziare il picco di 1200 Hz (picco tenuto, o scala propria per la barra del sincronismo). Risposto che e' annotata, nessuna promessa.
 
 - 🟢 (deciso dal proprietario il 2026-12-17, PUBBLICATO nella 1.6.28) Luc, #218 (2026-12-17): luminosita' e contrasto SSTV in ricezione dovrebbero PARTIRE da circa 115 % (con 115 % su entrambi l'immagine somiglia a quella dell'altro programma), anche in diretta, invece di 100 %. I cursori gia' funzionano dal vivo e il valore si ricorda; si tratta solo di cambiare il valore di partenza (o il massimo del cursore). Risposto che ne decidi tu.

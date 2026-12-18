@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-18: versione 1.6.30, PUBBLICATA il 2026-12-18 (avviso della frequenza audio Tx: ora dice dove arriva davvero il segnale, #225).
+Stato al 2026-12-18: versione 1.6.31, IN PUBBLICAZIONE il 2026-12-18 (DX Cluster: barra dei filtri piu' corta, filtri nella finestra delle opzioni, #226).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

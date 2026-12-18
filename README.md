@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.30: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.31: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.31**: DX Cluster panel: the filter bar is shorter (Band, Mode, “New only” and search); Spotter, “My spots”, “No skimmers” and “Open the mode page” moved to the “DX Cluster options” window, with a note at the top when one is on (#226); minor bug fixes.
 - **1.6.30**: the Tx audio warning (outside 200-2700 Hz) now tells where the signal really reaches, so it no longer looks wrong with a Tx at 2673 Hz (#225); minor bug fixes.
 - **1.6.29**: SSTV: the 1200 Hz sync peak is clearly visible in the tone histogram, with its own limited scale (“×gain” label), a held peak and a green marker; without sync the noise is not boosted (#218); minor bug fixes.
 - **1.6.28**: Transmit panel: red “FOX” label and, on protected frequencies, a warning with a “Turn Fox off” button (#219, #220, #223); a detached window put back in place no longer reopens at every start (#222); SSTV: a noisy but continuous signal no longer closes the picture after 2 s of dirty lines, brightness and contrast start at 115 %, partial pictures stay in their place in “Received” (#218, #221); minor bug fixes.

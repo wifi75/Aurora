@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.30: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.31: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.31**: pannello DX Cluster: la barra dei filtri è più corta (Banda, Modo, «Solo nuovi» e ricerca); Spotter, «I miei spot», «Senza skimmer» e «Apri la pagina del modo» sono passati nella finestra «Opzioni del DX Cluster», con un avviso in alto quando uno è acceso (#226); correzioni di bug minori.
 - **1.6.30**: l’avviso sulla frequenza audio Tx (fuori da 200-2700 Hz) ora dice dove arriva davvero il segnale, e non sembra più sbagliato con Tx a 2673 Hz (#225); correzioni di bug minori.
 - **1.6.29**: SSTV: il picco del sincronismo a 1200 Hz si vede bene nell’istogramma dei toni, con una scala propria limitata (etichetta «×guadagno»), il picco tenuto e il segno verde; senza sincronismo il rumore non viene ingrandito (#218); correzioni di bug minori.
 - **1.6.28**: pannello Trasmissione: etichetta rossa «FOX» e, sulle frequenze protette, avviso con il pulsante «Spegni Fox» (#219, #220, #223); una finestra a parte rimessa al suo posto non si riapre più a ogni avvio (#222); SSTV: un segnale rumoroso ma continuo non chiude più l’immagine dopo 2 s di righe sporche, luminosità e contrasto partono da 115 %, le immagini parziali restano al loro posto in «Ricevute» (#218, #221); correzioni di bug minori.

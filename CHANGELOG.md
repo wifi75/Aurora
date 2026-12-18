@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.31 - 2026-12-18
+
+### Modificato
+
+- Pannello DX Cluster (#226 CT1BXX): la barra dei filtri e' piu' corta, restano Banda, Modo, «Solo nuovi» e la ricerca. Spotter (chi manda lo spot), «I miei spot», «Senza skimmer» e «Apri la pagina del modo» passano nella finestra «Opzioni del DX Cluster» (la rotella), nel riquadro «Filtri»; con uno acceso, in alto compare «Filtri nelle opzioni: N». I filtri si condividono fra pannello e finestra (`lib/clusterFilters.ts`) e le scelte gia' fatte restano valide. Nella vista del contest non cambia niente.
+- Correzioni di bug minori e piccoli miglioramenti.
+
 ## 1.6.30 - 2026-12-18
 
 ### Corretto

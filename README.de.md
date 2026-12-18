@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.30: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.31: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.31**: DX-Cluster-Feld: Die Filterleiste ist kürzer (Band, Modus, „Nur neue“ und Suche); Spotter, „Meine Spots“, „Ohne Skimmer“ und „Modusseite öffnen“ sind ins Fenster „DX-Cluster-Optionen“ gewandert, mit einem Hinweis oben, wenn einer eingeschaltet ist (#226); kleinere Fehlerbehebungen.
 - **1.6.30**: Die Warnung zur Tx-Audiofrequenz (außerhalb von 200-2700 Hz) nennt jetzt, wo das Signal wirklich endet, und wirkt bei Tx 2673 Hz nicht mehr falsch (#225); kleinere Fehlerbehebungen.
 - **1.6.29**: SSTV: die Synchronisationsspitze bei 1200 Hz ist im Tonhistogramm gut zu sehen, mit eigener begrenzter Skala (Anzeige „×Verstärkung“), gehaltener Spitze und grüner Markierung; ohne Synchronisation wird das Rauschen nicht vergrößert (#218); kleinere Fehlerbehebungen.
 - **1.6.28**: Sendefeld: rotes „FOX“-Kennzeichen und auf geschützten Frequenzen ein Hinweis mit der Taste „Fox ausschalten“ (#219, #220, #223); ein zurückgesetztes separates Fenster öffnet sich nicht mehr bei jedem Start (#222); SSTV: ein verrauschtes, aber durchgehendes Signal schließt das Bild nicht mehr nach 2 s unsauberer Zeilen, Helligkeit und Kontrast starten bei 115 %, Teilbilder bleiben an ihrem Platz in „Empfangen“ (#218, #221); kleinere Fehlerbehebungen.
