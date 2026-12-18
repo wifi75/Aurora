@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-18, versione 1.6.30, IN PUBBLICAZIONE il 2026-12-18 (avviso della frequenza audio Tx: ora dice dove arriva davvero il segnale, #225).
+Stato al 2026-12-18, versione 1.6.30, PUBBLICATA il 2026-12-18 (avviso della frequenza audio Tx: ora dice dove arriva davvero il segnale, #225).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

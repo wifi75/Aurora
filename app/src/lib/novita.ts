@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.30',
-    released: '2026-12-18T22:00:00Z',
+    released: '2026-12-18T20:43:35Z',
     kind: 'fixed',
     title: [
       "Avviso sui 2700 Hz: ora dice dove arriva il segnale",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.30',
-    released: '2026-12-18T22:00:00Z',
+    released: '2026-12-18T20:43:35Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",

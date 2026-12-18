@@ -4,7 +4,7 @@ Si aggiorna a ogni chiusura: `[x]` = fatto. Elenco lungo e tecnico: `docs/mancan
 
 ## Adesso
 - [ ] 1.6.17 pubblicata (2026-12-14): CAT Hamlib riallineato (pacchetto E91C4EB3), SDR piu' leggero (rapporto 84D403C0), Tx6 DX/IOTA/POTA, colori piu' leggibili; avvisare il Portale - lo fa il proprietario
-- [ ] 1.6.30 in pubblicazione (2026-12-18): avvisare EA3CUU (#225, avviso dei 2700 Hz che ora dice dove arriva il segnale), rispondere a CT1BXX (#226, e' una richiesta da decidere); Portale da aggiornare - lo fa il proprietario
+- [ ] 1.6.30 pubblicata (2026-12-18): avvisare EA3CUU (#225, avviso dei 2700 Hz che ora dice dove arriva il segnale), rispondere a CT1BXX (#226, e' una richiesta da decidere); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.29 pubblicata (2026-12-18): avvisare Luc (#218, picco del sincronismo a 1200 Hz ben visibile nell'istogramma dei toni); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.28 pubblicata (2026-12-17): avvisare CO3TJ (#219, #220, #223 etichetta FOX e «Spegni Fox»; #222 finestra a parte che non si riapre), #221 (parziali in «Ricevute»), Luc (#218, 115 % e segnale rumoroso che non chiude l'immagine); Portale da aggiornare - lo fa il proprietario
 - [ ] 1.6.27 pubblicata (2026-12-17): avvisare Luc (#218, regolazione AUTO del volume d'ingresso ferma durante l'ascolto SSTV; immagine che non si chiude per un'evanescenza con i segnali deboli); Portale da aggiornare - lo fa il proprietario
