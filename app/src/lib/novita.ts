@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.29',
-    released: '2026-12-18T20:00:00Z',
+    released: '2026-12-18T16:38:00Z',
     kind: 'changed',
     title: [
       "SSTV: picco del sincronismo ben visibile nell’istogramma",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.29',
-    released: '2026-12-18T20:00:00Z',
+    released: '2026-12-18T16:38:00Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
