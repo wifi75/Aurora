@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.29: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.30: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.30**: o aviso da frequência de áudio Tx (fora de 200-2700 Hz) agora diz onde o sinal chega mesmo, e já não parece errado com Tx a 2673 Hz (#225); correções de erros menores.
 - **1.6.29**: SSTV: o pico do sincronismo a 1200 Hz vê-se bem no histograma dos tons, com uma escala própria limitada (etiqueta «×ganho»), o pico mantido e a marca verde; sem sincronismo o ruído não é ampliado (#218); correções de erros menores.
 - **1.6.28**: painel Transmissão: etiqueta vermelha «FOX» e, nas frequências protegidas, um aviso com o botão «Desligar Fox» (#219, #220, #223); uma janela à parte reposta no seu lugar já não se reabre a cada arranque (#222); SSTV: um sinal com ruído mas contínuo já não fecha a imagem após 2 s de linhas sujas, brilho e contraste começam em 115 %, as imagens parciais ficam no seu lugar em «Recebidas» (#218, #221); correções de erros menores.
 - **1.6.27**: SSTV: com a escuta SSTV ligada, o ajuste AUTO do volume de entrada fica parado, e com sinais fracos a imagem já não é abandonada por um desvanecimento de alguns segundos (#218); correções de erros menores.

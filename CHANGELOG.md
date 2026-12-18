@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.30 - 2026-12-18
+
+### Corretto
+
+- Avviso della frequenza audio Tx fuori da 200-2700 Hz (#225 EA3CUU): il controllo conta la larghezza del modo (FT8 circa 44 Hz, quindi con Tx a 2673 Hz il segnale arriva a 2717 Hz) ma il testo diceva solo la frequenza Tx e sembrava sbagliato. Ora dice dove arriva davvero il segnale (o dove comincia, sotto i 200 Hz), nel messaggio rosso e nel suggerimento del campo Tx, nelle sei lingue piu' nl e ru. Il calcolo non cambia.
+- Correzioni di bug minori e piccoli miglioramenti.
+
 ## 1.6.29 - 2026-12-18
 
 ### Modificato
