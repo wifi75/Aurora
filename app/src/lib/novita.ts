@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.31',
-    released: '2026-12-18T22:50:00Z',
+    released: '2026-12-18T22:46:47Z',
     kind: 'changed',
     title: [
       "DX Cluster: più spazio agli spot, filtri nelle opzioni",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.31',
-    released: '2026-12-18T22:50:00Z',
+    released: '2026-12-18T22:46:47Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
