@@ -12,6 +12,7 @@ export const clusterOptsStrings = {
   'cop.expire': ['Gli spot spariscono dopo', 'Spots disappear after', 'Spots verschwinden nach', 'Les spots disparaissent après', 'Los spots desaparecen después de', 'Os spots desaparecem após'],
   'cop.never': ['mai (finché li tiene il cluster)', 'never (while the cluster keeps them)', 'nie (solange der Cluster sie hält)', 'jamais (tant que le cluster les garde)', 'nunca (mientras el cluster los mantiene)', 'nunca (enquanto o cluster os mantiver)'],
   'cop.minutes': ['{n} minuti', '{n} minutes', '{n} Minuten', '{n} minutes', '{n} minutos', '{n} minutos'],
+  'cop.filters': ['Filtri', 'Filters', 'Filter', 'Filtres', 'Filtros', 'Filtros'],
   'cop.columns': ['Colonne da mostrare', 'Columns to show', 'Anzuzeigende Spalten', 'Colonnes à afficher', 'Columnas a mostrar', 'Colunas a mostrar'],
   'cluster.rotor.noGrid': ['Il rotore non sa dove sei: manca il tuo locatore.', 'The rotator does not know where you are: your locator is missing.', 'Der Rotor weiß nicht, wo du bist: dein Locator fehlt.', 'Le rotor ne sait pas où tu es : ton locator manque.', 'El rotor no sabe dónde estás: falta tu locator.', 'O rotor não sabe onde estás: falta o teu locator.'],
   'cluster.rotor.noPos': ['Non so dov’è {call}: niente locatore né paese.', 'I do not know where {call} is: no locator or country.', 'Ich weiß nicht, wo {call} ist: kein Locator, kein Land.', 'Je ne sais pas où est {call} : ni locator ni pays.', 'No sé dónde está {call}: sin locator ni país.', 'Não sei onde está {call}: sem locator nem país.'],

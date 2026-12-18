@@ -9,6 +9,7 @@ import { bearingDeg, gridCenter, type Point } from '../lib/geo';
 import { normalizeAz } from '../lib/rotator';
 import { CLUSTER_COLUMNS, useClusterOptions, type ClusterColumn, type ClusterOptions } from '../lib/clusterOptions';
 import { CLUSTER_COL_EM, CLUSTER_COLS_KEY } from '../lib/clusterColumns';
+import { hiddenFilterCount, readFilters, useSharedClusterFilters } from '../lib/clusterFilters';
 import { ColumnsMenu, MovableColGroup, MovableTh, useMovableColumns } from './MovableColumns';
 import { dxpedState, today } from './DxpedPanel';
 import { inkFor, useDxpedColor } from '../lib/dxpedColor';
@@ -17,7 +18,7 @@ import { MultiPick } from './MultiPick';
 import { SpotDialog } from './digi/SpotDialog';
 import { ClusterOptionsDialog, ClusterOptionsFields } from './digi/ClusterOptionsDialog';
 import { Icon } from './Icon';
-import { filterSpots, spotAge, toList, withoutOwnSpots, isSkimmer, type SpotFilters } from '../lib/cluster';
+import { filterSpots, spotAge, withoutOwnSpots, isSkimmer, type SpotFilters } from '../lib/cluster';
 import { formatKhz, formatKhzWhole } from '../lib/format';
 import { flagCode } from '../lib/flags';
 import { CallsignTip, prefetchCallsigns, TextTip } from './CallsignTip';
@@ -25,33 +26,20 @@ import { CallMenu, callMenuAt, type CallMenuState } from './CallMenu';
 import { cleanCall } from '../lib/callsignPage';
 import { BAND_NAMES, bandOf } from '../lib/format';
 import { replyErrorMessage } from '../lib/replyError';
-import { browserStorage } from '../lib/theme';
 import { wishReason } from '../lib/wishlist';
 import { parseSpotSplit, useSplitDxEnabled, type SpotSplit } from '../lib/spotSplit';
 import { useStation, useStatusPick } from '../state/station';
 import { useWishlist } from '../state/wishlist';
 import '../styles/cluster-grid.css';
 
-const KEY = 'aurora-cluster-filters';
 const MODES = ['DIGI', 'FT8', 'FT4', 'CW', 'SSB', 'FM', 'RTTY', 'PSK', 'JS8', 'VARA', 'SSTV', 'JT65', 'Q65', 'MSK144', 'WSPR'] as const;
 
 /** Il titolo di ogni colonna e, per alcune, la spiegazione. */
 const COL_LABEL: Record<ClusterColumn, Key> = { de: 'cluster.col.by', freq: 'cluster.col.freq', dx: 'cluster.col.call', country: 'cluster.col.country', mode: 'cluster.col.mode', comment: 'cluster.col.comment', time: 'cluster.col.time' };
 const COL_TIP: Partial<Record<ClusterColumn, Key>> = { de: 'tip.ui.clusterBy', comment: 'tip.ui.clusterComment' };
 
-/** I filtri banda/modo salvati nel riquadro cluster del PC (li usa anche il telefono). */
-export function readFilters(): SpotFilters {
-  const defaults: SpotFilters = { bands: [], modes: [], search: '', spotters: [], newOnly: false, showOwn: false, hideSkimmers: false };
-  try {
-    const raw = browserStorage()?.getItem(KEY);
-    if (!raw) return defaults;
-    const p = JSON.parse(raw) as { bands?: unknown; band?: unknown; modes?: unknown; mode?: unknown; spotters?: unknown; newOnly?: unknown; showOwn?: unknown; hideSkimmers?: unknown };
-    // le versioni precedenti salvavano una sola banda e un solo modo
-    return { bands: toList(p.bands ?? p.band), modes: toList(p.modes ?? p.mode), search: '', spotters: toList(p.spotters), newOnly: p.newOnly === true, showOwn: p.showOwn === true , hideSkimmers: p.hideSkimmers === true };
-  } catch {
-    return defaults;
-  }
-}
+// i filtri si leggono e si salvano in lib/clusterFilters (li condivide con la finestra delle opzioni); qui restano per chi li importa da sempre
+export { readFilters };
 
 /**
  * Porta la radio sulla frequenza esatta di uno spot (kHz -> Hz), cambiando prima il modo se lo spot e' FT4 o FT8 e si e' nell'altro:
@@ -136,7 +124,7 @@ export function activeFilters(f: SpotFilters): number {
 }
 
 /** I quattro filtri del cluster (banda, modo, chi manda lo spot, solo nuovi): nella barra o, nella vista contest, nel pannello dell'ingranaggio. */
-function FilterPickers({ filters, change }: { filters: SpotFilters; change(next: SpotFilters): void }) {
+function FilterPickers({ filters, change, compact = false }: { filters: SpotFilters; change(next: SpotFilters): void; compact?: boolean }) {
   const [openPage, setOpenPage] = useState(readOpenModePage);
   const t = useT();
   return (
@@ -155,6 +143,9 @@ function FilterPickers({ filters, change }: { filters: SpotFilters; change(next:
         selected={filters.modes}
         onChange={(modes) => change({ ...filters, modes })}
       />
+      {/* nella barra del riquadro (compact) restano banda, modo e «solo nuovi»: il resto sta nella finestra delle opzioni del cluster (#226) */}
+      {compact ? null : (
+        <>
       {/* chi manda lo spot: il proprio continente o quelli scelti (Luc ON7KEC: gli spot degli europei dicono cosa si sente qui) */}
       <MultiPick
         label={t('cluster.filter.spotter')}
@@ -163,9 +154,13 @@ function FilterPickers({ filters, change }: { filters: SpotFilters; change(next:
         selected={filters.spotters ?? []}
         onChange={(spotters) => change({ ...filters, spotters })}
       />
+        </>
+      )}
       <button type="button" className={`glass chip${filters.newOnly ? ' glass--on' : ''}`} aria-pressed={filters.newOnly === true} title={t('tip.cluster.newOnly')} onClick={() => change({ ...filters, newOnly: !filters.newOnly })}>
         {t('cluster.filter.newOnly')}
       </button>
+      {compact ? null : (
+        <>
       <button type="button" className={`glass chip${filters.showOwn ? ' glass--on' : ''}`} aria-pressed={filters.showOwn === true} title={t('tip.cluster.showOwn')} onClick={() => change({ ...filters, showOwn: !filters.showOwn })}>
         {t('cluster.filter.showOwn')}
       </button>
@@ -175,6 +170,8 @@ function FilterPickers({ filters, change }: { filters: SpotFilters; change(next:
       <button type="button" className={`glass chip${openPage ? ' glass--on' : ''}`} aria-pressed={openPage} title={t('tip.cluster.openPage')} onClick={() => { writeOpenModePage(!openPage); setOpenPage(!openPage); }}>
         {t('cluster.openPage')}
       </button>
+        </>
+      )}
     </>
   );
 }
@@ -291,7 +288,7 @@ function ClusterPanelInner({ onSpot, options, contest }: { onSpot?: SpotHandler;
   // lo Split DX scritto nel commento di ogni spot, letto una volta sola per ogni lista arrivata (non a ogni ridisegno, per ogni riga)
   const spotList = cluster.data?.spots;
   const splits = useMemo(() => new Map((spotList ?? []).map((s) => [s.id, parseSpotSplit(s.comment, s.freq_khz, s.mode)] as const)), [spotList]);
-  const [filters, setFilters] = useState<SpotFilters>(readFilters);
+  const [filters, change, setFilters] = useSharedClusterFilters();
   const wishlist = useWishlist((s) => s.list);
   // ordine e larghezze delle colonne: si cambiano trascinando i titoli e restano ricordati su questo dispositivo (la chiave di sempre)
   const cols = useMovableColumns({ storageKey: CLUSTER_COLS_KEY, columns: CLUSTER_COLUMNS, defaultEm: CLUSTER_COL_EM, elastic: 'comment', hidden: options?.hidden });
@@ -307,15 +304,6 @@ function ClusterPanelInner({ onSpot, options, contest }: { onSpot?: SpotHandler;
     const visible = filterSpots(visibleSpots, filters, myBand, status?.own_continent);
     prefetchCallsigns(visible.flatMap((s) => [s.dx_call, s.spotter]));
   }, [visibleSpots, filters, myBand, status?.own_continent]);
-  const change = (next: SpotFilters) => {
-    setFilters(next);
-    try {
-      browserStorage()?.setItem(KEY, JSON.stringify({ bands: next.bands, modes: next.modes, spotters: next.spotters ?? [], newOnly: next.newOnly === true, showOwn: next.showOwn === true, hideSkimmers: next.hideSkimmers === true }));
-    } catch {
-      // senza archivio i filtri non si ricordano, ma la finestra funziona lo stesso
-    }
-  };
-
   // come Attivita' di banda: lo spot nuovo arriva in cima e la lista torna subito in cima per mostrarlo
   const body = useRef<HTMLTableSectionElement | null>(null);
   const newestSpot = visibleSpots[0]?.id ?? null;
@@ -546,9 +534,15 @@ function ClusterPanelInner({ onSpot, options, contest }: { onSpot?: SpotHandler;
       <div className={`cluster-bar${contest ? ' cluster-bar--ctw' : ''}`} title={contest ? undefined : t('tip.cluster.filters')}>
         {contest ? null : (
           <>
-            <FilterPickers filters={filters} change={change} />
+            <FilterPickers filters={filters} change={change} compact />
             <input type="search" title={t('tip.ui.search')} aria-label={t('cluster.filter.search')} placeholder={t('cluster.filter.search')} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
           </>
+        )}
+        {contest || hiddenFilterCount(filters) === 0 ? null : (
+          // i filtri della finestra delle opzioni non si vedono nella barra: se ce n'e' uno acceso la lista e' piu' corta del solito e va detto
+          <span className="cluster-hidden muted" role="status" title={t('cluster.hiddenFiltersTip')}>
+            {t('cluster.hiddenFilters', { n: hiddenFilterCount(filters) })}
+          </span>
         )}
         {contest ? null : (
           <span className={`cluster-link muted${linked === 0 ? ' cluster-link--down' : ''}`}>

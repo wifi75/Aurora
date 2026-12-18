@@ -151,6 +151,7 @@ html[data-theme='light'] .digi-log-table--completa tbody tr.digi-log-cur td { ba
 .cop-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .cop-radio { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.1rem 0; }
 .cop-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cop-sub { margin: 0.1rem 0 0.2rem; font-size: 0.85em; font-weight: 600; }
 .cop-hint { margin: 0.2rem 0 0; font-size: 0.85em; color: var(--text-muted, #9aa7c4); }
 .cop-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1rem; }
 .cop-dialog label.cop-radio { flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 0.6rem; }

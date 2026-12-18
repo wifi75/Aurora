@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { CLUSTER_COLUMNS, EXPIRE_CHOICES, type ClusterColumn, type ClusterOptions } from '../../lib/clusterOptions';
+import { ClusterFilterFields } from './ClusterFilterFields';
 
 interface Props {
   options: ClusterOptions;
@@ -104,6 +105,7 @@ export function ClusterOptionsDialog({ options, onChange, onClose }: Props) {
           </button>
         </header>
 
+        <ClusterFilterFields />
         <ClusterOptionsFields options={options} onChange={onChange} />
       </div>
     </div>

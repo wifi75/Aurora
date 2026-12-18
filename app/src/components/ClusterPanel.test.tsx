@@ -27,6 +27,7 @@ vi.mock('../api/client', () => ({
 import { ApiError, deleteSplitDx, getClusterSpots, getSplitDx, postFrequency, postSplitDx } from '../api/client';
 import { useStation } from '../state/station';
 import { ClusterPanel } from './ClusterPanel';
+import { ClusterFilterFields } from './digi/ClusterFilterFields';
 
 const spot = (id: number, call: string, band: string, mode: string, country: string): ClusterSpot => ({
   id, received_ms: Date.now(), server: 'Prova', spotter: 'W3LPL', freq_khz: 14074, dx_call: call, comment: 'FT8 -10 dB', time_utc: '1234', grid: null, band, mode, country, continent: 'EU',
@@ -404,5 +405,57 @@ describe('ClusterPanel nella vista contest', () => {
     expect(screen.getByRole('dialog', { name: 'Filtri' })).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('dialog', { name: 'Filtri' })).toBeNull();
+  });
+});
+
+describe('ClusterPanel, filtri nella finestra delle opzioni (#226)', () => {
+  it('keeps only band, mode and new-only in the bar', async () => {
+    oneSpot();
+    show();
+    expect(await screen.findByText('JA1ABC')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solo nuovi' })).toBeInTheDocument();
+    for (const name of ['Senza skimmer', 'I miei spot', 'Apri la pagina del modo']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByText(/Filtri nelle opzioni/)).toBeNull();
+  });
+
+  it('says in the bar when a filter that lives in the options window is on', async () => {
+    localStorage.setItem('aurora-cluster-filters', JSON.stringify({ hideSkimmers: true, showOwn: true }));
+    oneSpot();
+    show();
+    expect(await screen.findByText('Filtri nelle opzioni: 2')).toBeInTheDocument();
+  });
+
+  it('a filter changed in the options window reaches the panel and is remembered', async () => {
+    oneSpot();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClusterPanel />
+        <ClusterFilterFields />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('JA1ABC')).toBeInTheDocument();
+    expect(screen.queryByText(/Filtri nelle opzioni/)).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Senza skimmer' }));
+    expect(await screen.findByText('Filtri nelle opzioni: 1')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('aurora-cluster-filters') ?? '{}')).toMatchObject({ hideSkimmers: true });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Solo il mio continente' }));
+    expect(await screen.findByText('Filtri nelle opzioni: 2')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('aurora-cluster-filters') ?? '{}')).toMatchObject({ spotters: ['mine'] });
+  });
+
+  it('a search typed in the panel is not lost when a filter changes elsewhere, and is not saved', async () => {
+    oneSpot();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClusterPanel />
+        <ClusterFilterFields />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('JA1ABC')).toBeInTheDocument();
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'JA1' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I miei spot' }));
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('JA1'));
+    expect(localStorage.getItem('aurora-cluster-filters') ?? '').not.toContain('JA1');
   });
 });

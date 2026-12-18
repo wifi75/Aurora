@@ -60,6 +60,22 @@ export const clusterStrings = {
     'Ningún spot con estos filtros.',
     'Nenhum spot com estes filtros.',
   ],
+  'cluster.hiddenFilters': [
+    'Filtri nelle opzioni: {n}',
+    'Filters in the options: {n}',
+    'Filter in den Optionen: {n}',
+    'Filtres dans les options : {n}',
+    'Filtros en las opciones: {n}',
+    'Filtros nas opções: {n}',
+  ],
+  'cluster.hiddenFiltersTip': [
+    'Hai acceso dei filtri (chi manda lo spot, i miei spot, senza skimmer) che non si vedono qui: sono nella rotella «Opzioni del DX Cluster». Per questo la lista può essere più corta.',
+    'You have filters on (who sent the spot, my spots, no skimmers) that are not shown here: they are in the “DX Cluster options” gear. That is why the list can be shorter.',
+    'Es sind Filter eingeschaltet (wer den Spot gesendet hat, meine Spots, ohne Skimmer), die hier nicht zu sehen sind: Sie stehen im Zahnrad „DX-Cluster-Optionen“. Deshalb kann die Liste kürzer sein.',
+    'Des filtres sont activés (qui a envoyé le spot, mes spots, sans skimmers) et ne se voient pas ici : ils sont dans la roue « Options du DX Cluster ». C’est pourquoi la liste peut être plus courte.',
+    'Tienes filtros activados (quién envía el spot, mis spots, sin skimmers) que no se ven aquí: están en la rueda «Opciones del DX Cluster». Por eso la lista puede ser más corta.',
+    'Tem filtros ligados (quem envia o spot, os meus spots, sem skimmers) que não se veem aqui: estão na roda «Opções do DX Cluster». Por isso a lista pode ser mais curta.',
+  ],
   'cluster.linked': [
     'Collegato a {n} su {m}',
     'Connected to {n} of {m}',

@@ -881,6 +881,13 @@ button.pill--warn:hover:not(:disabled) {
   color: #ffd23f;
 }
 
+/* #226: filtri accesi che stanno nella finestra delle opzioni, non nella barra */
+.cluster-hidden {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  cursor: help;
+}
+
 .cluster-table {
   width: 100%;
   border-collapse: collapse;
@@ -1118,7 +1125,8 @@ button.pill--warn:hover:not(:disabled) {
 
 .cluster-bar select,
 .cluster-bar input,
-.cluster-link {
+.cluster-link,
+.cluster-hidden {
   font-size: 0.64rem;
 }
 
