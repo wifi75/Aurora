@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.32',
-    released: '2026-12-19T00:00:00Z',
+    released: '2026-12-19T11:48:23Z',
     kind: 'changed',
     title: [
       "Guida: schermo piccolo e dimensione del testo",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.32',
-    released: '2026-12-19T00:00:00Z',
+    released: '2026-12-19T11:48:23Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
