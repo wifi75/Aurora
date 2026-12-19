@@ -1,12 +1,13 @@
 //! Segreti (la password di eQSL) protetti dal sistema, mai in chiaro nei file, nel registro o nelle risposte dell'API.
 //!
 //! Su Windows si usa la protezione dei dati dell'utente (DPAPI, `CryptProtectData`): il file contiene solo il testo cifrato e si puo' leggere soltanto
-//! dallo stesso utente di Windows, sullo stesso PC. Altrove la protezione non c'e' e il segreto non si puo' salvare (la voce resta spenta).
+//! dallo stesso utente di Windows, sullo stesso PC. Su Linux i segreti vengono conservati nel portachiavi del sistema via Secret Service
+//! (gnome-keyring, KWallet e servizi compatibili). Su macOS la protezione non e' ancora implementata.
 
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
 };
 
 /// Dove si tengono i segreti.
@@ -98,6 +99,93 @@ impl SecretStore for ProtectedFiles {
     }
 }
 
+/// Segreti nel portachiavi di sistema su Linux (Secret Service D-Bus: gnome-keyring, KWallet,
+/// ...), tramite il crate `secret-service` in modalita' bloccante. Gli attributi sono il
+/// servizio del programma e il nome del segreto; le voci stanno nella collezione predefinita
+/// dell'utente e sopravvivono a riavvii e disconnessioni.
+#[cfg(target_os = "linux")]
+pub struct LinuxKeyringSecrets;
+
+#[cfg(target_os = "linux")]
+const KEYRING_SERVICE: &str = "aurora";
+
+#[cfg(target_os = "linux")]
+fn keyring_attrs(name: &str) -> std::collections::HashMap<&str, &str> {
+    std::collections::HashMap::from([("service", KEYRING_SERVICE), ("username", name)])
+}
+
+#[cfg(target_os = "linux")]
+static KEYRING_SERVICE_CONNECTION: OnceLock<Mutex<Option<secret_service::blocking::SecretService>>> = OnceLock::new();
+
+#[cfg(target_os = "linux")]
+fn with_keyring<T>(operation: impl FnOnce(&secret_service::blocking::SecretService) -> Result<T, String>) -> Result<T, String> {
+    let connection = KEYRING_SERVICE_CONNECTION.get_or_init(|| Mutex::new(None));
+    let mut connection = connection.lock().map_err(|_| "connessione al portachiavi non disponibile".to_string())?;
+    if connection.is_none() {
+        *connection = Some(
+            secret_service::blocking::SecretService::connect(secret_service::EncryptionType::Plain)
+                .map_err(|e| e.to_string())?,
+        );
+    }
+    operation(connection.as_ref().expect("la connessione e' stata inizializzata"))
+}
+
+#[cfg(target_os = "linux")]
+fn unlock_if_needed(collection: &secret_service::blocking::Collection<'_>) -> Result<(), String> {
+    if collection.is_locked().map_err(|e| e.to_string())? {
+        collection.unlock().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+impl SecretStore for LinuxKeyringSecrets {
+    fn get(&self, name: &str) -> Option<String> {
+        with_keyring(|service| {
+            let collection = service.get_default_collection().map_err(|e| e.to_string())?;
+            unlock_if_needed(&collection)?;
+            let items = collection.search_items(keyring_attrs(name)).map_err(|e| e.to_string())?;
+            let item = items.into_iter().next().ok_or_else(|| "segreto non trovato".to_string())?;
+            String::from_utf8(item.get_secret().map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+        })
+        .ok()
+    }
+
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        with_keyring(|service| {
+            let collection = service.get_default_collection().map_err(|e| e.to_string())?;
+            unlock_if_needed(&collection)?;
+            if value.is_empty() {
+                // Cancellare un segreto che non c'e' non e' un errore.
+                for item in collection.search_items(keyring_attrs(name)).map_err(|e| e.to_string())? {
+                    item.delete().map_err(|e| e.to_string())?;
+                }
+                Ok(())
+            } else {
+                collection
+                    .create_item(&format!("{KEYRING_SERVICE}/{name}"), keyring_attrs(name), value.as_bytes(), true, "text/plain; charset=utf8")
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            }
+        })
+    }
+
+    fn has(&self, name: &str) -> bool {
+        with_keyring(|service| {
+            let collection = service.get_default_collection().map_err(|e| e.to_string())?;
+            let items = collection.search_items(keyring_attrs(name)).map_err(|e| e.to_string())?;
+            Ok(!items.is_empty())
+        })
+        .unwrap_or(false)
+    }
+
+    fn available(&self) -> bool {
+        // La collezione esistente basta per mostrare i campi; l'eventuale sblocco si fa
+        // solo quando Aurora deve leggere o salvare davvero un segreto.
+        with_keyring(|service| service.get_default_collection().map(|_| ()).map_err(|e| e.to_string())).is_ok()
+    }
+}
+
 /// Un testo in piu' che lega il segreto ad Aurora (stessa utenza, ma un altro programma non lo apre per caso).
 #[cfg(windows)]
 const ENTROPY: &[u8] = b"Aurora eQSL";
@@ -180,6 +268,24 @@ mod tests {
         s.set("eqsl", "").unwrap();
         assert!(!s.has("eqsl"));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_keyring_roundtrip_when_service_present() {
+        let s = LinuxKeyringSecrets;
+        if !s.available() {
+            assert!(
+                std::env::var_os("AURORA_REQUIRE_SECRET_SERVICE").is_none(),
+                "AURORA_REQUIRE_SECRET_SERVICE is set, but the Secret Service is unavailable"
+            );
+            return; // nessun servizio dei segreti in questa sessione: niente da provare
+        }
+        s.set("probe-aurora", "valore-di-prova").unwrap();
+        assert!(s.has("probe-aurora"));
+        assert_eq!(s.get("probe-aurora").as_deref(), Some("valore-di-prova"));
+        s.set("probe-aurora", "").unwrap();
+        assert!(!s.has("probe-aurora") && s.get("probe-aurora").is_none());
     }
 
     #[test]
