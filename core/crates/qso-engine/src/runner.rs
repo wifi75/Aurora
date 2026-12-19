@@ -2,7 +2,7 @@
 
 use std::{
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex, MutexGuard,
     },
     time::Duration,
@@ -282,20 +282,29 @@ fn sync_tx_switch(inner: &Inner) {
         }
         brain.tx_switch_step((switch.get)(), now)
     };
-    if let Some(on) = change
-        && !(switch.set)(on)
-    {
-        tracing::warn!("Abilita Tx non cambiato dalle automazioni: motore non disponibile");
+    if let Some(on) = change {
+        if (switch.set)(on) {
+            TX_SWITCH_WARNED.store(false, Ordering::Relaxed);
+        } else if !TX_SWITCH_WARNED.swap(true, Ordering::Relaxed) {
+            // una volta sola finche' il motore non e' di nuovo disponibile: senza motore (nessun ingresso audio) l'avviso usciva a ogni ciclo, migliaia di volte
+            tracing::warn!("Abilita Tx non cambiato dalle automazioni: motore non disponibile");
+        }
     }
 }
+
+/// L'avviso «motore non disponibile» di `sync_tx_switch` e' gia' uscito e il motore non ha ancora ripreso a rispondere.
+static TX_SWITCH_WARNED: AtomicBool = AtomicBool::new(false);
 
 /// Prima di una risposta o di un CQ automatico «Abilita Tx» deve essere acceso: il motore puo' averlo spento alla fine del QSO precedente.
 fn ensure_tx_enabled(inner: &Inner) {
     let Some(switch) = lock(&inner.tx_switch).clone() else { return };
-    if (switch.get)() != Some(true) && !(switch.set)(true) {
+    if (switch.get)() != Some(true) && !(switch.set)(true) && !TX_ENSURE_WARNED.swap(true, Ordering::Relaxed) {
         tracing::warn!("Abilita Tx non acceso prima della trasmissione automatica: motore non disponibile");
     }
 }
+
+/// Come [`TX_SWITCH_WARNED`], per l'avviso di `ensure_tx_enabled`.
+static TX_ENSURE_WARNED: AtomicBool = AtomicBool::new(false);
 
 /// Valuta i messaggi di un ciclo e manda la risposta al CQ scelto, se c'e'.
 fn flush(inner: &Inner, commands: &tokio::sync::mpsc::Sender<Command>, decodes: Vec<DecodedMessage>) {

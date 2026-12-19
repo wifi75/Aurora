@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Registro: l'avviso «Abilita Tx non cambiato dalle automazioni: motore non disponibile» (e quello simile prima della trasmissione automatica) esce una volta sola finche' il motore non risponde, invece che a ogni ciclo (in un pacchetto di assistenza si era ripetuto 4687 volte, con una chiavetta SDR e nessun ingresso audio). Da compilare e provare su GitHub: sul server non si compila il motore.
+
 ## 1.6.31 - 2026-12-18
 
 ### Modificato
