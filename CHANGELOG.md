@@ -4,6 +4,7 @@
 
 ### Corretto
 
+- Guida, pagina «Finestre a parte e disposizione»: spiega anche la dimensione del testo (Impostazioni › Generali, dal 60% al 160%, Ctrl +, Ctrl −, Ctrl 0) e la scala automatica per gli schermi piccoli, che c'erano gia' ma non erano scritte (#228). Sei lingue e fogli nl/ru.
 - Registro: l'avviso «Abilita Tx non cambiato dalle automazioni: motore non disponibile» (e quello simile prima della trasmissione automatica) esce una volta sola finche' il motore non risponde, invece che a ogni ciclo (in un pacchetto di assistenza si era ripetuto 4687 volte, con una chiavetta SDR e nessun ingresso audio). Da compilare e provare su GitHub: sul server non si compila il motore.
 
 ## 1.6.31 - 2026-12-18
