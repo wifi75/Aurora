@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-19: versione 1.6.33, IN PUBBLICAZIONE il 2026-12-19 (Contest: «Salva il file» apre Salva con nome e dice dove ha messo il Cabrillo, EDI o ADIF, #229).
+Stato al 2026-12-19: versione 1.6.33, PUBBLICATA il 2026-12-19 (Contest: «Salva il file» apre Salva con nome e dice dove ha messo il Cabrillo, EDI o ADIF, #229).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

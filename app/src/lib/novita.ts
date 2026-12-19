@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.33',
-    released: '2026-12-19T00:00:00Z',
+    released: '2026-12-19T15:31:40Z',
     kind: 'changed',
     title: [
       "Contest: «Salva il file» chiede dove salvare",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.33',
-    released: '2026-12-19T00:00:00Z',
+    released: '2026-12-19T15:31:40Z',
     kind: 'fixed',
     title: [
       "Correzioni di bug minori e piccoli miglioramenti",
