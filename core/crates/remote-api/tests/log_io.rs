@@ -627,3 +627,29 @@ async fn the_log_stats_are_aggregates_with_filters_countries_and_states() {
     assert_eq!(ft4["was"]["worked"], 0);
     status_is(&get(&s, "/api/v1/log/stats?year=abc").await, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn file_save_writes_the_text_where_the_operator_says_and_cleans_the_name() {
+    let dir = temp_dir("file-save");
+    let seen = Arc::new(std::sync::Mutex::new(String::new()));
+    let s = state().with_save_dialog_if(Some(save_into(dir.clone(), Arc::clone(&seen))));
+    let cookie = cookie_for(&s);
+    let body = r#"{"name":"C:\\cartelle\\ARRL-DX-CW.log","text":"START-OF-LOG: 3.0\nEND-OF-LOG:\n"}"#;
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/file-save").cookie(&cookie).via_loopback().json(body)).await;
+    status_is(&resp, StatusCode::OK);
+    let v = body_json(resp).await;
+    assert_eq!(v["cancelled"].as_bool(), Some(false));
+    assert_eq!(seen.lock().unwrap().clone(), "ARRL-DX-CW.log");
+    let written = std::fs::read_to_string(dir.join("scelto.log")).unwrap();
+    assert!(written.starts_with("START-OF-LOG: 3.0"), "{written}");
+    // dalla rete, vuoto o senza programma Windows: no
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/file-save").cookie(&cookie).json(body)).await;
+    status_is(&resp, StatusCode::FORBIDDEN);
+    let resp = call(&router(&s), req(Method::POST, "/api/v1/file-save").cookie(&cookie).via_loopback().json(r#"{"name":"a.log","text":""}"#)).await;
+    status_is(&resp, StatusCode::BAD_REQUEST);
+    let s2 = state();
+    let cookie2 = cookie_for(&s2);
+    let resp = call(&router(&s2), req(Method::POST, "/api/v1/file-save").cookie(&cookie2).via_loopback().json(body)).await;
+    status_is(&resp, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(&dir);
+}

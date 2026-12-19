@@ -4,7 +4,7 @@ import { ContestError } from '../../api/contest';
 import { getTextContestCabrillo, getTextContestScore, type TextContest, type TextContestScore } from '../../api/contestTesto';
 import { contestWindow } from '../../lib/textContest';
 import { multSummary } from '../../lib/contestEntry';
-import { saveText } from '../../lib/foxLog';
+import { saveTextAs } from '../../lib/saveFile';
 import { toast } from '../../lib/toast';
 import '../../styles/digi-contest.css';
 
@@ -26,8 +26,12 @@ export function useExportTextCabrillo() {
         toast(t('ctest.cabrilloEmpty'), 'info');
         return;
       }
-      saveText(r.nome, r.testo);
-      toast(t('ctest.cabrilloSaved', { name: r.nome, n: r.qso }), 'ok');
+      const out = await saveTextAs(r.nome, r.testo);
+      if (out.outcome === 'cancelled') {
+        toast(t('exp.cancelled'), 'info');
+        return;
+      }
+      toast(t('ctest.cabrilloSaved', { name: out.path ?? r.nome, n: r.qso }), 'ok');
       // i doppi restano nel file per scelta: si segnalano solo scambi vuoti e QSO fuori dalle date del contest
       const what = (r.avvisi ?? [])
         .map((a) => (a.codice === 'exch_sent' ? t('ctest.cabrilloW.exch_sent', { n: a.quanti }) : a.codice === 'exch_rcvd' ? t('ctest.cabrilloW.exch_rcvd', { n: a.quanti }) : a.codice === 'outside' ? t('ctest.cabrilloW.outside', { n: a.quanti }) : ''))

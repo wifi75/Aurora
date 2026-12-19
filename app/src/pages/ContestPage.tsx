@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { getControls, postControl, postCq, postFrequency, postHalt, postMode, postReply, postTxMessage, postTxText } from '../api/client';
+import { ApiError, getControls, postControl, postCq, postFrequency, postHalt, postMode, postReply, postTxMessage, postTxText } from '../api/client';
 import {
   attivaContest,
   azzeraLog,
@@ -26,7 +26,7 @@ import {
 } from '../api/contest';
 import type { DecodedMessage } from '../api/schemas';
 import { localeOf, useLang, useT, type Key, type T } from '../i18n';
-import { saveText } from '../lib/foxLog';
+import { saveTextAs } from '../lib/saveFile';
 import { toast } from '../lib/toast';
 import { useEngineTx } from '../state/engineTx';
 import { useStation } from '../state/station';
@@ -1468,6 +1468,17 @@ function ModaleExport({ t, s, chiudi }: { t: T; s?: ContestStato; chiudi: () => 
       .then(setE)
       .catch((x: unknown) => toast(String(x), 'error'));
   }, [formato, banda]);
+  /** Nel programma Windows apre «Salva con nome» e dice dove ha messo il file; da un browser lo scarica. */
+  const salvaFile = async (nome: string, testo: string) => {
+    try {
+      const r = await saveTextAs(nome, testo);
+      if (r.outcome === 'saved') toast(t('file.saved', { path: r.path ?? nome }), 'ok');
+      else if (r.outcome === 'cancelled') toast(t('exp.cancelled'), 'info');
+      else toast(t('file.downloaded', { name: nome }), 'info');
+    } catch (x) {
+      toast(x instanceof ApiError && x.code === 'save_busy' ? t('exp.busy') : t('contest.err', { e: x instanceof Error ? x.message : String(x) }), 'error');
+    }
+  };
   return (
     <Modale titolo={t('contest.exp.title')} chiudi={chiudi} t={t}>
       <div className="ctc-actions">
@@ -1487,7 +1498,7 @@ function ModaleExport({ t, s, chiudi }: { t: T; s?: ContestStato; chiudi: () => 
             ))}
           </select>
         ) : null}
-        <button type="button" className="ctc-btn ctc-btn--on" disabled={!e} onClick={() => e && saveText(e.nome, e.testo)}>
+        <button type="button" className="ctc-btn ctc-btn--on" disabled={!e} onClick={() => e && void salvaFile(e.nome, e.testo)}>
           {t('contest.exp.save')}
         </button>
         {e?.invio_url ? (

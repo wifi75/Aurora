@@ -2135,6 +2135,13 @@ export async function chooseLog4omDb(): Promise<Log4omDb | { cancelled: true }> 
   return (await (await request('/log4om-db/choose', { method: 'POST' })).json()) as Log4omDb | { cancelled: true };
 }
 
+export type FileSaveResult = { ok: true; cancelled: true } | { ok: true; cancelled: false; path: string };
+
+/** Salva un testo con la finestra «Salva con nome» del programma Windows (solo dal PC stesso): `POST /api/v1/file-save`. */
+export async function saveFileAs(name: string, text: string): Promise<FileSaveResult> {
+  return (await (await request('/file-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, text }) })).json()) as FileSaveResult;
+}
+
 export type LogSaveResult = { ok: true; cancelled: true } | { ok: true; cancelled: false; path: string; count: number };
 
 /** Salva i QSO scelti (o tutti) con la finestra «Salva con nome» del programma Windows. */

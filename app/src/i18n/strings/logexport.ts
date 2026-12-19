@@ -87,6 +87,8 @@ export const logExportStrings = {
   ],
   'exp.saving': ['Scegli dove salvare nella finestra di Windows…', 'Choose where to save in the Windows window…', 'Wähle im Windows-Fenster den Speicherort…', 'Choisis où enregistrer dans la fenêtre de Windows…', 'Elige dónde guardar en la ventana de Windows…', 'Escolhe onde guardar na janela do Windows…'],
   'exp.saved': ['Salvati {n} QSO in {path}', 'Saved {n} QSOs to {path}', '{n} QSOs gespeichert in {path}', '{n} QSO enregistrés dans {path}', '{n} QSO guardados en {path}', '{n} QSO guardados em {path}'],
+  'file.saved': ['Salvato in {path}', 'Saved to {path}', 'Gespeichert in {path}', 'Enregistré dans {path}', 'Guardado en {path}', 'Guardado em {path}'],
+  'file.downloaded': ['{name} scaricato: lo trovi nella cartella dei download.', '{name} downloaded: look in your downloads folder.', '{name} heruntergeladen: Du findest es im Download-Ordner.', '{name} téléchargé : il est dans le dossier des téléchargements.', '{name} descargado: está en la carpeta de descargas.', '{name} transferido: está na pasta das transferências.'],
   'exp.cancelled': ['Salvataggio annullato.', 'Saving cancelled.', 'Speichern abgebrochen.', 'Enregistrement annulé.', 'Guardado cancelado.', 'Gravação cancelada.'],
   'exp.busy': [
     'La finestra di salvataggio è già aperta.',

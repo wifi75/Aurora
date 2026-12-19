@@ -94,6 +94,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/log/qsl/mark", post(crate::qsl_manager_api::qsl_mark))
         .route("/api/v1/log/export.adi", get(log_export))
         .route("/api/v1/log/export-save", post(log_export_save))
+        .route("/api/v1/file-save", post(file_save).layer(axum::extract::DefaultBodyLimit::max(FILE_SAVE_MAX_BYTES)))
         .route("/api/v1/pota/activation/export", post(crate::pota_api::activation_export))
         .route("/api/v1/log4om-db", get(log4om_db_get).put(log4om_db_put))
         .route("/api/v1/log4om-db/choose", post(log4om_db_choose))
@@ -3549,6 +3550,68 @@ async fn log_export_save(State(state): State<AppState>, _: Authed, Peer(peer): P
         Some(path) => {
             tracing::info!("log ADIF salvato: {count} QSO in {}", path.display());
             json!({ "ok": true, "cancelled": false, "path": path.display().to_string(), "count": count })
+        }
+        None => json!({ "ok": true, "cancelled": true }),
+    }))
+}
+
+/// Il testo piu' grande che `POST /api/v1/file-save` accetta (un Cabrillo di un contest grande sta in meno di 2 MB).
+const FILE_SAVE_MAX_BYTES: usize = 8 * 1024 * 1024;
+
+#[derive(Deserialize)]
+struct FileSaveBody {
+    /// Il nome proposto: conta solo il nome del file (cartelle e simboli vietati da Windows si tolgono).
+    name: String,
+    /// Il contenuto del file, testo.
+    text: String,
+}
+
+/// Il nome del file senza cartelle e senza i simboli che Windows non accetta; vuoto diventa `aurora.txt`.
+fn plain_file_name(name: &str) -> String {
+    let last = name.rsplit(['/', '\\']).next().unwrap_or("");
+    let clean: String = last.chars().filter(|c| !c.is_control() && !matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|')).take(120).collect();
+    let clean = clean.trim().trim_matches('.').to_string();
+    if clean.is_empty() { "aurora.txt".to_string() } else { clean }
+}
+
+/// Salva un testo (il Cabrillo, l'EDI o l'ADIF di un contest) dove vuole l'operatore: apre la finestra «Salva con nome» del programma Windows con
+/// il nome proposto e scrive il file. Solo dal PC stesso. Risponde `{ok, cancelled, path}`.
+async fn file_save(State(state): State<AppState>, _: Authed, Peer(peer): Peer, headers: HeaderMap, Json(body): Json<FileSaveBody>) -> Result<Json<Value>, ApiError> {
+    if !from_this_pc(peer, &headers) {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
+    }
+    let dialog = state.save_dialog.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "save_unavailable"))?;
+    if body.text.is_empty() {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "empty_file"));
+    }
+    if state.save_open.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err(ApiError::new(StatusCode::CONFLICT, "save_busy"));
+    }
+    let open = SaveOpen(std::sync::Arc::clone(&state.save_open));
+    let name = plain_file_name(&body.name);
+    let text = body.text;
+    let written = tokio::task::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
+        let _open = open;
+        let Some(mut path) = dialog(&name) else { return Ok(None) };
+        // senza estensione il file prende quella del nome proposto (`.log`, `.edi`, `.adi`)
+        if path.extension().is_none()
+            && let Some(ext) = std::path::Path::new(&name).extension()
+        {
+            path.set_extension(ext);
+        }
+        std::fs::write(&path, text.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(Some(path))
+    })
+    .await
+    .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "log_task"))?
+    .map_err(|e| {
+        tracing::warn!("file non salvato: {e}");
+        ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "write_failed").with_message(e)
+    })?;
+    Ok(Json(match written {
+        Some(path) => {
+            tracing::info!("file salvato: {}", path.display());
+            json!({ "ok": true, "cancelled": false, "path": path.display().to_string() })
         }
         None => json!({ "ok": true, "cancelled": true }),
     }))

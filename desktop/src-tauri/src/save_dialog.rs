@@ -13,6 +13,9 @@ pub fn dialog(app: AppHandle) -> remote_api::SaveFileDialog {
         let mut picker = rfd::FileDialog::new().set_file_name(name);
         picker = if name.ends_with(".log") {
             picker.add_filter("Cabrillo (*.log)", &["log"]).add_filter("Cabrillo (*.cbr)", &["cbr"])
+        } else if name.ends_with(".edi") {
+            // l'EDI dei contest VHF (REG1TEST)
+            picker.add_filter("EDI (*.edi)", &["edi"])
         } else if name.ends_with(".png") {
             // le foto SSTV ricevute
             picker.add_filter("PNG (*.png)", &["png"])
