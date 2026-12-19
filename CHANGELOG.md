@@ -2,6 +2,14 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- Linux: le password dei servizi (eQSL, LoTW, Club Log, QRZ e simili) si conservano nel portachiavi del sistema (Secret Service: gnome-keyring, KWallet), cosi' i campi non restano piu' nascosti (#198, di mdmorello).
+
+### Corretto
+
+- Prova d'accesso a LoTW: accetta lo «Status Report» che LoTW risponde senza `qso_query` (#231, di mdmorello).
+
 ## 1.6.33 - 2026-12-19
 
 ### Modificato
