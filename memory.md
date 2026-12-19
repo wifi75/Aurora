@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-18: versione 1.6.31, PUBBLICATA il 2026-12-18 (DX Cluster: barra dei filtri piu' corta, filtri nella finestra delle opzioni, #226).
+Stato al 2026-12-19: versione 1.6.32, IN PUBBLICAZIONE il 2026-12-19 (Guida: dimensione del testo e scala automatica per gli schermi piccoli, #228; avviso ripetuto nel registro ora una sola volta).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

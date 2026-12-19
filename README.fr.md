@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.31 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.32 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.32** : le Guide explique maintenant comment adapter Aurora à un petit écran (portable) : taille du texte de 60 % à 160 % (Réglages › Général › Taille du texte, ou Ctrl +, Ctrl −, Ctrl 0), taille automatique au démarrage et « Panneaux affichés » pour retirer les panneaux inutiles (#228) ; corrections de bugs mineurs (un avertissement répété dans le journal n’apparaît plus qu’une fois).
 - **1.6.31** : panneau DX Cluster : la barre des filtres est plus courte (Bande, Mode, « Nouveaux seulement » et recherche) ; Spotteur, « Mes spots », « Sans skimmers » et « Ouvrir la page du mode » sont passés dans la fenêtre « Options du DX Cluster », avec un avis en haut quand l’un est activé (#226) ; corrections de bugs mineurs.
 - **1.6.30** : l’avertissement sur la fréquence audio Tx (hors de 200-2700 Hz) indique maintenant où le signal arrive vraiment, et ne semble plus faux avec Tx à 2673 Hz (#225) ; corrections de bugs mineurs.
 - **1.6.29** : SSTV : le pic de synchro à 1200 Hz se voit bien dans l’histogramme des tons, avec sa propre échelle limitée (étiquette « ×gain »), un pic maintenu et un repère vert ; sans synchro le bruit n’est pas grossi (#218) ; corrections de bugs mineurs.

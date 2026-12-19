@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.32 - 2026-12-19
+
 ### Corretto
 
 - Guida, pagina «Finestre a parte e disposizione»: spiega anche la dimensione del testo (Impostazioni › Generali, dal 60% al 160%, Ctrl +, Ctrl −, Ctrl 0) e la scala automatica per gli schermi piccoli, che c'erano gia' ma non erano scritte (#228). Sei lingue e fogli nl/ru.
