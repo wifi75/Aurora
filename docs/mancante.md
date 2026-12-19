@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-19, versione 1.6.32, PUBBLICATA il 2026-12-19 (Guida: dimensione del testo e scala automatica per gli schermi piccoli, #228; avviso ripetuto nel registro ora una sola volta).
+Stato al 2026-12-19, versione 1.6.33, IN PUBBLICAZIONE il 2026-12-19 (Contest: «Salva il file» apre Salva con nome e dice dove ha messo il Cabrillo, EDI o ADIF, #229).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

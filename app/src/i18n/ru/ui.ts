@@ -2723,6 +2723,8 @@ export const RU_UI: Record<string, string> = {
   "fil.worked": "Скрывать CQ от станций, с которыми уже проведена связь на этом диапазоне",
   "fil.workedAll": "С фильтром выше скрывать и их обмен",
   "fil.workedRecent": "Скрывать станции, с которыми была связь сегодня или вчера",
+  "file.downloaded": "{name} скачан: смотри в папке загрузок.",
+  "file.saved": "Сохранено в {path}",
   "files.missing.dismiss": "Понятно",
   "files.missing.guide": "Что делать",
   "files.missing.restoreFail": "Не удалось восстановить Hamlib. Проверьте подключение к Интернету и повторите попытку или воспользуйтесь Справкой.",

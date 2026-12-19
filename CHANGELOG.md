@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.33 - 2026-12-19
+
+### Modificato
+
+- Contest, finestra «File per lo sponsor» (#229): «Salva il file» apre ora «Salva con nome» nel programma Windows (nome proposto, filtro Cabrillo/EDI/ADIF) e un avviso dice dove e' stato messo il file; da browser o telefono si scarica come prima. Vale anche per il Cabrillo dei contest in modo testo. Nuovo `POST /api/v1/file-save` (solo dal PC). La Guida spiega dove va a finire il file e che il Cabrillo si rifa dal log a ogni salvataggio.
+- Correzioni di bug minori e piccoli miglioramenti.
+
 ## 1.6.32 - 2026-12-19
 
 ### Corretto

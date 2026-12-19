@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.32: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.33: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.33**: in the contest “File for the sponsor” window, “Save the file” now opens “Save as” in the Windows program and tells you where the Cabrillo, EDI or ADIF was put (#229); from a browser or phone it is downloaded as before.
 - **1.6.32**: the Guide now explains how to adapt Aurora to a small screen (laptop): text size from 60% to 160% (Settings › General › Text size, or Ctrl +, Ctrl −, Ctrl 0), the automatic size at start-up, and “Panels shown” to remove the panels you do not use (#228); minor bug fixes (a warning repeated in the log now appears once).
 - **1.6.31**: DX Cluster panel: the filter bar is shorter (Band, Mode, “New only” and search); Spotter, “My spots”, “No skimmers” and “Open the mode page” moved to the “DX Cluster options” window, with a note at the top when one is on (#226); minor bug fixes.
 - **1.6.30**: the Tx audio warning (outside 200-2700 Hz) now tells where the signal really reaches, so it no longer looks wrong with a Tx at 2673 Hz (#225); minor bug fixes.

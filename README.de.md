@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.32: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.33: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.33**: Im Contest-Fenster „Datei für den Sponsor“ öffnet „Datei speichern“ jetzt „Speichern unter“ im Windows-Programm und sagt, wo das Cabrillo, EDI oder ADIF abgelegt wurde (#229); im Browser oder am Telefon wird es wie bisher heruntergeladen.
 - **1.6.32**: Die Anleitung erklärt jetzt, wie man Aurora an einen kleinen Bildschirm (Laptop) anpasst: Textgröße von 60 % bis 160 % (Einstellungen › Allgemein › Textgröße oder Strg +, Strg −, Strg 0), die automatische Größe beim Start und „Angezeigte Felder“, um nicht benötigte Felder zu entfernen (#228); kleinere Fehlerbehebungen (eine im Protokoll wiederholte Warnung erscheint jetzt nur einmal).
 - **1.6.31**: DX-Cluster-Feld: Die Filterleiste ist kürzer (Band, Modus, „Nur neue“ und Suche); Spotter, „Meine Spots“, „Ohne Skimmer“ und „Modusseite öffnen“ sind ins Fenster „DX-Cluster-Optionen“ gewandert, mit einem Hinweis oben, wenn einer eingeschaltet ist (#226); kleinere Fehlerbehebungen.
 - **1.6.30**: Die Warnung zur Tx-Audiofrequenz (außerhalb von 200-2700 Hz) nennt jetzt, wo das Signal wirklich endet, und wirkt bei Tx 2673 Hz nicht mehr falsch (#225); kleinere Fehlerbehebungen.

@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.32: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.33: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.33**: na janela «Ficheiro para o patrocinador» do contest, «Guardar o ficheiro» abre agora «Guardar como» no programa do Windows e diz onde pôs o Cabrillo, o EDI ou o ADIF (#229); a partir de um navegador ou do telemóvel é transferido como antes.
 - **1.6.32**: o Guia explica agora como adaptar a Aurora a um ecrã pequeno (portátil): tamanho do texto de 60% a 160% (Definições › Geral › Tamanho do texto, ou Ctrl +, Ctrl −, Ctrl 0), o tamanho automático no arranque e «Painéis mostrados» para retirar os painéis que não usas (#228); correções de erros menores (um aviso repetido no registo agora aparece uma só vez).
 - **1.6.31**: painel DX Cluster: a barra dos filtros é mais curta (Banda, Modo, «Só novos» e pesquisa); Spotter, «Os meus spots», «Sem skimmers» e «Abrir a página do modo» passaram para a janela «Opções do DX Cluster», com um aviso em cima quando um está ligado (#226); correções de erros menores.
 - **1.6.30**: o aviso da frequência de áudio Tx (fora de 200-2700 Hz) agora diz onde o sinal chega mesmo, e já não parece errado com Tx a 2673 Hz (#225); correções de erros menores.

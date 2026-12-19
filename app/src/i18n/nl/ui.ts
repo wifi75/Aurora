@@ -2723,6 +2723,8 @@ export const NL_UI: Record<string, string> = {
   "fil.worked": "CQ’s van al gewerkte stations op deze band verbergen",
   "fil.workedAll": "Met het filter hierboven ook hun uitwisselingen verbergen",
   "fil.workedRecent": "Verberg stations die vandaag of gisteren zijn gewerkt",
+  "file.downloaded": "{name} gedownload: kijk in je downloadmap.",
+  "file.saved": "Opgeslagen in {path}",
   "files.missing.dismiss": "Begrepen",
   "files.missing.guide": "Wat te doen",
   "files.missing.restoreFail": "Hamlib herstellen is niet gelukt. Controleer de internetverbinding en probeer het opnieuw, of volg de Handleiding.",
