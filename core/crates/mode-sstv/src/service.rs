@@ -261,9 +261,11 @@ fn install_dir() -> Option<PathBuf> {
     std::env::var_os("AURORA_INSTALL_DIR").map(PathBuf::from).or_else(|| std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)))
 }
 
-/// Le foto di esempio che l'installatore mette accanto al programma (cartella `demo-sstv/foto`).
+/// Le foto di esempio che l'installatore mette accanto al programma (cartella `demo-sstv/esempi`; fino alla 1.6.34 si chiamava `foto`, nome che
+/// la «Protezione ransomware» di Avast considerava una cartella protetta e fermava l'aggiornamento: se resta una vecchia installazione, vale ancora).
 fn demo_photos() -> Option<PathBuf> {
-    install_dir().map(|d| d.join("demo-sstv").join("foto")).filter(|d| d.is_dir())
+    let base = install_dir()?.join("demo-sstv");
+    ["esempi", "foto"].iter().map(|n| base.join(n)).find(|d| d.is_dir())
 }
 
 /// Al primo avvio, con la cronologia vuota, mette qualche immagine «ricevuta» di esempio (da `demo-sstv/ricevute`), cosi' la pagina non parte vuota.

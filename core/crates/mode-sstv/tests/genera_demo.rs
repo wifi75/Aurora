@@ -1,5 +1,5 @@
 //! Strumento (non e' una prova): fa le immagini «ricevute» di esempio che finiscono nell'installatore.
-//! Ogni foto di `desktop/src-tauri/demo-sstv/foto` passa dal vero codificatore SSTV, da un po' di rumore e dal vero decoder, come se fosse arrivata via radio.
+//! Ogni foto di `desktop/src-tauri/demo-sstv/esempi` passa dal vero codificatore SSTV, da un po' di rumore e dal vero decoder, come se fosse arrivata via radio.
 //! Si lancia a mano: `cargo test -p mode-sstv --release --test genera_demo -- --ignored --nocapture`
 
 use mode_sstv::{Decoder, DecoderConfig, DecoderEvent, RATE, SstvMode, encoder::encode_shifted, image_io::{decode_image, encode_png, fit_cover}};
@@ -33,7 +33,7 @@ fn genera_ricevute_di_esempio() {
     let mut index = String::from("[\n");
     for (i, (foto, mode, name, sigma, call, ago)) in plan.iter().enumerate() {
         let spec = mode.spec();
-        let src = decode_image(&std::fs::read(base.join("foto").join(foto)).expect("foto")).expect("decodifica");
+        let src = decode_image(&std::fs::read(base.join("esempi").join(foto)).expect("foto")).expect("decodifica");
         let img = fit_cover(&src, spec.width, spec.height);
         let mut audio = vec![0.0f32; RATE as usize / 2];
         audio.extend(encode_shifted(*mode, &img, RATE, 30.0).expect("codifica"));
