@@ -1,6 +1,8 @@
 //! La finestrina «Aggiornamento in corso» della copia di aiuto ([`crate::installer::apply_update`]): mentre Aurora e' chiusa e
 //! l'installatore lavora in silenzio, dice all'utente cosa succede (chiusura, installazione, riapertura) con una barra che si muove.
-//! Sta sempre davanti alle altre finestre e si chiude da sola alla fine. Finestra Win32 disegnata a mano: la copia di aiuto non apre
+//! Sta in alto a destra e NON sempre davanti: se un antivirus (Avast, #segnalazione di un amico del proprietario, 2026-12-20) apre una sua
+//! finestra per chiedere il permesso di scrivere un file, quella deve restare visibile e cliccabile, altrimenti l'aggiornamento resta fermo.
+//! Si chiude da sola alla fine. Finestra Win32 disegnata a mano: la copia di aiuto non apre
 //! WebView2 ne' Tauri.
 
 use std::sync::Mutex;
@@ -14,8 +16,8 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW, GetSystemMetrics, IDC_ARROW, LoadCursorW, MSG,
-    PostMessageW, PostQuitMessage, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SetTimer, TranslateMessage, WM_APP, WM_CLOSE, WM_DESTROY, WM_PAINT,
-    WM_TIMER, WNDCLASSW, WS_BORDER, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+    PostMessageW, PostQuitMessage, RegisterClassW, SM_CXSCREEN, SetTimer, TranslateMessage, WM_APP, WM_CLOSE, WM_DESTROY, WM_PAINT,
+    WM_TIMER, WNDCLASSW, WS_BORDER, WS_EX_APPWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 const WIDTH: i32 = 460;
@@ -104,10 +106,11 @@ fn run() {
             ..std::mem::zeroed()
         };
         RegisterClassW(&wc);
-        let x = (GetSystemMetrics(SM_CXSCREEN) - WIDTH) / 2;
-        let y = (GetSystemMetrics(SM_CYSCREEN) - HEIGHT) / 2;
+        // in alto a destra e non «sempre davanti»: al centro copriva i pulsanti della finestra di Avast («Il file e' stato protetto»)
+        let x = (GetSystemMetrics(SM_CXSCREEN) - WIDTH - 24).max(0);
+        let y = 24;
         let hwnd = CreateWindowExW(
-            WS_EX_TOPMOST | WS_EX_APPWINDOW,
+            WS_EX_APPWINDOW,
             class.as_ptr(),
             title_w.as_ptr(),
             WS_POPUP | WS_VISIBLE | WS_BORDER,

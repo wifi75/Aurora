@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- Aggiornamento di Aurora con un antivirus che chiede il permesso (Avast, «Il file e' stato protetto», Protezione ransomware sulla cartella `demo-sstv\foto`): la finestrina «Aggiornamento di Aurora» stava al centro e sempre davanti, e copriva i pulsanti dell'antivirus, cosi' l'aggiornamento restava fermo e si poteva solo forzare la chiusura. Ora sta in alto a destra e non e' piu' sempre davanti. Il motore/desktop non e' provato su un PC.
+
 ### Modificato
 
 - Testi delle impostazioni (QRZ.com, HamQTH, ClubLog, HRDLOG e simili): «protetta da Windows» ora dice «protetta dal sistema» (6 lingue, olandese e russo), perche' su Linux le password stanno nel portachiavi del sistema.
