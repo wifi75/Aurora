@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-20, versione 1.6.35, IN PUBBLICAZIONE il 2026-12-20 (aggiornamento che non si ferma con Avast: finestrina in alto a destra, foto SSTV in «esempi»; testi «protetta dal sistema»; guide Linux).
+Stato al 2026-12-20, versione 1.6.35, PUBBLICATA il 2026-12-20 (aggiornamento che non si ferma con Avast: finestrina in alto a destra, foto SSTV in «esempi»; testi «protetta dal sistema»; guide Linux).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

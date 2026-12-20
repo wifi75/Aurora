@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-20: versione 1.6.35, IN PUBBLICAZIONE il 2026-12-20 (aggiornamento che non si ferma con Avast: finestrina in alto a destra, foto SSTV in «esempi»; testi «protetta dal sistema»; guide Linux).
+Stato al 2026-12-20: versione 1.6.35, PUBBLICATA il 2026-12-20 (aggiornamento che non si ferma con Avast: finestrina in alto a destra, foto SSTV in «esempi»; testi «protetta dal sistema»; guide Linux).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.35',
-    released: '2026-12-20T00:00:00Z',
+    released: '2026-12-20T20:46:06Z',
     kind: 'changed',
     title: [
       "Aggiornamento più gentile con l'antivirus",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.35',
-    released: '2026-12-20T00:00:00Z',
+    released: '2026-12-20T20:46:06Z',
     kind: 'fixed',
     title: [
       "Aggiornamento fermo con Avast",
