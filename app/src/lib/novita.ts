@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.34',
-    released: '2026-12-20T00:00:00Z',
+    released: '2026-12-20T07:54:00Z',
     kind: 'new',
     title: [
       "Linux: password nel portachiavi del sistema",
@@ -51,7 +51,7 @@ export const NOVITA: readonly Novita[] = [
   },
   {
     version: '1.6.34',
-    released: '2026-12-20T00:00:00Z',
+    released: '2026-12-20T07:54:00Z',
     kind: 'fixed',
     title: [
       "Dopo il 73 non si rimanda il rapporto; prova LoTW",

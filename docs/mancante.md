@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-20, versione 1.6.34, IN PUBBLICAZIONE il 2026-12-20 (Linux: password nel portachiavi del sistema #198; LoTW #231; niente rapporto dopo il 73 #232).
+Stato al 2026-12-20, versione 1.6.34, PUBBLICATA il 2026-12-20 (Linux: password nel portachiavi del sistema #198; LoTW #231; niente rapporto dopo il 73 #232).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
