@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+### Modificato
+
+- Testi delle impostazioni (QRZ.com, HamQTH, ClubLog, HRDLOG e simili): «protetta da Windows» ora dice «protetta dal sistema» (6 lingue, olandese e russo), perche' su Linux le password stanno nel portachiavi del sistema.
+- Guide per Linux (`docs/linux*.md`, 6 lingue): nuova sezione sulle password dei servizi nel portachiavi del sistema.
+
 ## 1.6.34 - 2026-12-20
 
 ### Aggiunto

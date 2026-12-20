@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - **TX Lvl** slider (formerly Pwr): it lowers the generated signal (like WSJT-X and JTDX), always on Linux; on Windows it does the same by default and sets the sound card volume only with the “TX Lvl = Windows volume” box. Set the output volume in the system mixer once.
 - TQSL for LoTW: set its path by hand in the settings.
 
+## The passwords of the services
+
+The passwords of eQSL, LoTW, Club Log, QRZ.com and similar (Settings › Connected programs) are saved in the **system keyring** (gnome-keyring, KWallet or another one that speaks Secret Service), from version 1.6.34. You need a keyring running in your session: common desktops (GNOME, KDE) already have one. If there is none, the fields stay hidden. If the keyring is locked, the system asks you to unlock it when Aurora has to read or save a password.
+
 ## Where the data lives
 
 Settings, log and records in `~/.local/share/Aurora` (or the folder set in `AURORA_DATA_DIR`).

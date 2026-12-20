@@ -2189,7 +2189,7 @@ ens.st.title,Last send,Последняя отправка
 ens.st.never,never,никогда
 ens.st.ok,ok,ок
 ens.st.err,error,ошибка
-ens.pw.saved,password saved (protected by Windows): type to change it,"пароль сохранён (защищён Windows): введите новый, чтобы изменить"
+ens.pw.saved,password saved (protected by the system): type to change it,"пароль сохранён (защищён системой): введите новый, чтобы изменить"
 ens.r.clear_exit,Aurora always starts without a DX station (it does not remember it between runs): this is already always honoured.,Aurora всегда запускается без станции DX (между запусками её не запоминает): это уже соблюдается всегда.
 ens.g.wavelog,Direct upload to Wavelog / Cloudlog,Прямая отправка в Wavelog / Cloudlog
 ens.g.clublog,Direct upload to ClubLog,Прямая отправка в ClubLog
@@ -3523,7 +3523,7 @@ ens.k.QRZUser,QRZ.com username,Имя пользователя QRZ.com
 ens.k.QRZPasswd,QRZ.com password,Пароль QRZ.com
 jxh.QRZLookup,"Turns on the name and city lookup when hovering a callsign. Off, Aurora never contacts QRZ.com.","Включает поиск имени и города при наведении на позывной. Если выключено, Aurora никогда не обращается к QRZ.com."
 jxh.QRZUser,The name you sign in to QRZ.com with (usually your callsign).,"Имя, с которым вы входите на QRZ.com (обычно ваш позывной)."
-jxh.QRZPasswd,"Your QRZ.com password. Stored only on this PC, protected by Windows, and never shown again.","Ваш пароль QRZ.com. Хранится только на этом ПК, защищён Windows и больше не показывается."
+jxh.QRZPasswd,"Your QRZ.com password. Stored only on this PC, protected by the system, and never shown again.","Ваш пароль QRZ.com. Хранится только на этом ПК, защищён системой и больше не показывается."
 ens.g.hamqth,HamQTH lookup,Поиск на HamQTH
 ens.up.hamqth.help,"HamQTH is a free callsign database: just register on hamqth.com. Aurora uses it when the QRZ.com lookup is off or does not find the callsign: without a QRZ XML subscription it is the way to get name and city. Same rules: only name, city and country, results kept for three days, no request when off. “Test” opens a session.","HamQTH — бесплатная база позывных: достаточно зарегистрироваться на hamqth.com. Aurora использует её, когда поиск на QRZ.com выключен или не находит позывной: без подписки QRZ XML это способ получить имя и город. Те же правила: только имя, город и страна, результаты хранятся три дня, при выключении запросов нет. «Проверка» открывает сеанс."
 ens.k.HamQTHLookup,Look up name and city on HamQTH,Искать имя и город на HamQTH
@@ -3531,7 +3531,7 @@ ens.k.HamQTHUser,HamQTH username,Имя пользователя HamQTH
 ens.k.HamQTHPasswd,HamQTH password,Пароль HamQTH
 jxh.HamQTHLookup,"Turns on the HamQTH lookup (used after QRZ.com). Off, Aurora never contacts HamQTH.","Включает поиск на HamQTH (используется после QRZ.com). Если выключено, Aurora никогда не обращается к HamQTH."
 jxh.HamQTHUser,The name you sign in to HamQTH with (your callsign).,"Имя, с которым вы входите на HamQTH (ваш позывной)."
-jxh.HamQTHPasswd,"Your HamQTH password. Stored only on this PC, protected by Windows.","Ваш пароль HamQTH. Хранится только на этом ПК, защищён Windows."
+jxh.HamQTHPasswd,"Your HamQTH password. Stored only on this PC, protected by the system.","Ваш пароль HamQTH. Хранится только на этом ПК, защищён системой."
 ens.k.QRZLogCall,Callsign registered on QRZ (optional),"Позывной, зарегистрированный на QRZ (необязательно)"
 jxh.QRZLogCall,"If set, QSOs made with prefixes or suffixes (/P, /QRP, EA3/…) go to QRZ with this callsign: QRZ rejects QSOs whose callsign differs from the logbook’s. Empty = the QSO’s own.","Если указан, QSO, проведённые с префиксами или суффиксами (/P, /QRP, EA3/…), уходят на QRZ с этим позывным: QRZ отклоняет QSO, у которых позывной отличается от позывного журнала. Пусто = собственный позывной QSO."
 ens.g.hrdlog,Direct upload to HRDLOG.NET,Прямая загрузка на HRDLOG.NET
@@ -3541,7 +3541,7 @@ ens.k.HrdlogCall,Log callsign,Позывной журнала
 ens.k.HrdlogCode,Upload code,Код загрузки
 jxh.HrdlogSend,Sends each logged QSO to your log on HRDLOG.NET.,Отправляет каждое записанное QSO в ваш журнал на HRDLOG.NET.
 jxh.HrdlogCall,The log callsign on HRDLOG.NET. Empty = your callsign.,Позывной журнала на HRDLOG.NET. Пусто = ваш позывной.
-jxh.HrdlogCode,"The code HRDLOG.NET shows in your profile. Stored only on this PC, protected by Windows.","Код, который HRDLOG.NET показывает в вашем профиле. Хранится только на этом ПК, защищён Windows."
+jxh.HrdlogCode,"The code HRDLOG.NET shows in your profile. Stored only on this PC, protected by the system.","Код, который HRDLOG.NET показывает в вашем профиле. Хранится только на этом ПК, защищён системой."
 lay.notes,Notes,Заметки
 lay.status,Status,Состояние
 lay.settings,Settings,Настройки
@@ -3748,16 +3748,16 @@ jxh.EQSLPasswd,Your eQSL account password. It is stored only on this PC.,Пар�
 jxh.EQSLNick,"Your “QTH nickname” in eQSL, if your account has more than one (e.g. home and portable).","Ваш «псевдоним QTH» в eQSL, если в учётной записи их несколько (например, дом и портативный)."
 jxh.WavelogSend,"Sends each logged QSO to your Wavelog or Cloudlog log, at once, with no program in between. If the network is down the QSO stays queued and is retried.","Отправляет каждое записанное QSO в ваш журнал Wavelog или Cloudlog сразу, без программы посередине. Если сеть недоступна, QSO остаётся в очереди и отправляется повторно."
 jxh.WavelogUrl,"The address of your Wavelog or Cloudlog, e.g. https://log.example.com (also fine with /index.php at the end).","Адрес вашего Wavelog или Cloudlog, например https://log.example.com (допустим и с /index.php в конце)."
-jxh.WavelogKey,"The API key created in the user menu (“API”), with read and write permission. It is stored only on this PC, protected by Windows.","Ключ API, созданный в пользовательском меню («API»), с правом чтения и записи. Хранится только на этом ПК, защищён Windows."
+jxh.WavelogKey,"The API key created in the user menu (“API”), with read and write permission. It is stored only on this PC, protected by the system.","Ключ API, созданный в пользовательском меню («API»), с правом чтения и записи. Хранится только на этом ПК, защищён системой."
 jxh.WavelogStation,The number of the station location where QSOs are written: you see it in the address when you edit it (station_profile_id).,"Номер местоположения станции, куда записываются QSO: виден в адресе при его редактировании (station_profile_id)."
 jxh.ClublogSend,"Sends each logged QSO to ClubLog in real time. With wrong credentials uploading stops by itself, so ClubLog does not block you.","Отправляет каждое записанное QSO в ClubLog в реальном времени. При неверных данных входа отправка сама останавливается, чтобы ClubLog вас не блокировал."
 jxh.ClublogToken,"Your personal Club Log token: in Club Log open Settings › API, create a token and paste it here (it starts with cl_). With the token you need no email, password or API key. It stays protected on this PC.","Ваш личный токен Club Log: в Club Log откройте Settings › API, создайте токен и вставьте его сюда (он начинается с cl_). С токеном не нужны ни e-mail, ни пароль, ни ключ API. Хранится на этом ПК в защищённом виде."
 jxh.ClublogEmail,The email you are registered with on ClubLog.,"E-mail, с которым вы зарегистрированы в ClubLog."
-jxh.ClublogPasswd,"Better an “Application Password” created in the ClubLog settings instead of the account password. It is stored only on this PC, protected by Windows.","Лучше «Application Password», созданный в настройках ClubLog, а не пароль от учётной записи. Хранится только на этом ПК, защищён Windows."
+jxh.ClublogPasswd,"Better an “Application Password” created in the ClubLog settings instead of the account password. It is stored only on this PC, protected by the system.","Лучше «Application Password», созданный в настройках ClubLog, а не пароль от учётной записи. Хранится только на этом ПК, защищён системой."
 jxh.ClublogCall,The ClubLog log to write to (e.g. a special callsign). Empty: your callsign from Settings › Station › Personal data.,"Журнал ClubLog, куда писать (например, специальный позывной). Пусто: ваш позывной из раздела Настройки › Станция › Личные данные."
 jxh.ClublogApiKey,The key ClubLog gives to software authors (requested from the ClubLog helpdesk). Aurora contains none: enter it here; it stays protected on this PC.,"Ключ, который ClubLog выдаёт авторам программ (запрашивается в службе поддержки ClubLog). Aurora его не содержит: введите здесь; хранится на этом ПК в защищённом виде."
 jxh.QRZLogSend,Sends each logged QSO to your logbook on QRZ.com. Needs a QRZ subscription that allows inserting through the API.,"Отправляет каждое записанное QSO в ваш журнал на QRZ.com. Нужна подписка QRZ, позволяющая добавлять записи через API."
-jxh.QRZLogKey,"Your logbook API key, from the logbook settings on QRZ.com. It is stored only on this PC, protected by Windows.","Ключ API вашего журнала из настроек журнала на QRZ.com. Хранится только на этом ПК, защищён Windows."
+jxh.QRZLogKey,"Your logbook API key, from the logbook settings on QRZ.com. It is stored only on this PC, protected by the system.","Ключ API вашего журнала из настроек журнала на QRZ.com. Хранится только на этом ПК, защищён системой."
 jxh.LoTWSend,"Has TQSL, the ARRL program for LoTW, sign and upload each QSO; it must already be installed and set up with your certificate.","TQSL, программа ARRL для LoTW, подписывает и отправляет каждое QSO; она должна быть уже установлена и настроена с вашим сертификатом."
 jxh.LoTWTqsl,"Where tqsl.exe is. Empty: Aurora looks for it in the folders where TQSL is usually installed (Program Files, Program Files (x86)).","Где находится tqsl.exe. Пусто: Aurora ищет его в папках, где обычно установлен TQSL (Program Files, Program Files (x86))."
 jxh.LoTWLocation,"The name of the station location created in TQSL (“Station Locations”), written the same way: it tells TQSL which callsign and locator to sign with.","Название местоположения станции, созданного в TQSL («Station Locations»), написанное так же: оно говорит TQSL, каким позывным и локатором подписывать."

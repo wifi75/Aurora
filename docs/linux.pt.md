@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - Cursor **Niv TX** (antes Pwr): baixa o sinal gerado (como o WSJT-X e o JTDX), sempre no Linux; no Windows é igual de fábrica e só comanda o volume da placa de som com a caixa «Niv TX = volume do Windows». Ajusta uma vez o volume de saída no misturador do sistema.
 - TQSL para o LoTW: indica o caminho à mão nas definições.
 
+## As palavras-passe dos serviços
+
+As palavras-passe do eQSL, LoTW, Club Log, QRZ.com e semelhantes (Definições › Programas ligados) guardam-se, desde a versão 1.6.34, no **porta-chaves do sistema** (gnome-keyring, KWallet ou outro compatível com Secret Service). É preciso um porta-chaves ativo na tua sessão: os ambientes de trabalho comuns (GNOME, KDE) já o têm. Se não houver, os campos ficam escondidos. Se o porta-chaves estiver bloqueado, o sistema pede-te para o desbloquear quando a Aurora tem de ler ou guardar uma palavra-passe.
+
 ## Onde ficam os dados
 
 Definições, log e registos em `~/.local/share/Aurora` (ou a pasta indicada em `AURORA_DATA_DIR`).

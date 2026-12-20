@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - Curseur **Niv TX** (avant Pwr) : il baisse le signal généré (comme WSJT-X et JTDX), toujours sous Linux ; sous Windows c'est pareil d'usine et il ne règle le volume de la carte son qu'avec la case « Niv TX = volume Windows ». Règle une fois le volume de sortie dans le mixeur du système.
 - TQSL pour LoTW : indique son chemin à la main dans les réglages.
 
+## Les mots de passe des services
+
+Les mots de passe d’eQSL, LoTW, Club Log, QRZ.com et similaires (Réglages › Programmes connectés) sont enregistrés, depuis la version 1.6.34, dans le **trousseau du système** (gnome-keyring, KWallet ou un autre compatible Secret Service). Il faut un trousseau actif dans ta session : les bureaux courants (GNOME, KDE) en ont déjà un. S’il n’y en a pas, les champs restent cachés. Si le trousseau est verrouillé, le système te demande de le déverrouiller quand Aurora doit lire ou enregistrer un mot de passe.
+
 ## Où sont les données
 
 Réglages, log et enregistrements dans `~/.local/share/Aurora` (ou le dossier indiqué par `AURORA_DATA_DIR`).

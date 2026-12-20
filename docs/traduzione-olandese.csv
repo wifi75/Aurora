@@ -2189,7 +2189,7 @@ ens.st.title,Last send,Laatste verzending
 ens.st.never,never,nooit
 ens.st.ok,ok,ok
 ens.st.err,error,fout
-ens.pw.saved,password saved (protected by Windows): type to change it,wachtwoord opgeslagen (beschermd door Windows): typ om te wijzigen
+ens.pw.saved,password saved (protected by the system): type to change it,wachtwoord opgeslagen (beschermd door het systeem): typ om te wijzigen
 ens.r.clear_exit,Aurora always starts without a DX station (it does not remember it between runs): this is already always honoured.,Aurora start altijd zonder DX-station (het onthoudt dat niet tussen sessies): dit wordt dus al altijd gedaan.
 ens.g.wavelog,Direct upload to Wavelog / Cloudlog,Rechtstreeks uploaden naar Wavelog / Cloudlog
 ens.g.clublog,Direct upload to ClubLog,Rechtstreeks uploaden naar ClubLog
@@ -3523,7 +3523,7 @@ ens.k.QRZUser,QRZ.com username,QRZ.com-gebruikersnaam
 ens.k.QRZPasswd,QRZ.com password,QRZ.com-wachtwoord
 jxh.QRZLookup,"Turns on the name and city lookup when hovering a callsign. Off, Aurora never contacts QRZ.com.",Schakelt het opzoeken van naam en plaats in bij het bewegen over een roepnaam. Uitgeschakeld maakt Aurora nooit contact met QRZ.com.
 jxh.QRZUser,The name you sign in to QRZ.com with (usually your callsign).,De naam waarmee je op QRZ.com inlogt (meestal je roepnaam).
-jxh.QRZPasswd,"Your QRZ.com password. Stored only on this PC, protected by Windows, and never shown again.","Je QRZ.com-wachtwoord. Wordt alleen op deze pc bewaard, beschermd door Windows, en nooit meer getoond."
+jxh.QRZPasswd,"Your QRZ.com password. Stored only on this PC, protected by the system, and never shown again.","Je QRZ.com-wachtwoord. Wordt alleen op deze pc bewaard, beschermd door het systeem, en nooit meer getoond."
 ens.g.hamqth,HamQTH lookup,HamQTH-opzoeking
 ens.up.hamqth.help,"HamQTH is a free callsign database: just register on hamqth.com. Aurora uses it when the QRZ.com lookup is off or does not find the callsign: without a QRZ XML subscription it is the way to get name and city. Same rules: only name, city and country, results kept for three days, no request when off. “Test” opens a session.","HamQTH is een gratis roepnamendatabase: registreer je gewoon op hamqth.com. Aurora gebruikt het als de QRZ.com-opzoeking uit staat of de roepnaam niet vindt: zonder QRZ XML-abonnement is dit de manier om naam en plaats te krijgen. Dezelfde regels: alleen naam, plaats en land, resultaten drie dagen bewaard, geen verzoek als het uit staat. “Test” opent een sessie."
 ens.k.HamQTHLookup,Look up name and city on HamQTH,Naam en plaats opzoeken op HamQTH
@@ -3531,7 +3531,7 @@ ens.k.HamQTHUser,HamQTH username,HamQTH-gebruikersnaam
 ens.k.HamQTHPasswd,HamQTH password,HamQTH-wachtwoord
 jxh.HamQTHLookup,"Turns on the HamQTH lookup (used after QRZ.com). Off, Aurora never contacts HamQTH.",Schakelt de HamQTH-opzoeking in (gebruikt na QRZ.com). Uitgeschakeld maakt Aurora nooit contact met HamQTH.
 jxh.HamQTHUser,The name you sign in to HamQTH with (your callsign).,De naam waarmee je op HamQTH inlogt (je roepnaam).
-jxh.HamQTHPasswd,"Your HamQTH password. Stored only on this PC, protected by Windows.","Je HamQTH-wachtwoord. Wordt alleen op deze pc bewaard, beschermd door Windows."
+jxh.HamQTHPasswd,"Your HamQTH password. Stored only on this PC, protected by the system.","Je HamQTH-wachtwoord. Wordt alleen op deze pc bewaard, beschermd door het systeem."
 ens.k.QRZLogCall,Callsign registered on QRZ (optional),Op QRZ geregistreerde roepnaam (optioneel)
 jxh.QRZLogCall,"If set, QSOs made with prefixes or suffixes (/P, /QRP, EA3/…) go to QRZ with this callsign: QRZ rejects QSOs whose callsign differs from the logbook’s. Empty = the QSO’s own.","Indien ingevuld gaan QSO’s met prefixen of suffixen (/P, /QRP, EA3/…) met deze roepnaam naar QRZ: QRZ weigert QSO’s waarvan de roepnaam afwijkt van die van het logboek. Leeg = die van de QSO zelf."
 ens.g.hrdlog,Direct upload to HRDLOG.NET,Direct uploaden naar HRDLOG.NET
@@ -3541,7 +3541,7 @@ ens.k.HrdlogCall,Log callsign,Roepnaam van het logboek
 ens.k.HrdlogCode,Upload code,Uploadcode
 jxh.HrdlogSend,Sends each logged QSO to your log on HRDLOG.NET.,Stuurt elke gelogde QSO naar jouw logboek op HRDLOG.NET.
 jxh.HrdlogCall,The log callsign on HRDLOG.NET. Empty = your callsign.,De roepnaam van het logboek op HRDLOG.NET. Leeg = je roepnaam.
-jxh.HrdlogCode,"The code HRDLOG.NET shows in your profile. Stored only on this PC, protected by Windows.","De code die HRDLOG.NET in je profiel toont. Wordt alleen op deze pc bewaard, beschermd door Windows."
+jxh.HrdlogCode,"The code HRDLOG.NET shows in your profile. Stored only on this PC, protected by the system.","De code die HRDLOG.NET in je profiel toont. Wordt alleen op deze pc bewaard, beschermd door het systeem."
 lay.notes,Notes,Notities
 lay.status,Status,Status
 lay.settings,Settings,Instellingen
@@ -3748,16 +3748,16 @@ jxh.EQSLPasswd,Your eQSL account password. It is stored only on this PC.,Het wac
 jxh.EQSLNick,"Your “QTH nickname” in eQSL, if your account has more than one (e.g. home and portable).","Jouw “QTH nickname” in eQSL, als je account er meer dan één heeft (bijv. thuis en portable)."
 jxh.WavelogSend,"Sends each logged QSO to your Wavelog or Cloudlog log, at once, with no program in between. If the network is down the QSO stays queued and is retried.","Stuurt elk gelogd QSO meteen naar jouw Wavelog- of Cloudlog-logboek, zonder tussenliggend programma. Als het netwerk uitvalt, blijft het QSO in de wachtrij en wordt het opnieuw geprobeerd."
 jxh.WavelogUrl,"The address of your Wavelog or Cloudlog, e.g. https://log.example.com (also fine with /index.php at the end).","Het adres van jouw Wavelog of Cloudlog, bijv. https://log.example.com (ook goed met /index.php aan het eind)."
-jxh.WavelogKey,"The API key created in the user menu (“API”), with read and write permission. It is stored only on this PC, protected by Windows.","De API-sleutel die in het gebruikersmenu (“API”) is aangemaakt, met lees- en schrijfrechten. Hij wordt alleen op deze pc bewaard, beschermd door Windows."
+jxh.WavelogKey,"The API key created in the user menu (“API”), with read and write permission. It is stored only on this PC, protected by the system.","De API-sleutel die in het gebruikersmenu (“API”) is aangemaakt, met lees- en schrijfrechten. Hij wordt alleen op deze pc bewaard, beschermd door het systeem."
 jxh.WavelogStation,The number of the station location where QSOs are written: you see it in the address when you edit it (station_profile_id).,Het nummer van de stationslocatie waar de QSO’s naartoe geschreven worden: je ziet het in het adres als je haar bewerkt (station_profile_id).
 jxh.ClublogSend,"Sends each logged QSO to ClubLog in real time. With wrong credentials uploading stops by itself, so ClubLog does not block you.","Stuurt elk gelogd QSO in realtime naar ClubLog. Bij verkeerde inloggegevens stopt het uploaden vanzelf, zodat ClubLog je niet blokkeert."
 jxh.ClublogToken,"Your personal Club Log token: in Club Log open Settings › API, create a token and paste it here (it starts with cl_). With the token you need no email, password or API key. It stays protected on this PC.","Je persoonlijke Club Log-token: open in Club Log Settings › API, maak een token aan en plak hem hier (hij begint met cl_). Met de token heb je geen e-mail, wachtwoord of API-sleutel nodig. Hij blijft beschermd op deze pc."
 jxh.ClublogEmail,The email you are registered with on ClubLog.,Het e-mailadres waarmee je bij ClubLog geregistreerd bent.
-jxh.ClublogPasswd,"Better an “Application Password” created in the ClubLog settings instead of the account password. It is stored only on this PC, protected by Windows.","Beter een “Application Password” aangemaakt in de ClubLog-instellingen in plaats van het accountwachtwoord. Het wordt alleen op deze pc bewaard, beschermd door Windows."
+jxh.ClublogPasswd,"Better an “Application Password” created in the ClubLog settings instead of the account password. It is stored only on this PC, protected by the system.","Beter een “Application Password” aangemaakt in de ClubLog-instellingen in plaats van het accountwachtwoord. Het wordt alleen op deze pc bewaard, beschermd door het systeem."
 jxh.ClublogCall,The ClubLog log to write to (e.g. a special callsign). Empty: your callsign from Settings › Station › Personal data.,Het ClubLog-logboek waarnaar geschreven wordt (bijv. een speciale roepnaam). Leeg: jouw roepnaam van Instellingen › Station › Persoonlijke gegevens.
 jxh.ClublogApiKey,The key ClubLog gives to software authors (requested from the ClubLog helpdesk). Aurora contains none: enter it here; it stays protected on this PC.,De sleutel die ClubLog aan softwareauteurs geeft (aan te vragen bij de ClubLog-helpdesk). Aurora bevat er geen: voer hem hier in; hij blijft beschermd op deze pc.
 jxh.QRZLogSend,Sends each logged QSO to your logbook on QRZ.com. Needs a QRZ subscription that allows inserting through the API.,Stuurt elk gelogd QSO naar jouw logboek op QRZ.com. Vereist een QRZ-abonnement dat invoegen via de API toestaat.
-jxh.QRZLogKey,"Your logbook API key, from the logbook settings on QRZ.com. It is stored only on this PC, protected by Windows.","De API-sleutel van je logboek, uit de logboekinstellingen op QRZ.com. Hij wordt alleen op deze pc bewaard, beschermd door Windows."
+jxh.QRZLogKey,"Your logbook API key, from the logbook settings on QRZ.com. It is stored only on this PC, protected by the system.","De API-sleutel van je logboek, uit de logboekinstellingen op QRZ.com. Hij wordt alleen op deze pc bewaard, beschermd door het systeem."
 jxh.LoTWSend,"Has TQSL, the ARRL program for LoTW, sign and upload each QSO; it must already be installed and set up with your certificate.","Laat TQSL, het ARRL-programma voor LoTW, elk QSO ondertekenen en uploaden; het moet al geïnstalleerd en ingesteld zijn met jouw certificaat."
 jxh.LoTWTqsl,"Where tqsl.exe is. Empty: Aurora looks for it in the folders where TQSL is usually installed (Program Files, Program Files (x86)).","Waar tqsl.exe staat. Leeg: Aurora zoekt het in de mappen waar TQSL gewoonlijk geïnstalleerd wordt (Program Files, Program Files (x86))."
 jxh.LoTWLocation,"The name of the station location created in TQSL (“Station Locations”), written the same way: it tells TQSL which callsign and locator to sign with.","De naam van de stationslocatie die in TQSL is aangemaakt (“Station Locations”), precies zo geschreven: hij vertelt TQSL met welke roepnaam en locator ondertekend moet worden."

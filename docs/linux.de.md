@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - Regler **Pwr**: unter Windows steuert er die Lautstärke der Soundkarte; unter Linux senkt er das erzeugte Signal (wie JTDX). Die Ausgangslautstärke im System-Mixer einmal einstellen.
 - TQSL für LoTW: Pfad in den Einstellungen von Hand angeben.
 
+## Die Passwörter der Dienste
+
+Die Passwörter von eQSL, LoTW, Club Log, QRZ.com und ähnlichen (Einstellungen › Verbundene Programme) werden seit Version 1.6.34 im **Schlüsselbund des Systems** gespeichert (gnome-keyring, KWallet oder ein anderer mit Secret Service). Dafür muss in deiner Sitzung ein Schlüsselbund laufen: gängige Desktops (GNOME, KDE) haben schon einen. Gibt es keinen, bleiben die Felder verborgen. Ist der Schlüsselbund gesperrt, bittet das System dich um die Entsperrung, wenn Aurora ein Passwort lesen oder speichern muss.
+
 ## Wo die Daten liegen
 
 Einstellungen, Log und Aufzeichnungen in `~/.local/share/Aurora` (oder im Ordner aus `AURORA_DATA_DIR`).

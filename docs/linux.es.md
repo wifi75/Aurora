@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - Control **Niv TX** (antes Pwr): baja la señal generada (como WSJT-X y JTDX), siempre en Linux; en Windows es igual de fábrica y solo ajusta el volumen de la tarjeta de sonido con la casilla «Niv TX = volumen de Windows». Ajusta una vez el volumen de salida en el mezclador del sistema.
 - TQSL para LoTW: indica su ruta a mano en los ajustes.
 
+## Las contraseñas de los servicios
+
+Las contraseñas de eQSL, LoTW, Club Log, QRZ.com y similares (Ajustes › Programas conectados) se guardan, desde la versión 1.6.34, en el **llavero del sistema** (gnome-keyring, KWallet u otro compatible con Secret Service). Hace falta un llavero activo en tu sesión: los escritorios comunes (GNOME, KDE) ya lo tienen. Si no hay, los campos quedan ocultos. Si el llavero está bloqueado, el sistema te pide desbloquearlo cuando Aurora tiene que leer o guardar una contraseña.
+
 ## Dónde están los datos
 
 Ajustes, log y registros en `~/.local/share/Aurora` (o la carpeta indicada en `AURORA_DATA_DIR`).

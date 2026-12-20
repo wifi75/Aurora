@@ -160,6 +160,10 @@ libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libudev-dev 
 - Cursore **Lvl TX** (prima Pwr): abbassa il segnale generato (come WSJT-X e JTDX), su Linux sempre; su Windows e' di fabbrica uguale e comanda il volume della scheda solo con la casella «Lvl TX = volume di Windows». Il volume dell'uscita nel mixer del sistema si regola una volta.
 - TQSL per LoTW: va indicato il percorso a mano nelle impostazioni.
 
+## Le password dei servizi
+
+Le password di eQSL, LoTW, Club Log, QRZ.com e simili (Impostazioni › Programmi collegati) si salvano nel **portachiavi del sistema** (gnome-keyring, KWallet o un altro che parla Secret Service), dalla versione 1.6.34. Serve un portachiavi attivo nella tua sessione: sui desktop comuni (GNOME, KDE) c'è già. Se non c'è, i campi restano nascosti. Se il portachiavi è bloccato, il sistema ti chiede di sbloccarlo quando Aurora deve leggere o salvare una password.
+
 ## Dove sono i dati
 
 Impostazioni, log e registri in `~/.local/share/Aurora` (o la cartella indicata da `AURORA_DATA_DIR`).
