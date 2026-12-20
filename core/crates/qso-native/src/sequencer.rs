@@ -1592,9 +1592,28 @@ impl Sequencer {
             self.note_state();
             return None;
         }
+        // #232 (G0JEI): il QSO e' gia' a log e l'ultimo messaggio mandato a questa stazione era il nostro RR73 o 73. Se a questo punto il
+        // prossimo messaggio tornasse al rapporto (Tx1-Tx3: succede quando il 73 dell'altro non e' ancora stato decodificato e la sequenza
+        // si e' riazzerata) si rimanderebbe il rapporto a QSO chiuso. Non si trasmette: un nuovo rapporto arriva solo se l'altro lo chiede
+        // (allora la sequenza passa da sola al Tx4).
+        if (1..=3).contains(&self.ntx) && self.closed_qso_just_sent(now) {
+            self.halt_tx_reason(StopReason::QsoFinished);
+            self.note_state();
+            return None;
+        }
         let tx = self.emit_tx(slot, now, false);
         self.note_state();
         tx
+    }
+
+    /// Il QSO col DX in corso e' a log da meno di due periodi e l'ultimo messaggio trasmesso a lui conteneva il 73 o l'RR73.
+    fn closed_qso_just_sent(&self, now: f64) -> bool {
+        if self.his_call.is_empty() {
+            return false;
+        }
+        let logged_now = self.last_logged.as_ref().is_some_and(|(c, t)| *c == self.his_call && (now - *t).abs() <= self.mode.period_s().floor() * 2.0);
+        let words: Vec<&str> = self.current_message.split_whitespace().collect();
+        logged_now && words.contains(&self.his_call.as_str()) && (words.contains(&"73") || words.contains(&"RR73"))
     }
 
     /// Il Tx4 (RR73 o RRR) e' gia' partito in un periodo precedente (anche come ritrasmissione) ed e' di nuovo il prossimo messaggio, ma

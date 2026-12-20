@@ -8,6 +8,7 @@
 
 ### Corretto
 
+- Trasmissione dopo il 73 (#232 G0JEI): a QSO gia' a log e con il nostro RR73 (o 73) appena mandato, se la sequenza tornava al rapporto (Tx1-Tx3) perche' il 73 dell'altro non era ancora decodificato, Aurora rimandava il rapporto (caso visto: R1CL). Ora in quel caso non trasmette e la trasmissione si ferma; se l'altro chiede ancora il rapporto la sequenza passa da sola al Tx4. Il motore non e' stato provato su un PC.
 - Prova d'accesso a LoTW: accetta lo «Status Report» che LoTW risponde senza `qso_query` (#231, di mdmorello).
 
 ## 1.6.33 - 2026-12-19
