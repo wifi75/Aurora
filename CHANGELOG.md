@@ -2,10 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.35 - 2026-12-20
+
 ### Corretto
 
 - Aggiornamento di Aurora con un antivirus che chiede il permesso (Avast, «Il file e' stato protetto», Protezione ransomware sulla cartella `demo-sstv\foto`): la finestrina «Aggiornamento di Aurora» stava al centro e sempre davanti, e copriva i pulsanti dell'antivirus, cosi' l'aggiornamento restava fermo e si poteva solo forzare la chiusura. Ora sta in alto a destra e non e' piu' sempre davanti. Il motore/desktop non e' provato su un PC.
 - Foto di esempio SSTV: la cartella `demo-sstv\foto` dell'installatore si chiama ora `demo-sstv\esempi`, perche' la «Protezione ransomware» di Avast considerava «foto» una cartella protetta e fermava l'aggiornamento. Una vecchia cartella `foto` resta valida se c'e' ancora.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ### Modificato
 

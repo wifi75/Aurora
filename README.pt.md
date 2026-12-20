@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.34: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.35: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.35**: a atualização já não fica parada com o Avast (a janelinha fica no canto superior direito e nem sempre à frente; fotos de exemplo do SSTV na pasta «esempi»); textos «protegida pelo sistema»; guias de Linux com as palavras-passe no porta-chaves.
 - **1.6.34**: no Linux as palavras-passe dos serviços (eQSL, LoTW, Club Log, QRZ…) guardam-se agora no porta-chaves do sistema (#198); após o teu RR73/73 a Aurora já não volta a enviar o relatório (#232); o teste de acesso ao LoTW aceita o Status Report do LoTW (#231).
 - **1.6.33**: na janela «Ficheiro para o patrocinador» do contest, «Guardar o ficheiro» abre agora «Guardar como» no programa do Windows e diz onde pôs o Cabrillo, o EDI ou o ADIF (#229); a partir de um navegador ou do telemóvel é transferido como antes.
 - **1.6.32**: o Guia explica agora como adaptar a Aurora a um ecrã pequeno (portátil): tamanho do texto de 60% a 160% (Definições › Geral › Tamanho do texto, ou Ctrl +, Ctrl −, Ctrl 0), o tamanho automático no arranque e «Painéis mostrados» para retirar os painéis que não usas (#228); correções de erros menores (um aviso repetido no registo agora aparece uma só vez).

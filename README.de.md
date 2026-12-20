@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.34: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.35: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.35**: Das Update bleibt mit Avast nicht mehr hängen (das kleine Fenster steht oben rechts und nicht immer im Vordergrund; SSTV-Beispielfotos im Ordner „esempi“); Texte „vom System geschützt“; Linux-Anleitungen mit den Passwörtern im Schlüsselbund.
 - **1.6.34**: Unter Linux werden die Passwörter der Dienste (eQSL, LoTW, Club Log, QRZ…) jetzt im Schlüsselbund des Systems gespeichert (#198); nach deinem RR73/73 sendet Aurora den Rapport nicht mehr erneut (#232); der LoTW-Zugangstest akzeptiert den Status Report von LoTW (#231).
 - **1.6.33**: Im Contest-Fenster „Datei für den Sponsor“ öffnet „Datei speichern“ jetzt „Speichern unter“ im Windows-Programm und sagt, wo das Cabrillo, EDI oder ADIF abgelegt wurde (#229); im Browser oder am Telefon wird es wie bisher heruntergeladen.
 - **1.6.32**: Die Anleitung erklärt jetzt, wie man Aurora an einen kleinen Bildschirm (Laptop) anpasst: Textgröße von 60 % bis 160 % (Einstellungen › Allgemein › Textgröße oder Strg +, Strg −, Strg 0), die automatische Größe beim Start und „Angezeigte Felder“, um nicht benötigte Felder zu entfernen (#228); kleinere Fehlerbehebungen (eine im Protokoll wiederholte Warnung erscheint jetzt nur einmal).
