@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.33 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.34 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.34** : sous Linux, les mots de passe des services (eQSL, LoTW, Club Log, QRZ…) sont maintenant enregistrés dans le trousseau du système (#198) ; après ton RR73/73 Aurora ne renvoie plus le report (#232) ; le test d’accès à LoTW accepte le Status Report de LoTW (#231).
 - **1.6.33** : dans la fenêtre « Fichier pour le sponsor » du contest, « Enregistrer le fichier » ouvre maintenant « Enregistrer sous » dans le programme Windows et indique où le Cabrillo, l’EDI ou l’ADIF a été mis (#229) ; depuis un navigateur ou un téléphone il se télécharge comme avant.
 - **1.6.32** : le Guide explique maintenant comment adapter Aurora à un petit écran (portable) : taille du texte de 60 % à 160 % (Réglages › Général › Taille du texte, ou Ctrl +, Ctrl −, Ctrl 0), taille automatique au démarrage et « Panneaux affichés » pour retirer les panneaux inutiles (#228) ; corrections de bugs mineurs (un avertissement répété dans le journal n’apparaît plus qu’une fois).
 - **1.6.31** : panneau DX Cluster : la barre des filtres est plus courte (Bande, Mode, « Nouveaux seulement » et recherche) ; Spotteur, « Mes spots », « Sans skimmers » et « Ouvrir la page du mode » sont passés dans la fenêtre « Options du DX Cluster », avec un avis en haut quand l’un est activé (#226) ; corrections de bugs mineurs.
