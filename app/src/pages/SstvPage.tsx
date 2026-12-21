@@ -23,7 +23,7 @@ import { useT } from '../i18n';
 import { useGroups } from '../lib/detached';
 import { retuneForSstv } from '../lib/modeRetune';
 import { toast } from '../lib/toast';
-import { onSstv } from '../lib/sstvBus';
+import { onSstv, takeToneOnly } from '../lib/sstvBus';
 import '../styles/sstv.css';
 
 const TEXT_MODES: [string, string][] = [
@@ -112,9 +112,10 @@ function SstvBody({ solo }: { solo: boolean }) {
         if (ev.kind === 'tx') {
           refresh();
           if (ev.state === 'sending' || ev.state === 'done') refreshImages();
-          // finita la trasmissione (anche fermata o in errore) si torna subito alla ricezione, che non si e' mai fermata
+          // finita la trasmissione (anche fermata o in errore) si torna subito alla ricezione, che non si e' mai fermata;
+          // dopo il solo tono del ripetitore si resta in trasmissione: l'immagine parte subito dopo (#235)
           if (ev.state === 'done' || ev.state === 'aborted' || ev.state === 'error') {
-            setView('rx');
+            if (!takeToneOnly()) setView('rx');
             wantListen.current = true;
             void sstvRx('start').then(refresh, refresh);
           }

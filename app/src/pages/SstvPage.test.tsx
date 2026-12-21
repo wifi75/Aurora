@@ -25,7 +25,7 @@ vi.mock('../components/sstv/History', () => ({ History: () => <div data-testid="
 vi.mock('../components/FreqPicker', () => ({ FreqPicker: () => null }));
 vi.mock('../lib/settingsWindow', () => ({ openSettingsWindow: vi.fn() }));
 import { addLogQso, getCallsign, getSstv, sstvCleanLive, sstvForce, sstvRx, sstvTune, type CallsignInfo } from '../api/client';
-import { emitSstv } from '../lib/sstvBus';
+import { emitSstv, markToneOnly } from '../lib/sstvBus';
 import { openSettingsWindow } from '../lib/settingsWindow';
 import { usePrefs } from '../lib/prefs';
 import { spectrumListenerCount } from '../lib/spectrumFeed';
@@ -219,6 +219,21 @@ describe('SstvPage, ricezione', () => {
     act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 14_230_000 } as never }));
     act(() => useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 14_233_000 } as never }));
     expect(sstvTune).toHaveBeenCalledWith(0);
+  });
+
+  it('dopo la trasmissione si torna alla ricezione, ma dopo il solo tono del ripetitore si resta in trasmissione (#235)', async () => {
+    page();
+    await screen.findByText(/^Martin 1\s+1:54$/);
+    const txTab = screen.getByRole('tab', { name: 'Trasmetti' });
+    const rxTab = screen.getByRole('tab', { name: 'Ricevi' });
+    fireEvent.click(txTab);
+    expect(txTab).toHaveAttribute('aria-selected', 'true');
+    markToneOnly();
+    act(() => emitSstv({ type: 'sstv', kind: 'tx', state: 'done' } as never));
+    expect(txTab).toHaveAttribute('aria-selected', 'true');
+    // una trasmissione vera (immagine) riporta alla ricezione
+    act(() => emitSstv({ type: 'sstv', kind: 'tx', state: 'done' } as never));
+    expect(rxTab).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the FSK ID callsign next to the picture and puts it in the log', async () => {

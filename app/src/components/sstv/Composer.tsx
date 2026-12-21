@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { markToneOnly } from '../../lib/sstvBus';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deleteSstvTxPhotos, getSstvTxFolder, getSstvTxPhoto, sstvTxPhotoUrl, sstvAbort, sstvTransmit, sstvTransmitTone, SSTV_DIGITAL_MODE, type SstvSnapshot } from '../../api/client';
@@ -571,6 +572,7 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
   };
   const transmitTone = () => {
     setProblem('');
+    markToneOnly();
     sstvTransmitTone().then(onChanged).catch(txFailed);
   };
   const repeater = snap.settings.repeater_tone === true && !digital;

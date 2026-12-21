@@ -5,6 +5,12 @@
 ### Aggiunto
 
 - Scheda Audio rifatta e piu' chiara (richiesta del proprietario, caso #234): in cima il riepilogo «Chi usa quale scheda» (ricezione, trasmissione, avvisi sonori), poi i riquadri Ingresso, Uscita (trasmissione) e il nuovo **«Avvisi sonori e notifiche»**, dove si sceglie su quale scheda suonano gli avvisi e le anteprime dei suoni (per esempio la scheda del PC mentre quella della radio resta per la trasmissione). Vale per il dispositivo, si applica subito, c'e' «Prova il suono»; se la scheda scelta sparisce si torna alla predefinita. Avviso rosso se gli avvisi escono dalla stessa scheda della trasmissione. I nomi delle schede chiedono il permesso dell'audio solo per essere letti (6 lingue, olandese e russo, Guida). Non provato su un PC Windows (WebView2): la scelta usa `AudioContext.setSinkId`.
+
+### Corretto
+
+- SSTV, accesso al ripetitore (#235 bimabram-G0, ripetitore MB7TW): dopo «Solo il tono» la pagina tornava alla ricezione e per mandare l'immagine si doveva tornare a «Trasmetti». Ora dopo il solo tono si resta nella vista di trasmissione; le altre trasmissioni tornano alla ricezione come prima. Non provato su un PC.
+- Correzioni di bug minori e piccoli miglioramenti.
+
 ## 1.6.35 - 2026-12-20
 
 ### Corretto
