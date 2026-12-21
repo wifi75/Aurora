@@ -6,7 +6,8 @@
 
 ### Corretto
 
-- Rotore (#237 I1VDM, Prosistel D): al riavvio di Aurora la porta COM del rotore risultava «occupata da rotctld (Hamlib)» finche' non si chiudeva a mano il processo. Era un `rotctld` di Aurora rimasto aperto da una chiusura anomala. Ora, prima di lanciarne uno nuovo, Aurora chiude i `rotctld` suoi rimasti orfani (come gia' faceva per `rigctld`); uno avviato a mano dall'operatore non si tocca. Solo Windows; il motore non e' stato compilato ne' provato su un PC.
+- Rotore (#237 I1VDM, Prosistel D): all'uscita normale da Aurora il suo `rotctld` restava attivo e al riavvio la porta COM risultava «occupata da rotctld (Hamlib)» finche' non si chiudeva a mano il processo. Ora alla chiusura Aurora ferma il servizio del rotore e con lui il suo `rotctld`.
+- Rotore (#237): in piu', all'avvio Aurora chiude i `rotctld` suoi rimasti aperti da una chiusura anomala (come gia' faceva per `rigctld`); uno avviato a mano dall'operatore non si tocca. Solo Windows; il motore non e' stato compilato ne' provato su un PC.
 - Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.36 - 2026-12-21

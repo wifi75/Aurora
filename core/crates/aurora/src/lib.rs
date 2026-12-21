@@ -3907,6 +3907,7 @@ pub async fn run(
 
     let closing = state.clone();
     let cat_for_task = Arc::clone(&cat);
+    let rotator_for_task = Arc::clone(&rotator);
     let audio_for_task = audio_manager.clone();
     let reporting_for_task = engine_settings.as_ref().and_then(|store| store.reporting());
     let task = tokio::spawn(async move {
@@ -3937,6 +3938,8 @@ pub async fn run(
         drop(audio);
         // alla chiusura il PTT si spegne e la radio si libera
         let _ = tokio::task::spawn_blocking(move || cat_for_task.shutdown()).await;
+        // il rotore: si ferma il suo rotctld, che altrimenti resterebbe attivo con la porta COM presa (#237)
+        let _ = tokio::task::spawn_blocking(move || rotator_for_task.shutdown()).await;
         CORE_STOPPED.store(true, std::sync::atomic::Ordering::SeqCst);
     });
     {

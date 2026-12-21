@@ -718,6 +718,8 @@ enum Cmd {
     Reconfigure,
     Goto(f64, f64),
     Stop,
+    /// Aurora si chiude: il thread esce e il suo `rotctld` si ferma (#237).
+    Shutdown,
 }
 
 struct Shared {
@@ -745,6 +747,7 @@ pub struct RotatorService {
     shared: Arc<Shared>,
     tx: Mutex<mpsc::Sender<Cmd>>,
     models: Mutex<Option<Vec<RigModel>>>,
+    worker: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 impl RotatorService {
@@ -762,11 +765,30 @@ impl RotatorService {
         let shared = Arc::new(Shared { config: Mutex::new(config), status: Mutex::new(RotatorStatus::default()), radio_ports: Mutex::new(None) });
         let (tx, rx) = mpsc::channel();
         let worker = Arc::clone(&shared);
-        let spawned = std::thread::Builder::new().name("rotore".into()).spawn(move || run(&worker, &rx, timing));
-        if let Err(e) = spawned {
-            tracing::warn!("thread del rotore non avviato: {e}");
+        let handle = match std::thread::Builder::new().name("rotore".into()).spawn(move || run(&worker, &rx, timing)) {
+            Ok(h) => Some(h),
+            Err(e) => {
+                tracing::warn!("thread del rotore non avviato: {e}");
+                None
+            }
+        };
+        RotatorService { path, shared, tx: Mutex::new(tx), models: Mutex::new(None), worker: Mutex::new(handle) }
+    }
+
+    /// Alla chiusura di Aurora: ferma il thread del rotore e, con lui, il `rotctld` lanciato da Aurora (altrimenti resterebbe attivo con la
+    /// porta COM presa, #237). Aspetta al massimo 4 secondi.
+    pub fn shutdown(&self) {
+        self.send(Cmd::Shutdown);
+        let handle = self.worker.lock().ok().and_then(|mut w| w.take());
+        if let Some(h) = handle {
+            let deadline = Instant::now() + Duration::from_secs(4);
+            while !h.is_finished() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            if h.is_finished() {
+                let _ = h.join();
+            }
         }
-        RotatorService { path, shared, tx: Mutex::new(tx), models: Mutex::new(None) }
     }
 
     fn send(&self, cmd: Cmd) {
@@ -1030,6 +1052,7 @@ fn run(shared: &Shared, rx: &mpsc::Receiver<Cmd>, timing: Timing) {
                 link.as_mut().map(|l| l.client.set_position(az, el))
             }
             Ok(Cmd::Stop) => link.as_mut().map(|l| l.client.stop()),
+            Ok(Cmd::Shutdown) => return,
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
