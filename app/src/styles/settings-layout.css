@@ -2214,3 +2214,21 @@
 .settings-layout .sx-field .cluster-access input[type='password'] { width: 20rem; max-width: 100%; }
 /* 1.5.3: opzione della locandina delle donazioni */
 .about-donate-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text); cursor: pointer; }
+
+/* Scheda Audio: riepilogo «chi usa quale scheda» */
+.aud-sum {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.4rem;
+}
+.aud-sum th,
+.aud-sum td {
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+}
+.aud-sum th {
+  font-weight: 600;
+  white-space: nowrap;
+  width: 1%;
+}

@@ -1,4 +1,5 @@
 import { pick, type Entry, type Lang } from '../i18n/core';
+import { applyAlertOutput, readAlertOutput, writeAlertOutput, type AlertOutput } from './alertOutput';
 
 /*
  * Banco dei suoni: tutti sintetizzati con WebAudio, descritti con dati (nessun file audio, nessuna licenza).
@@ -358,7 +359,17 @@ export function audioContext(): AudioContext | null {
     return null;
   }
   resumeOnGesture();
+  // la scheda scelta per gli avvisi (Impostazioni › Audio); senza scelta resta l'uscita predefinita del sistema
+  const choice = readAlertOutput();
+  if (choice) void applyAlertOutput(shared, choice);
   return shared;
+}
+
+/** Cambia la scheda su cui suonano gli avvisi e le anteprime (`null` = predefinita del sistema) e la ricorda. `false` se il browser non ha potuto. */
+export async function setAlertOutput(choice: AlertOutput | null): Promise<boolean> {
+  writeAlertOutput(choice);
+  const ctx = audioContext();
+  return ctx ? applyAlertOutput(ctx, choice) : choice === null;
 }
 
 /** Prepara l'audio (da chiamare in un gesto dell'utente): crea il contesto e lo riprende se il browser lo ha sospeso. */

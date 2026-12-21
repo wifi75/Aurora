@@ -151,3 +151,31 @@ describe('AudioDevicesPanel', () => {
     expect(screen.getByRole('option', { name: 'Come all’avvio (nessun ingresso scelto)' })).toBeInTheDocument();
   });
 });
+
+describe('AudioDevicesPanel: riepilogo e scheda degli avvisi', () => {
+  beforeEach(() => {
+    useEngineOs.setState({ os: 'windows' });
+    vi.mocked(getAudioDevices).mockReset().mockResolvedValue(devices);
+    vi.mocked(putAudioSettings).mockReset();
+    localStorage.clear();
+  });
+
+  it('in alto dice chi usa quale scheda: ricezione, trasmissione e avvisi', async () => {
+    render(<AudioDevicesPanel />);
+    const table = (await screen.findByText('Ricezione (ascolta la radio)')).closest('table') as HTMLElement;
+    expect(within(table).getByText('Microfono USB')).toBeTruthy();
+    expect(within(table).getByText('Altoparlanti USB')).toBeTruthy();
+    expect(within(table).getByText('Predefinito del sistema (Altoparlanti USB)')).toBeTruthy();
+  });
+
+  it('avverte se gli avvisi escono dalla stessa scheda della trasmissione (la predefinita e\' quella della radio)', async () => {
+    render(<AudioDevicesPanel />);
+    expect(await screen.findByText(/stessa scheda della trasmissione/)).toBeTruthy();
+  });
+
+  it('dove la finestra non sa scegliere la scheda degli avvisi lo dice, senza offrire una scelta finta', async () => {
+    render(<AudioDevicesPanel />);
+    expect(await screen.findByText(/non sa scegliere la scheda per gli avvisi/)).toBeTruthy();
+    expect(screen.queryByLabelText('Scheda per gli avvisi')).toBeNull();
+  });
+});

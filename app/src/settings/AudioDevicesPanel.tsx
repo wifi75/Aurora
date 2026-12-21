@@ -11,6 +11,8 @@ import { useAutosave } from './useAutosave';
 import { Actions, Field, Group, Message, Notes, Page } from './layout';
 import { coreText } from '../lib/coreText';
 import { SdrStatusLine } from './SdrStatusLine';
+import { AlertOutputGroup, savedAlertChoice } from './AlertOutputGroup';
+import { cleanOutputLabel, sameDeviceName, type AlertOutput } from '../lib/alertOutput';
 
 const IN_CHANNELS = ['Mono', 'Left', 'Right'] as const;
 const OUT_CHANNELS = ['Mono', 'Left', 'Right', 'Both'] as const;
@@ -144,6 +146,7 @@ export function AudioDevicesPanel({ notes }: { notes?: ReactNode } = {}) {
   const devices = useQuery({ queryKey: ['audio-devices'], queryFn: getAudioDevices, retry: false });
   const [draft, setDraft] = useState<Partial<AudioValues>>({});
   const [lines, setLines] = useState<{ text: string; bad: boolean }[]>([]);
+  const [alertChoice, setAlertChoice] = useState<AlertOutput | null>(savedAlertChoice);
 
   const apply = useMutation({
     mutationFn: (data: AudioDevices) => {
@@ -186,10 +189,35 @@ export function AudioDevicesPanel({ notes }: { notes?: ReactNode } = {}) {
   const inStereo = channelsOf(data.inputs, shown.input, sys) >= 2;
   const outStereo = channelsOf(data.outputs, shown.output, sys) >= 2;
   const outValue = sameOutput(shown.output, '', sys) ? sys : shown.output;
+  // la scheda degli avvisi: quella scelta, o la predefinita del sistema; se e' la stessa della trasmissione, i suoni finirebbero nel segnale
+  const defaultOut = data.outputs.find((d) => d.is_default)?.name ?? '';
+  const alertName = alertChoice?.label ? alertChoice.label : defaultOut ? t('aud.default', { name: cleanOutputLabel(defaultOut) }) : t('aud.defaultPlain');
+  const alertSameAsTx = !!data.output_in_use && sameDeviceName(alertChoice?.label ? alertChoice.label : defaultOut, data.output_in_use);
   const pending = FIELDS.filter((k) => draft[k] !== undefined && draft[k] !== data.values[k] && !(k === 'output' && sameOutput(draft[k] ?? '', data.values[k], sys))).length;
 
   return (
     <Page className="aud-page">
+      <Group title={t('aud.sum.title')} span={3}>
+        <Message kind="muted">{t('aud.sum.intro')}</Message>
+        <table className="aud-sum">
+          <tbody>
+            <tr>
+              <th scope="row">{t('aud.sum.rx')}</th>
+              <td>{data.input_in_use ?? t('aud.sum.none')}</td>
+            </tr>
+            <tr>
+              <th scope="row">{t('aud.sum.tx')}</th>
+              <td>{data.output_in_use ?? t('aud.sum.none')}</td>
+            </tr>
+            <tr>
+              <th scope="row">{t('aud.sum.alert')}</th>
+              <td>{alertName}</td>
+            </tr>
+          </tbody>
+        </table>
+        {alertSameAsTx ? <Message kind="alert">{t('aud.sum.same')}</Message> : null}
+      </Group>
+
       <Group title={t('aud.input')} span={1}>
         <DeviceSelect
           id="aud-input"
@@ -231,6 +259,8 @@ export function AudioDevicesPanel({ notes }: { notes?: ReactNode } = {}) {
         </Message>
         {data.output_error ? <Message kind="alert">{t('aud.lastErr.out', { reason: coreText(data.output_error, t) })}</Message> : null}
       </Group>
+
+      <AlertOutputGroup choice={alertChoice} onChoice={setAlertChoice} />
 
       <Group title={t('aud.mode')} span={1}>
         <Field label={t('aud.mode')} hint={t('tip.aud.mode')}>
