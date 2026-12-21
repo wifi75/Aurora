@@ -567,6 +567,8 @@ struct RotctldProcess {
 
 impl RotctldProcess {
     fn start(exe: &Path, config: &RotatorConfig, same_as_radio: bool) -> Result<(RotctldProcess, RotctldClient), RigError> {
+        // un `rotctld` di Aurora rimasto da una chiusura anomala terrebbe la porta seriale: si chiude prima di lanciarne uno nuovo (#237)
+        crate::busy_port::close_orphan_rotctld();
         let probe = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| RigError(format!("nessuna porta libera: {e}")))?;
         let tcp_port = probe.local_addr().map_err(|e| RigError(e.to_string()))?.port();
         drop(probe);

@@ -296,6 +296,20 @@ fn linux_processes() -> Vec<Process> {
 /// del pacchetto di Aurora (percorso con «aurora»): un `rigctld` avviato a mano dall'operatore non si tocca. Dice se ne ha chiuso almeno
 /// uno. Solo Windows; altrove non fa nulla (su Linux gli orfani passano a init e non si riconoscono).
 pub fn close_orphan_rigctld() -> bool {
+    close_orphan_daemons("rigctld")
+}
+
+/// Come [`close_orphan_rigctld`] per il `rotctld` del rotore (#237: un `rotctld` rimasto da un Aurora chiuso male teneva la COM e al
+/// riavvio il rotore non si apriva finche' non lo si chiudeva a mano). Si chiama prima di lanciarne uno nuovo.
+pub fn close_orphan_rotctld() -> bool {
+    close_orphan_daemons("rotctld")
+}
+
+fn close_orphan_daemons(daemon: &str) -> bool {
+    #[cfg(not(windows))]
+    {
+        let _ = daemon;
+    }
     #[cfg(windows)]
     {
         let list = sys::processes();
@@ -303,16 +317,16 @@ pub fn close_orphan_rigctld() -> bool {
         let alive = |pid: u32| pid != 0 && list.iter().any(|p| p.pid == pid);
         let mut closed = 0;
         let ours = aurora_rigctld_dirs();
-        for p in list.iter().filter(|p| is_rigctld(p) && p.parent != own && !alive(p.parent)) {
+        for p in list.iter().filter(|p| stem(&p.name) == daemon && p.parent != own && !alive(p.parent)) {
             match sys::terminate_if_aurora(p.pid, &ours) {
                 Ok(true) => closed += 1,
-                Ok(false) => tracing::info!("rigctld orfano {} non di Aurora: lasciato", p.pid),
-                Err(e) => tracing::info!("rigctld orfano {} non chiuso: {e}", p.pid),
+                Ok(false) => tracing::info!("{daemon} orfano {} non di Aurora: lasciato", p.pid),
+                Err(e) => tracing::info!("{daemon} orfano {} non chiuso: {e}", p.pid),
             }
         }
         // niente attesa fissa: `terminate_if_aurora` aspetta che ogni processo sia uscito davvero (porta libera)
         if closed > 0 {
-            tracing::info!("chiusi {closed} rigctld rimasti orfani");
+            tracing::info!("chiusi {closed} {daemon} rimasti orfani");
         }
         closed > 0
     }
