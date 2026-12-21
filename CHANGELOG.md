@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.36 - 2026-12-21
+
 ### Aggiunto
 
 - Scheda Audio rifatta e piu' chiara (richiesta del proprietario, caso #234): in cima il riepilogo «Chi usa quale scheda» (ricezione, trasmissione, avvisi sonori), poi i riquadri Ingresso, Uscita (trasmissione) e il nuovo **«Avvisi sonori e notifiche»**, dove si sceglie su quale scheda suonano gli avvisi e le anteprime dei suoni (per esempio la scheda del PC mentre quella della radio resta per la trasmissione). Vale per il dispositivo, si applica subito, c'e' «Prova il suono»; se la scheda scelta sparisce si torna alla predefinita. Avviso rosso se gli avvisi escono dalla stessa scheda della trasmissione. I nomi delle schede chiedono il permesso dell'audio solo per essere letti (6 lingue, olandese e russo, Guida). Non provato su un PC Windows (WebView2): la scelta usa `AudioContext.setSinkId`.

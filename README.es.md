@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.35: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.36: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.36**: página Audio renovada, con el resumen de qué tarjeta usa la recepción, la transmisión y los avisos, y la elección de tarjeta para los avisos sonoros; SSTV: tras «Solo el tono» te quedas en transmisión (#235).
 - **1.6.35**: la actualización ya no se queda parada con Avast (la ventanita está arriba a la derecha y no siempre delante; fotos de ejemplo de SSTV en la carpeta «esempi»); textos «protegida por el sistema»; guías de Linux con las contraseñas en el llavero.
 - **1.6.34**: en Linux las contraseñas de los servicios (eQSL, LoTW, Club Log, QRZ…) se guardan ahora en el llavero del sistema (#198); tras tu RR73/73 Aurora ya no vuelve a enviar el informe (#232); la prueba de acceso a LoTW acepta el Status Report de LoTW (#231).
 - **1.6.33**: en la ventana «Archivo para el patrocinador» del contest, «Guardar el archivo» abre ahora «Guardar como» en el programa de Windows y dice dónde ha puesto el Cabrillo, el EDI o el ADIF (#229); desde un navegador o el teléfono se descarga como antes.
