@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.36: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.37: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.37**: rotator, the COM port is no longer busy after a restart because of a leftover rotctld (#237).
 - **1.6.36**: redesigned Audio page, with a summary of which card is used for receiving, transmitting and alerts, and a choice of card for the sound alerts; SSTV: after “Tone only” you stay on Transmit (#235).
 - **1.6.35**: the update no longer gets stuck with Avast (the small window sits at the top right and is not always on top; SSTV example photos in the “esempi” folder); “protected by the system” texts; Linux guides with the passwords in the keyring.
 - **1.6.34**: on Linux the passwords of the services (eQSL, LoTW, Club Log, QRZ…) are now saved in the system keyring (#198); after your RR73/73 Aurora no longer sends the report again (#232); the LoTW access test accepts LoTW's Status Report (#231).

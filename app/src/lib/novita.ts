@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.37',
+    released: '2026-12-21T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "Rotore: porta COM occupata al riavvio",
+      "Rotator: COM port busy after a restart",
+      "Rotor: COM-Port beim Neustart belegt",
+      "Rotor : port COM occupé au redémarrage",
+      "Rotor: puerto COM ocupado al reiniciar",
+      "Rotor: porta COM ocupada ao reiniciar",
+    ],
+    text: [
+      "Se Aurora si chiudeva in modo anomalo, il suo programma del rotore (rotctld) poteva restare aperto e al riavvio la porta COM risultava «occupata da rotctld», finché non lo si chiudeva a mano (#237, I1VDM). Ora Aurora chiude da sola i suoi rotctld rimasti aperti prima di avviarne uno nuovo; uno avviato a mano da te non lo tocca. Correzioni di bug minori e piccoli miglioramenti.",
+      "If Aurora closed abnormally, its rotator program (rotctld) could stay open and after a restart the COM port showed as “busy with rotctld” until you closed it by hand (#237, I1VDM). Now Aurora closes its own leftover rotctld before starting a new one; one you started by hand is left alone. Minor bug fixes and small improvements.",
+      "Wenn Aurora unsauber beendet wurde, konnte ihr Rotor-Programm (rotctld) offen bleiben, und nach dem Neustart war der COM-Port „von rotctld belegt“, bis man es von Hand schloss (#237, I1VDM). Jetzt schließt Aurora ihre übrig gebliebenen rotctld selbst, bevor sie einen neuen startet; ein von dir von Hand gestarteter bleibt unberührt. Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Si Aurora se fermait de façon anormale, son programme de rotor (rotctld) pouvait rester ouvert et au redémarrage le port COM apparaissait « occupé par rotctld » jusqu’à sa fermeture à la main (#237, I1VDM). Maintenant Aurora ferme elle-même ses rotctld restés ouverts avant d’en lancer un nouveau ; un lancé à la main n’est pas touché. Corrections de bugs mineurs et petites améliorations.",
+      "Si Aurora se cerraba de forma anómala, su programa del rotor (rotctld) podía quedarse abierto y al reiniciar el puerto COM aparecía «ocupado por rotctld» hasta cerrarlo a mano (#237, I1VDM). Ahora Aurora cierra sola sus rotctld que quedaron abiertos antes de lanzar uno nuevo; uno lanzado a mano no se toca. Correcciones de errores menores y pequeñas mejoras.",
+      "Se a Aurora fechava de forma anómala, o seu programa do rotor (rotctld) podia ficar aberto e ao reiniciar a porta COM aparecia «ocupada por rotctld» até o fechar à mão (#237, I1VDM). Agora a Aurora fecha sozinha os seus rotctld que ficaram abertos antes de lançar um novo; um lançado à mão não é tocado. Correções de erros menores e pequenas melhorias.",
+    ],
+  },
+  {
     version: '1.6.36',
     released: '2026-12-21T09:17:07Z',
     kind: 'new',
@@ -846,27 +867,6 @@ export const NOVITA: readonly Novita[] = [
       "Le son « QSO enregistré » ne jouait qu’avec le panneau du log ouvert et visible ; il joue maintenant toujours depuis la fenêtre principale. La console note un fichier manquant, une lecture refusée et un volume à zéro (#209, #210).",
       "El sonido «QSO en el log» solo sonaba con el panel del log abierto y visible; ahora suena siempre desde la ventana principal. La consola anota archivo que falta, reproducción rechazada y volumen a cero (#209, #210).",
       "O som «QSO no log» só tocava com o painel do log aberto e visível; agora toca sempre a partir da janela principal. A consola regista ficheiro em falta, reprodução recusada e volume a zero (#209, #210).",
-    ],
-  },
-  {
-    version: '1.6.23',
-    released: '2026-12-15T20:39:03Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];

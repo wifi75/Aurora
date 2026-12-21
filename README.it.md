@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.36: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.37: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.37**: rotore, la porta COM non risulta piu' occupata al riavvio da un rotctld rimasto aperto (#237).
 - **1.6.36**: scheda Audio rifatta, con il riepilogo di quale scheda usa ricezione, trasmissione e avvisi, e la scelta della scheda per gli avvisi sonori; SSTV: dopo «Solo il tono» si resta in trasmissione (#235).
 - **1.6.35**: l’aggiornamento non si ferma più con Avast (la finestrina sta in alto a destra e non è sempre davanti; foto di esempio SSTV nella cartella «esempi»); testi «protetta dal sistema»; guide Linux con le password nel portachiavi.
 - **1.6.34**: su Linux le password dei servizi (eQSL, LoTW, Club Log, QRZ…) si salvano ora nel portachiavi del sistema (#198); dopo il tuo RR73/73 Aurora non rimanda più il rapporto (#232); la prova d’accesso a LoTW accetta lo Status Report di LoTW (#231).
