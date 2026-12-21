@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-21, versione 1.6.36, IN PUBBLICAZIONE il 2026-12-21 (scheda Audio rifatta con la scelta della scheda per gli avvisi; SSTV: dopo «Solo il tono» si resta in trasmissione #235).
+Stato al 2026-12-21, versione 1.6.36, PUBBLICATA il 2026-12-21 (scheda Audio rifatta con la scelta della scheda per gli avvisi; SSTV: dopo «Solo il tono» si resta in trasmissione #235).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
