@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-21: versione 1.6.37, IN PUBBLICAZIONE il 2026-12-21 (rotore: la COM non resta occupata da un rotctld rimasto aperto #237).
+Stato al 2026-12-21: versione 1.6.37, PUBBLICATA il 2026-12-21 (12:41 UTC) (rotore: la COM non resta occupata da un rotctld rimasto aperto #237).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.37',
-    released: '2026-12-21T00:00:00Z',
+    released: '2026-12-21T12:41:06Z',
     kind: 'fixed',
     title: [
       "Rotore: porta COM occupata al riavvio",
