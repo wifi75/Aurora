@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-23: versione 1.6.40, IN PUBBLICAZIONE il 2026-12-23 (SSTV: ultima frequenza; radio ferma se la frequenza e' sconosciuta #242).
+Stato al 2026-12-23: versione 1.6.40, PUBBLICATA il 2026-12-23 (SSTV: ultima frequenza; radio ferma se la frequenza e' sconosciuta #242).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
