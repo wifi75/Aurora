@@ -268,8 +268,11 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
           // la riga si puo' spegnere (Impostazioni > Cascata): il periodo nuovo comincia comunque
           if (startsPeriod && p.periodLine) {
             // piu' righe = linea piu' spessa e piu' facile da vedere (Impostazioni > Cascata, «Spessore della riga di inizio periodo»)
-            for (let i = 0; i < p.periodLineRows; i++) b.pushRow(new Uint8Array(1), 1);
-            bumpStamps(true);
+            // l'ora scritta resta all'inizio della riga: ogni riga in piu' fa scorrere i segni di una riga
+            for (let i = 0; i < p.periodLineRows; i++) {
+              b.pushRow(new Uint8Array(1), 1);
+              bumpStamps(i === 0);
+            }
             return;
           }
           const binWidthHz = (fMaxHz - fMinHz) / bins.length;

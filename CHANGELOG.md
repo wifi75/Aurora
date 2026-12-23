@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- **Cascata**: con «Spessore della riga di inizio periodo» maggiore di 1 l'ora scritta all'inizio del periodo restava piu' in basso della riga (#240); ora sta all'inizio della riga.
+
 ## 1.6.38 - 2026-12-23
 
 ### Aggiunto
