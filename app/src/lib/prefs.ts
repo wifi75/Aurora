@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import { browserStorage } from './theme';
 
 /** Come si mostrano i messaggi (scheda Generali del motore): unita', paese, bandiera, distanza, DT. */
+/** I colori del separatore fra i periodi: `accent` segue il tema, gli altri sono fissi e ben visibili su fondo chiaro e scuro. */
+export const GAP_COLORS = ['accent', 'yellow', 'green', 'red', 'white'] as const;
+export const GAP_CSS: Record<(typeof GAP_COLORS)[number], string> = { accent: '', yellow: '#e6b800', green: '#2fb86b', red: '#e5484d', white: '#f2f2f2' };
+
 export interface Prefs {
   distanceUnit: 'km' | 'mi';
   showCountry: boolean;
@@ -38,6 +42,10 @@ export interface Prefs {
   insertBlank: boolean;
   /** Il separatore fra i periodi: «evidente» (una fascia con l'ora UTC del periodo) o «sottile» (una riga vuota con un filo). */
   gapStyle: 'bold' | 'thin';
+  /** Grandezza del separatore evidente fra i periodi (#240). */
+  gapSize: 'normal' | 'large';
+  /** Colore del separatore evidente: quello d'accento del tema o uno a scelta (#240). */
+  gapColor: 'accent' | 'yellow' | 'green' | 'red' | 'white';
   /** «Visualizza i tuoi messaggi Tx nella finestra Rx» (`Tx2QSO`): le righe Tx si vedono nell'elenco. */
   showTx: boolean;
   /** «Mostra l'azimut nei messaggi con locatore» (`showAzimuth`): accanto alla distanza. */
@@ -74,7 +82,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultPrefs(): Prefs {
-  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: DEFAULT_DECODE_KEEP, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
+  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: DEFAULT_DECODE_KEEP, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', gapSize: 'normal', gapColor: 'accent', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
 }
 
 export function readPrefs(storage: ReadableStorage): Prefs {
@@ -94,6 +102,8 @@ export function readPrefs(storage: ReadableStorage): Prefs {
       prefs.cmdLogQso = true;
     }
     if (parsed.gapStyle === 'bold' || parsed.gapStyle === 'thin') prefs.gapStyle = parsed.gapStyle;
+    if (parsed.gapSize === 'normal' || parsed.gapSize === 'large') prefs.gapSize = parsed.gapSize;
+    if (typeof parsed.gapColor === 'string' && (GAP_COLORS as readonly string[]).includes(parsed.gapColor)) prefs.gapColor = parsed.gapColor as Prefs['gapColor'];
     if (parsed.contestOrder === 'valore' || parsed.contestOrder === 'ora') prefs.contestOrder = parsed.contestOrder;
     if (typeof parsed.decodeKeep === 'number' && (DECODE_KEEP_CHOICES as readonly number[]).includes(parsed.decodeKeep)) prefs.decodeKeep = parsed.decodeKeep;
     if (typeof parsed.dxpedDays === 'number' && Number.isFinite(parsed.dxpedDays)) prefs.dxpedDays = Math.min(90, Math.max(0, Math.round(parsed.dxpedDays)));

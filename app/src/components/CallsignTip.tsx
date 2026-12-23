@@ -124,6 +124,15 @@ export function prefetchCallsigns(calls: readonly string[]): void {
  * Chiude un riquadro aperto quando `mouseleave` non basta: la tabella si aggiorna sotto il mouse, il mouse esce dalla finestra o si cambia
  * finestra, si scorre, si preme Esc. Finche' e' aperto, ogni movimento fuori dall'ancora lo chiude (il riquadro non resta mai appeso).
  */
+/**
+ * La dimensione del testo di Aurora e' un CSS `zoom` sulla pagina: le coordinate di un elemento `fixed` valgono nello spazio zoomato, quelle
+ * di `getBoundingClientRect` no. Senza dividere per lo zoom il riquadro finiva piu' in basso della riga, tanto piu' quanto piu' giu' nello schermo (#240).
+ */
+function tipPoint(x: number, y: number): { x: number; y: number } {
+  const zoom = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
+  return { x: x / zoom, y: y / zoom };
+}
+
 /** Ultima posizione nota del puntatore: serve a capire, quando un elenco scorre da solo, se il mouse e' ancora sul nominativo. */
 let lastPointer: { x: number; y: number } | null = null;
 function notePointer(x: number, y: number): void {
@@ -217,7 +226,7 @@ function CallsignTipInner({ call, lotwDate, grid, children }: { call: string; lo
     // dentro una riga dell'elenco il contenitore non ha una sua scatola (display: contents): si misura il primo figlio
     const box = getComputedStyle(e.currentTarget).display === 'contents' ? (e.currentTarget.firstElementChild ?? e.currentTarget) : e.currentTarget;
     const r = box.getBoundingClientRect();
-    const target = { x: r.left, y: r.bottom + 4 };
+    const target = tipPoint(r.left, r.bottom + 4);
     notePointer(e.clientX, e.clientY);
     if (timer.current) clearTimeout(timer.current);
     // gia' precaricato: si mostra subito (e, se la risposta e' da rinfrescare, la nuova la sostituisce appena arriva)
@@ -375,7 +384,7 @@ export function TextTip({ text, children }: { text: string; children: ReactNode 
     const r = box.getBoundingClientRect();
     notePointer(e.clientX, e.clientY);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setPos({ x: r.left, y: r.bottom + 4 }), TIP_DELAY_MS);
+    timer.current = setTimeout(() => setPos(tipPoint(r.left, r.bottom + 4)), TIP_DELAY_MS);
   };
   const leave = () => {
     if (timer.current) clearTimeout(timer.current);

@@ -2,8 +2,13 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Elenchi dei messaggi**: «Grandezza» e «Colore» del separatore fra i periodi (Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità»): fascia grande e colore giallo, verde, rosso o bianco (#240).
+
 ### Corretto
 
+- **Riquadro del nominativo** (LoTW, paese...): con la dimensione del testo diversa da 100 % compariva piu' in basso della riga, tanto piu' quanto piu' giu' nello schermo (#240); ora sta sotto il nominativo.
 - **Cascata**: con «Spessore della riga di inizio periodo» maggiore di 1 l'ora scritta all'inizio del periodo restava piu' in basso della riga (#240); ora sta all'inizio della riga.
 
 ## 1.6.38 - 2026-12-23

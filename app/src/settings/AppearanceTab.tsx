@@ -20,7 +20,7 @@ import { useThemeEffects } from '../lib/themeEffects';
 import { Actions, Cell, Cells, Field, Group, Message, Page } from './layout';
 import { Check } from './common';
 import { usePrefs } from '../lib/prefs';
-import { GapStyleCheck, ListDisplayExtras, PrefCheck } from './JtdxTabs';
+import { GapLookFields, GapStyleCheck, ListDisplayExtras, PrefCheck } from './JtdxTabs';
 
 /** Dimensioni del testo offerte qui: dal 90% al 140% a passi di 5. */
 const SIZES = [0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4] as const;
@@ -190,6 +190,7 @@ export function AppearanceTab() {
         <Cells min={13}>
           <PrefCheck k="insertBlank" label={t('gen2.blank')} />
           <GapStyleCheck />
+          <GapLookFields />
           <Check label={t('gen.miles')} hint={t('tip.gen.miles')} checked={distanceUnit === 'mi'} onChange={(v) => usePrefs.getState().set({ distanceUnit: v ? 'mi' : 'km' })} />
           <PrefCheck k="showTx" label={t('gen2.showTx')} />
           <PrefCheck k="showCountry" label={t('gen.showCountry')} />

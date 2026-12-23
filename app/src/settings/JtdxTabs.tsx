@@ -74,6 +74,33 @@ export function GapStyleCheck() {
   return <Check label={t('gen2.gapThin')} hint={t('tip.pref.gapThin')} checked={prefs.gapStyle === 'thin'} onChange={(v) => usePrefs.getState().set({ gapStyle: v ? 'thin' : 'bold' })} />;
 }
 
+/** Grandezza e colore della fascia che separa i periodi (#240); contano solo con «Separatore sottile» spento. */
+export function GapLookFields() {
+  const t = useT();
+  const prefs = usePrefs((s) => s.prefs);
+  const set = usePrefs.getState().set;
+  const thin = prefs.gapStyle === 'thin';
+  return (
+    <>
+      <Field label={t('gen2.gapSize')} hint={t('tip.pref.gapSize')}>
+        <select value={prefs.gapSize} disabled={thin} onChange={(e) => set({ gapSize: e.target.value === 'large' ? 'large' : 'normal' })}>
+          <option value="normal">{t('gen2.gapSizeNormal')}</option>
+          <option value="large">{t('gen2.gapSizeLarge')}</option>
+        </select>
+      </Field>
+      <Field label={t('gen2.gapColor')} hint={t('tip.pref.gapColor')}>
+        <select value={prefs.gapColor} disabled={thin} onChange={(e) => set({ gapColor: e.target.value as Prefs['gapColor'] })}>
+          <option value="accent">{t('gen2.gapColorTheme')}</option>
+          <option value="yellow">{t('gen2.gapColorYellow')}</option>
+          <option value="green">{t('gen2.gapColorGreen')}</option>
+          <option value="red">{t('gen2.gapColorRed')}</option>
+          <option value="white">{t('gen2.gapColorWhite')}</option>
+        </select>
+      </Field>
+    </>
+  );
+}
+
 /** Le scelte della regione IARU (i nomi di JTDX) e dei messaggi per i nominativi composti di tipo 2. */
 export const REGION_OPTIONS: SettingRow['options'] = [
   { value: 'ALL', label: 'gen2.regionAll' },
@@ -364,6 +391,7 @@ export function NativeGeneral() {
         <Cells min={15}>
           <PrefCheck k="insertBlank" label={t('gen2.blank')} />
           <GapStyleCheck />
+          <GapLookFields />
           <Check label={t('gen.miles')} hint={t('tip.gen.miles')} checked={prefs.distanceUnit === 'mi'} onChange={(v) => set({ distanceUnit: v ? 'mi' : 'km' })} />
           <PrefCheck k="showTx" label={t('gen2.showTx')} />
           <PrefCheck k="showCountry" label={t('gen.showCountry')} />

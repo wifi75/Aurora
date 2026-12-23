@@ -19,7 +19,7 @@ import { useStation, type CallHighlight } from '../state/station';
 import { contrastRatio } from '../lib/politicalMap';
 import { senderOf, wishReason } from '../lib/wishlist';
 import { useWishlist } from '../state/wishlist';
-import { formatDistance, usePrefs } from '../lib/prefs';
+import { GAP_CSS, formatDistance, usePrefs } from '../lib/prefs';
 import { CallsignTip, prefetchCallsigns } from './CallsignTip';
 import { CallMenu, callMenuAt, type CallMenuState } from './CallMenu';
 import { cleanCall } from '../lib/callsignPage';
@@ -831,7 +831,12 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
             prefs.gapStyle === 'thin' ? (
               <div className="decode-gap" role="separator" />
             ) : (
-              <div className="decode-gap decode-gap--bold" role="separator" aria-label={formatClock(d.time_ms)}>
+              <div
+                className={`decode-gap decode-gap--bold${prefs.gapSize === 'large' ? ' decode-gap--large' : ''}`}
+                role="separator"
+                aria-label={formatClock(d.time_ms)}
+                style={GAP_CSS[prefs.gapColor] ? ({ '--gap-c': GAP_CSS[prefs.gapColor] } as CSSProperties) : undefined}
+              >
                 <span className="decode-gap__time num">{formatClock(d.time_ms)}</span>
               </div>
             )
