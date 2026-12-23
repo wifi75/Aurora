@@ -25,6 +25,12 @@ export const UI_FONTS: readonly FontDef[] = [
   { id: 'tahoma', label: 'Tahoma', stack: "Tahoma, Verdana, 'DejaVu Sans', Geneva, sans-serif" },
   { id: 'arial', label: 'Arial', stack: "Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif" },
   { id: 'calibri', label: 'Calibri', stack: "Calibri, Carlito, 'Segoe UI', 'Helvetica Neue', sans-serif" },
+  { id: 'trebuchet', label: 'Trebuchet MS', stack: "'Trebuchet MS', 'Segoe UI', 'Lucida Grande', 'DejaVu Sans', sans-serif" },
+  { id: 'lucidasans', label: 'Lucida Sans', stack: "'Lucida Sans Unicode', 'Lucida Sans', 'Lucida Grande', 'DejaVu Sans', sans-serif" },
+  { id: 'candara', label: 'Candara', stack: "Candara, Calibri, 'Segoe UI', 'Helvetica Neue', sans-serif" },
+  { id: 'corbel', label: 'Corbel', stack: "Corbel, Calibri, 'Segoe UI', 'Helvetica Neue', sans-serif" },
+  { id: 'franklin', label: 'Franklin Gothic', stack: "'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif" },
+  { id: 'georgia', label: 'Georgia (con grazie)', stack: "Georgia, 'Times New Roman', 'DejaVu Serif', serif" },
 ];
 
 /** Caratteri dei dati e dei numeri: monospazio, JetBrains Mono e' gia' incluso nel programma. */
@@ -33,6 +39,7 @@ export const DATA_FONTS: readonly FontDef[] = [
   { id: 'consolas', label: 'Consolas', stack: "Consolas, Menlo, 'DejaVu Sans Mono', ui-monospace, monospace" },
   { id: 'cascadia', label: 'Cascadia Mono', stack: "'Cascadia Mono', 'Cascadia Code', Consolas, Menlo, ui-monospace, monospace" },
   { id: 'courier', label: 'Courier New', stack: "'Courier New', Courier, 'Liberation Mono', monospace" },
+  { id: 'lucida', label: 'Lucida Console', stack: "'Lucida Console', 'Lucida Sans Typewriter', 'DejaVu Sans Mono', monospace" },
 ];
 
 /** Caratteri del log: tutti tecnici, con cifre della stessa larghezza (le colonne restano allineate). 'data' = il predefinito, quello di sempre. */
