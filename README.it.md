@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.39: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.40: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.40**: SSTV: la radio torna sull'ultima frequenza SSTV usata; se all'apertura di una pagina la frequenza della radio non è ancora nota, la radio non viene più spostata (poteva saltare sull'ultima banda FT8, #242).
 - **1.6.39**: elenchi dei messaggi: grandezza e colore del separatore fra i periodi; il riquadro del nominativo (LoTW, paese) compare ora sotto il nominativo anche con la dimensione del testo diversa da 100 % (#240); l'ora della riga di inizio periodo della cascata resta allineata.
 - **1.6.38**: Automazioni: i tetti «risposte di fila senza QSO» e «risposte al giorno» si scelgono ora nella pagina Automazioni; con un contest attivo le Automazioni restano spente (i contest si fanno con l'operatore davanti); nuovo regolamento del contest FT4 Field Day; riga di inizio periodo più spessa nella cascata; più caratteri di Windows; consiglio sull'antivirus nell'installatore (#239, #240).
 - **1.6.37**: rotore, la porta COM non risulta piu' occupata al riavvio da un rotctld rimasto aperto (#237).

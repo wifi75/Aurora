@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.40',
+    released: '2026-12-23T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "SSTV: ultima frequenza e radio che non salta più sugli 80 m",
+      "SSTV: last frequency, and the radio no longer jumps to 80 m",
+      "SSTV: letzte Frequenz, und das Funkgerät springt nicht mehr auf 80 m",
+      "SSTV : dernière fréquence, et la radio ne saute plus sur 80 m",
+      "SSTV: última frecuencia, y la radio ya no salta a 80 m",
+      "SSTV: última frequência, e o rádio já não salta para os 80 m",
+    ],
+    text: [
+      "Entrando nella pagina SSTV la radio torna sull’ultima frequenza SSTV usata (per esempio 14,230 MHz) (#242). Se all’apertura di una pagina la frequenza della radio non è ancora nota, la radio non viene più spostata: prima poteva saltare sull’ultima banda FT8 (per esempio 3,735 MHz sugli 80 m), soprattutto su Linux.",
+      "When you open the SSTV page the radio goes back to the last SSTV frequency used (for example 14.230 MHz) (#242). If the radio’s frequency is not yet known when a page opens, the radio is no longer moved: before, it could jump to the last FT8 band (for example 3.735 MHz on 80 m), mostly on Linux.",
+      "Beim Öffnen der SSTV-Seite geht das Funkgerät auf die zuletzt benutzte SSTV-Frequenz zurück (z. B. 14,230 MHz) (#242). Ist die Frequenz beim Öffnen einer Seite noch nicht bekannt, wird das Funkgerät nicht mehr verstellt: vorher konnte es auf das letzte FT8-Band springen (z. B. 3,735 MHz auf 80 m), vor allem unter Linux.",
+      "À l’ouverture de la page SSTV, la radio revient sur la dernière fréquence SSTV utilisée (par exemple 14,230 MHz) (#242). Si la fréquence de la radio n’est pas encore connue à l’ouverture d’une page, la radio n’est plus déplacée : avant, elle pouvait sauter sur la dernière bande FT8 (par exemple 3,735 MHz sur 80 m), surtout sous Linux.",
+      "Al abrir la página SSTV la radio vuelve a la última frecuencia SSTV usada (por ejemplo 14,230 MHz) (#242). Si al abrir una página la frecuencia de la radio aún no se conoce, la radio ya no se mueve: antes podía saltar a la última banda FT8 (por ejemplo 3,735 MHz en 80 m), sobre todo en Linux.",
+      "Ao abrir a página SSTV o rádio volta à última frequência SSTV usada (por exemplo 14,230 MHz) (#242). Se ao abrir uma página a frequência do rádio ainda não é conhecida, o rádio já não é movido: antes podia saltar para a última banda FT8 (por exemplo 3,735 MHz nos 80 m), sobretudo em Linux.",
+    ],
+  },
+  {
     version: '1.6.39',
     released: '2026-12-23T12:45:21Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Si le tuner n’est pas reconnu, l’erreur indique les octets lus aux deux adresses I2C (R820T et R828D) au lieu du seul « unsupported tuner », pour distinguer une autre clé d’une lecture qui ne répond pas (#199).",
       "Si el sintonizador no se reconoce, el error indica los bytes leídos en las dos direcciones I2C (R820T y R828D) en lugar de solo «unsupported tuner», para distinguir una llave distinta de una lectura que no responde (#199).",
       "Se o sintonizador não for reconhecido, o erro indica os bytes lidos nos dois endereços I2C (R820T e R828D) em vez de só «unsupported tuner», para distinguir uma pen diferente de uma leitura que não responde (#199).",
-    ],
-  },
-  {
-    version: '1.6.24',
-    released: '2026-12-16T12:27:44Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];

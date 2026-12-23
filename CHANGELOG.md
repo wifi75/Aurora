@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.40 - 2026-12-23
+
 ### Corretto
 
 - **SSTV e altri modi**: se all'apertura della pagina la radio non aveva ancora detto la sua frequenza, Aurora la credeva fuori banda e la portava sull'ultima banda FT8 (per esempio 3,735 MHz sugli 80 m); ora in quel caso la radio non si muove (#242).
