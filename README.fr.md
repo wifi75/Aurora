@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.37 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.38 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.38** : automatisations : les plafonds « réponses d’affilée sans QSO » et « réponses par jour » se règlent maintenant dans la page Automatisations ; avec un concours actif les automatisations restent éteintes (un concours se fait avec l’opérateur présent) ; nouveau règlement du concours FT4 Field Day ; ligne de début de période plus épaisse dans la cascade ; plus de polices Windows ; conseil sur l’antivirus dans l’installateur (#239, #240).
 - **1.6.37** : rotor, le port COM n’est plus occupé au redémarrage par un rotctld resté ouvert (#237).
 - **1.6.36** : page Audio refaite, avec le résumé de la carte utilisée pour la réception, l’émission et les alertes, et le choix de la carte pour les alertes sonores ; SSTV : après « Tonalité seule » on reste en émission (#235).
 - **1.6.35** : la mise à jour ne reste plus bloquée avec Avast (la petite fenêtre est en haut à droite et pas toujours au premier plan ; photos d’exemple SSTV dans le dossier « esempi ») ; textes « protégé par le système » ; guides Linux avec les mots de passe dans le trousseau.

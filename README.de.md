@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.37: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.38: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.38**: Automatik: die Grenzen «Antworten in Folge ohne QSO» und «Antworten pro Tag» stellt man jetzt auf der Seite Automatik ein; bei aktivem Contest bleibt die Automatik aus (Contests fährt man mit anwesendem Operator); neue Regeln für den FT4 Field Day; dickere Linie am Durchgangsbeginn im Wasserfall; mehr Windows-Schriften; Antivirus-Hinweis im Installer (#239, #240).
 - **1.6.37**: Rotor, der COM-Port ist nach einem Neustart nicht mehr von einem übrig gebliebenen rotctld belegt (#237).
 - **1.6.36**: neu gestaltete Audio-Seite mit Übersicht, welche Karte für Empfang, Senden und Signale genutzt wird, und Kartenwahl für die Tonsignale; SSTV: nach „Nur Ton“ bleibt man beim Senden (#235).
 - **1.6.35**: Das Update bleibt mit Avast nicht mehr hängen (das kleine Fenster steht oben rechts und nicht immer im Vordergrund; SSTV-Beispielfotos im Ordner „esempi“); Texte „vom System geschützt“; Linux-Anleitungen mit den Passwörtern im Schlüsselbund.

@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.38',
+    released: '2026-12-23T00:00:00Z',
+    kind: 'new',
+    title: [
+      "Automazioni: tetti dalle impostazioni, mai nei contest",
+      "Automations: caps in the settings, never in contests",
+      "Automatik: Grenzen in den Einstellungen, nie in Contests",
+      "Automatisations : plafonds dans les réglages, jamais en concours",
+      "Automatizaciones: topes en los ajustes, nunca en concursos",
+      "Automatizações: limites nas definições, nunca em concursos",
+    ],
+    text: [
+      "Pagina Automazioni: i tetti «risposte di fila senza QSO» e «risposte al giorno» si scelgono ora lì (0 = il tetto del PC; si cambiano solo dal PC) (#239). Con un contest attivo le Automazioni restano spente e non si accendono: un contest si fa con l’operatore davanti. Nuovo regolamento del contest FT4 Field Day. Cascata: «Spessore della riga di inizio periodo» (#240). Più caratteri di Windows tra cui scegliere; l’installatore consiglia l’eccezione dell’antivirus se i file sono bloccati. Correzioni di bug minori e piccoli miglioramenti.",
+      "Automations page: the caps «replies in a row without a QSO» and «replies per day» are now set there (0 = the PC cap; they can only be changed from the PC) (#239). With a contest active the Automations stay off and cannot be turned on: a contest is operated with the operator present. New FT4 Field Day contest rules. Waterfall: «Thickness of the period start line» (#240). More Windows fonts to choose from; the installer suggests the antivirus exception if files are locked. Minor bug fixes and small improvements.",
+      "Seite Automatik: die Grenzen «Antworten in Folge ohne QSO» und «Antworten pro Tag» stellt man jetzt dort ein (0 = die Grenze des PCs; nur am PC änderbar) (#239). Bei aktivem Contest bleibt die Automatik aus und lässt sich nicht einschalten: ein Contest wird mit anwesendem Operator gefahren. Neue Regeln für den FT4 Field Day. Wasserfall: «Dicke der Linie am Durchgangsbeginn» (#240). Mehr Windows-Schriften zur Auswahl; der Installer empfiehlt die Antivirus-Ausnahme, wenn Dateien gesperrt sind. Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Page Automatisations : les plafonds « réponses d’affilée sans QSO » et « réponses par jour » se règlent maintenant là (0 = le plafond du PC ; modifiables seulement depuis le PC) (#239). Avec un concours actif, les automatisations restent éteintes et ne s’allument pas : un concours se fait avec l’opérateur présent. Nouveau règlement du concours FT4 Field Day. Cascade : « Épaisseur de la ligne de début de période » (#240). Plus de polices Windows au choix ; l’installateur conseille l’exception de l’antivirus si des fichiers sont bloqués. Corrections de bugs mineurs et petites améliorations.",
+      "Página Automatizaciones: los topes «respuestas seguidas sin QSO» y «respuestas al día» se eligen ahora allí (0 = el tope del PC; solo se cambian desde el PC) (#239). Con un concurso activo las automatizaciones siguen apagadas y no se encienden: un concurso se hace con el operador delante. Nuevo reglamento del concurso FT4 Field Day. Cascada: «Grosor de la línea de inicio de periodo» (#240). Más fuentes de Windows para elegir; el instalador sugiere la excepción del antivirus si hay archivos bloqueados. Correcciones de errores menores y pequeñas mejoras.",
+      "Página Automatizações: os limites «respostas seguidas sem QSO» e «respostas por dia» escolhem-se agora aí (0 = o limite do PC; só se alteram no PC) (#239). Com um concurso ativo as automatizações ficam desligadas e não se ligam: um concurso faz-se com o operador presente. Novo regulamento do concurso FT4 Field Day. Cascata: «Espessura da linha de início de período» (#240). Mais tipos de letra do Windows à escolha; o instalador sugere a exceção do antivírus se houver ficheiros bloqueados. Correções de erros menores e pequenas melhorias.",
+    ],
+  },
+  {
     version: '1.6.37',
     released: '2026-12-21T12:41:06Z',
     kind: 'fixed',
@@ -846,27 +867,6 @@ export const NOVITA: readonly Novita[] = [
       "Nouvel onglet dans Statistiques › « Statistiques du log » (sur PC seulement) : filtres Année, Bande et Mode ; total des QSO, pays DXCC, confirmés et QSO le plus lointain ; QSO par mois, bande et mode ; diplômes DXCC, WAZ et WAS ; confirmations LoTW, QRZ.com, eQSL et papier ; carte horaire jour × heure UTC. Le programme fait les calculs, même avec de grands logs.",
       "Nueva pestaña en Estadísticas › «Estadísticas del log» (solo en el PC): filtros Año, Banda y Modo; total de QSO, países DXCC, confirmados y QSO más lejano; QSO por mes, banda y modo; diplomas DXCC, WAZ y WAS; confirmaciones LoTW, QRZ.com, eQSL y papel; mapa horario día × hora UTC. Los cálculos los hace el programa, también con logs grandes.",
       "Novo separador em Estatísticas › «Estatísticas do log» (só no PC): filtros Ano, Banda e Modo; total de QSO, países DXCC, confirmados e QSO mais distante; QSO por mês, banda e modo; diplomas DXCC, WAZ e WAS; confirmações LoTW, QRZ.com, eQSL e papel; mapa horário dia × hora UTC. As contas são feitas pelo programa, também com logs grandes.",
-    ],
-  },
-  {
-    version: '1.6.23',
-    released: '2026-12-15T20:39:03Z',
-    kind: 'fixed',
-    title: [
-      "Suono «QSO a log» sempre",
-      "“QSO logged” sound always",
-      "Ton „QSO geloggt“ immer",
-      "Son « QSO enregistré » toujours",
-      "Sonido «QSO en el log» siempre",
-      "Som «QSO no log» sempre",
-    ],
-    text: [
-      "Il suono «QSO a log» suonava solo con il pannello del log aperto e visibile; ora suona sempre dalla finestra principale. La console annota file mancante, riproduzione rifiutata e volume a zero (#209, #210).",
-      "The “QSO logged” sound played only with the log panel open and visible; now it always plays from the main window. The console notes a missing file, a refused playback and a zero volume (#209, #210).",
-      "Der Ton „QSO geloggt“ spielte nur bei offenem und sichtbarem Log-Bereich; jetzt spielt er immer aus dem Hauptfenster. Die Konsole meldet fehlende Datei, abgelehnte Wiedergabe und Lautstärke null (#209, #210).",
-      "Le son « QSO enregistré » ne jouait qu’avec le panneau du log ouvert et visible ; il joue maintenant toujours depuis la fenêtre principale. La console note un fichier manquant, une lecture refusée et un volume à zéro (#209, #210).",
-      "El sonido «QSO en el log» solo sonaba con el panel del log abierto y visible; ahora suena siempre desde la ventana principal. La consola anota archivo que falta, reproducción rechazada y volumen a cero (#209, #210).",
-      "O som «QSO no log» só tocava com o painel do log aberto e visível; agora toca sempre a partir da janela principal. A consola regista ficheiro em falta, reprodução recusada e volume a zero (#209, #210).",
     ],
   },
 ];

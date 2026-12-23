@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-21: versione 1.6.37, PUBBLICATA il 2026-12-21 (12:41 UTC) (rotore: la COM non resta occupata da un rotctld rimasto aperto #237).
+Stato al 2026-12-23: versione 1.6.38, IN PUBBLICAZIONE il 2026-12-23 (Automazioni: tetti dalle impostazioni e mai nei contest #239; contest FT4 Field Day; spessore della riga di inizio periodo #240; piu' caratteri).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

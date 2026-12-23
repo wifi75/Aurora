@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.38 - 2026-12-23
+
 ### Aggiunto
 
 - **Aspetto**: altri caratteri di Windows nell'elenco (Trebuchet MS, Lucida Sans, Candara, Corbel, Franklin Gothic, Georgia per l'interfaccia; Lucida Console per i dati). Se un carattere non c'e' sul PC si usa un ripiego (#239).
@@ -14,6 +16,7 @@
 
 - **Guida e suggerimenti**: «Riga vuota tra i periodi di decodifica» è accesa di fabbrica (la Guida diceva spenta) e ora è descritta anche «Separatore sottile fra i periodi»; il suggerimento di «Riga di inizio periodo» dice che la riga gialla a fine trasmissione resta anche a opzione spenta.
 - **Installatore**: se la copia dei file fallisce perché i file sono bloccati, il messaggio consiglia anche di mettere la cartella di Aurora tra le eccezioni dell'antivirus.
+- Correzioni di bug minori e piccoli miglioramenti.
 
 ## 1.6.37 - 2026-12-21
 

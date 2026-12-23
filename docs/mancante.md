@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-21, versione 1.6.37, PUBBLICATA il 2026-12-21 (12:41 UTC) (rotore: la COM non resta occupata da un rotctld rimasto aperto #237).
+Stato al 2026-12-23, versione 1.6.38, IN PUBBLICAZIONE il 2026-12-23 (Automazioni: tetti dalle impostazioni e mai nei contest #239; contest FT4 Field Day; spessore della riga di inizio periodo #240; piu' caratteri).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
