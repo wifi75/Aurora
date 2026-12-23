@@ -21,7 +21,7 @@ import { SstvMenu } from '../components/sstv/SstvMenu';
 import { DetachButton } from '../components/DetachButton';
 import { useT } from '../i18n';
 import { useGroups } from '../lib/detached';
-import { retuneForSstv } from '../lib/modeRetune';
+import { rememberSstvDial, retuneForSstv } from '../lib/modeRetune';
 import { toast } from '../lib/toast';
 import { onSstv, takeToneOnly } from '../lib/sstvBus';
 import '../styles/sstv.css';
@@ -57,6 +57,11 @@ export function SstvPage({ solo = false }: { solo?: boolean } = {}) {
     wasElsewhere.current = true;
     void retuneForSstv(client).catch(() => toast(t('mode.retuneFail', { mode: 'SSTV' }), 'error'));
   }, [solo, elsewhere, t, client]);
+  // la frequenza SSTV su cui la radio sta (anche scelta a mano) si ricorda per la prossima volta che si apre la pagina (#242)
+  const dial = useStation((s) => s.status?.dial_hz ?? 0);
+  useEffect(() => {
+    if (!REMOTE_HOST) rememberSstvDial(dial);
+  }, [dial]);
   if (elsewhere && !solo) return <DetachedNote item="sstv" />;
   return <SstvBody solo={solo} />;
 }

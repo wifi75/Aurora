@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **SSTV**: entrando nella pagina SSTV la radio torna sull'ultima frequenza SSTV usata (per esempio 14,230 MHz) invece che sulla frequenza SSTV della banda in cui si trovava (#242).
+
 ## 1.6.39 - 2026-12-23
 
 ### Aggiunto

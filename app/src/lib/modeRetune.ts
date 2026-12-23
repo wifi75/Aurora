@@ -158,5 +158,18 @@ export async function retuneEnteringText(client: QueryClient, onPlan?: (plan: Te
  */
 export async function retuneForSstv(client: QueryClient): Promise<number | null> {
   if (useStation.getState().status?.transmitting) return null;
+  const current = useStation.getState().status?.dial_hz ?? 0;
+  // l'ultima frequenza SSTV usata (#242): ci si torna se la radio non e' gia' su una frequenza SSTV; vale solo se e' ancora nel piano di banda
+  const last = lastDial('sstv');
+  const rows = bandPlanRows('SSTV');
+  if (last > 0 && current > 0 && !rows.some((r) => r.hz === current) && rows.some((r) => r.hz === last)) {
+    await postFrequency(last);
+    return last;
+  }
   return retuneForText(client, 'SSTV');
+}
+
+/** Da chiamare con la frequenza della radio mentre la pagina SSTV e' aperta: se e' una frequenza SSTV del piano di banda, si ricorda per la volta dopo. */
+export function rememberSstvDial(hz: number): void {
+  if (hz > 0 && bandPlanRows('SSTV').some((r) => r.hz === hz)) rememberDial('sstv', hz);
 }

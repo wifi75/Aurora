@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrequencyEntry } from '../api/client';
 import { bandPlanRows } from './bandplan';
-import { targetDial } from './modeRetune';
+import { lastDial, rememberSstvDial, targetDial } from './modeRetune';
 
 const row = (band: string, mode: string, hz: number, region: FrequencyEntry['region'] = 'ALL', preferred = true): FrequencyEntry => ({ band, mode, hz, region, preferred });
 const MSK: FrequencyEntry[] = [row('6m', 'MSK144', 50_260_000, 'R2'), row('6m', 'MSK144', 50_260_000, 'R3'), row('6m', 'MSK144', 50_380_000, 'R1'), row('2m', 'MSK144', 144_150_000)];
@@ -58,5 +58,17 @@ describe('targetDial', () => {
 
   it('con una regione senza righe del modo si usano tutte', () => {
     expect(targetDial([row('6m', 'MSK144', 50_380_000, 'R1')], 'R2', 21_074_000)).toBe(50_380_000);
+  });
+});
+
+describe('ultima frequenza SSTV (#242)', () => {
+  it('si ricorda solo una frequenza del piano SSTV', () => {
+    localStorage.clear();
+    rememberSstvDial(14_074_000);
+    expect(lastDial('sstv')).toBe(0);
+    rememberSstvDial(14_230_000);
+    expect(lastDial('sstv')).toBe(14_230_000);
+    rememberSstvDial(0);
+    expect(lastDial('sstv')).toBe(14_230_000);
   });
 });
