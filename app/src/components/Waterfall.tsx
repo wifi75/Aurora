@@ -267,7 +267,8 @@ export function Waterfall({ register, mode, spectrumPx, band, bare = false }: Pr
           pendingWrap = false;
           // la riga si puo' spegnere (Impostazioni > Cascata): il periodo nuovo comincia comunque
           if (startsPeriod && p.periodLine) {
-            b.pushRow(new Uint8Array(1), 1);
+            // piu' righe = linea piu' spessa e piu' facile da vedere (Impostazioni > Cascata, «Spessore della riga di inizio periodo»)
+            for (let i = 0; i < p.periodLineRows; i++) b.pushRow(new Uint8Array(1), 1);
             bumpStamps(true);
             return;
           }

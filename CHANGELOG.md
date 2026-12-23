@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Cascata**: «Spessore della riga di inizio periodo» (Impostazioni › Cascata, da 1 a 6 righe, di fabbrica 1): la riga verde si vede meglio (#240).
+- **Contest**: nuovo regolamento «FT4 Field Day» (ft4fd.com, solo FT4, 160-10 m, scambio rapporto e locatore, 1 punto per km); l'elenco dei contest della Guida lo cita (#239).
+
 ### Corretto
 
 - **Guida e suggerimenti**: «Riga vuota tra i periodi di decodifica» è accesa di fabbrica (la Guida diceva spenta) e ora è descritta anche «Separatore sottile fra i periodi»; il suggerimento di «Riga di inizio periodo» dice che la riga gialla a fine trasmissione resta anche a opzione spenta.

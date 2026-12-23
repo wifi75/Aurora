@@ -174,6 +174,15 @@ export const waterfallStrings = {
     'Una línea horizontal verde en la cascada en cada periodo nuevo (amarilla si transmitiste en él): separa los periodos y muestra qué señales son simultáneas. Apagada, no se dibuja la línea verde (la línea amarilla al final de la transmisión permanece).',
     'Uma linha horizontal verde na cascata a cada novo período (amarela se transmitiste nele): separa os períodos e mostra que sinais são simultâneos. Desligada, a linha verde não é desenhada (a linha amarela no fim da transmissão fica).',
   ],
+  'wfs.periodRows': ['Spessore della riga di inizio periodo', 'Thickness of the period start line', 'Dicke der Linie am Durchgangsbeginn', 'Épaisseur de la ligne de début de période', 'Grosor de la línea de inicio de periodo', 'Espessura da linha de início de período'],
+  'tip.wfs.periodRows': [
+    'Quante righe della cascata occupa la riga verde di inizio periodo, da 1 (di fabbrica, sottile) a 6 (molto marcata). Non cambia la riga gialla di fine trasmissione.',
+    'How many waterfall rows the green period start line takes, from 1 (factory, thin) to 6 (very bold). It does not change the yellow end-of-transmission line.',
+    'Wie viele Wasserfallzeilen die grüne Linie am Durchgangsbeginn einnimmt, von 1 (Werkswert, dünn) bis 6 (sehr kräftig). Die gelbe Linie am Sendeende bleibt unverändert.',
+    'Combien de lignes de la cascade prend la ligne verte de début de période, de 1 (usine, fine) à 6 (très marquée). La ligne jaune de fin d’émission ne change pas.',
+    'Cuántas filas de la cascada ocupa la línea verde de inicio de periodo, de 1 (de fábrica, fina) a 6 (muy marcada). No cambia la línea amarilla de fin de transmisión.',
+    'Quantas linhas da cascata ocupa a linha verde de início de período, de 1 (de origem, fina) a 6 (muito marcada). Não muda a linha amarela de fim de transmissão.',
+  ],
   'wfs.barsOn': ['Barre Rx e Tx (Bars)', 'Rx and Tx bars (Bars)', 'Rx- und Tx-Balken (Bars)', 'Barres Rx et Tx (Bars)', 'Barras Rx y Tx (Bars)', 'Barras Rx e Tx (Bars)'],
   'tip.wfs.barsOn': [
     'Acceso di fabbrica. Mostra le due barre verticali sulla cascata (verde Rx, rossa Tx), larghe quanto il segnale del modo (FT8 43,75 Hz, FT4 62,5 Hz), e le due linee bianche che seguono il puntatore. Spento restano solo le etichette.',

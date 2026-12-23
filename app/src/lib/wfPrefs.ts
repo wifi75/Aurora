@@ -31,6 +31,8 @@ export interface WfPrefs {
   bars: boolean;
   /** La riga verde (o gialla dopo una trasmissione) disegnata a ogni inizio di periodo, come JTDX. */
   periodLine: boolean;
+  /** Quante righe di cascata occupa la riga di inizio periodo (1 = come sempre; di piu' = piu' evidente, #240). */
+  periodLineRows: number;
   /** «Freq»: la frequenza sotto il puntatore. */
   freq: boolean;
   /** «Time stamp»: l'ora (UTC) e la banda scritte sulla cascata a ogni inizio di periodo. */
@@ -64,6 +66,7 @@ export const WF_LIMITS = {
   spectrumPercent: [0, 100],
   gain2d: [-50, 50],
   zero2d: [-50, 50],
+  periodLineRows: [1, 6],
 } as const;
 
 export const USER_PALETTE = 'User';
@@ -106,6 +109,7 @@ export function activeStyle(prefs: WfPrefs): WfSpeed | null {
 export function defaultWfPrefs(): WfPrefs {
   return {
     ...WF_STYLES.wsjtx,
+    periodLineRows: 1,
     userPalette: JTDX_PALETTES[DEFAULT_PALETTE]!.map((c) => [...c] as unknown as PaletteColor),
     bars: true,
     freq: false,

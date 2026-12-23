@@ -140,6 +140,7 @@ export function WaterfallTab() {
         <Cells min={15}>
           <Check label={t('wfs.barsOn')} hint={t('tip.wfs.barsOn')} checked={prefs.bars} onChange={(v) => set({ bars: v })} />
           <Check label={t('wfs.periodLine')} hint={t('tip.wfs.periodLine')} checked={prefs.periodLine} onChange={(v) => set({ periodLine: v })} />
+          {number('periodLineRows', t('wfs.periodRows'), t('tip.wfs.periodRows'))}
           <Check label={t('wft.stamp')} hint={t('tip.wft.stamp')} checked={prefs.timeStamp} onChange={(v) => set({ timeStamp: v })} />
           <Check label={t('wfs.freqOn')} hint={t('tip.wfs.freqOn')} checked={prefs.freq} onChange={(v) => set({ freq: v })} />
           <Check label={t('wfs.meteorHorizontal')} hint={t('tip.wfs.meteorHorizontal')} checked={prefs.meteorHorizontal} onChange={(v) => set({ meteorHorizontal: v })} />

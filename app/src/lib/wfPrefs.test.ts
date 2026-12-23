@@ -13,6 +13,13 @@ describe('waterfall preferences', () => {
     expect(activeStyle(p)).toBe('wsjtx');
   });
 
+  it('period start line: 1 row of factory, up to 6 rows, out of range goes back to 1', () => {
+    expect(defaultWfPrefs().periodLineRows).toBe(1);
+    expect(readWfPrefs(memory({ 'aurora-wf-prefs': JSON.stringify({ periodLineRows: 4 }) })).periodLineRows).toBe(4);
+    expect(readWfPrefs(memory({ 'aurora-wf-prefs': JSON.stringify({ periodLineRows: 99 }) })).periodLineRows).toBe(1);
+    expect(clampWf('periodLineRows', 50)).toBe(6);
+  });
+
   it('JTDX style keeps the old factory values', () => {
     expect({ ...defaultWfPrefs(), ...WF_STYLES.jtdx }).toMatchObject({
       speed: 'jtdx',
