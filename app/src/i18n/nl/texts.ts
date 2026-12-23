@@ -1110,7 +1110,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1tzsy0o2bix": "“[[ens.k.HamQTHPhoto]]” (standaard uit, alleen pc): zonder XML-abonnement van QRZ kan de foto van het station van HamQTH komen, dat gratis is: de HamQTH-opzoeking aan met je HamQTH-gebruiker en -wachtwoord is genoeg. Tijdens een QSO verschijnt rechtsonder hetzelfde venstertje als bij de QRZ-foto; staan beide aan en heeft QRZ een foto, dan wint QRZ, anders wordt die van HamQTH getoond. Aurora downloadt hem maar één keer en alleen van de HamQTH-site; zonder foto zegt het venstertje waarom (bijvoorbeeld “het station heeft geen foto op HamQTH”). Onder de foto staat “Data provided by HamQTH.com”, zoals HamQTH vraagt.",
   "t.1u0h6448o4j": "Onderaan het venster toont een smalle balk de status van de periode en houdt geluidsmeldingen, thema en UTC-tijd binnen handbereik.",
   "t.1u2tdrladea": "Log4OM 2: QSO’s ontvangen",
-  "t.1u3phlae69a": "RTL-SDR: duidelijkere tunerfout",
   "t.1u42db17y1s": "Kies bij een SDR met twee ontvangers RX1 of RX2 in [[cat.tci.receiver]]: frequentie, mode, PTT en audio gebruiken die ontvanger. RX2 wordt vanzelf ingeschakeld als hij uit staat.",
   "t.1u4v8ucju5l": "Rechts de inhoud: in “[[sstv.view.rx]]” het binnenkomende beeld met de afstemming en een statusregel, in “[[sstv.view.tx]]” de editor met de voorvertoning. De twee tabbladen worden verderop uitgelegd.",
   "t.1u5zsuahxe5": "Schakel in het SDR-programma de TCI-server in (meestal poort 40001).",
@@ -2319,7 +2318,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.brtyg0hb81": "[[sw.contest.title]] · [[sw.contest.which]]: uitklaplijst met de contests waarin MSK144 of Q65 mag; de actieve contest heeft het woord “[[sw.contest.active]]”. Zolang je er geen kiest staat er “[[sw.contest.choose]]” met de opmerking [[sw.contest.note]]. Zonder de eigen engine staat er “[[contest.unavailable]]”.",
   "t.bt13cugmym": "Het tandwiel ⚙ op elke modipagina (FT8, PSK · RTTY · CW, SSTV, Satellieten, Contest…) opent Instellingen meteen op de tak van die modus.",
   "t.bwz039ctai": "RTTY: de engine stuurt de lettersomschakeling al waar nodig, het commando voegt niets toe",
-  "t.bx7xutvher": "Als de tuner niet wordt herkend, meldt de fout de bytes die op de twee I2C-adressen (R820T en R828D) zijn gelezen in plaats van alleen “unsupported tuner”, zodat een andere dongle te onderscheiden is van een uitlezing die niet antwoordt (#199).",
   "t.bzrjl0dfvn": "Let op: bij “Ik ontvang met de SDR, ik zend met de radio” wordt de dongle door het zenden vernield als hij op dezelfde antenne als de radio zit of er dichtbij. Je hebt een omschakelrelais of een andere bescherming nodig. Bovendien heeft rtl_tcp geen wachtwoord en geen versleuteling: gebruik het alleen op je thuisnetwerk, nooit open naar internet.",
   "t.c1brvz8d3h": "Bij de eerste start vraagt een stapsgewijze gids om taal, roepnaam en locator, geluidskaart en radio; elke stap kan worden overgeslagen en alles kan later worden gewijzigd in [[nav.settings]].",
   "t.c2fbj6pqch": "de volgende tekst wordt niet uitgezonden tot <SHOWTEXT> (het waren commando's voor een externe TNC)",
@@ -3167,4 +3165,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.didkh4vr6l": "Berichtenlijsten: je kunt de grootte en kleur kiezen van de band met de tijd tussen twee periodes (Instellingen › Uiterlijk en meldingen › Uiterlijk › “Lijst en eenheden”) (#240). De pop-up bij een roepnaam (LoTW, land) verscheen lager dan de rij als de tekstgrootte niet 100 % was: nu staat hij direct onder de roepnaam. In de waterval blijft bij een dikkere lijn aan het begin van een periode de tijd aan het begin van de lijn. Kleine bugfixes en kleine verbeteringen.",
   "t.1rqh3eh0ds2": "SSTV: laatste frequentie, en de radio springt niet meer naar 80 m",
   "t.ykdsq6jmaq": "Als je de SSTV-pagina opent, gaat de radio terug naar de laatst gebruikte SSTV-frequentie (bijvoorbeeld 14,230 MHz) (#242). Is de frequentie van de radio bij het openen van een pagina nog niet bekend, dan wordt de radio niet meer verplaatst: eerder kon hij naar de laatste FT8-band springen (bijvoorbeeld 3,735 MHz op 80 m), vooral onder Linux.",
+  "t.1vku8xhqdc1": "SSTV: modellen met voorbeeld; kleinere scheiding tussen periodes",
+  "t.14ul7csgjnq": "In de SSTV-composer toont het tabblad “Modellen” een voorbeeld van elk model: één klik laadt het op het beeld dat klaarstaat om te zenden (#243). In de berichtenlijsten heeft de scheiding tussen periodes ook de grootte “Klein” (Instellingen › Uiterlijk en meldingen › Uiterlijk › “Lijst en eenheden”) (#240).",
 };

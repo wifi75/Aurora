@@ -2931,6 +2931,7 @@ export const NL_UI: Record<string, string> = {
   "gen2.fullDuplex": "Full duplex (satellieten)",
   "gen2.gapSize": "Grootte van de scheiding tussen periodes",
   "gen2.gapSizeNormal": "Normaal",
+  "gen2.gapSizeSmall": "Klein",
   "gen2.gapSizeLarge": "Groot",
   "gen2.gapColor": "Kleur van de scheiding tussen periodes",
   "gen2.gapColorTheme": "Themakleur",

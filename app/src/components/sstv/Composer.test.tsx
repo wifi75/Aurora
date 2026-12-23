@@ -191,7 +191,8 @@ describe('Composer, stessa disposizione di Ricevi (#189)', () => {
 
 // l'ultima composizione disegnata e la foto ricevuta passata al disegno
 const lastRender = () => {
-  const call = vi.mocked(renderComposition).mock.calls.at(-1);
+  // le miniature dei modelli chiamano il disegno con 4 argomenti; quello vero, dell'immagine da trasmettere, ne passa 5
+  const call = vi.mocked(renderComposition).mock.calls.filter((c) => c.length >= 5).at(-1);
   return { comp: call?.[1] as Composition, received: call?.[4] };
 };
 const imageOf = (c: Composition) => c.layers.find((l): l is ImageLayer => l.kind === 'image');
@@ -323,6 +324,19 @@ describe('Composer, la foto ricevuta nel riquadro', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0]?.composition.layers.some((l) => l.kind === 'image')).toBe(false);
     expect(saved[0]?.composition.layers.some((l) => l.kind === 'text')).toBe(true);
+  });
+});
+
+describe('Composer, modelli con anteprima (#243)', () => {
+  it('shows a preview picture for the ready-made templates and for the saved ones, and a click loads the saved one', () => {
+    const comp = { background: { color: '#000000', fit: 'cover', zoom: 1, panX: 0, panY: 0, adjust: { brightness: 0, contrast: 0, saturation: 0 } }, layers: [] };
+    localStorage.setItem('aurora.sstv.templates', JSON.stringify([{ name: 'mio', composition: comp }]));
+    composer();
+    fireEvent.click(tab('Modelli'));
+    const panel = within(screen.getByRole('tabpanel'));
+    expect(screen.getByRole('tabpanel').querySelectorAll('canvas.sstv-tpl-thumb')).toHaveLength(4);
+    fireEvent.click(panel.getByTitle('mio'));
+    expect(lastRender().comp.layers).toEqual([]);
   });
 });
 

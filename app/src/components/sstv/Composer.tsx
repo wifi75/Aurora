@@ -46,6 +46,7 @@ import {
   type TextLayer,
   type TokenContext,
 } from '../../lib/sstv';
+import { TemplateThumb } from './TemplateThumb';
 import { boxPoint, fontString, layerBox, loadImageFile, renderComposition } from '../../lib/sstvRender';
 import { browserStorage } from '../../lib/theme';
 import { askConfirm } from '../ConfirmHost';
@@ -999,18 +1000,19 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
               ) : null}
               {tab === 'templates' ? (
                 <>
-                  <div className="sstv-add">
+                  <div className="sstv-tpl-grid">
                     {(['cq', 'reply', 'qsl'] as const).map((k) => (
                       <button
                         key={k}
                         type="button"
-                        className="glass sstv-btn"
+                        className="sstv-tpl-card"
                         onClick={() => {
                           commit({ ...comp, layers: presetLayers(k) });
                           setSelected(null);
                         }}
                       >
-                        {t(`sstv.tpl.${k}`)}
+                        <TemplateThumb composition={{ ...emptyComposition(), layers: presetLayers(k) }} tokens={tokens} />
+                        <span>{t(`sstv.tpl.${k}`)}</span>
                       </button>
                     ))}
                   </div>
@@ -1020,11 +1022,22 @@ export function Composer({ snap, incoming, onChanged, sendRequest, lastReceived,
                   {templates.length > 0 ? (
                     <>
                       <h4>{t('sstv.tpl.mine')}</h4>
-                      <ul className="sstv-templates">
+                      <ul className="sstv-templates sstv-tpl-grid">
                         {templates.map((tpl) => (
-                          <li key={tpl.name}>
-                            <button type="button" className="sstv-layer-name" onClick={() => void useTemplate(tpl)}>
-                              {tpl.name}
+                          <li key={tpl.name} className="sstv-tpl-item">
+                            {/* un clic (o il tasto destro) carica il modello sull'immagine pronta da trasmettere */}
+                            <button
+                              type="button"
+                              className="sstv-tpl-card"
+                              title={tpl.name}
+                              onClick={() => void useTemplate(tpl)}
+                              onContextMenu={(e) => {
+                                e.preventDefault();
+                                void useTemplate(tpl);
+                              }}
+                            >
+                              <TemplateThumb composition={tpl.composition} background={tpl.background} tokens={tokens} />
+                              <span className="sstv-layer-name">{tpl.name}</span>
                             </button>
                             <button type="button" className="sstv-danger" title={t('sstv.tpl.delete')} onClick={() => deleteTemplate(tpl.name)}>
                               {t('sstv.layer.del')}

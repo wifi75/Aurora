@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.40: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.41: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.41**: SSTV: Vorlagen mit Vorschaubild, ein Klick lädt sie auf das sendebereite Bild (#243); Nachrichtenlisten: Größe «Klein» für den Trenner zwischen den Perioden (#240).
 - **1.6.40**: SSTV: das Funkgerät geht zurück auf die zuletzt benutzte SSTV-Frequenz; ist die Frequenz beim Öffnen einer Seite noch nicht bekannt, wird das Funkgerät nicht mehr verstellt (es konnte auf das letzte FT8-Band springen, #242).
 - **1.6.39**: Nachrichtenlisten: Größe und Farbe des Trenners zwischen den Perioden; das Rufzeichen-Fenster (LoTW, Land) erscheint jetzt auch bei einer Textgröße ungleich 100 % direkt unter dem Rufzeichen (#240); die Uhrzeit an der Periodenlinie des Wasserfalls bleibt ausgerichtet.
 - **1.6.38**: Automatik: die Grenzen «Antworten in Folge ohne QSO» und «Antworten pro Tag» stellt man jetzt auf der Seite Automatik ein; bei aktivem Contest bleibt die Automatik aus (Contests fährt man mit anwesendem Operator); neue Regeln für den FT4 Field Day; dickere Linie am Durchgangsbeginn im Wasserfall; mehr Windows-Schriften; Antivirus-Hinweis im Installer (#239, #240).

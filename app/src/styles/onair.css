@@ -4495,6 +4495,14 @@ html[data-theme='light'] .update-strip--error { color: #a3161b; }
   flex: 1;
   border-top: 1px solid color-mix(in srgb, var(--gap-c, var(--accent)) 35%, transparent);
 }
+/* «Piccolo» (#240): fascia ancora piu' bassa, ora piccola, come l'ora nella Cascata */
+.decode-gap--bold.decode-gap--small {
+  margin: 0.15em 0 0.05em;
+  padding: 0;
+  border-top-width: 1px;
+  font-size: 0.65em;
+  line-height: 1.1;
+}
 /* «Grande» (#240): fascia piu' alta, riga piu' spessa, ora piu' grande e fondo piu' pieno */
 .decode-gap--bold.decode-gap--large {
   margin: 0.4em 0 0.2em;

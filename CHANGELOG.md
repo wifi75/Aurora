@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 1.6.41 - 2026-12-23
+
+### Aggiunto
+
+- **SSTV**: i modelli del compositore (scheda «Modelli») si vedono con una **anteprima**; un clic (o il tasto destro) sul modello salvato lo carica sull'immagine pronta da trasmettere (#243).
+- **Elenchi dei messaggi**: grandezza **«Piccola»** per il separatore fra i periodi (#240).
+
 ## 1.6.40 - 2026-12-23
 
 ### Corretto

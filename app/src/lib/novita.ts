@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.41',
+    released: '2026-12-23T00:00:00Z',
+    kind: 'new',
+    title: [
+      "SSTV: modelli con anteprima; separatore dei periodi più piccolo",
+      "SSTV: templates with a preview; smaller period separator",
+      "SSTV: Vorlagen mit Vorschau; kleinerer Periodentrenner",
+      "SSTV : modèles avec aperçu ; séparateur de périodes plus petit",
+      "SSTV: plantillas con vista previa; separador de periodos más pequeño",
+      "SSTV: modelos com pré-visualização; separador de períodos mais pequeno",
+    ],
+    text: [
+      "Nel compositore SSTV la scheda «Modelli» mostra una anteprima di ogni modello: un clic carica il modello sull’immagine pronta da trasmettere (#243). Negli elenchi dei messaggi il separatore fra i periodi ha anche la grandezza «Piccola» (Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità») (#240).",
+      "In the SSTV composer the “Templates” tab shows a preview of every template: one click loads it onto the picture ready to send (#243). In the message lists the separator between periods also has a “Small” size (Settings › Appearance and alerts › Appearance › “List and units”) (#240).",
+      "Im SSTV-Compositor zeigt der Reiter „Vorlagen“ eine Vorschau jeder Vorlage: ein Klick lädt sie auf das sendebereite Bild (#243). In den Nachrichtenlisten hat der Trenner zwischen den Perioden auch die Größe „Klein“ (Einstellungen › Aussehen und Hinweise › Aussehen › „Liste und Einheiten“) (#240).",
+      "Dans le compositeur SSTV, l’onglet « Modèles » montre un aperçu de chaque modèle : un clic le charge sur l’image prête à émettre (#243). Dans les listes de messages, le séparateur entre les périodes a aussi la taille « Petite » (Réglages › Aspect et alertes › Aspect › « Liste et unités ») (#240).",
+      "En el compositor SSTV la pestaña «Plantillas» muestra una vista previa de cada plantilla: un clic la carga en la imagen lista para transmitir (#243). En las listas de mensajes el separador entre periodos tiene también el tamaño «Pequeña» (Ajustes › Aspecto y avisos › Aspecto › «Lista y unidades») (#240).",
+      "No compositor SSTV o separador «Modelos» mostra uma pré-visualização de cada modelo: um clique carrega-o na imagem pronta a transmitir (#243). Nas listas de mensagens o separador entre períodos tem também o tamanho «Pequena» (Definições › Aspeto e avisos › Aspeto › «Lista e unidades») (#240).",
+    ],
+  },
+  {
     version: '1.6.40',
     released: '2026-12-23T14:16:05Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Une station normale qui répond avec la ligne double « A RR73; MOI <DX> -08 » (réponses multiples de MSHV/JTDX) était prise pour un Fox et Aurora allumait Hound et Split toute seule. Désormais, si vous appelez sous 1000 Hz et que le DX vous répond, ce n’est pas un Fox et Hound reste éteint (#200).",
       "Una estación normal que responde con la línea doble «A RR73; YO <DX> -08» (respuestas múltiples de MSHV/JTDX) se tomaba por un Fox y Aurora activaba Hound y Split sola. Ahora, si llamas por debajo de 1000 Hz y el DX te responde, no es un Fox y Hound sigue apagado (#200).",
       "Uma estação normal que responde com a linha dupla «A RR73; EU <DX> -08» (respostas múltiplas do MSHV/JTDX) era tomada por um Fox e o Aurora ligava Hound e Split sozinho. Agora, se chamas abaixo de 1000 Hz e o DX te responde, não é um Fox e o Hound fica desligado (#200).",
-    ],
-  },
-  {
-    version: '1.6.24',
-    released: '2026-12-16T12:27:44Z',
-    kind: 'fixed',
-    title: [
-      "RTL-SDR: errore del sintonizzatore più chiaro",
-      "RTL-SDR: clearer tuner error",
-      "RTL-SDR: klarere Tuner-Fehlermeldung",
-      "RTL-SDR : erreur du tuner plus claire",
-      "RTL-SDR: error del sintonizador más claro",
-      "RTL-SDR: erro do sintonizador mais claro",
-    ],
-    text: [
-      "Se il sintonizzatore non viene riconosciuto, l’errore riporta i byte letti sui due indirizzi I2C (R820T e R828D) invece del solo «unsupported tuner», così si distingue una chiavetta diversa da una lettura che non risponde (#199).",
-      "If the tuner is not recognised, the error reports the bytes read at the two I2C addresses (R820T and R828D) instead of just “unsupported tuner”, so a different dongle can be told apart from a read that does not answer (#199).",
-      "Wird der Tuner nicht erkannt, meldet der Fehler die an den zwei I2C-Adressen (R820T und R828D) gelesenen Bytes statt nur „unsupported tuner“; so unterscheidet man einen anderen Stick von einem Lesevorgang ohne Antwort (#199).",
-      "Si le tuner n’est pas reconnu, l’erreur indique les octets lus aux deux adresses I2C (R820T et R828D) au lieu du seul « unsupported tuner », pour distinguer une autre clé d’une lecture qui ne répond pas (#199).",
-      "Si el sintonizador no se reconoce, el error indica los bytes leídos en las dos direcciones I2C (R820T y R828D) en lugar de solo «unsupported tuner», para distinguir una llave distinta de una lectura que no responde (#199).",
-      "Se o sintonizador não for reconhecido, o erro indica os bytes lidos nos dois endereços I2C (R820T e R828D) em vez de só «unsupported tuner», para distinguir uma pen diferente de uma leitura que não responde (#199).",
     ],
   },
 ];

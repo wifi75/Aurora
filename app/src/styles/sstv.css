@@ -891,3 +891,11 @@ html:root:root[data-theme='light'] .sstv-page :is(.sstv-composer .sstv-toolbar, 
 .sstv-sql-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
 .sstv-sql-open { color: var(--ok); }
 .sstv-sql-closed { color: var(--text-muted); }
+
+/* modelli SSTV con anteprima (#243): griglia di miniature da cliccare */
+.sstv-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+.sstv-templates .sstv-tpl-item { flex-direction: column; gap: 0.2rem; align-items: stretch; }
+.sstv-tpl-card { display: flex; flex-direction: column; gap: 0.2rem; align-items: center; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px; padding: 0.25rem; font: inherit; font-size: 0.78rem; cursor: pointer; }
+.sstv-tpl-card:hover { border-color: var(--accent); }
+.sstv-tpl-card span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sstv-tpl-thumb { width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; background: #000; }

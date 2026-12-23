@@ -18,8 +18,8 @@ describe('display preferences', () => {
 
   it('period separator look: size and colour are remembered, wrong values are ignored', () => {
     const store = memory();
-    savePrefs(store, { ...defaultPrefs(), gapSize: 'large', gapColor: 'yellow' });
-    expect(readPrefs(store)).toMatchObject({ gapSize: 'large', gapColor: 'yellow' });
+    savePrefs(store, { ...defaultPrefs(), gapSize: 'small', gapColor: 'yellow' });
+    expect(readPrefs(store)).toMatchObject({ gapSize: 'small', gapColor: 'yellow' });
     expect(readPrefs(memory({ 'aurora-prefs': JSON.stringify({ gapSize: 'huge', gapColor: 'pink' }) }))).toMatchObject({ gapSize: 'normal', gapColor: 'accent' });
   });
 

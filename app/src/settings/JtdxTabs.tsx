@@ -83,7 +83,8 @@ export function GapLookFields() {
   return (
     <>
       <Field label={t('gen2.gapSize')} hint={t('tip.pref.gapSize')}>
-        <select value={prefs.gapSize} disabled={thin} onChange={(e) => set({ gapSize: e.target.value === 'large' ? 'large' : 'normal' })}>
+        <select value={prefs.gapSize} disabled={thin} onChange={(e) => set({ gapSize: e.target.value === 'large' ? 'large' : e.target.value === 'small' ? 'small' : 'normal' })}>
+          <option value="small">{t('gen2.gapSizeSmall')}</option>
           <option value="normal">{t('gen2.gapSizeNormal')}</option>
           <option value="large">{t('gen2.gapSizeLarge')}</option>
         </select>

@@ -43,7 +43,7 @@ export interface Prefs {
   /** Il separatore fra i periodi: «evidente» (una fascia con l'ora UTC del periodo) o «sottile» (una riga vuota con un filo). */
   gapStyle: 'bold' | 'thin';
   /** Grandezza del separatore evidente fra i periodi (#240). */
-  gapSize: 'normal' | 'large';
+  gapSize: 'small' | 'normal' | 'large';
   /** Colore del separatore evidente: quello d'accento del tema o uno a scelta (#240). */
   gapColor: 'accent' | 'yellow' | 'green' | 'red' | 'white';
   /** «Visualizza i tuoi messaggi Tx nella finestra Rx» (`Tx2QSO`): le righe Tx si vedono nell'elenco. */
@@ -102,7 +102,7 @@ export function readPrefs(storage: ReadableStorage): Prefs {
       prefs.cmdLogQso = true;
     }
     if (parsed.gapStyle === 'bold' || parsed.gapStyle === 'thin') prefs.gapStyle = parsed.gapStyle;
-    if (parsed.gapSize === 'normal' || parsed.gapSize === 'large') prefs.gapSize = parsed.gapSize;
+    if (parsed.gapSize === 'small' || parsed.gapSize === 'normal' || parsed.gapSize === 'large') prefs.gapSize = parsed.gapSize;
     if (typeof parsed.gapColor === 'string' && (GAP_COLORS as readonly string[]).includes(parsed.gapColor)) prefs.gapColor = parsed.gapColor as Prefs['gapColor'];
     if (parsed.contestOrder === 'valore' || parsed.contestOrder === 'ora') prefs.contestOrder = parsed.contestOrder;
     if (typeof parsed.decodeKeep === 'number' && (DECODE_KEEP_CHOICES as readonly number[]).includes(parsed.decodeKeep)) prefs.decodeKeep = parsed.decodeKeep;

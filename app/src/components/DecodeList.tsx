@@ -832,7 +832,7 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
               <div className="decode-gap" role="separator" />
             ) : (
               <div
-                className={`decode-gap decode-gap--bold${prefs.gapSize === 'large' ? ' decode-gap--large' : ''}`}
+                className={`decode-gap decode-gap--bold${prefs.gapSize === 'large' ? ' decode-gap--large' : prefs.gapSize === 'small' ? ' decode-gap--small' : ''}`}
                 role="separator"
                 aria-label={formatClock(d.time_ms)}
                 style={GAP_CSS[prefs.gapColor] ? ({ '--gap-c': GAP_CSS[prefs.gapColor] } as CSSProperties) : undefined}

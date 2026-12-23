@@ -106,6 +106,7 @@ export const jtdxTabStrings = {
   'gen2.screen': ['Schermo', 'Display', 'Anzeige', 'Écran', 'Pantalla', 'Ecrã'],
   'gen2.gapSize': ['Grandezza del separatore fra i periodi', 'Size of the separator between periods', 'Größe des Trenners zwischen den Perioden', 'Taille du séparateur entre les périodes', 'Tamaño del separador entre periodos', 'Tamanho do separador entre períodos'],
   'gen2.gapSizeNormal': ['Normale', 'Normal', 'Normal', 'Normale', 'Normal', 'Normal'],
+  'gen2.gapSizeSmall': ['Piccola', 'Small', 'Klein', 'Petite', 'Pequeña', 'Pequena'],
   'gen2.gapSizeLarge': ['Grande', 'Large', 'Groß', 'Grand', 'Grande', 'Grande'],
   'gen2.gapColor': ['Colore del separatore fra i periodi', 'Colour of the separator between periods', 'Farbe des Trenners zwischen den Perioden', 'Couleur du séparateur entre les périodes', 'Color del separador entre periodos', 'Cor do separador entre períodos'],
   'gen2.gapColorTheme': ['Colore del tema', 'Theme colour', 'Farbe des Themas', 'Couleur du thème', 'Color del tema', 'Cor do tema'],

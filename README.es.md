@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.40: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.41: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.41**: SSTV: las plantillas tienen vista previa, un clic la carga en la imagen lista para transmitir (#243); listas de mensajes: tamaño «Pequeña» para el separador entre periodos (#240).
 - **1.6.40**: SSTV: la radio vuelve a la última frecuencia SSTV usada; si al abrir una página la frecuencia de la radio aún no se conoce, la radio ya no se mueve (podía saltar a la última banda FT8, #242).
 - **1.6.39**: listas de mensajes: tamaño y color del separador entre periodos; el recuadro del indicativo (LoTW, país) aparece ahora justo debajo del indicativo también con un tamaño de texto distinto de 100 % (#240); la hora de la línea de inicio de periodo de la cascada queda alineada.
 - **1.6.38**: automatizaciones: los topes «respuestas seguidas sin QSO» y «respuestas al día» se eligen ahora en la página Automatizaciones; con un concurso activo las automatizaciones siguen apagadas (un concurso se hace con el operador delante); nuevo reglamento del concurso FT4 Field Day; línea de inicio de periodo más gruesa en la cascada; más fuentes de Windows; consejo sobre el antivirus en el instalador (#239, #240).

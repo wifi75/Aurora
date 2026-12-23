@@ -2931,6 +2931,7 @@ export const RU_UI: Record<string, string> = {
   "gen2.fullDuplex": "Полный дуплекс (спутники)",
   "gen2.gapSize": "Размер разделителя между периодами",
   "gen2.gapSizeNormal": "Обычный",
+  "gen2.gapSizeSmall": "Маленький",
   "gen2.gapSizeLarge": "Большой",
   "gen2.gapColor": "Цвет разделителя между периодами",
   "gen2.gapColorTheme": "Цвет темы",
