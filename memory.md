@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-23: versione 1.6.41, IN PUBBLICAZIONE il 2026-12-23 (SSTV: anteprime dei modelli #243; separatore «Piccolo» #240).
+Stato al 2026-12-23: versione 1.6.41, PUBBLICATA il 2026-12-23 (SSTV: anteprime dei modelli #243; separatore «Piccolo» #240).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
