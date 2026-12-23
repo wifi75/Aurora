@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.39',
+    released: '2026-12-23T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "Elenchi: separatore più visibile e riquadro del nominativo al suo posto",
+      "Lists: more visible separator and call-sign pop-up in the right place",
+      "Listen: auffälligerer Trenner und Rufzeichen-Fenster an der richtigen Stelle",
+      "Listes : séparateur plus visible et fenêtre de l’indicatif au bon endroit",
+      "Listas: separador más visible y recuadro del indicativo en su sitio",
+      "Listas: separador mais visível e quadro do indicativo no sítio certo",
+    ],
+    text: [
+      "Elenchi dei messaggi: puoi scegliere grandezza e colore della fascia con l’ora fra un periodo e l’altro (Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità») (#240). Il riquadro che appare sul nominativo (LoTW, paese) compariva più in basso della riga quando la dimensione del testo non era 100 %: ora sta sotto il nominativo. Nella cascata, con la riga di inizio periodo più spessa l’ora resta all’inizio della riga. Correzioni di bug minori e piccoli miglioramenti.",
+      "Message lists: you can choose the size and colour of the band with the time between one period and the next (Settings › Appearance and alerts › Appearance › “List and units”) (#240). The pop-up on a call sign (LoTW, country) appeared lower than the row when the text size was not 100 %: it now sits right under the call sign. In the waterfall, with a thicker period start line the time stays at the start of the line. Minor bug fixes and small improvements.",
+      "Nachrichtenlisten: Größe und Farbe des Bandes mit der Uhrzeit zwischen zwei Perioden sind wählbar (Einstellungen › Aussehen und Hinweise › Aussehen › «Liste und Einheiten») (#240). Das Fenster am Rufzeichen (LoTW, Land) erschien tiefer als die Zeile, wenn die Textgröße nicht 100 % war: jetzt sitzt es direkt unter dem Rufzeichen. Im Wasserfall bleibt bei dickerer Periodenlinie die Uhrzeit am Anfang der Linie. Kleinere Fehlerbehebungen und kleine Verbesserungen.",
+      "Listes de messages : on peut choisir la taille et la couleur de la bande avec l’heure entre deux périodes (Réglages › Aspect et alertes › Aspect › « Liste et unités ») (#240). La fenêtre sur l’indicatif (LoTW, pays) apparaissait plus bas que la ligne quand la taille du texte n’était pas 100 % : elle se place maintenant juste sous l’indicatif. Dans la cascade, avec une ligne de début de période plus épaisse, l’heure reste au début de la ligne. Corrections de bugs mineurs et petites améliorations.",
+      "Listas de mensajes: se puede elegir el tamaño y el color de la banda con la hora entre un periodo y otro (Ajustes › Aspecto y avisos › Aspecto › «Lista y unidades») (#240). El recuadro sobre el indicativo (LoTW, país) aparecía más abajo que la fila cuando el tamaño del texto no era 100 %: ahora está justo debajo del indicativo. En la cascada, con la línea de inicio de periodo más gruesa la hora queda al inicio de la línea. Correcciones de errores menores y pequeñas mejoras.",
+      "Listas de mensagens: pode escolher o tamanho e a cor da faixa com a hora entre um período e o seguinte (Definições › Aspeto e avisos › Aspeto › «Lista e unidades») (#240). O quadro sobre o indicativo (LoTW, país) aparecia mais abaixo do que a linha quando o tamanho do texto não era 100 %: agora fica logo abaixo do indicativo. Na cascata, com a linha de início de período mais grossa a hora fica no início da linha. Correções de erros menores e pequenas melhorias.",
+    ],
+  },
+  {
     version: '1.6.38',
     released: '2026-12-23T10:06:24Z',
     kind: 'new',
@@ -845,28 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Corrections de bugs mineurs et petites améliorations.",
       "Correcciones de errores menores y pequeñas mejoras.",
       "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.6.23',
-    released: '2026-12-15T20:39:03Z',
-    kind: 'new',
-    featured: true,
-    title: [
-      "Statistiche del log",
-      "Log statistics",
-      "Log-Statistik",
-      "Statistiques du log",
-      "Estadísticas del log",
-      "Estatísticas do log",
-    ],
-    text: [
-      "Nuova scheda in Statistiche › «Statistiche del log» (solo sul PC): filtri Anno, Banda e Modo; QSO totali, paesi DXCC, confermati e QSO più lontano; QSO per mese, banda e modo; diplomi DXCC, WAZ e WAS; conferme LoTW, QRZ.com, eQSL e carta; mappa oraria giorno × ora UTC. I conti li fa il programma, anche con log grandi.",
-      "New tab in Statistics › “Log statistics” (PC only): Year, Band and Mode filters; total QSOs, DXCC countries, confirmed and farthest QSO; QSOs by month, band and mode; DXCC, WAZ and WAS awards; LoTW, QRZ.com, eQSL and paper confirmations; heat map day × UTC hour. The program does the counting, also with large logs.",
-      "Neuer Reiter unter Statistik › „Log-Statistik“ (nur am PC): Filter Jahr, Band und Modus; QSOs gesamt, DXCC-Länder, bestätigte und das weiteste QSO; QSOs nach Monat, Band und Modus; Diplome DXCC, WAZ und WAS; Bestätigungen LoTW, QRZ.com, eQSL und Papier; Stundenkarte Tag × UTC-Stunde. Das Programm rechnet selbst, auch bei großen Logs.",
-      "Nouvel onglet dans Statistiques › « Statistiques du log » (sur PC seulement) : filtres Année, Bande et Mode ; total des QSO, pays DXCC, confirmés et QSO le plus lointain ; QSO par mois, bande et mode ; diplômes DXCC, WAZ et WAS ; confirmations LoTW, QRZ.com, eQSL et papier ; carte horaire jour × heure UTC. Le programme fait les calculs, même avec de grands logs.",
-      "Nueva pestaña en Estadísticas › «Estadísticas del log» (solo en el PC): filtros Año, Banda y Modo; total de QSO, países DXCC, confirmados y QSO más lejano; QSO por mes, banda y modo; diplomas DXCC, WAZ y WAS; confirmaciones LoTW, QRZ.com, eQSL y papel; mapa horario día × hora UTC. Los cálculos los hace el programa, también con logs grandes.",
-      "Novo separador em Estatísticas › «Estatísticas do log» (só no PC): filtros Ano, Banda e Modo; total de QSO, países DXCC, confirmados e QSO mais distante; QSO por mês, banda e modo; diplomas DXCC, WAZ e WAS; confirmações LoTW, QRZ.com, eQSL e papel; mapa horário dia × hora UTC. As contas são feitas pelo programa, também com logs grandes.",
     ],
   },
 ];

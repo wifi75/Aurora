@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.38: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.39: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.39**: message lists: size and colour of the separator between periods; the call-sign pop-up (LoTW, country) now appears right under the call also when the text size is not 100 % (#240); the time label of the waterfall period line stays aligned.
 - **1.6.38**: Automations: the caps «replies in a row without a QSO» and «replies per day» are now set in the Automations page; with a contest active the Automations stay off (contests are operated with the operator present); new FT4 Field Day contest rules; thicker period start line in the waterfall; more Windows fonts; installer advice about the antivirus (#239, #240).
 - **1.6.37**: rotator, the COM port is no longer busy after a restart because of a leftover rotctld (#237).
 - **1.6.36**: redesigned Audio page, with a summary of which card is used for receiving, transmitting and alerts, and a choice of card for the sound alerts; SSTV: after “Tone only” you stay on Transmit (#235).

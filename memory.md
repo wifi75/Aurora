@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-23: versione 1.6.38, IN PUBBLICAZIONE il 2026-12-23 (Automazioni: tetti dalle impostazioni e mai nei contest #239; contest FT4 Field Day; spessore della riga di inizio periodo #240; piu' caratteri).
+Stato al 2026-12-23: versione 1.6.39, IN PUBBLICAZIONE il 2026-12-23 (elenchi: grandezza e colore del separatore fra i periodi; riquadro del nominativo sotto il nominativo con lo zoom #240).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
