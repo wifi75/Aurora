@@ -21,6 +21,9 @@ export const AutomationStateSchema = z.object({
     reply_to_new_state: z.boolean().default(false),
     reply_to_new_state_band: z.boolean().default(false),
     max_qso_per_hour: z.number().default(0),
+    /** I tetti scelti dall'utente (0 = quelli del PC): un core piu' vecchio non li manda. */
+    max_consecutive_cycles: z.number().default(0),
+    max_per_day: z.number().default(0),
     window_enabled: z.boolean().default(false),
     window_from_min: z.number().default(480),
     window_to_min: z.number().default(1320),
@@ -48,6 +51,8 @@ export const AutomationStateSchema = z.object({
   qsos_today: z.number().default(0),
   qsos_last_hour: z.number().default(0),
   in_window: z.boolean().default(true),
+  /** Un contest e' attivo: le Automazioni restano spente (un core piu' vecchio non lo manda). */
+  contest_active: z.boolean().default(false),
   /** Le prossime stazioni (un core piu' vecchio non la manda: vuota). */
   queue: z.array(z.object({ call: z.string(), snr: z.number(), why: z.string() })).default([]),
   log: z.array(

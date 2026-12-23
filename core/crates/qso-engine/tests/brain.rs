@@ -662,3 +662,27 @@ fn an_old_rules_file_without_reply_to_closings_keeps_it_off() {
     let r: Rules = serde_json::from_value(v).unwrap();
     assert!(!r.reply_to_closings);
 }
+
+#[test]
+fn the_owner_caps_are_validated_and_zero_means_the_pc_value() {
+    assert!(Rules { max_consecutive_cycles: 20, max_per_day: 300, ..Rules::default() }.is_valid());
+    assert!(!Rules { max_consecutive_cycles: 101, ..Rules::default() }.is_valid());
+    assert!(!Rules { max_per_day: 1001, ..Rules::default() }.is_valid());
+    assert_eq!(Rules::default().max_consecutive_cycles, 0);
+    assert_eq!(Rules::default().max_per_day, 0);
+}
+
+#[test]
+fn an_active_contest_switches_the_automation_off_and_keeps_it_off() {
+    let mut b = live_brain();
+    assert!(b.state().enabled);
+    b.set_contest_active(true, T0 + 1);
+    assert!(b.state().contest_active);
+    assert!(!b.state().enabled, "un contest attivo spegne le Automazioni");
+    b.set_enabled(true, T0 + 2);
+    assert!(!b.state().enabled, "con un contest attivo non si accendono");
+    assert_eq!(b.state().log.last().map(|d| d.kind), Some(DecisionKind::Blocked));
+    b.set_contest_active(false, T0 + 3);
+    b.set_enabled(true, T0 + 4);
+    assert!(b.state().enabled, "finito il contest si possono riaccendere");
+}

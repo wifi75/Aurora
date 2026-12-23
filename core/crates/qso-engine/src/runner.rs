@@ -181,6 +181,13 @@ impl Automation {
         sync_tx_switch(&self.inner);
     }
 
+    /// La pagina Contest ha un contest attivo (o non piu'): con un contest attivo le Automazioni si spengono e non si accendono.
+    pub fn set_contest_active(&self, active: bool) {
+        lock(&self.inner.brain).set_contest_active(active, (self.inner.now)());
+        send_halt_if_requested(&self.inner);
+        sync_tx_switch(&self.inner);
+    }
+
     /// L'interruttore «Abilita Tx» del motore: le automazioni lo accendono quando trasmettono e lo rimettono com'era quando si fermano.
     pub fn set_tx_switch(&self, switch: TxSwitch) {
         *lock(&self.inner.tx_switch) = Some(switch);

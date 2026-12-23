@@ -198,6 +198,7 @@ export function AutomationTab() {
             {t('auto.modeLive')}
           </button>
         </div>
+        {a.contest_active ? <span className="pill au-pill--wait" title={t('tip.auto.contestOn')}>{t('auto.contestOn')}</span> : null}
         {a.enabled && !a.in_window ? <span className="pill au-pill--wait">{t('auto.outWindow')}</span> : null}
         <dl className="au-stats" title={t('tip.auto.today')}>
           <div>
@@ -213,7 +214,7 @@ export function AutomationTab() {
             <dd className="num">{lastText}</dd>
           </div>
         </dl>
-        <button type="button" className="glass au-switch" title={t('tip.auto.toggle')} disabled={toggle.isPending} onClick={() => toggle.mutate(!a.enabled)}>
+        <button type="button" className="glass au-switch" title={t('tip.auto.toggle')} disabled={toggle.isPending || (a.contest_active && !a.enabled)} onClick={() => toggle.mutate(!a.enabled)}>
           {a.enabled ? t('auto.turnOff') : t('auto.turnOn')}
         </button>
       </header>
@@ -273,6 +274,14 @@ export function AutomationTab() {
             <label className="sw-field au-num" title={t('tip.auto.perHour')}>
               <span className="sw-label">{t('auto.perHour')}</span>
               <NumInput min={0} max={120} value={rules.max_qso_per_hour} onChange={(n) => edit({ max_qso_per_hour: n })} />
+            </label>
+            <label className="sw-field au-num" title={t('tip.auto.maxCycles')}>
+              <span className="sw-label">{t('auto.maxCycles')}</span>
+              <NumInput min={0} max={100} value={rules.max_consecutive_cycles} onChange={(n) => edit({ max_consecutive_cycles: n })} />
+            </label>
+            <label className="sw-field au-num" title={t('tip.auto.maxDay')}>
+              <span className="sw-label">{t('auto.maxDay')}</span>
+              <NumInput min={0} max={1000} value={rules.max_per_day} onChange={(n) => edit({ max_per_day: n })} />
             </label>
           </div>
           <div className="au-row">

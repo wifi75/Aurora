@@ -3661,7 +3661,8 @@ pub async fn run(
             // i comandi della pagina e dell'automazione (doppio clic, CQ, STOP, frequenza Tx) arrivano al motore proprio
             let mut commands = io.commands;
             let controls = Arc::clone(&native_controls);
-            
+            // un contest attivo spegne le Automazioni e le tiene spente: i contest si fanno con l'operatore davanti
+            let contest_automation = caller_automation.clone();
             tokio::spawn(async move {
                 while let Some(command) = commands.recv().await {
                     let mapped = match command {
@@ -3684,6 +3685,7 @@ pub async fn run(
                         aurora_core::Command::Fox(cmd) => engine_native::TxCommand::Fox(cmd),
                         aurora_core::Command::Contest(setup) => {
                             // si ricorda nei controlli, cosi' vale anche per una trasmissione che riparte da capo
+                            contest_automation.set_contest_active(setup.is_some());
                             controls.set_contest(setup);
                             continue;
                         }

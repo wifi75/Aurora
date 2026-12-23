@@ -4,6 +4,8 @@
 
 ### Aggiunto
 
+- **Automazioni**: i tetti «risposte di fila senza QSO» (1-100) e «risposte al giorno» (1-1000) si scelgono nella pagina Automazioni, blocco «Limiti di sicurezza»; 0 = quello del PC (variabili `AURORA_AUTO_MAX_CYCLES` e `AURORA_AUTO_MAX_PER_DAY`). Si cambiano solo dal PC, non dal telefono (#239).
+- **Automazioni e contest**: con un contest attivo nella pagina Contest le Automazioni si spengono e non si possono accendere (un contest si fa con l'operatore davanti); la pagina lo dice.
 - **Cascata**: «Spessore della riga di inizio periodo» (Impostazioni › Cascata, da 1 a 6 righe, di fabbrica 1): la riga verde si vede meglio (#240).
 - **Contest**: nuovo regolamento «FT4 Field Day» (ft4fd.com, solo FT4, 160-10 m, scambio rapporto e locatore, 1 punto per km); l'elenco dei contest della Guida lo cita (#239).
 

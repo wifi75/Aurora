@@ -60,6 +60,12 @@ pub struct Rules {
     /// Al massimo tanti QSO in un'ora (0 = senza limite). In prova a vuoto contano le risposte che avrebbe dato.
     #[serde(default)]
     pub max_qso_per_hour: u32,
+    /// Tetto di «risposte di fila senza QSO» scelto dall'utente, da 1 a 100 (0 = quello del PC: `AURORA_AUTO_MAX_CYCLES`, di fabbrica 6).
+    #[serde(default)]
+    pub max_consecutive_cycles: u32,
+    /// Tetto di risposte al giorno scelto dall'utente, da 1 a 1000 (0 = quello del PC: `AURORA_AUTO_MAX_PER_DAY`, di fabbrica 40).
+    #[serde(default)]
+    pub max_per_day: u32,
     /// Agisce solo nella fascia oraria qui sotto (ora locale del PC); spenta = a qualunque ora.
     #[serde(default)]
     pub window_enabled: bool,
@@ -161,6 +167,8 @@ impl Default for Rules {
             respect_cq_direction: true,
             reply_to_new_mode: false,
             max_qso_per_hour: 0,
+            max_consecutive_cycles: 0,
+            max_per_day: 0,
             window_enabled: false,
             window_from_min: default_window_from(),
             window_to_min: default_window_to(),
@@ -210,6 +218,8 @@ impl Rules {
             && (1..=10).contains(&self.max_attempts_per_call)
             && (self.cooldown_secs == 0 || (60..=7200).contains(&self.cooldown_secs))
             && self.max_qso_per_hour <= 120
+            && self.max_consecutive_cycles <= 100
+            && self.max_per_day <= 1000
     }
 
     /// La fascia oraria come «HH:MM-HH:MM», per il registro.
@@ -293,6 +303,8 @@ pub struct BrainState {
     pub qsos_last_hour: u32,
     /// Falso quando la fascia oraria e' accesa e adesso si e' fuori: l'automazione aspetta.
     pub in_window: bool,
+    /// Vero mentre la pagina Contest ha un contest attivo: le Automazioni restano spente (i contest si fanno col operatore davanti).
+    pub contest_active: bool,
     /// Le ultime decisioni, le piu' vecchie per prime.
     pub log: Vec<Decision>,
     /// Le prossime stazioni: i CQ interessanti dell'ultimo ciclo non scelti, dal migliore secondo la preferenza (idea di ON7KEC, issue #6).
@@ -375,6 +387,7 @@ impl Brain {
                 qsos_today: 0,
                 qsos_last_hour: 0,
                 in_window: true,
+                contest_active: false,
                 log: Vec::new(),
                 queue: Vec::new(),
             },
@@ -542,8 +555,43 @@ impl Brain {
         Ok(())
     }
 
+    /// Tetto di risposte di fila senza QSO: quello scelto nelle regole, o quello del PC se le regole dicono 0.
+    fn cap_cycles(&self) -> u32 {
+        match self.state.rules.max_consecutive_cycles {
+            0 => self.state.limits.max_consecutive_cycles,
+            n => n,
+        }
+    }
+
+    /// Tetto di risposte al giorno: quello scelto nelle regole, o quello del PC se le regole dicono 0.
+    fn cap_per_day(&self) -> u32 {
+        match self.state.rules.max_per_day {
+            0 => self.state.limits.max_per_day,
+            n => n,
+        }
+    }
+
+    /// La pagina Contest ha acceso o spento un contest. Con un contest attivo le Automazioni non possono funzionare: un contest si fa
+    /// con l'operatore davanti, mai con risposte e CQ automatici. Se erano accese, si spengono subito.
+    pub fn set_contest_active(&mut self, active: bool, now: u64) {
+        if self.state.contest_active == active {
+            return;
+        }
+        self.state.contest_active = active;
+        if active && self.state.enabled {
+            self.clock = now;
+            self.switch_off();
+            self.push(now, DecisionKind::Blocked, None, None, "Contest attivo: le Automazioni si spengono (un contest si fa con l'operatore davanti)".into());
+        }
+    }
+
     pub fn set_enabled(&mut self, enabled: bool, now: u64) {
         if enabled == self.state.enabled {
+            return;
+        }
+        if enabled && self.state.contest_active {
+            self.clock = now;
+            self.push(now, DecisionKind::Blocked, None, None, "Contest attivo: le Automazioni non si accendono (un contest si fa con l'operatore davanti)".into());
             return;
         }
         self.clock = now;
@@ -730,13 +778,13 @@ impl Brain {
         }
         let live = self.state.mode == Mode::Live;
         if live {
-            if self.state.consecutive >= self.state.limits.max_consecutive_cycles {
+            if self.state.consecutive >= self.cap_cycles() {
                 self.switch_off();
-                let reason = format!("Raggiunte {} risposte di fila senza QSO: automazione spenta", self.state.limits.max_consecutive_cycles);
+                let reason = format!("Raggiunte {} risposte di fila senza QSO: automazione spenta", self.cap_cycles());
                 return Some(self.push(now, DecisionKind::Blocked, None, None, reason));
             }
-            if self.state.replies_today >= self.state.limits.max_per_day {
-                let reason = format!("Raggiunto il tetto di {} risposte al giorno", self.state.limits.max_per_day);
+            if self.state.replies_today >= self.cap_per_day() {
+                let reason = format!("Raggiunto il tetto di {} risposte al giorno", self.cap_per_day());
                 return Some(self.push_block(now, None, None, reason));
             }
             self.state.consecutive += 1;
@@ -972,13 +1020,13 @@ impl Brain {
             return self.push_block(now, call_opt, Some(c.decode_id), reason);
         }
         if live {
-            if self.state.consecutive >= self.state.limits.max_consecutive_cycles {
+            if self.state.consecutive >= self.cap_cycles() {
                 self.switch_off();
-                let reason = format!("Raggiunte {} risposte di fila senza QSO: automazione spenta", self.state.limits.max_consecutive_cycles);
+                let reason = format!("Raggiunte {} risposte di fila senza QSO: automazione spenta", self.cap_cycles());
                 return self.push(now, DecisionKind::Blocked, call_opt, Some(c.decode_id), reason);
             }
-            if self.state.replies_today >= self.state.limits.max_per_day {
-                let reason = format!("Raggiunto il tetto di {} risposte al giorno", self.state.limits.max_per_day);
+            if self.state.replies_today >= self.cap_per_day() {
+                let reason = format!("Raggiunto il tetto di {} risposte al giorno", self.cap_per_day());
                 return self.push(now, DecisionKind::Blocked, call_opt, Some(c.decode_id), reason);
             }
             self.state.consecutive += 1;

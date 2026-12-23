@@ -1800,6 +1800,15 @@ async fn automation_put(
     {
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "bad_rules"));
     }
+    // i tetti di sicurezza (risposte di fila senza QSO, risposte al giorno) si cambiano solo dal PC, non dal telefono
+    if let Some(rules) = &body.rules
+        && !from_pc
+    {
+        let now = automation.state().rules;
+        if rules.max_consecutive_cycles != now.max_consecutive_cycles || rules.max_per_day != now.max_per_day {
+            return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
+        }
+    }
     if body.mode == Some(Mode::Live) {
         if !from_pc {
             return Err(ApiError::new(StatusCode::FORBIDDEN, "local_only"));
