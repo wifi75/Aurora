@@ -105,7 +105,8 @@ async function retuneTo(client: QueryClient, rows: readonly FrequencyEntry[]): P
   // la radio e' fuori dalle bande (WEFAX): si torna alla banda di prima, sulla sua frequenza del modo (o sulla frequenza di prima se e' gia' una del modo)
   // se la memoria si e' persa (pagina ricaricata, finestra a parte) si usa l'ultima frequenza del gruppo FT8: mai la banda piu' bassa (1,810 MHz)
   const before = savedBefore() || lastDial('ft8');
-  const back = !bandOf(current) && before > 0 ? before : 0;
+  // frequenza ancora sconosciuta (0: la radio non ha ancora risposto, all'avvio): non e' «fuori banda», la radio non si muove (#242: su Linux andava sugli 80 m)
+  const back = current > 0 && !bandOf(current) && before > 0 ? before : 0;
   if (back > 0) clearBefore();
   const now = back > 0 ? back : current;
   const region = await regionOf(client);

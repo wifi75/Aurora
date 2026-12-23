@@ -18,7 +18,8 @@ vi.mock('../api/client', async (orig) => ({
 }));
 
 const { getDigi } = await import('../api/client');
-const { retuneEnteringText } = await import('./modeRetune');
+const { retuneEnteringText, retuneForText } = await import('./modeRetune');
+const { rememberDial } = await import('./modeRetune');
 
 describe('retuneEnteringText', () => {
   afterEach(() => api.postFrequency.mockClear());
@@ -49,5 +50,16 @@ describe('retuneEnteringText', () => {
     await expect(retuneEnteringText(new QueryClient())).resolves.toBeNull();
     expect(api.postFrequency).not.toHaveBeenCalled();
     api.mode = 'cw';
+  });
+});
+
+describe('frequenza della radio ancora sconosciuta (#242)', () => {
+  afterEach(() => api.postFrequency.mockClear());
+
+  it('con la frequenza a 0 la radio non si muove, anche se l\'ultima FT8 era sugli 80 m', async () => {
+    rememberDial('ft8', 3_573_000);
+    useStation.setState({ status: { ...(useStation.getState().status ?? {}), dial_hz: 0, transmitting: false } as never });
+    await expect(retuneForText(new QueryClient(), 'SSTV')).resolves.toBeNull();
+    expect(api.postFrequency).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,9 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- **SSTV e altri modi**: se all'apertura della pagina la radio non aveva ancora detto la sua frequenza, Aurora la credeva fuori banda e la portava sull'ultima banda FT8 (per esempio 3,735 MHz sugli 80 m); ora in quel caso la radio non si muove (#242).
 ### Aggiunto
 
 - **SSTV**: entrando nella pagina SSTV la radio torna sull'ultima frequenza SSTV usata (per esempio 14,230 MHz) invece che sulla frequenza SSTV della banda in cui si trovava (#242).
