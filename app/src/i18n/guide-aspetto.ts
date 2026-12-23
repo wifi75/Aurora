@@ -106,12 +106,12 @@ export const GUIDE_ASPETTO: readonly GuideSection[] = [
         '[[ap.preview]]: um quadro de teste com texto normal, texto secundário, uma linha de dados e as quatro cores de estado («[[ap.stOk]]», «[[ap.stWarn]]», «[[ap.stDanger]]», «[[ap.stAccent]]»): mostra logo o efeito do que mudaste. O botão «[[ap.reset]]» repõe de origem contraste, tipos de letra, tamanho do log, cor do texto e tamanho do texto (100 %), e volta ao tema escuro; a língua não muda.',
       ],
       [
-        '[[ap.listUnits]] · [[gen2.blank]]: casella, spenta di fabbrica. Mette una riga vuota fra un periodo di decodifica e l’altro, per separare i gruppi di messaggi.',
-        '[[ap.listUnits]] · [[gen2.blank]]: checkbox, off by default. Puts an empty row between one decoding period and the next, to separate the groups of messages.',
-        '[[ap.listUnits]] · [[gen2.blank]]: Kontrollkästchen, ab Werk aus. Setzt eine Leerzeile zwischen zwei Dekodierperioden, um die Gruppen von Meldungen zu trennen.',
-        '[[ap.listUnits]] · [[gen2.blank]] : case, éteinte par défaut. Met une ligne vide entre une période de décodage et la suivante, pour séparer les groupes de messages.',
-        '[[ap.listUnits]] · [[gen2.blank]]: casilla, apagada de fábrica. Pone una fila vacía entre un periodo de decodificación y el siguiente, para separar los grupos de mensajes.',
-        '[[ap.listUnits]] · [[gen2.blank]]: caixa, desligada de fábrica. Põe uma linha vazia entre um período de descodificação e o seguinte, para separar os grupos de mensagens.',
+        '[[ap.listUnits]] · [[gen2.blank]]: casella, accesa di fabbrica. Mette una riga vuota fra un periodo di decodifica e l’altro, per separare i gruppi di messaggi. Subito sotto, «[[gen2.gapThin]]» (spenta di fabbrica) rende il separatore sottile invece della fascia marcata con l’ora UTC.',
+        '[[ap.listUnits]] · [[gen2.blank]]: checkbox, on by default. Puts an empty row between one decoding period and the next, to separate the groups of messages. Just below, “[[gen2.gapThin]]” (off by default) makes the separator thin instead of the bold band with the UTC time.',
+        '[[ap.listUnits]] · [[gen2.blank]]: Kontrollkästchen, ab Werk an. Setzt eine Leerzeile zwischen zwei Dekodierperioden, um die Gruppen von Meldungen zu trennen. Direkt darunter macht „[[gen2.gapThin]]“ (ab Werk aus) den Trenner dünn statt des kräftigen Bandes mit der UTC-Zeit.',
+        '[[ap.listUnits]] · [[gen2.blank]] : case, allumée par défaut. Met une ligne vide entre une période de décodage et la suivante, pour séparer les groupes de messages. Juste en dessous, « [[gen2.gapThin]] » (éteinte par défaut) rend le séparateur fin au lieu de la bande marquée avec l’heure UTC.',
+        '[[ap.listUnits]] · [[gen2.blank]]: casilla, encendida de fábrica. Pone una fila vacía entre un periodo de decodificación y el siguiente, para separar los grupos de mensajes. Justo debajo, «[[gen2.gapThin]]» (apagada de fábrica) hace el separador fino en lugar de la banda marcada con la hora UTC.',
+        '[[ap.listUnits]] · [[gen2.blank]]: caixa, ligada de fábrica. Põe uma linha vazia entre um período de descodificação e o seguinte, para separar os grupos de mensagens. Logo abaixo, «[[gen2.gapThin]]» (desligada de fábrica) torna o separador fino em vez da faixa marcada com a hora UTC.',
       ],
       [
         '[[ap.listUnits]] · [[gen.miles]]: casella, spenta di fabbrica (distanze in chilometri). Accesa, le distanze si vedono in miglia.',

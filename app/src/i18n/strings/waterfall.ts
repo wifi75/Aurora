@@ -167,12 +167,12 @@ export const waterfallStrings = {
 
   'wfs.periodLine': ['Riga di inizio periodo', 'Period start line', 'Linie am Durchgangsbeginn', 'Ligne de début de période', 'Línea de inicio de periodo', 'Linha de início de período'],
   'tip.wfs.periodLine': [
-    'Una riga orizzontale verde nella cascata a ogni nuovo periodo (gialla se nel periodo hai trasmesso): separa i periodi e mostra quali segnali sono contemporanei. Spenta, la cascata scorre senza interruzioni.',
-    'A green horizontal line in the waterfall at every new period (yellow if you transmitted in it): it separates periods and shows which signals are simultaneous. Off, the waterfall flows without breaks.',
-    'Eine grüne waagerechte Linie im Wasserfall bei jedem neuen Durchgang (gelb, wenn du darin gesendet hast): sie trennt die Durchgänge und zeigt gleichzeitige Signale. Aus, läuft der Wasserfall ohne Unterbrechung.',
-    'Une ligne horizontale verte dans la cascade à chaque nouvelle période (jaune si tu as émis) : elle sépare les périodes et montre les signaux simultanés. Désactivée, la cascade défile sans coupure.',
-    'Una línea horizontal verde en la cascada en cada periodo nuevo (amarilla si transmitiste en él): separa los periodos y muestra qué señales son simultáneas. Apagada, la cascada corre sin cortes.',
-    'Uma linha horizontal verde na cascata a cada novo período (amarela se transmitiste nele): separa os períodos e mostra que sinais são simultâneos. Desligada, a cascata corre sem interrupções.',
+    'Una riga orizzontale verde nella cascata a ogni nuovo periodo (gialla se nel periodo hai trasmesso): separa i periodi e mostra quali segnali sono contemporanei. Spenta, non compare la riga verde (la riga gialla a fine trasmissione resta).',
+    'A green horizontal line in the waterfall at every new period (yellow if you transmitted in it): it separates periods and shows which signals are simultaneous. Off, the green line is not drawn (the yellow end-of-transmission line stays).',
+    'Eine grüne waagerechte Linie im Wasserfall bei jedem neuen Durchgang (gelb, wenn du darin gesendet hast): sie trennt die Durchgänge und zeigt gleichzeitige Signale. Aus, wird die grüne Linie nicht gezeichnet (die gelbe Linie am Sendeende bleibt).',
+    'Une ligne horizontale verte dans la cascade à chaque nouvelle période (jaune si tu as émis) : elle sépare les périodes et montre les signaux simultanés. Désactivée, la ligne verte n’est pas tracée (la ligne jaune de fin d’émission reste).',
+    'Una línea horizontal verde en la cascada en cada periodo nuevo (amarilla si transmitiste en él): separa los periodos y muestra qué señales son simultáneas. Apagada, no se dibuja la línea verde (la línea amarilla al final de la transmisión permanece).',
+    'Uma linha horizontal verde na cascata a cada novo período (amarela se transmitiste nele): separa os períodos e mostra que sinais são simultâneos. Desligada, a linha verde não é desenhada (a linha amarela no fim da transmissão fica).',
   ],
   'wfs.barsOn': ['Barre Rx e Tx (Bars)', 'Rx and Tx bars (Bars)', 'Rx- und Tx-Balken (Bars)', 'Barres Rx et Tx (Bars)', 'Barras Rx y Tx (Bars)', 'Barras Rx e Tx (Bars)'],
   'tip.wfs.barsOn': [

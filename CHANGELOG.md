@@ -2,6 +2,11 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- **Guida e suggerimenti**: «Riga vuota tra i periodi di decodifica» è accesa di fabbrica (la Guida diceva spenta) e ora è descritta anche «Separatore sottile fra i periodi»; il suggerimento di «Riga di inizio periodo» dice che la riga gialla a fine trasmissione resta anche a opzione spenta.
+- **Installatore**: se la copia dei file fallisce perché i file sono bloccati, il messaggio consiglia anche di mettere la cartella di Aurora tra le eccezioni dell'antivirus.
+
 ## 1.6.37 - 2026-12-21
 
 ### Corretto
