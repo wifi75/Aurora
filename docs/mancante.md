@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-23, versione 1.6.39, IN PUBBLICAZIONE il 2026-12-23 (elenchi: grandezza e colore del separatore fra i periodi; riquadro del nominativo sotto il nominativo con lo zoom #240).
+Stato al 2026-12-23, versione 1.6.39, PUBBLICATA il 2026-12-23 (elenchi: grandezza e colore del separatore fra i periodi; riquadro del nominativo sotto il nominativo con lo zoom #240).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
