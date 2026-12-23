@@ -874,7 +874,7 @@ impl CatService {
         if hz == 0 {
             return;
         }
-        let hz = match self.store.transverter_active() {
+        let hz = match self.transverter_active() {
             Some(_) => self.config().transverter.outgoing(hz).map_or(hz, |(radio, _)| radio),
             None => hz,
         };
@@ -1165,9 +1165,11 @@ impl CatService {
 /// Il transverter: l'unico punto in cui la frequenza della radio (IF) diventa quella operativa e viceversa (vedi `transverter`).
 impl CatService {
     /// Il transverter in uso (banda operativa), se l'interruttore e' acceso e la banda ha ancora la sua riga; `None` = radio diretta.
+    /// Quello scelto dalle scritture, o in mancanza quello fissato a mano nelle impostazioni (`use_band`).
     pub fn transverter_active(&self) -> Option<String> {
         let config = self.config();
-        self.store.transverter_active().filter(|band| config.transverter.entry(band).is_some())
+        let usable = |band: &String| config.transverter.entry(band).is_some();
+        self.store.transverter_active().filter(usable).or_else(|| Some(config.transverter.use_band.clone()).filter(usable))
     }
 
     /// La frequenza come la legge la radio (IF con il transverter), senza conversione.
@@ -1235,7 +1237,7 @@ impl Rig for CatService {
     /// La frequenza operativa: quella letta dalla radio, convertita con il transverter in uso (identita' senza transverter).
     fn frequency(&self) -> Result<u64, RigError> {
         let radio_hz = self.radio_frequency()?;
-        self.config().transverter.incoming(self.store.transverter_active().as_deref(), radio_hz)
+        self.config().transverter.incoming(self.transverter_active().as_deref(), radio_hz)
     }
 
     fn meters(&self) -> Result<crate::meters::Meters, RigError> {
@@ -1440,7 +1442,7 @@ mod tests {
     fn transverter_converts_at_the_cat_boundary_and_off_is_identity() {
         use crate::transverter::{TransverterBand, TransverterConfig};
         let t = service("xvtr", Some("rigctld.exe".into()));
-        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }] };
+        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }], ..Default::default() };
         t.service.apply_config(RigConfig { transverter: lo.clone(), ..ft2000() }).expect("salva");
         t.service.connect().expect("collega");
         wait_state(&t.service, LinkState::Connected);
@@ -1467,10 +1469,30 @@ mod tests {
     }
 
     #[test]
+    fn transverter_chosen_by_hand_converts_what_the_radio_reads() {
+        use crate::transverter::{TransverterBand, TransverterConfig};
+        let t = service("xvtr-use", Some("rigctld.exe".into()));
+        let lo = TransverterConfig {
+            enabled: true,
+            bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }],
+            use_band: "3cm".into(),
+        };
+        t.service.apply_config(RigConfig { transverter: lo, ..ft2000() }).expect("salva");
+        t.service.connect().expect("collega");
+        wait_state(&t.service, LinkState::Connected);
+        // la radio e' sulla IF 144,174 MHz, scritta senza passare da una frequenza della banda 3 cm: con il transverter scelto a mano si legge convertita
+        t.service.set_frequency(144_174_000).expect("QSY 2 m");
+        assert_eq!(t.fake.frequency(), 144_174_000);
+        assert_eq!(t.service.transverter_active().as_deref(), Some("3cm"));
+        assert_eq!(t.service.frequency().expect("frequenza"), 10_368_174_000);
+        t.service.disconnect();
+    }
+
+    #[test]
     fn transverter_original_frequency_is_remembered_as_if() {
         use crate::transverter::{TransverterBand, TransverterConfig};
         let t = service("xvtr-orig", Some("rigctld.exe".into()));
-        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }] };
+        let lo = TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz: 10_224_000_000, inverted: false }], ..Default::default() };
         t.service.apply_config(RigConfig { transverter: lo, restore_on_exit: true, ..ft2000() }).expect("salva");
         t.service.connect().expect("collega");
         wait_state(&t.service, LinkState::Connected);

@@ -68,6 +68,9 @@ impl TransverterBand {
 pub struct TransverterConfig {
     pub enabled: bool,
     pub bands: Vec<TransverterBand>,
+    /// Il transverter «in uso» scelto a mano (banda operativa, per esempio `3cm`; vuoto = nessuno): la radio resta sulla IF e quel che si legge
+    /// si converte subito, senza aspettare che l'operatore scelga una frequenza nella banda del transverter (#197).
+    pub use_band: String,
 }
 
 impl TransverterConfig {
@@ -133,7 +136,7 @@ mod tests {
     use super::*;
 
     fn x3cm(inverted: bool, lo_hz: u64) -> TransverterConfig {
-        TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz, inverted }] }
+        TransverterConfig { enabled: true, bands: vec![TransverterBand { band: "3cm".into(), if_band: "2m".into(), lo_hz, inverted }], ..Default::default() }
     }
 
     #[test]

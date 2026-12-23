@@ -691,6 +691,8 @@ export const NL_UI: Record<string, string> = {
   "cat.xvtr.outside": "buiten de band {band}: controleer oscillator en teken",
   "cat.xvtr.plus": "LO + MF",
   "cat.xvtr.preview": "Radio {radio} MHz (MF) ↔ {on} MHz",
+  "cat.xvtr.use": "Transverter in gebruik",
+  "tip.cat.xvtr.use": "Aan: de radio blijft op de IF en wat Aurora leest (frequentie, band, logboek) wordt meteen met deze transverter omgerekend, ook als je nog geen frequentie in zijn band hebt gekozen. Handig als de radio al op de IF staat (bijvoorbeeld 144,174 MHz) en je de frequentie ongewijzigd ziet. Zet uit om weer direct op de band van de radio te werken.",
   "cat.xvtr.remove": "Verwijderen",
   "cat.xvtr.sign": "Teken",
   "cat.xvtr.title": "Transverter",

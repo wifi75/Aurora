@@ -16,6 +16,8 @@ export interface TransverterBand {
 export interface TransverterConfig {
   enabled: boolean;
   bands: TransverterBand[];
+  /** Il transverter in uso scelto a mano (banda operativa, per esempio `3cm`); vuoto = nessuno (#197). */
+  use_band?: string;
 }
 
 export const TRANSVERTER_MAX_BANDS = 16;

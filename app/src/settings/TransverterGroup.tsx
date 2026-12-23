@@ -12,8 +12,14 @@ import { Actions, Cells, Field, Group, Message } from './layout';
 export function TransverterGroup({ config, set }: { config: CatConfig; set(change: Partial<CatConfig>): void }) {
   const t = useT();
   const x = config.transverter ?? TRANSVERTER_OFF;
-  const put = (bands: TransverterBand[], enabled = x.enabled) => set({ transverter: { enabled, bands } });
-  const edit = (i: number, change: Partial<TransverterBand>) => put(x.bands.map((b, j) => (j === i ? { ...b, ...change } : b)));
+  const using = x.use_band ?? '';
+  // il transverter in uso segue la sua riga: se la riga sparisce (o si spegne tutto) la scelta si toglie
+  const put = (bands: TransverterBand[], enabled = x.enabled, use = using) =>
+    set({ transverter: { enabled, bands, use_band: enabled && bands.some((b) => b.band === use) ? use : '' } });
+  const edit = (i: number, change: Partial<TransverterBand>) => {
+    const old = x.bands[i]?.band;
+    put(x.bands.map((b, j) => (j === i ? { ...b, ...change } : b)), x.enabled, change.band !== undefined && old === using ? change.band : using);
+  };
   return (
     <Group title={t('cat.xvtr.title')}>
       <Cells min={14}>
@@ -69,6 +75,9 @@ export function TransverterGroup({ config, set }: { config: CatConfig; set(chang
                     {preview.operatingHz !== null && !preview.inBand ? ` — ${t('cat.xvtr.outside', { band: b.band })}` : ''}
                   </Message>
                 ) : null}
+                <Cells min={14}>
+                  <Check label={t('cat.xvtr.use')} hint={t('tip.cat.xvtr.use')} checked={using === b.band} onChange={(v) => put(x.bands, x.enabled, v ? b.band : '')} />
+                </Cells>
                 <Actions>
                   <button type="button" className="glass" onClick={() => put(x.bands.filter((_, j) => j !== i))}>
                     {t('cat.xvtr.remove')}
