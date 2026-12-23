@@ -32,6 +32,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("ft8activity-eu", include_str!("../regole/ft8activity-eu.toml")),
     ("ft8activity-na", include_str!("../regole/ft8activity-na.toml")),
     ("nccc-ft4", include_str!("../regole/nccc-ft4.toml")),
+    ("ft4-field-day", include_str!("../regole/ft4-field-day.toml")),
     ("eme-q65-pileup", include_str!("../regole/eme-q65-pileup.toml")),
     ("personalizzato", include_str!("../regole/personalizzato.toml")),
 ];

@@ -1,0 +1,118 @@
+# Regole del contest «FT4 Field Day» per la pagina Contest di Aurora.
+# Formato descritto in docs/piano-contest.md (sezione 4). Le regole cambiano ogni anno: controllare la fonte prima della gara.
+# Quattro gare all'anno di 24 ore, solo FT4, scambio normale di WSJT-X: rapporto in dB e locatore. Ogni km vale un punto, niente moltiplicatori.
+
+[contest]
+id = "ft4-field-day"
+nome = "FT4 Field Day"
+sponsor = "FT4 Field Day"
+edizione = 2027
+url_regole = "https://ft4fd.com/rules/"
+verificato_il = "2026-12-23"
+famiglia = "hf"
+# il sito calcola il punteggio da solo, con le ore migliori e il controllo dei log: Aurora da' una stima
+da_verificare = ["punti", "calendario", "categorie"]
+
+[sintesi]
+it = "Quattro gare all'anno, 24 ore, dal sabato alle 12:00:01 UTC alla domenica alle 11:59:59 UTC: primo fine settimana di gennaio, luglio e ottobre (2027: 2-3 gennaio, 3-4 luglio, 2-3 ottobre) e ultimo di aprile (2027: 24-25 aprile, da impostare a mano: il calendario di Aurora qui copre gennaio, luglio e ottobre). Solo FT4, 160-10 m, una volta per banda: 1843, 3575, 7047,5, 14080, 21140, 28180 kHz. Un solo trasmettitore e tutte le antenne entro un cerchio di 300 m; fino a 100 W (QRP 5 W). Scambio normale WSJT-X: rapporto in dB e locatore a 4 caratteri. Punti: 1 per ogni km fra i centri dei due quadrati; stesso quadrato 10 punti; nessun moltiplicatore. Categorie: fisso (FB) o portatile/mobile (PM), 100 W (LP) o 5 W (QRP), 12 o 24 ore: il sito conta le ore migliori (non consecutive), Aurora le conta tutte. QSO non presente nel log dell'altra stazione (NIL) o con orari che differiscono di oltre 5 minuti: nessun punto. Log Cabrillo da caricare su ft4fd.com entro 48 ore dalla fine (se hai un ADIF c'e' il convertitore sul sito). Il sito calcola il punteggio da solo."
+en = "Four contests a year, 24 hours, from Saturday 12:00:01 UTC to Sunday 11:59:59 UTC: first weekend of January, July and October (2027: 2-3 January, 3-4 July, 2-3 October) and last weekend of April (2027: 24-25 April, to be set by hand: Aurora's calendar here covers January, July and October). FT4 only, 160-10 m, once per band: 1843, 3575, 7047.5, 14080, 21140, 28180 kHz. One transmitter and all antennas inside a 300 m circle; up to 100 W (QRP 5 W). Normal WSJT-X exchange: report in dB and 4-character locator. Points: 1 per km between the centres of the two squares; same square 10 points; no multipliers. Categories: fixed (FB) or portable/mobile (PM), 100 W (LP) or 5 W (QRP), 12 or 24 hours: the website counts the best hours (not consecutive), Aurora counts them all. A QSO missing from the other station's log (NIL) or with times more than 5 minutes apart scores nothing. Cabrillo log uploaded to ft4fd.com within 48 hours of the end (with an ADIF file there is a converter on the site). The website works out the score by itself."
+
+[calendario]
+regola = "primo-weekend:gennaio,luglio,ottobre"
+inizio = "sab 12:00"
+fine = "dom 11:59"
+
+[bande]
+ammesse = ["160m", "80m", "40m", "20m", "15m", "10m"]
+
+# frequenze di partenza in kHz (frequenza della radio, USB)
+[bande.frequenze]
+"160m" = { FT4 = 1843.0 }
+"80m" = { FT4 = 3575.0 }
+"40m" = { FT4 = 7047.5 }
+"20m" = { FT4 = 14080.0 }
+"15m" = { FT4 = 21140.0 }
+"10m" = { FT4 = 28180.0 }
+
+[modi]
+ammessi = ["FT4"]
+stesso_modo_per_doppi = true
+
+[messaggi]
+attivita = "standard"
+parola_cq = ""
+chiusura = "RR73"
+settantatre_finale = "facoltativo"
+
+[scambio]
+inviato = ["snr", "grid4"]
+ricevuto = ["snr", "grid4"]
+
+[doppi]
+chiave = "banda"
+log_doppi = "no"
+
+# 1 km = 1 punto fra i centri dei quadrati (sfera di raggio 6378,16 km: 111,32 km per grado), stesso quadrato 10 punti.
+# Aurora aggiunge 1 punto a ogni QSO fra quadrati diversi: la stima e' di un punto sopra per QSO (da verificare).
+[punti]
+tipo = "km"
+km_per_grado = 111.32
+stesso_quadrato = 10
+
+[punteggio]
+formula = "punti"
+
+[[categorie]]
+id = "FB-LP"
+nome = "Stazione fissa, 100 W"
+operatore = "SINGLE-OP"
+potenza = "LOW"
+trasmettitori = "ONE"
+bande = "ALL"
+assistenza = "NON-ASSISTED"
+stazione = "FIXED"
+
+[[categorie]]
+id = "FB-QRP"
+nome = "Stazione fissa, QRP 5 W"
+operatore = "SINGLE-OP"
+potenza = "QRP"
+trasmettitori = "ONE"
+bande = "ALL"
+assistenza = "NON-ASSISTED"
+stazione = "FIXED"
+
+[[categorie]]
+id = "PM-LP"
+nome = "Portatile o mobile, 100 W"
+operatore = "SINGLE-OP"
+potenza = "LOW"
+trasmettitori = "ONE"
+bande = "ALL"
+assistenza = "NON-ASSISTED"
+stazione = "PORTABLE"
+
+[[categorie]]
+id = "PM-QRP"
+nome = "Portatile o mobile, QRP 5 W"
+operatore = "SINGLE-OP"
+potenza = "QRP"
+trasmettitori = "ONE"
+bande = "ALL"
+assistenza = "NON-ASSISTED"
+stazione = "PORTABLE"
+
+[restrizioni]
+avvio_umano = false
+fox_hound = "vietato"
+multi_flusso = "vietato"
+
+[export]
+formato = "cabrillo"
+cabrillo_contest = "FT4-FIELD-DAY"
+cabrillo_modo = "DG"
+colonne_inviate = ["snr", "grid4"]
+colonne_ricevute = ["snr", "grid4"]
+frequenza = "khz"
+invio_url = "https://ft4fd.com/upload/"
+scadenza = "48 ore"
