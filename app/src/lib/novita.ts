@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.42',
-    released: '2026-12-24T00:00:00Z',
+    released: '2026-12-24T13:25:09Z',
     kind: 'new',
     title: [
       "Transverter: interruttore «Transverter in uso»",

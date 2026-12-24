@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-24: versione 1.6.42, IN PUBBLICAZIONE il 2026-12-24 (transverter: interruttore «Transverter in uso» #197).
+Stato al 2026-12-24: versione 1.6.42, PUBBLICATA il 2026-12-24 (transverter: interruttore «Transverter in uso» #197).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
