@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.41: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.42: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.42**: transverter: a «Transverter in use» switch on each row, so Aurora converts what the radio reads even if the radio is already on the IF (#197).
 - **1.6.41**: SSTV: templates now show a preview picture, click one to load it onto the picture ready to send (#243); message lists: a «Small» size for the separator between periods (#240).
 - **1.6.40**: SSTV: the radio goes back to the last SSTV frequency used; if the radio's frequency is not known yet when a page opens, the radio is no longer moved (it could jump to the last FT8 band, #242).
 - **1.6.39**: message lists: size and colour of the separator between periods; the call-sign pop-up (LoTW, country) now appears right under the call also when the text size is not 100 % (#240); the time label of the waterfall period line stays aligned.

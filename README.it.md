@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.41: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.42: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.42**: transverter: interruttore «Transverter in uso» su ogni riga, cosi' Aurora converte quello che legge anche se la radio e' gia' sulla IF (#197).
 - **1.6.41**: SSTV: i modelli hanno l'anteprima, un clic li carica sull'immagine pronta da trasmettere (#243); elenchi dei messaggi: grandezza «Piccola» per il separatore fra i periodi (#240).
 - **1.6.40**: SSTV: la radio torna sull'ultima frequenza SSTV usata; se all'apertura di una pagina la frequenza della radio non è ancora nota, la radio non viene più spostata (poteva saltare sull'ultima banda FT8, #242).
 - **1.6.39**: elenchi dei messaggi: grandezza e colore del separatore fra i periodi; il riquadro del nominativo (LoTW, paese) compare ora sotto il nominativo anche con la dimensione del testo diversa da 100 % (#240); l'ora della riga di inizio periodo della cascata resta allineata.

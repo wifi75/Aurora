@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.42',
+    released: '2026-12-24T00:00:00Z',
+    kind: 'new',
+    title: [
+      "Transverter: interruttore «Transverter in uso»",
+      "Transverter: “Transverter in use” switch",
+      "Transverter: Schalter „Transverter in Benutzung“",
+      "Transverter : interrupteur « Transverter en cours d’utilisation »",
+      "Transverter: interruptor «Transverter en uso»",
+      "Transverter: interruptor «Transverter em uso»",
+    ],
+    text: [
+      "Nelle impostazioni del transverter (Impostazioni › Stazione › Radio (CAT e PTT) › Transverter) ogni riga ha l’interruttore «Transverter in uso». Se la radio resta sulla frequenza intermedia (per esempio 144,174 MHz), Aurora ora converte subito quello che legge e mostra la frequenza vera (10 368,174 MHz), senza dover prima scegliere una frequenza nella banda del transverter (#197).",
+      "In the transverter settings (Settings › Station › Radio (CAT and PTT) › Transverter) every row has a “Transverter in use” switch. If the radio stays on the intermediate frequency (for example 144.174 MHz), Aurora now converts what it reads straight away and shows the real frequency (10,368.174 MHz), without first having to pick a frequency in the transverter band (#197).",
+      "In den Transverter-Einstellungen (Einstellungen › Station › Funkgerät (CAT und PTT) › Transverter) hat jede Zeile den Schalter „Transverter in Benutzung“. Bleibt das Funkgerät auf der Zwischenfrequenz (zum Beispiel 144,174 MHz), rechnet Aurora jetzt sofort um, was es liest, und zeigt die echte Frequenz (10 368,174 MHz), ohne dass zuerst eine Frequenz im Transverter-Band gewählt werden muss (#197).",
+      "Dans les réglages du transverter (Réglages › Station › Radio (CAT et PTT) › Transverter), chaque ligne a l’interrupteur « Transverter en cours d’utilisation ». Si la radio reste sur la fréquence intermédiaire (par exemple 144,174 MHz), Aurora convertit maintenant tout de suite ce qu’elle lit et affiche la vraie fréquence (10 368,174 MHz), sans devoir d’abord choisir une fréquence dans la bande du transverter (#197).",
+      "En los ajustes del transverter (Ajustes › Estación › Radio (CAT y PTT) › Transverter) cada fila tiene el interruptor «Transverter en uso». Si la radio se queda en la frecuencia intermedia (por ejemplo 144,174 MHz), Aurora ahora convierte enseguida lo que lee y muestra la frecuencia real (10 368,174 MHz), sin tener que elegir antes una frecuencia en la banda del transverter (#197).",
+      "Nas definições do transverter (Definições › Estação › Rádio (CAT e PTT) › Transverter) cada linha tem o interruptor «Transverter em uso». Se o rádio fica na frequência intermédia (por exemplo 144,174 MHz), o Aurora passa a converter logo o que lê e mostra a frequência verdadeira (10 368,174 MHz), sem ter de escolher primeiro uma frequência na banda do transverter (#197).",
+    ],
+  },
+  {
     version: '1.6.41',
     released: '2026-12-23T21:01:05Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Avec le choix « Répondre aux CQ » de la touche Auto, les Automatismes qui rallumaient Activer Tx lançaient un CQ. Désormais, quand ce sont les Automatismes qui allument Activer Tx, le CQ ne part qu’avec « Appeler CQ » ; le bouton CQ et Activer Tx pressés par vous appellent CQ comme avant (#214).",
       "Con la opción «Responder a los CQ» de la tecla Auto, las Automatizaciones que reactivaban Activar Tx lanzaban un CQ. Ahora, cuando son las Automatizaciones las que activan Activar Tx, el CQ sale solo con «Llamar CQ»; el botón CQ y Activar Tx pulsados por ti llaman CQ como antes (#214).",
       "Com a opção «Responder aos CQ» da tecla Auto, os Automatismos que voltavam a ligar Ativar Tx lançavam um CQ. Agora, quando são os Automatismos a ligar Ativar Tx, o CQ só parte com «Chamar CQ»; o botão CQ e Ativar Tx premidos por ti chamam CQ como antes (#214).",
-    ],
-  },
-  {
-    version: '1.6.24',
-    released: '2026-12-16T12:27:44Z',
-    kind: 'fixed',
-    title: [
-      "Hound automatico: niente Fox finte",
-      "Auto Hound: no false Fox",
-      "Automatischer Hound: kein falscher Fox",
-      "Hound automatique : plus de faux Fox",
-      "Hound automático: sin Fox falsos",
-      "Hound automático: sem Fox falsos",
-    ],
-    text: [
-      "Una stazione normale che risponde con la riga doppia «A RR73; IO <DX> -08» (risposte multiple di MSHV/JTDX) veniva presa per una Fox e Aurora accendeva Hound e Split da sola. Ora, se chiami da sotto i 1000 Hz e il DX ti risponde, non è una Fox e Hound resta spento (#200).",
-      "A normal station answering with the double line “A RR73; ME <DX> -08” (MSHV/JTDX multi-answer) was taken for a Fox and Aurora switched Hound and Split on by itself. Now, if you call from below 1000 Hz and the DX answers you, it is not a Fox and Hound stays off (#200).",
-      "Eine normale Station, die mit der Doppelzeile „A RR73; ICH <DX> -08“ (Mehrfachantworten von MSHV/JTDX) antwortet, wurde für einen Fox gehalten und Aurora schaltete Hound und Split selbst ein. Jetzt ist der DX, wenn du unter 1000 Hz rufst und er dir antwortet, kein Fox und Hound bleibt aus (#200).",
-      "Une station normale qui répond avec la ligne double « A RR73; MOI <DX> -08 » (réponses multiples de MSHV/JTDX) était prise pour un Fox et Aurora allumait Hound et Split toute seule. Désormais, si vous appelez sous 1000 Hz et que le DX vous répond, ce n’est pas un Fox et Hound reste éteint (#200).",
-      "Una estación normal que responde con la línea doble «A RR73; YO <DX> -08» (respuestas múltiples de MSHV/JTDX) se tomaba por un Fox y Aurora activaba Hound y Split sola. Ahora, si llamas por debajo de 1000 Hz y el DX te responde, no es un Fox y Hound sigue apagado (#200).",
-      "Uma estação normal que responde com a linha dupla «A RR73; EU <DX> -08» (respostas múltiplas do MSHV/JTDX) era tomada por um Fox e o Aurora ligava Hound e Split sozinho. Agora, se chamas abaixo de 1000 Hz e o DX te responde, não é um Fox e o Hound fica desligado (#200).",
     ],
   },
 ];

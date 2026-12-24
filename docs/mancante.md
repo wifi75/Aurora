@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-23, versione 1.6.41, PUBBLICATA il 2026-12-23 (SSTV: anteprime dei modelli #243; separatore «Piccolo» #240).
+Stato al 2026-12-24, versione 1.6.42, IN PUBBLICAZIONE il 2026-12-24 (transverter: interruttore «Transverter in uso» #197).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

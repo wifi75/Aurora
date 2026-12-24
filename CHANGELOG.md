@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.42 - 2026-12-24
+
 ### Aggiunto
 
 - **Transverter**: interruttore **«Transverter in uso»** per ogni riga (Impostazioni › Stazione › Radio (CAT e PTT) › Transverter): la radio resta sulla IF e quello che Aurora legge si converte subito, anche se non si e' ancora scelta una frequenza nella banda del transverter (prima la frequenza restava quella della radio, per esempio 144,174 MHz invece di 10 368,174 MHz) (#197). Motore e prova non compilati sul server: li controlla GitHub.

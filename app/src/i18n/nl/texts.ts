@@ -152,7 +152,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.142h4cihhyg": "Modus Q65",
   "t.142rvw1d54i": "De zes berichten, genummerd van 1 tot 6, met eronder het label van wat ze zijn ([[phone.kind.grid]], [[phone.kind.report]], [[phone.kind.rreport]], [[phone.kind.rr73]], [[phone.kind.73]], [[phone.kind.cq]]): met een tik kies je welk bericht in de volgende periode de lucht in gaat. Berichten die al zijn verzonden zijn gedimd; het huidige is gemarkeerd; een leeg bericht kun je niet aantikken.",
   "t.142z8c0bdpc": "bij Enter in het zendvak",
-  "t.14351sy2un4": "Een normaal station dat antwoordt met de dubbele regel “A RR73; IK <DX> -08” (meervoudige antwoorden van MSHV/JTDX) werd voor een Fox aangezien en Aurora zette zelf Hound en Split aan. Nu is de DX, als je onder 1000 Hz roept en hij jou antwoordt, geen Fox en blijft Hound uit (#200).",
   "t.143yg1difus": "“[[rep.sendBundle]]” uploadt het pakket zonder persoonlijke gegevens en toont een code: schrijf die in de GitHub-melding, zodat hij terug te vinden is.",
   "t.144j3fy49zl": "73 en RR73: “73” is de afsluitende groet. “RR73” betekent “ontvangen, de beste wensen” en sluit de QSO af in FT8.",
   "t.144pyc9l29m": "Een CQ beantwoorden",
@@ -495,7 +494,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.1cspkkdrbxa": "Het is vanzelf uitgegaan: het [[auto.log]] geeft de reden (een grens die op de pc is vastgelegd, geen apparaat verbonden, STOP TX of de limiet van QSO's per uur). Zet het weer aan na controle.",
   "t.1cvpjlcxo6b": "De waterval",
   "t.1cwle9j0if6": "wisselt punt en streep van de WinKeyer-paddle om",
-  "t.1cx6pega5s4": "Automatische Hound: geen valse Fox",
   "t.1cy2rmaiube": "Rechtsklikken op een vakje van de onderste balk opent een klein menu: Squelch, AFC, Lock, Snap, squelch-drempel, UTC-klok en knipperende TX.",
   "t.1cz3bjlht08": "De vakken [[ens.g.log]] en [[ens.g.alltxt]] verschijnen alleen met de eigen engine van Aurora (de standaard). De knop om het huidige QSO met de hand te loggen is iets anders: die zet je aan in [[sw.sub.ft8]] › [[tab.sequence]] › [[gen.screen]] met “[[pref.cmdLogQso]]”.",
   "t.1d0uav3a1ct": "[[sdrb.pg.modes]] · [[sdrb.grp.cw]]: met “[[sdrb.cw.enable]]” ontvangt de SDR in CW en CW-R alleen een smalle band rond de “[[sdrb.cw.pitch]]” (300-1200 Hz, meestal gelijk aan die van de radio), zo breed als de “[[sdrb.cw.width]]” (100-1500 Hz): smaller betekent minder ruis, maar je moet nauwkeuriger afstemmen. Wil je CW decoderen met de brede waterval, laat het filter dan uit.",
@@ -3167,4 +3165,6 @@ export const NL_TEXTS: Record<string, string> = {
   "t.ykdsq6jmaq": "Als je de SSTV-pagina opent, gaat de radio terug naar de laatst gebruikte SSTV-frequentie (bijvoorbeeld 14,230 MHz) (#242). Is de frequentie van de radio bij het openen van een pagina nog niet bekend, dan wordt de radio niet meer verplaatst: eerder kon hij naar de laatste FT8-band springen (bijvoorbeeld 3,735 MHz op 80 m), vooral onder Linux.",
   "t.1vku8xhqdc1": "SSTV: modellen met voorbeeld; kleinere scheiding tussen periodes",
   "t.14ul7csgjnq": "In de SSTV-composer toont het tabblad “Modellen” een voorbeeld van elk model: één klik laadt het op het beeld dat klaarstaat om te zenden (#243). In de berichtenlijsten heeft de scheiding tussen periodes ook de grootte “Klein” (Instellingen › Uiterlijk en meldingen › Uiterlijk › “Lijst en eenheden”) (#240).",
+  "t.1sldf096mmg": "Transverter: schakelaar “Transverter in gebruik”",
+  "t.1krx671mgzd": "In de transverterinstellingen (Instellingen › Station › Radio (CAT en PTT) › Transverter) heeft elke rij de schakelaar “Transverter in gebruik”. Blijft de radio op de tussenfrequentie (bijvoorbeeld 144,174 MHz), dan rekent Aurora nu meteen om wat het leest en toont de echte frequentie (10 368,174 MHz), zonder eerst een frequentie in de transverterband te hoeven kiezen (#197).",
 };
