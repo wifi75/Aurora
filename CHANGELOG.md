@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+### Corretto
+
+- **SSTV, sintonia automatica (AFC) che scappa su immagini scure (#244, ancora con la 1.6.43)**: l'AFC ora non si allontana piu' di 100 Hz dallo scarto misurato all'avvio (VIS o impulsi concordi). Prima, su un'immagine con molto nero (1500 Hz = sincronismo spostato di +300 Hz), poteva inseguire il nero fino a +324 Hz, con immagine scura e partenza in ritardo.
+
 ## 1.6.43 - 2026-12-25
 
 ### Corretto

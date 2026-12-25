@@ -94,6 +94,9 @@ struct Rx {
     sync_mag: f32,
     /// Nuova sintonia vista in un solo sincronismo: diventa buona solo se il sincronismo dopo la conferma.
     retune: Option<f32>,
+    /// Scarto misurato all'avvio da VIS o da piu' impulsi concordi: l'AFC non se ne allontana oltre `AFC_SPAN_HZ` (un tratto nero a 1500 Hz
+    /// si confonde con un sincronismo spostato di +300 Hz e la sintonia, inseguendolo, scappava; con il segnale forte non serve piu').
+    anchor: Option<f32>,
     /// Campioni per gruppo attesi (con la correzione manuale).
     b0: f64,
     syncs: Vec<(f64, f64)>,
@@ -394,6 +397,7 @@ impl Decoder {
             offsets: vec![None; spec.groups() as usize],
             sync_mag: 0.0,
             retune: None,
+            anchor: None,
             image: RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] },
             missed: 0,
             seen: 0,
@@ -481,6 +485,7 @@ impl Decoder {
         let spec = hit.mode.spec();
         let start = hit.end_sample + (spec.lead_sync() * f64::from(RATE)).round() as u64;
         let mut rx = self.new_rx(hit.mode, hit.offset_hz, false);
+        rx.anchor = Some(hit.offset_hz);
         // i campioni dopo il VIS gia' demodulati vengono dalla memoria
         if let Some(past) = self.history_since(start) {
             rx.buf.extend(past);
@@ -497,6 +502,7 @@ impl Decoder {
         let back = (spec.sync_offset() * f64::from(RATE)).round() as u64 + margin;
         let Some(past) = hit.syncs.iter().find_map(|&s| s.checked_sub(back).and_then(|start| self.history_since(start))) else { return };
         let mut rx = self.new_rx(hit.mode, hit.offset_hz, true);
+        rx.anchor = Some(hit.offset_hz);
         rx.auto_sync = true;
         rx.buf.extend(past);
         tracing::info!("SSTV: {} riconosciuto dal periodo delle righe, senza VIS (scarto {:+.0} Hz)", spec.name, hit.offset_hz);
@@ -811,6 +817,7 @@ fn measure_sync(rx: &mut Rx, g: u32) {
                 if rx.retune.is_some_and(|r| (r - moved).abs() <= 40.0) {
                     tracing::debug!("SSTV: sintonia spostata da {:+.0} a {:+.0} Hz, riagganciato", rx.offset, moved);
                     rx.offset = moved;
+                    rx.anchor = Some(moved);
                     score = s2;
                     best_at = at2;
                 } else {
@@ -852,7 +859,8 @@ fn measure_sync(rx: &mut Rx, g: u32) {
             let err = f - SYNC_HZ - rx.offset;
             if err.abs() <= MAX_RETUNE_HZ {
                 let gain = if err.abs() > 30.0 { 0.6 } else { AFC_GAIN };
-                rx.offset = (rx.offset + gain * err).clamp(-MAX_OFFSET_HZ, MAX_OFFSET_HZ);
+                let (lo, hi) = rx.anchor.map_or((-MAX_OFFSET_HZ, MAX_OFFSET_HZ), |a| ((a - AFC_SPAN_HZ).max(-MAX_OFFSET_HZ), (a + AFC_SPAN_HZ).min(MAX_OFFSET_HZ)));
+                rx.offset = (rx.offset + gain * err).clamp(lo, hi);
             }
         }
         rx.sync_mag = if rx.sync_mag == 0.0 { mag } else { 0.9 * rx.sync_mag + 0.1 * mag };
@@ -896,6 +904,8 @@ const SYNC_HZ: f32 = 1200.0;
 const AFC_GAIN: f32 = 0.25;
 /// Spostamento massimo della sintonia accettato fra un sincronismo e il successivo.
 const MAX_RETUNE_HZ: f32 = 300.0;
+/// Quanto l'AFC puo' allontanarsi dallo scarto misurato all'avvio (Hz): la deriva vera in una immagine e' di poche decine di Hz.
+const AFC_SPAN_HZ: f32 = 100.0;
 /// Scarto massimo di sintonia (come la correzione manuale).
 const MAX_OFFSET_HZ: f32 = 400.0;
 
