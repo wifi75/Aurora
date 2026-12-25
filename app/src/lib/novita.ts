@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.44',
+    released: '2026-12-25T21:00:00Z',
+    kind: 'fixed',
+    title: [
+      "SSTV: l’AFC non scappa più sulle immagini scure",
+      "SSTV: the AFC no longer runs away on dark pictures",
+      "SSTV: die AFC läuft bei dunklen Bildern nicht mehr davon",
+      "SSTV : l’AFC ne dérive plus sur les images sombres",
+      "SSTV: el AFC ya no se escapa en las imágenes oscuras",
+      "SSTV: o AFC já não foge nas imagens escuras",
+    ],
+    text: [
+      "Con le immagini molto scure (tanto nero) la sintonia automatica (AFC) dell’SSTV poteva scappare fino a +300 Hz: inseguiva il nero invece del sincronismo, e l’immagine usciva scura e partiva in ritardo. Ora l’AFC non si allontana più di 100 Hz dal valore misurato all’inizio dell’immagine. Con i segnali normali non cambia nulla. Grazie a Luc (ON7KEC) per le prove. Non ancora provato in diretta: ditemi se va meglio.",
+      "With very dark pictures (a lot of black) the SSTV automatic tuning (AFC) could run away by up to +300 Hz: it followed the black instead of the sync pulse, so the picture came out dark and started late. Now the AFC stays within 100 Hz of the value measured at the start of the picture. Normal signals are unchanged. Thanks to Luc (ON7KEC) for the tests. Not yet tried on the air: please tell me if it is better.",
+      "Bei sehr dunklen Bildern (viel Schwarz) konnte die automatische SSTV-Abstimmung (AFC) bis zu +300 Hz davonlaufen: sie folgte dem Schwarz statt dem Synchronimpuls, das Bild wurde dunkel und begann zu spät. Jetzt bleibt die AFC innerhalb von 100 Hz um den zu Bildbeginn gemessenen Wert. Bei normalen Signalen ändert sich nichts. Danke an Luc (ON7KEC) für die Tests. Noch nicht im Betrieb erprobt: sagt mir bitte, ob es besser ist.",
+      "Avec des images très sombres (beaucoup de noir), l’accord automatique (AFC) de la SSTV pouvait dériver jusqu’à +300 Hz : il suivait le noir au lieu de l’impulsion de synchronisation, l’image sortait sombre et démarrait en retard. Maintenant l’AFC reste à moins de 100 Hz de la valeur mesurée au début de l’image. Rien ne change avec les signaux normaux. Merci à Luc (ON7KEC) pour les essais. Pas encore essayé en direct : dites-moi si c’est mieux.",
+      "Con imágenes muy oscuras (mucho negro) la sintonía automática (AFC) de la SSTV podía escaparse hasta +300 Hz: seguía el negro en vez del sincronismo, y la imagen salía oscura y empezaba tarde. Ahora el AFC no se aleja más de 100 Hz del valor medido al empezar la imagen. Con señales normales no cambia nada. Gracias a Luc (ON7KEC) por las pruebas. Aún no probado en directo: decidme si va mejor.",
+      "Com imagens muito escuras (muito preto) a sintonia automática (AFC) da SSTV podia fugir até +300 Hz: seguia o preto em vez do sincronismo, e a imagem saía escura e começava tarde. Agora o AFC não se afasta mais de 100 Hz do valor medido no início da imagem. Com sinais normais nada muda. Obrigado ao Luc (ON7KEC) pelos testes. Ainda não testado em direto: digam-me se está melhor.",
+    ],
+  },
+  {
     version: '1.6.43',
     released: '2026-12-25T16:46:16Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Corrections de bugs mineurs et petites améliorations.",
       "Correcciones de errores menores y pequeñas mejoras.",
       "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.6.24',
-    released: '2026-12-16T12:27:44Z',
-    kind: 'fixed',
-    title: [
-      "Automazioni: chi risponde a un altro non si richiama",
-      "Automations: a DX answering someone else is not called again",
-      "Automatiken: wer einem anderen antwortet, wird nicht erneut gerufen",
-      "Automatismes : un DX qui répond à un autre n’est plus rappelé",
-      "Automatizaciones: quien responde a otro no se vuelve a llamar",
-      "Automatismos: quem responde a outro não é chamado de novo",
-    ],
-    text: [
-      "Con «Ferma il Tx se l’operatore che stai chiamando ha risposto ad un altro» la trasmissione si fermava, ma le Automazioni riaccendevano Abilita Tx e Aurora richiamava la stessa stazione. Ora, con le Automazioni accese, la stazione che risponde a un altro viene liberata e non si richiama; chi chiama te viene ancora servito (#200).",
-      "With “Stop Tx if the station you are calling answered someone else” the transmission stopped, but the Automations switched Enable Tx back on and Aurora called the same station again. Now, with the Automations on, the station answering someone else is released and not called again; stations calling you are still served (#200).",
-      "Mit „Tx stoppen, wenn die gerufene Station einem anderen geantwortet hat“ hielt die Sendung an, aber die Automatiken schalteten Tx aktivieren wieder ein und Aurora rief dieselbe Station erneut. Jetzt wird bei eingeschalteten Automatiken die Station, die einem anderen antwortet, freigegeben und nicht erneut gerufen; wer dich ruft, wird weiter bedient (#200).",
-      "Avec « Arrêter le Tx si la station appelée a répondu à un autre » l’émission s’arrêtait, mais les Automatismes rallumaient Activer Tx et Aurora rappelait la même station. Désormais, avec les Automatismes actifs, la station qui répond à un autre est libérée et n’est plus rappelée ; ceux qui vous appellent sont toujours servis (#200).",
-      "Con «Detener Tx si la estación llamada respondió a otro» la transmisión se detenía, pero las Automatizaciones volvían a activar Activar Tx y Aurora llamaba de nuevo a la misma estación. Ahora, con las Automatizaciones activas, la estación que responde a otro se libera y no se vuelve a llamar; quien te llama sigue siendo atendido (#200).",
-      "Com «Parar o Tx se a estação chamada respondeu a outro» a transmissão parava, mas os Automatismos voltavam a ligar Ativar Tx e o Aurora chamava de novo a mesma estação. Agora, com os Automatismos ligados, a estação que responde a outro é libertada e não é chamada de novo; quem te chama continua a ser atendido (#200).",
     ],
   },
 ];

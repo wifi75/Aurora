@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-25, versione 1.6.43, PUBBLICATA il 2026-12-25 (SSTV: sintonia automatica più stabile con segnali deboli #244).
+Stato al 2026-12-25, versione 1.6.44, IN PUBBLICAZIONE il 2026-12-25 (SSTV: l'AFC non scappa piu' sulle immagini scure #244).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

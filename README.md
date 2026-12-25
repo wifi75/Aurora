@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.43: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.44: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.44**: SSTV: the automatic tuning (AFC) no longer runs away on dark pictures (#244).
 - **1.6.43**: SSTV: steadier automatic tuning (AFC) on weak signals (#244).
 - **1.6.42**: transverter: a «Transverter in use» switch on each row, so Aurora converts what the radio reads even if the radio is already on the IF (#197).
 - **1.6.41**: SSTV: templates now show a preview picture, click one to load it onto the picture ready to send (#243); message lists: a «Small» size for the separator between periods (#240).
