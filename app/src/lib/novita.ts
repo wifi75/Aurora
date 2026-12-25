@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.43',
+    released: '2026-12-25T17:00:00Z',
+    kind: 'fixed',
+    title: [
+      "SSTV: sintonia automatica più stabile con segnali deboli",
+      "SSTV: steadier automatic tuning on weak signals",
+      "SSTV: stabilere automatische Abstimmung bei schwachen Signalen",
+      "SSTV : accord automatique plus stable avec les signaux faibles",
+      "SSTV: sintonía automática más estable con señales débiles",
+      "SSTV: sintonia automática mais estável com sinais fracos",
+    ],
+    text: [
+      "Con i segnali deboli la sintonia automatica (AFC) dell’SSTV poteva saltare di 250-350 Hz e dare colori sbagliati e immagini troppo scure: un tratto nero dell’immagine veniva scambiato per un sincronismo. Ora un nuovo sincronismo vale solo se cade dove lo vuole il ritmo delle righe. Con i segnali forti non cambia nulla. Grazie a Luc (ON7KEC) per le prove. Corretto con i dati delle sue immagini, non ancora provato in diretta: ditemi se va meglio.",
+      "With weak signals the SSTV automatic tuning (AFC) could jump by 250-350 Hz and give wrong colours and pictures that were too dark: a black part of the picture was mistaken for a sync pulse. Now a new sync pulse counts only if it falls where the line rhythm expects it. With strong signals nothing changes. Thanks to Luc (ON7KEC) for the tests. Fixed from the data of his pictures, not yet tried on the air: please tell me if it is better.",
+      "Bei schwachen Signalen konnte die automatische SSTV-Abstimmung (AFC) um 250-350 Hz springen und falsche Farben und zu dunkle Bilder erzeugen: ein schwarzer Bildteil wurde für einen Synchronimpuls gehalten. Jetzt zählt ein neuer Synchronimpuls nur, wenn er dort liegt, wo ihn der Zeilentakt erwartet. Bei starken Signalen ändert sich nichts. Danke an Luc (ON7KEC) für die Tests. Anhand der Daten seiner Bilder korrigiert, noch nicht im Betrieb erprobt: sagt mir bitte, ob es besser ist.",
+      "Avec les signaux faibles, l’accord automatique (AFC) de la SSTV pouvait sauter de 250 à 350 Hz et donner de mauvaises couleurs et des images trop sombres : une partie noire de l’image était prise pour une impulsion de synchronisation. Maintenant, une nouvelle synchronisation ne compte que si elle tombe là où le rythme des lignes l’attend. Avec les signaux forts, rien ne change. Merci à Luc (ON7KEC) pour les essais. Corrigé d’après les données de ses images, pas encore essayé en direct : dites-moi si c’est mieux.",
+      "Con señales débiles la sintonía automática (AFC) de la SSTV podía saltar 250-350 Hz y dar colores erróneos e imágenes demasiado oscuras: una parte negra de la imagen se confundía con un sincronismo. Ahora un sincronismo nuevo solo vale si cae donde lo espera el ritmo de las líneas. Con señales fuertes no cambia nada. Gracias a Luc (ON7KEC) por las pruebas. Corregido con los datos de sus imágenes, aún no probado en directo: decidme si va mejor.",
+      "Com sinais fracos a sintonia automática (AFC) da SSTV podia saltar 250-350 Hz e dar cores erradas e imagens demasiado escuras: uma parte preta da imagem era confundida com um sincronismo. Agora um novo sincronismo só vale se cair onde o ritmo das linhas o espera. Com sinais fortes nada muda. Obrigado ao Luc (ON7KEC) pelos testes. Corrigido com os dados das suas imagens, ainda não testado em direto: digam-me se está melhor.",
+    ],
+  },
+  {
     version: '1.6.42',
     released: '2026-12-24T13:25:09Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Avec « Arrêter le Tx si la station appelée a répondu à un autre » l’émission s’arrêtait, mais les Automatismes rallumaient Activer Tx et Aurora rappelait la même station. Désormais, avec les Automatismes actifs, la station qui répond à un autre est libérée et n’est plus rappelée ; ceux qui vous appellent sont toujours servis (#200).",
       "Con «Detener Tx si la estación llamada respondió a otro» la transmisión se detenía, pero las Automatizaciones volvían a activar Activar Tx y Aurora llamaba de nuevo a la misma estación. Ahora, con las Automatizaciones activas, la estación que responde a otro se libera y no se vuelve a llamar; quien te llama sigue siendo atendido (#200).",
       "Com «Parar o Tx se a estação chamada respondeu a outro» a transmissão parava, mas os Automatismos voltavam a ligar Ativar Tx e o Aurora chamava de novo a mesma estação. Agora, com os Automatismos ligados, a estação que responde a outro é libertada e não é chamada de novo; quem te chama continua a ser atendido (#200).",
-    ],
-  },
-  {
-    version: '1.6.24',
-    released: '2026-12-16T12:27:44Z',
-    kind: 'fixed',
-    title: [
-      "«Rispondere ai CQ» non chiama più CQ",
-      "“Answer CQs” no longer calls CQ",
-      "„CQs beantworten“ ruft kein CQ mehr",
-      "« Répondre aux CQ » n’appelle plus CQ",
-      "«Responder a los CQ» ya no llama CQ",
-      "«Responder aos CQ» já não chama CQ",
-    ],
-    text: [
-      "Con la scelta «Rispondere ai CQ» del tasto Auto, le Automazioni che riaccendevano Abilita Tx facevano partire un CQ. Ora, quando sono le Automazioni ad accendere Abilita Tx, il CQ parte solo con «Chiamare CQ»; il pulsante CQ e Abilita Tx premuti da te chiamano CQ come prima (#214).",
-      "With the “Answer CQs” choice of the Auto key, the Automations switching Enable Tx back on started a CQ. Now, when the Automations switch Enable Tx on, a CQ starts only with “Call CQ”; the CQ button and Enable Tx pressed by you call CQ as before (#214).",
-      "Mit der Wahl „CQs beantworten“ der Auto-Taste starteten die Automatiken beim Wiedereinschalten von Tx aktivieren einen CQ. Jetzt startet ein CQ, wenn die Automatiken Tx aktivieren einschalten, nur mit „CQ rufen“; die CQ-Taste und Tx aktivieren, von dir gedrückt, rufen CQ wie bisher (#214).",
-      "Avec le choix « Répondre aux CQ » de la touche Auto, les Automatismes qui rallumaient Activer Tx lançaient un CQ. Désormais, quand ce sont les Automatismes qui allument Activer Tx, le CQ ne part qu’avec « Appeler CQ » ; le bouton CQ et Activer Tx pressés par vous appellent CQ comme avant (#214).",
-      "Con la opción «Responder a los CQ» de la tecla Auto, las Automatizaciones que reactivaban Activar Tx lanzaban un CQ. Ahora, cuando son las Automatizaciones las que activan Activar Tx, el CQ sale solo con «Llamar CQ»; el botón CQ y Activar Tx pulsados por ti llaman CQ como antes (#214).",
-      "Com a opção «Responder aos CQ» da tecla Auto, os Automatismos que voltavam a ligar Ativar Tx lançavam um CQ. Agora, quando são os Automatismos a ligar Ativar Tx, o CQ só parte com «Chamar CQ»; o botão CQ e Ativar Tx premidos por ti chamam CQ como antes (#214).",
     ],
   },
 ];

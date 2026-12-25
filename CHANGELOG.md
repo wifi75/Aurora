@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.43 - 2026-12-25
+
 ### Corretto
 
 - **SSTV, sintonia automatica (AFC) con segnali deboli (#244)**: un tratto scuro dell'immagine (nero a 1500 Hz, 300 Hz sopra il sincronismo) poteva essere scambiato per un sincronismo con la sintonia girata e far saltare la sintonia a +250/+350 Hz; ora il riaggancio vale solo se il sincronismo cade dove lo vuole il ritmo di riga.

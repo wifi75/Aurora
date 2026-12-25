@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.42: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.43: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.43**: SSTV: sintonía automática (AFC) más estable con señales débiles (#244).
 - **1.6.42**: transverter: interruptor «Transverter en uso» en cada fila, para que Aurora convierta lo que lee la radio aunque ya esté en la FI (#197).
 - **1.6.41**: SSTV: las plantillas tienen vista previa, un clic la carga en la imagen lista para transmitir (#243); listas de mensajes: tamaño «Pequeña» para el separador entre periodos (#240).
 - **1.6.40**: SSTV: la radio vuelve a la última frecuencia SSTV usada; si al abrir una página la frecuencia de la radio aún no se conoce, la radio ya no se mueve (podía saltar a la última banda FT8, #242).
