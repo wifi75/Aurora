@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.44',
-    released: '2026-12-25T21:00:00Z',
+    released: '2026-12-25T20:04:33Z',
     kind: 'fixed',
     title: [
       "SSTV: l’AFC non scappa più sulle immagini scure",
