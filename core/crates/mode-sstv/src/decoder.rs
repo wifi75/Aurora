@@ -804,7 +804,10 @@ fn measure_sync(rx: &mut Rx, g: u32) {
         let strong = |m: f32| rx.sync_mag > 0.0 && m >= 0.4 * rx.sync_mag;
         if let Some(moved) = lowest_run_offset(window, len).filter(|&(o, m)| (o - rx.offset).abs() <= MAX_RETUNE_HZ && o.abs() <= MAX_OFFSET_HZ && strong(m)).map(|(o, _)| o) {
             let (s2, at2) = sync_score(window, len, moved);
-            if s2 >= 0.75 {
+            // un sincronismo vero, anche con la sintonia girata, cade dove lo vuole il ritmo di riga: un tratto scuro dell'immagine
+            // (nero a 1500 Hz, +300 Hz sopra il sincronismo) in un punto qualsiasi della finestra non deve far saltare la sintonia
+            let in_rhythm = !rx.phase_known || rx.syncs.len() < 4 || ((lo + at2) as f64 - (a + b * gf)).abs() <= WEAK_SYNC_WINDOW_S * rate;
+            if s2 >= 0.75 && in_rhythm {
                 if rx.retune.is_some_and(|r| (r - moved).abs() <= 40.0) {
                     tracing::debug!("SSTV: sintonia spostata da {:+.0} a {:+.0} Hz, riagganciato", rx.offset, moved);
                     rx.offset = moved;
