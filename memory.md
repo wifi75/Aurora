@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-25: versione 1.6.43, IN PUBBLICAZIONE il 2026-12-25 (SSTV: sintonia automatica più stabile con segnali deboli #244).
+Stato al 2026-12-25: versione 1.6.43, PUBBLICATA il 2026-12-25 (SSTV: sintonia automatica più stabile con segnali deboli #244).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
