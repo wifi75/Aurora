@@ -348,3 +348,8 @@
 html:root:root[data-bozza] .sat-page .sat-listtools button.sat-clear { min-height: 22px !important; height: 22px; font-size: 11px !important; padding: 0 8px; border-radius: 7px !important; }
 .dash .sat-listtools .sat-search { height: 22px; line-height: 22px; }
 
+
+/* Spettro audio della pagina Satelliti (#191): curva in alto, cascata sotto */
+.sat-spec { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.sat-spec-curve { display: block; width: 100%; height: 3.4rem; border-bottom: 1px solid var(--border); }
+.sat-spec .digi-wf { width: 100%; border-radius: 0; }

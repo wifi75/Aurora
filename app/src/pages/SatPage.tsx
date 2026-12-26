@@ -8,6 +8,7 @@ import { SatMap } from '../components/sat/SatMap';
 import { SatRadar } from '../components/sat/SatRadar';
 import { AzimuthMini, ElevationArc } from '../components/rotor/RotorCard';
 import { SatAlertsPanel } from '../components/sat/SatAlertsPanel';
+import { SatSpectrum } from '../components/sat/SatSpectrum';
 import { DashGrid, type DashWidget } from '../components/DashGrid';
 import { useNarrow } from '../lib/useNarrow';
 import { SAT_MAX_COLS, SAT_MAX_ROWS, SAT_MINS, defaultLayout, loadLayout, saveLayout, type StoredLayout } from '../lib/satLayout';
@@ -517,6 +518,15 @@ function SatBody({ snap, positions, track, passes, passesAll, allHours, setAllHo
       ) : (
         <p className="sat-muted">{t('sat.none')}</p>
       ),
+    },
+    {
+      id: 'spec',
+      title: t('sat.spec.title'),
+      className: 'sat-card--compact',
+      ...SAT_MINS.spec,
+      maxRows: SAT_MAX_ROWS.spec,
+      maxW: SAT_MAX_COLS.spec,
+      children: <SatSpectrum />,
     },
     {
       id: 'ant',

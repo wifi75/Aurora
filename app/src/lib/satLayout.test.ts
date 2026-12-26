@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { normalize, overlaps, type DashSpecs } from './dashGrid';
-import { SAT_LAYOUT_KEY, SAT_MINS, SAT_WIDGET_IDS, defaultLayout, loadLayout, parseLayout, saveLayout, serializeLayout } from './satLayout';
+import { SAT_LAYOUT_KEY, SAT_MINS, SAT_WIDGET_IDS, defaultLayout, loadLayout, migrateV9, parseLayout, saveLayout, serializeLayout } from './satLayout';
 
 const specs: DashSpecs = { ...SAT_MINS, map: { ...SAT_MINS.map, hOf: (w) => Math.ceil(w * 0.6) } };
 
@@ -92,5 +92,41 @@ describe('load and save', () => {
     } finally {
       Object.defineProperty(window, 'localStorage', { configurable: true, value: real });
     }
+  });
+});
+
+describe('layout saved before the spectrum card (version 9)', () => {
+  beforeEach(() => window.localStorage.clear());
+  const v9 = (patch: (i: { id: string; x: number; y: number; w: number; h?: number }) => unknown = (i) => i) =>
+    JSON.stringify({
+      v: 9,
+      locked: true,
+      items: defaultLayout()
+        .filter((i) => i.id !== 'spec')
+        .map((i) => patch({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h })),
+    });
+  it('keeps the user layout and adds the spectrum card below everything', () => {
+    const raw = v9((i) => (i.id === 'list' ? { ...i, w: 3, x: 9 } : i));
+    const m = migrateV9(raw);
+    expect(m?.locked).toBe(true);
+    expect(m?.items).toHaveLength(SAT_WIDGET_IDS.length);
+    expect(m?.items.find((i) => i.id === 'list')).toMatchObject({ w: 3, x: 9 });
+    const spec = m?.items.find((i) => i.id === 'spec');
+    const others = m?.items.filter((i) => i.id !== 'spec') ?? [];
+    expect(spec).toBeDefined();
+    expect(spec!.y).toBeGreaterThanOrEqual(Math.max(...others.map((i) => i.y)));
+  });
+  it('loadLayout uses it instead of throwing the layout away', () => {
+    window.localStorage.setItem(SAT_LAYOUT_KEY, v9((i) => (i.id === 'list' ? { ...i, w: 3, x: 9 } : i)));
+    const l = loadLayout();
+    expect(l.items.find((i) => i.id === 'list')).toMatchObject({ w: 3, x: 9 });
+    expect(l.items.some((i) => i.id === 'spec')).toBe(true);
+  });
+  it('does not accept a version 9 layout that already has a spectrum card or is broken', () => {
+    expect(migrateV9(null)).toBeNull();
+    expect(migrateV9('garbage')).toBeNull();
+    const withSpec = JSON.parse(v9()) as { items: unknown[] };
+    withSpec.items.push({ id: 'spec', x: 0, y: 30, w: 3, h: 4 });
+    expect(migrateV9(JSON.stringify(withSpec))).toBeNull();
   });
 });

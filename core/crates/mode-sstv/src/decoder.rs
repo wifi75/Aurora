@@ -682,7 +682,7 @@ impl Decoder {
         image.height = rows;
         let sync_quality = rx.syncs.len() as f32 / done.max(1) as f32;
         let clock_ppm = ((rx.fit.1 / (rx.spec.group_seconds() * f64::from(RATE)) - 1.0) * 1e6) as f32;
-        tracing::info!("SSTV: immagine {} ricevuta, {} righe, sincronismo {:.0} %, orologio {:+.0} ppm", rx.spec.name, rows, sync_quality * 100.0, clock_ppm);
+        tracing::info!("SSTV: immagine {} ricevuta, {} righe, sincronismo {:.0} %, orologio {:+.0} ppm, scarto {:+.0} Hz all'avvio e {:+.0} Hz alla fine", rx.spec.name, rows, sync_quality * 100.0, clock_ppm, rx.origin, rx.offset);
         let event = DecoderEvent::Finished(DecodedImage { mode: rx.spec.mode, image, sync_quality, offset_hz: rx.offset, clock_ppm, complete: done >= groups });
         self.last = Some(rx);
         Some(event)

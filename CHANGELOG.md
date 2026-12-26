@@ -2,6 +2,9 @@
 
 ## Non rilasciato
 
+- **Satelliti**: nuova scheda **Spettro** (curva e cascata dell'audio ricevuto, 0-3000 Hz): con la radio o la chiavetta RTL-SDR sul satellite si vede il segnale e come si sposta con il Doppler. Solo da guardare. Chi aveva una disposizione sua della pagina la tiene e la scheda nuova compare in fondo (#191).
+- SSTV, diagnostica: a fine immagine il registro scrive anche lo scarto di sintonia all'avvio e alla fine (#244).
+
 - **Aiuto delle macro, `<AUTOCQ>`**: diceva che un testo scritto dopo il comando diventa la chiamata ripetuta, ma non e' cosi' (vale solo per `<ASAUTOCQ>`): con `<AUTOCQ>` parte subito AutoCqText (o F2) e il resto della macro si trasmette una volta. Corretto il testo in sei lingue (#245).
 
 - **Tinta piena**: con un colore chiaro (per esempio il beige del CQ) il paese e la distanza restavano grigi e non si leggevano nelle finestre strette; ora prendono il colore del testo della riga.
