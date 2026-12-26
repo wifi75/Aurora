@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-26: versione 1.6.45, PUBBLICATA il 2026-12-26 (SSTV: il riaggancio della sintonia resta entro 150 Hz dallo scarto di partenza #244).
+Stato al 2026-12-27: versione 1.6.46, IN PUBBLICAZIONE il 2026-12-27 (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)

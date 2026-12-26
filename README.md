@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.45: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.46: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.46**: Satellites: new Spectrum card with the received audio (#191); macros: `<ACQDELAY:8s>` with the «s» and macro names in any letter case (#245); readable country and distance with the full row tint.
 - **1.6.45**: SSTV: on weak signals the automatic tuning (AFC) can no longer drift far from the value measured at the start of the picture (#244).
 - **1.6.44**: SSTV: the automatic tuning (AFC) no longer runs away on dark pictures (#244).
 - **1.6.43**: SSTV: steadier automatic tuning (AFC) on weak signals (#244).

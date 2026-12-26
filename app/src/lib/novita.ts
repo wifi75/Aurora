@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.46',
+    released: '2026-12-27T00:00:00Z',
+    kind: 'new',
+    title: [
+      "Satelliti: scheda Spettro; macro e colori più chiari",
+      "Satellites: Spectrum card; clearer macros and colours",
+      "Satelliten: Karte Spektrum; klarere Makros und Farben",
+      "Satellites : carte Spectre ; macros et couleurs plus claires",
+      "Satélites: tarjeta Espectro; macros y colores más claros",
+      "Satélites: cartão Espectro; macros e cores mais claras",
+    ],
+    text: [
+      "Nella pagina Satelliti c’è una scheda nuova, Spettro: mostra la curva e la cascata dell’audio ricevuto (da 0 a 3000 Hz), così con la radio o la chiavetta RTL-SDR sul satellite si vede il segnale e come si sposta con il Doppler. È solo da guardare. Chi aveva già una disposizione sua della pagina la tiene: la scheda nuova compare in fondo. Macro: <ACQDELAY:8s> funziona anche con la «s» dei secondi e le macro si trovano per nome anche con le maiuscole diverse (AUTOCQTEXT vale come AutoCqText); l’aiuto di <AUTOCQ> ora dice giusto che il testo dopo il comando si trasmette una volta sola. Con «Colora tutta la riga» e «Tinta piena», paese e distanza ora si leggono anche su colori chiari. SSTV: a fine immagine il registro scrive lo scarto di sintonia all’avvio e alla fine.",
+      "The Satellites page has a new card, Spectrum: it shows the curve and waterfall of the received audio (0 to 3000 Hz), so with the radio or the RTL-SDR dongle on the satellite you can see the signal and how it moves with the Doppler shift. It is view only. If you already had your own layout of the page you keep it: the new card appears at the bottom. Macros: <ACQDELAY:8s> also works with the «s» for seconds and macros are found by name even with different letter case (AUTOCQTEXT counts as AutoCqText); the help for <AUTOCQ> now correctly says that the text after the command is sent only once. With «Color the whole row» and «Full color», country and distance are now readable on light colours too. SSTV: at the end of a picture the log writes the tuning offset at the start and at the end.",
+      "Die Satellitenseite hat eine neue Karte, Spektrum: Sie zeigt Kurve und Wasserfall des empfangenen Audios (0 bis 3000 Hz), sodass man mit dem Funkgerät oder dem RTL-SDR-Stick auf dem Satelliten das Signal sieht und wie es sich mit dem Doppler verschiebt. Nur zum Ansehen. Wer schon ein eigenes Layout der Seite hatte, behält es: Die neue Karte erscheint unten. Makros: <ACQDELAY:8s> funktioniert auch mit dem «s» für Sekunden, und Makros werden auch bei anderer Groß-/Kleinschreibung gefunden (AUTOCQTEXT gilt als AutoCqText); die Hilfe zu <AUTOCQ> sagt jetzt richtig, dass der Text nach dem Befehl nur einmal gesendet wird. Mit «Ganze Zeile einfärben» und «Volle Farbe» sind Land und Entfernung jetzt auch auf hellen Farben lesbar. SSTV: Am Ende eines Bildes schreibt das Protokoll den Abstimmversatz am Anfang und am Ende.",
+      "La page Satellites a une nouvelle carte, Spectre : elle montre la courbe et la cascade de l’audio reçu (de 0 à 3000 Hz), ainsi avec la radio ou la clé RTL-SDR sur le satellite on voit le signal et comment il bouge avec l’effet Doppler. À regarder seulement. Si vous aviez déjà votre propre disposition de la page, vous la gardez : la nouvelle carte apparaît en bas. Macros : <ACQDELAY:8s> fonctionne aussi avec le « s » des secondes et les macros se trouvent par nom même avec des majuscules différentes (AUTOCQTEXT vaut AutoCqText) ; l’aide de <AUTOCQ> dit maintenant correctement que le texte après la commande n’est envoyé qu’une fois. Avec « Colorer toute la ligne » et « Couleur pleine », le pays et la distance se lisent maintenant aussi sur les couleurs claires. SSTV : à la fin d’une image, le journal écrit l’écart d’accord au début et à la fin.",
+      "La página Satélites tiene una tarjeta nueva, Espectro: muestra la curva y la cascada del audio recibido (de 0 a 3000 Hz), así que con la radio o el RTL-SDR en el satélite se ve la señal y cómo se mueve con el Doppler. Solo para mirar. Quien ya tenía su propia disposición de la página la conserva: la tarjeta nueva aparece al final. Macros: <ACQDELAY:8s> funciona también con la «s» de segundos y las macros se encuentran por nombre aunque cambien las mayúsculas (AUTOCQTEXT vale como AutoCqText); la ayuda de <AUTOCQ> ahora dice bien que el texto después del comando se envía una sola vez. Con «Colorear toda la fila» y «Color pleno», el país y la distancia ahora se leen también sobre colores claros. SSTV: al final de una imagen el registro escribe el desvío de sintonía al inicio y al final.",
+      "A página Satélites tem um cartão novo, Espectro: mostra a curva e a cascata do áudio recebido (de 0 a 3000 Hz), por isso com o rádio ou o RTL-SDR no satélite vê-se o sinal e como se desloca com o Doppler. Só para ver. Quem já tinha a sua própria disposição da página mantém-na: o cartão novo aparece no fim. Macros: <ACQDELAY:8s> funciona também com o «s» de segundos e as macros encontram-se pelo nome mesmo com maiúsculas diferentes (AUTOCQTEXT vale como AutoCqText); a ajuda de <AUTOCQ> diz agora corretamente que o texto depois do comando é enviado uma só vez. Com «Colorir a linha toda» e «Cor cheia», o país e a distância agora leem-se também sobre cores claras. SSTV: no fim de uma imagem o registo escreve o desvio de sintonia no início e no fim.",
+    ],
+  },
+  {
     version: '1.6.45',
     released: '2026-12-26T13:16:06Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Avec « Hamlib Dummy » et le PTT sur RTS ou DTR du même port COM, la ligne ne commutait jamais, même si Hamlib répondait que la commande avait réussi. Désormais Aurora donne le port uniquement au PTT, comme WSJT-X avec « None » (#216).",
       "Con «Hamlib Dummy» y el PTT por RTS o DTR del mismo puerto COM la línea nunca conmutaba, aunque Hamlib respondía que el comando había funcionado. Ahora Aurora da el puerto solo al PTT, como WSJT-X con «None» (#216).",
       "Com «Hamlib Dummy» e o PTT por RTS ou DTR da mesma porta COM a linha nunca comutava, embora o Hamlib respondesse que o comando tinha funcionado. Agora o Aurora dá a porta só ao PTT, como o WSJT-X com «None» (#216).",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'fixed',
-    title: [
-      "Importa ADIF: finestra «Apri file» di Windows",
-      "ADIF import: Windows “Open file” window",
-      "ADIF-Import: Windows-Fenster „Datei öffnen“",
-      "Import ADIF : fenêtre « Ouvrir » de Windows",
-      "Importar ADIF: ventana «Abrir archivo» de Windows",
-      "Importar ADIF: janela «Abrir ficheiro» do Windows",
-    ],
-    text: [
-      "Nel programma Windows «Importa un file ADIF» a volte non apriva niente. Ora apre la finestra «Apri file» di Windows e il file si importa come prima; dal browser e dal telefono resta il selettore di sempre (#200, #213).",
-      "In the Windows program “Import an ADIF file” sometimes opened nothing. Now it opens the Windows “Open file” window and the file is imported as before; from the browser and the phone the usual picker stays (#200, #213).",
-      "Im Windows-Programm öffnete „ADIF-Datei importieren“ manchmal nichts. Jetzt öffnet es das Windows-Fenster „Datei öffnen“, und die Datei wird wie bisher importiert; im Browser und auf dem Telefon bleibt die gewohnte Auswahl (#200, #213).",
-      "Dans le programme Windows, « Importer un fichier ADIF » n’ouvrait parfois rien. Désormais il ouvre la fenêtre « Ouvrir » de Windows et le fichier s’importe comme avant ; depuis le navigateur et le téléphone, le sélecteur habituel reste (#200, #213).",
-      "En el programa de Windows «Importar un archivo ADIF» a veces no abría nada. Ahora abre la ventana «Abrir archivo» de Windows y el archivo se importa como antes; desde el navegador y el teléfono queda el selector de siempre (#200, #213).",
-      "No programa Windows «Importar um ficheiro ADIF» por vezes não abria nada. Agora abre a janela «Abrir ficheiro» do Windows e o ficheiro é importado como antes; a partir do navegador e do telefone fica o seletor de sempre (#200, #213).",
     ],
   },
 ];
