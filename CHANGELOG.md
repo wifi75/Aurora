@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- SSTV, diagnostica: ogni riaggancio della sintonia (`retune`) entra nel registro (prima solo in modalita' dettagliata), con il numero di riga; serve a capire da dove vengono i +270/+377 Hz di #244.
+
 ## 1.6.44 - 2026-12-25
 
 ### Corretto

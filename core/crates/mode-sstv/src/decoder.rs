@@ -815,7 +815,7 @@ fn measure_sync(rx: &mut Rx, g: u32) {
             let in_rhythm = !rx.phase_known || rx.syncs.len() < 4 || ((lo + at2) as f64 - (a + b * gf)).abs() <= WEAK_SYNC_WINDOW_S * rate;
             if s2 >= 0.75 && in_rhythm {
                 if rx.retune.is_some_and(|r| (r - moved).abs() <= 40.0) {
-                    tracing::debug!("SSTV: sintonia spostata da {:+.0} a {:+.0} Hz, riagganciato", rx.offset, moved);
+                    tracing::info!("SSTV: sintonia spostata da {:+.0} a {:+.0} Hz, riagganciato (riga {})", rx.offset, moved, g);
                     rx.offset = moved;
                     rx.anchor = Some(moved);
                     score = s2;
