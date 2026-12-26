@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- SSTV: il riaggancio della sintonia non puo' piu' allontanarsi di oltre 150 Hz dallo scarto di partenza (prima, a passi da 300 Hz, aggirava il limite dell'AFC e la sintonia arrivava a +270/+377 Hz con i segnali deboli) (#244).
+
 - SSTV, diagnostica: ogni riaggancio della sintonia (`retune`) entra nel registro (prima solo in modalita' dettagliata), con il numero di riga; serve a capire da dove vengono i +270/+377 Hz di #244.
 
 ## 1.6.44 - 2026-12-25

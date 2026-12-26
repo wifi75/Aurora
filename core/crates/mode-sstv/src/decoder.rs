@@ -97,6 +97,8 @@ struct Rx {
     /// Scarto misurato all'avvio da VIS o da piu' impulsi concordi: l'AFC non se ne allontana oltre `AFC_SPAN_HZ` (un tratto nero a 1500 Hz
     /// si confonde con un sincronismo spostato di +300 Hz e la sintonia, inseguendolo, scappava; con il segnale forte non serve piu').
     anchor: Option<f32>,
+    /// Scarto con cui la ricezione e' partita: il riaggancio della sintonia non se ne allontana oltre `RETUNE_FROM_START_HZ`, a passi o no.
+    origin: f32,
     /// Campioni per gruppo attesi (con la correzione manuale).
     b0: f64,
     syncs: Vec<(f64, f64)>,
@@ -398,6 +400,7 @@ impl Decoder {
             sync_mag: 0.0,
             retune: None,
             anchor: None,
+            origin: offset,
             image: RgbImage { width: spec.width, height: spec.height, data: vec![0; (spec.width * spec.height * 3) as usize] },
             missed: 0,
             seen: 0,
@@ -808,7 +811,7 @@ fn measure_sync(rx: &mut Rx, g: u32) {
         // il tono del sincronismo non e' dove ce lo si aspetta: forse la sintonia si e' spostata (VFO girato, deriva). Si cerca il
         // tratto piu' basso della finestra, lungo quanto il sincronismo, e se e' un sincronismo pulito con il nuovo scarto si riaggancia.
         let strong = |m: f32| rx.sync_mag > 0.0 && m >= 0.4 * rx.sync_mag;
-        if let Some(moved) = lowest_run_offset(window, len).filter(|&(o, m)| (o - rx.offset).abs() <= MAX_RETUNE_HZ && o.abs() <= MAX_OFFSET_HZ && strong(m)).map(|(o, _)| o) {
+        if let Some(moved) = lowest_run_offset(window, len).filter(|&(o, m)| (o - rx.offset).abs() <= MAX_RETUNE_HZ && (o - rx.origin).abs() <= RETUNE_FROM_START_HZ && o.abs() <= MAX_OFFSET_HZ && strong(m)).map(|(o, _)| o) {
             let (s2, at2) = sync_score(window, len, moved);
             // un sincronismo vero, anche con la sintonia girata, cade dove lo vuole il ritmo di riga: un tratto scuro dell'immagine
             // (nero a 1500 Hz, +300 Hz sopra il sincronismo) in un punto qualsiasi della finestra non deve far saltare la sintonia
@@ -906,6 +909,8 @@ const AFC_GAIN: f32 = 0.25;
 const MAX_RETUNE_HZ: f32 = 300.0;
 /// Quanto l'AFC puo' allontanarsi dallo scarto misurato all'avvio (Hz): la deriva vera in una immagine e' di poche decine di Hz.
 const AFC_SPAN_HZ: f32 = 100.0;
+/// Quanto il riaggancio (VFO girato) puo' allontanare la sintonia dallo scarto di partenza: a passi da 300 Hz il limite dell'AFC si aggirava (#244).
+const RETUNE_FROM_START_HZ: f32 = 150.0;
 /// Scarto massimo di sintonia (come la correzione manuale).
 const MAX_OFFSET_HZ: f32 = 400.0;
 
