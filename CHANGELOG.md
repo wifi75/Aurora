@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Tinta piena**: con un colore chiaro (per esempio il beige del CQ) il paese e la distanza restavano grigi e non si leggevano nelle finestre strette; ora prendono il colore del testo della riga.
+
 ## 1.6.45 - 2026-12-26
 
 ### Corretto

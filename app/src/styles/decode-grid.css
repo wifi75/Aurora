@@ -209,7 +209,7 @@ html[data-theme='light'] {
 }
 
 /* «Tinta piena» (come WSJT-X e JTDX): la riga ha lo sfondo del colore scelto e il testo a contrasto (`--row-ink`, nero o bianco secondo la luminosita');
-   i testi attenuati (ora, DT, frequenza, paese) prendono lo stesso colore e l'etichetta del tipo diventa un riquadro trasparente con il bordo, perche' sullo
+   i testi attenuati (ora, DT, frequenza, paese e distanza: anche il contenitore `.decode-where`, che nelle finestre strette e' grigio) prendono lo stesso colore e l'etichetta del tipo diventa un riquadro trasparente con il bordo, perche' sullo
    stesso colore della riga non si vedrebbe. Stessi casi esclusi della tinta morbida: in quelle righe lo sfondo e' un altro (chiaro, anche in tema scuro) e
    l'etichetta resta la pillola piena col suo colore e il testo a contrasto, mai trasparente con il testo del colore della tinta. */
 .decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) {
@@ -219,7 +219,7 @@ html[data-theme='light'] {
 .decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin):hover {
   background: color-mix(in srgb, var(--row-accent) 88%, var(--row-ink));
 }
-.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) :is(.muted, .num, .decode-country, .decode-text, .data) {
+.decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) :is(.muted, .num, .decode-where, .decode-country, .decode-text, .data) {
   color: inherit;
 }
 .decode-list .decode-row.decode-row--tint-full:not(.decode-row--me-cyan, .decode-row--me-yellow, .decode-row--hl-bg, .decode-row--selected, .decode-row--pin) .badge--tag {

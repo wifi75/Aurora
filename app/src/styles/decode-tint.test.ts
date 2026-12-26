@@ -17,6 +17,10 @@ describe('Tinta piena e righe con uno sfondo proprio', () => {
     expect(grid).toMatch(/decode-row--tint-full:not\([^)]*\) \.badge--tag \{/);
   });
 
+  it('the country and distance take the row ink too: their container is muted grey in narrow windows', () => {
+    expect(grid).toMatch(/decode-row--tint-full:not\([^)]*\) :is\([^)]*\.decode-where[^)]*\) \{\s*color: inherit;/);
+  });
+
   it('the soft tint skips them too', () => {
     const soft = [...grid.matchAll(/\.decode-row--tint:not\(([^)]*)\)/g)];
     expect(soft.length).toBeGreaterThanOrEqual(2);
