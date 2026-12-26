@@ -281,7 +281,8 @@ function actionOf(tag: string, arg: string | undefined): MacroAction | null {
     case 'ACQ':
     case 'AUTOCQRESUME': return { type: 'autoCq', how: 'resume' };
     case 'ACQDELAY': {
-      const n = number(arg);
+      // anche con la «s» dei secondi (<ACQDELAY:8s>): l'aiuto scrive <ACQDELAY:s> e c'e' chi la scrive cosi' (#245)
+      const n = number(arg?.trim().replace(/\s*(s|sec)$/i, ''));
       return n === null || n < 1 || n > 999 ? null : { type: 'acqDelay', seconds: n };
     }
     case 'JUMPTOTXFQ': return { type: 'jumpToTx' };
@@ -539,6 +540,15 @@ export function effectiveMacros(base: readonly Macro[], forMode: readonly Macro[
   if (merge || !forMode || forMode.length === 0) for (const m of base) map.set(m.name, m);
   for (const m of forMode ?? []) map.set(m.name, m);
   return map;
+}
+
+/** La macro con quel nome: prima quello esatto, poi senza badare alle maiuscole («AUTOCQTEXT» vale come «AutoCqText», #245). */
+export function macroByName(map: ReadonlyMap<string, Macro>, name: string): Macro | undefined {
+  const exact = map.get(name);
+  if (exact) return exact;
+  const wanted = name.toLowerCase();
+  for (const [key, m] of map) if (key.toLowerCase() === wanted) return m;
+  return undefined;
 }
 
 /** Il colore per un testo leggibile sullo sfondo `0xRRGGBB`. */

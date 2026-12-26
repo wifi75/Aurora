@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Macro, Auto CQ** (#245): `<ACQDELAY:8s>` con la «s» dei secondi ora vale come `<ACQDELAY:8>` (prima non veniva letto e la pausa non cambiava); e le macro si trovano per nome anche con le maiuscole diverse (`AUTOCQTEXT` vale come `AutoCqText`, `ONSTART` come `OnStart`): prima, con un nome scritto in modo diverso, l'Auto CQ ripeteva la macro F2 (il QRZ) invece del CQ.
+
 - **Satelliti**: nuova scheda **Spettro** (curva e cascata dell'audio ricevuto, 0-3000 Hz): con la radio o la chiavetta RTL-SDR sul satellite si vede il segnale e come si sposta con il Doppler. Solo da guardare. Chi aveva una disposizione sua della pagina la tiene e la scheda nuova compare in fondo (#191).
 - SSTV, diagnostica: a fine immagine il registro scrive anche lo scarto di sintonia all'avvio e alla fine (#244).
 

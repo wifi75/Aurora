@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssColor, effectiveMacros, keyNames, macroNameForKey, macroNeeds, mainCall, runMacro, textColorFor, type MacroContext } from './macroLang';
+import { cssColor, effectiveMacros, keyNames, macroNameForKey, macroNeeds, mainCall, runMacro, textColorFor, macroByName, type Macro, type MacroContext } from './macroLang';
 
 const ctx: MacroContext = {
   mycall: 'iu3abc',
@@ -413,5 +413,20 @@ describe('<ANYQSOBEFORE>', () => {
   it('data dell’ultimo QSO con quel nominativo, vuoto senza', () => {
     expect(runMacro('<ANYQSOBEFORE>', { ...ctx, lastQso: { date: '20260101', band: '20m', mode: 'RTTY' } }).text).toBe('20260101');
     expect(runMacro('<ANYQSOBEFORE>', ctx).text).toBe('');
+  });
+});
+
+describe('macroByName', () => {
+  const mk = (name: string): Macro => ({ name, label: name, text: 'x', color: null });
+  const map = new Map([['AutoCqText', mk('AutoCqText')], ['F2', mk('F2')]]);
+  it('finds the exact name first', () => {
+    expect(macroByName(map, 'AutoCqText')?.name).toBe('AutoCqText');
+  });
+  it('ignores the case when the exact name is missing (#245: AUTOCQTEXT)', () => {
+    expect(macroByName(map, 'AUTOCQTEXT')?.name).toBe('AutoCqText');
+    expect(macroByName(new Map([['AUTOCQTEXT', mk('AUTOCQTEXT')]]), 'AutoCqText')?.name).toBe('AUTOCQTEXT');
+  });
+  it('returns nothing for an unknown name', () => {
+    expect(macroByName(map, 'Nope')).toBeUndefined();
   });
 });

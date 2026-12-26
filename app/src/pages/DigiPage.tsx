@@ -73,7 +73,7 @@ import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type Spectr
 import { guessMode, type ModeGuessResult } from '../lib/modeGuess';
 import { bandOf } from '../lib/format';
 import { logBand, saveErrorText } from '../lib/logSaveError';
-import { effectiveMacros, macroNameForKey, macroNeeds, runMacro, type Macro, type MacroAction, type MacroContext, type PrevQso } from '../lib/macroLang';
+import { effectiveMacros, macroByName, macroNameForKey, macroNeeds, runMacro, type Macro, type MacroAction, type MacroContext, type PrevQso } from '../lib/macroLang';
 import { checkOnRx, macroState, mark, runCommand, sendCat, type MacroDeps } from '../lib/macroRuntime';
 import { autoCqKeyPress, planMacro, splitAutoCq } from '../lib/macroPlan';
 import { useListenWhileOpen } from '../lib/listenWhileOpen';
@@ -1957,7 +1957,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     else execute(text);
   };
   const runMacroByName = (name: string): boolean => {
-    const m = live.current.macros.get(name);
+    const m = macroByName(live.current.macros, name);
     if (!m || (m.label.trim() === '' && m.text.trim() === '')) return false;
     execute(m.text);
     return true;
@@ -2019,7 +2019,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   // CQ automatico: ripete la macro «CQ» finche' non si spegne, con una pausa fra una chiamata e l'altra
   useEffect(() => {
     if (!autoCq || autoCqPaused || sending || !snap.can_transmit) return;
-    const fromMacro = live.current.macros.get('AutoCqText') ?? live.current.macros.get('F2');
+    const fromMacro = macroByName(live.current.macros, 'AutoCqText') ?? macroByName(live.current.macros, 'F2');
     const m = autoCqScript.current !== null ? { text: autoCqScript.current } : fromMacro;
     if (!m || m.text.trim() === '') {
       toast(t('digi.run.autoCqNoMacro'), 'info');

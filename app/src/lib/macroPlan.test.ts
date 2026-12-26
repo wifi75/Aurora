@@ -163,6 +163,10 @@ describe('ogni comando ha il suo effetto', () => {
 
   it('le azioni con i loro valori', () => {
     expect(runMacro('<ACQDELAY:15>', ctx).actions).toEqual([{ type: 'acqDelay', seconds: 15 }]);
+    // con la «s» dei secondi come la scrive chi legge <ACQDELAY:s> alla lettera (#245)
+    expect(runMacro('<ACQDELAY:8s>', ctx).actions).toEqual([{ type: 'acqDelay', seconds: 8 }]);
+    expect(runMacro('<ACQDELAY:7 sec>', ctx).actions).toEqual([{ type: 'acqDelay', seconds: 7 }]);
+    expect(runMacro('<ACQDELAY:0s>', ctx).actions[0]).toMatchObject({ type: 'unknown' });
     expect(runMacro('<ALIGN:50>', ctx).actions).toEqual([{ type: 'align', hz: 50 }]);
     expect(runMacro('<AUTOCQ><ASAUTOCQ><AUTOCQRESUME>', ctx).actions).toEqual([
       { type: 'autoCq', how: 'now' },
