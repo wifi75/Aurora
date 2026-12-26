@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-25, versione 1.6.44, PUBBLICATA il 2026-12-25 (SSTV: l'AFC non scappa piu' sulle immagini scure #244).
+Stato al 2026-12-26, versione 1.6.45, IN PUBBLICAZIONE (SSTV: il riaggancio della sintonia resta entro 150 Hz dallo scarto di partenza #244).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

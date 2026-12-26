@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.45',
+    released: '2026-12-26T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "SSTV: con i segnali deboli la sintonia non scappa più",
+      "SSTV: with weak signals the tuning no longer runs away",
+      "SSTV: bei schwachen Signalen läuft die Abstimmung nicht mehr davon",
+      "SSTV : avec des signaux faibles, l’accord ne dérive plus",
+      "SSTV: con señales débiles la sintonía ya no se escapa",
+      "SSTV: com sinais fracos a sintonia já não foge",
+    ],
+    text: [
+      "Con i segnali deboli (S5/S6) la sintonia automatica dell’SSTV poteva arrivare a +270 o +377 Hz anche se l’immagine era partita con uno scarto di +68 Hz: il riaggancio della sintonia faceva passi da 300 Hz e aggirava il limite messo nella 1.6.44. Ora non si allontana più di 150 Hz dallo scarto di partenza. Il registro di Aurora, inoltre, scrive ogni riaggancio della sintonia, così se capita ancora si vede nel rapporto. Grazie a Luc (ON7KEC) per il rapporto e le schermate. Non ancora provato in diretta: ditemi se va meglio.",
+      "With weak signals (S5/S6) the SSTV automatic tuning could reach +270 or +377 Hz even though the picture had started with an offset of +68 Hz: the retune stepped by 300 Hz and got around the limit added in 1.6.44. Now it stays within 150 Hz of the starting offset. Aurora’s log also records every retune, so if it still happens it shows up in the report. Thanks to Luc (ON7KEC) for the report and the screenshots. Not yet tried on the air: please tell me if it is better.",
+      "Bei schwachen Signalen (S5/S6) konnte die automatische SSTV-Abstimmung +270 oder +377 Hz erreichen, obwohl das Bild mit +68 Hz Ablage begonnen hatte: das Nachführen ging in 300-Hz-Schritten und umging die in 1.6.44 eingeführte Grenze. Jetzt bleibt es innerhalb von 150 Hz um die Anfangsablage. Außerdem schreibt das Aurora-Protokoll jedes Nachführen mit, damit man es im Bericht sieht, falls es noch vorkommt. Danke an Luc (ON7KEC) für Bericht und Screenshots. Noch nicht im Betrieb erprobt: sagt mir bitte, ob es besser ist.",
+      "Avec des signaux faibles (S5/S6), l’accord automatique de la SSTV pouvait atteindre +270 ou +377 Hz alors que l’image avait démarré avec un écart de +68 Hz : le ré-accrochage avançait par pas de 300 Hz et contournait la limite ajoutée en 1.6.44. Maintenant il reste à moins de 150 Hz de l’écart de départ. Le journal d’Aurora note aussi chaque ré-accrochage, pour le voir dans le rapport si cela arrive encore. Merci à Luc (ON7KEC) pour le rapport et les captures. Pas encore essayé en direct : dites-moi si c’est mieux.",
+      "Con señales débiles (S5/S6) la sintonía automática de la SSTV podía llegar a +270 o +377 Hz aunque la imagen hubiera empezado con un desvío de +68 Hz: el reenganche avanzaba a pasos de 300 Hz y eludía el límite añadido en la 1.6.44. Ahora no se aleja más de 150 Hz del desvío de partida. El registro de Aurora además anota cada reenganche, así que si vuelve a pasar se ve en el informe. Gracias a Luc (ON7KEC) por el informe y las capturas. Aún no probado en directo: decidme si va mejor.",
+      "Com sinais fracos (S5/S6) a sintonia automática da SSTV podia chegar a +270 ou +377 Hz mesmo que a imagem tivesse começado com um desvio de +68 Hz: o reengate avançava em passos de 300 Hz e contornava o limite acrescentado na 1.6.44. Agora não se afasta mais de 150 Hz do desvio de partida. O registo do Aurora também anota cada reengate, para se ver no relatório se voltar a acontecer. Obrigado ao Luc (ON7KEC) pelo relatório e pelas capturas. Ainda não testado em direto: digam-me se está melhor.",
+    ],
+  },
+  {
     version: '1.6.44',
     released: '2026-12-25T20:04:33Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Dans le programme Windows, « Importer un fichier ADIF » n’ouvrait parfois rien. Désormais il ouvre la fenêtre « Ouvrir » de Windows et le fichier s’importe comme avant ; depuis le navigateur et le téléphone, le sélecteur habituel reste (#200, #213).",
       "En el programa de Windows «Importar un archivo ADIF» a veces no abría nada. Ahora abre la ventana «Abrir archivo» de Windows y el archivo se importa como antes; desde el navegador y el teléfono queda el selector de siempre (#200, #213).",
       "No programa Windows «Importar um ficheiro ADIF» por vezes não abria nada. Agora abre a janela «Abrir ficheiro» do Windows e o ficheiro é importado como antes; a partir do navegador e do telefone fica o seletor de sempre (#200, #213).",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];

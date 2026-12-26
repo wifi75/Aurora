@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.44: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.45: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.45**: SSTV: bei schwachen Signalen kann sich die automatische Abstimmung (AFC) nicht mehr weit vom zu Bildbeginn gemessenen Wert entfernen (#244).
 - **1.6.44**: SSTV: die automatische Abstimmung (AFC) läuft bei dunklen Bildern nicht mehr davon (#244).
 - **1.6.43**: SSTV: stabilere automatische Abstimmung (AFC) bei schwachen Signalen (#244).
 - **1.6.42**: Transverter: Schalter „Transverter in Benutzung“ in jeder Zeile, damit Aurora umrechnet, was das Funkgerät liest, auch wenn es schon auf der ZF steht (#197).
