@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.46',
-    released: '2026-12-27T00:00:00Z',
+    released: '2026-12-26T23:09:46Z',
     kind: 'new',
     title: [
       "Satelliti: scheda Spettro; macro e colori più chiari",

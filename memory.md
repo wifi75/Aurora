@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-27: versione 1.6.46, IN PUBBLICAZIONE il 2026-12-27 (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
+Stato al 2026-12-27: versione 1.6.46, PUBBLICATA il 2026-12-27 (UTC 2026-12-26 23:09) (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
