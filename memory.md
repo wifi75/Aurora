@@ -1,6 +1,6 @@
 # Memoria di progetto
 
-Stato al 2026-12-26: versione 1.6.45, IN PUBBLICAZIONE (SSTV: il riaggancio della sintonia resta entro 150 Hz dallo scarto di partenza #244).
+Stato al 2026-12-26: versione 1.6.45, PUBBLICATA il 2026-12-26 (SSTV: il riaggancio della sintonia resta entro 150 Hz dallo scarto di partenza #244).
 
 
 ## Dopo la 0.11.386 (2026-12-02, NON pubblicato, candidato 0.11.387)
