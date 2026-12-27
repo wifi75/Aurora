@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.47',
-    released: 'released',
+    released: '2026-12-27T11:21:48Z',
     kind: 'new',
     title: [
       "Disposizioni con nome, Hamlib allineato su Linux, frequenza nel log",
