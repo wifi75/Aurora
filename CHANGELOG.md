@@ -2,6 +2,9 @@
 
 ## Non rilasciato
 
+- **Linux: Hamlib sempre allineato a Windows** (#246): l'AppImage e il .deb portavano il Hamlib del pacchetto Ubuntu, vecchio e senza le radio recenti (per esempio l'**FTX-1**, che mancava dall'elenco). Ora `rigctld`, `rigctl` e `rotctld` si compilano dal sorgente ufficiale della **stessa versione di Windows** (4.7.2, l'ultima stabile). La versione e gli hash stanno in un solo file, `desktop/hamlib-version.env`, letto dallo script di Windows e dal flusso di Linux; una prova controlla che restino allineati e la compilazione di Linux si ferma se il `rigctld` ottenuto non è quello scritto nel file. Per aggiornare Hamlib si cambia solo quel file.
+- **Frequenza nel log** (#248, opzionale): nuova casella «Nel log scrivi solo la frequenza della radio» in Impostazioni › Log, cluster e servizi › File ADIF. Spenta di fabbrica: il log porta la frequenza vera del segnale (radio + tono audio, 7.075, come JTDX), come sempre. Accesa: porta la frequenza della radio (7.074), per FT8 e gli altri modi del motore proprio e per la pagina Digimodi. I QSO già scritti non cambiano; la banda è la stessa.
+
 - **Disposizioni delle finestre con un nome** (#247, opzionale, spento di base): in Impostazioni › Aspetto e avvisi › Finestre il gruppo «Disposizioni con nome» permette di salvare la disposizione di adesso (finestre della pagina FT8, cascata, colonne, Satelliti, SSTV, contest) con un nome e un colore, di cambiare nome e colore, di aggiornarla e di eliminarla (fino a 12). Acceso «Mostra i pulsanti delle disposizioni nella barra in alto», nella barra della pagina FT8 compare un pulsante colorato per ognuna (e un «+» per salvare al volo): un clic la mette e ricarica la pagina. «Riporta tutte le finestre alla disposizione iniziale» non le cancella.
 
 ## 1.6.46 - 2026-12-27

@@ -29,6 +29,7 @@ import { MacrosTab } from '../settings/MacrosTab';
 import { LogTransfer } from '../components/LogTransfer';
 import { Page } from '../settings/layout';
 import { AdifAutoSaveGroup, ExtAdifGroup } from '../settings/AdifAutoSave';
+import { LogFrequencyGroup } from '../settings/LogFrequency';
 import { saveErrorOf, useSettings, type SaveError } from '../settings/NativeSettings';
 import { NotificationsTab } from '../settings/NotificationsTab';
 import { OnlineTab } from '../settings/OnlineTab';
@@ -126,6 +127,7 @@ const RENDER: Readonly<Record<string, () => ReactNode>> = {
   files: () => (
     <>
       <Page>
+        <LogFrequencyGroup />
         <AdifAutoSaveGroup />
         <ExtAdifGroup />
       </Page>

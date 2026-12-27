@@ -96,6 +96,8 @@ pub const CONTROLS: &[Control] = &[
     // JT65: «Include averaging» (`ndepth & 16`) e «Auto Clear Avg» (`ndepth & 128`) di WSJT-X, la media dei periodi (`avg65`)
     own_toggle("jt65_avg"),
     own_toggle("jt65_auto_clr"),
+    // «Nel log scrivi solo la frequenza della radio» (#248): spento di fabbrica il log porta la frequenza vera del segnale (radio + tono audio), come JTDX
+    own_toggle("log_dial_only"),
     toggle("answer_b4", "AnsB4Button"),
     // «Risp B4 solo se non lavorata quest'anno» e «Non rispondere a chi e' stato lavorato oggi o ieri» (come «Ignore stations worked today or
     // yesterday» di WSJT-X): opzioni della sequenza di Aurora, spente di fabbrica, ricordate come «Risp B4»; non accendono mai Abilita Tx

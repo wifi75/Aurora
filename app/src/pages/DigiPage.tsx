@@ -73,6 +73,7 @@ import { RowAverager, seekSignal, snapToPair, snapToPeak, snapToPsk, type Spectr
 import { guessMode, type ModeGuessResult } from '../lib/modeGuess';
 import { bandOf } from '../lib/format';
 import { logBand, saveErrorText } from '../lib/logSaveError';
+import { loggedFreqHz, useLogDialOnly } from '../lib/logFrequency';
 import { effectiveMacros, macroByName, macroNameForKey, macroNeeds, runMacro, type Macro, type MacroAction, type MacroContext, type PrevQso } from '../lib/macroLang';
 import { checkOnRx, macroState, mark, runCommand, sendCat, type MacroDeps } from '../lib/macroRuntime';
 import { autoCqKeyPress, planMacro, splitAutoCq } from '../lib/macroPlan';
@@ -697,8 +698,9 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   }, []);
 
   // l'ultimo stato, per i comandi dei tasti, la scansione e il CQ automatico (che non devono usare valori vecchi)
-  const live = useRef({ snap, tx, qso, saved, startAt, manualBand, status, macros, scanProps, rxHz, serial: qsoSerial, inContest, views, rotorShown });
-  live.current = { snap, tx, qso, saved, startAt, manualBand, status, macros, scanProps, rxHz, serial: qsoSerial, inContest, views, rotorShown };
+  const logDialOnly = useLogDialOnly();
+  const live = useRef({ snap, tx, qso, saved, startAt, manualBand, status, macros, scanProps, rxHz, serial: qsoSerial, inContest, views, rotorShown, logDialOnly });
+  live.current = { snap, tx, qso, saved, startAt, manualBand, status, macros, scanProps, rxHz, serial: qsoSerial, inContest, views, rotorShown, logDialOnly };
   // contest dei modi testuali: il numero o il dominio ricevuti dopo il nominativo del QSO vanno da soli nel numero ricevuto, se e' vuoto
   useEffect(() => {
     const c = textContest;
@@ -1511,8 +1513,8 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       date: at.toISOString().slice(0, 10),
       time: at.toISOString().slice(11, 16),
       band: logBand(dial, l.manualBand),
-      // la frequenza vera del segnale (radio + tono di ricezione, in USB), non solo la radio
-      freq_hz: dial > 0 ? dial + Math.round(l.rxHz) : 0,
+      // la frequenza vera del segnale (radio + tono di ricezione, in USB); solo la radio se «Nel log scrivi solo la frequenza della radio» e' acceso (#248)
+      freq_hz: loggedFreqHz(dial, l.rxHz, l.logDialOnly),
       // Throb: il sottomodo ADIF della variante (THROB2, THRBX1...); Amtor: AMTORFEC (sottomodo di TOR)
       mode: l.snap.settings.mode === 'throb' ? throbName(l.snap.settings.throb) : l.snap.settings.mode === 'amtor' ? 'AMTORFEC' : MODE_NAMES[l.snap.settings.mode],
       rst_sent: l.saved.rsts,

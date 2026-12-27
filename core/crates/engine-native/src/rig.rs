@@ -190,8 +190,25 @@ static JT65_SUBMODE: AtomicU8 = AtomicU8::new(0);
 static JT65_AVG: AtomicBool = AtomicBool::new(false);
 /// JT65: «Auto Clear Avg» (interruttore «jt65_auto_clr», `ndepth & 128` di WSJT-X, spento di fabbrica).
 static JT65_AUTO_CLR: AtomicBool = AtomicBool::new(false);
+/// «Nel log scrivi solo la frequenza della radio» (interruttore «log_dial_only», #248, spento di fabbrica): nel log dei QSO la frequenza e' quella della
+/// radio (7.074) e non quella vera del segnale, radio + tono audio (7.075), come scrive JTDX.
+static LOG_DIAL_ONLY: AtomicBool = AtomicBool::new(false);
 /// JT65: la media dei periodi (`avg65`), in memoria per tutto il programma come nel motore di WSJT-X.
 static JT65_AVERAGER: std::sync::Mutex<Option<jt::rx::Averager>> = std::sync::Mutex::new(None);
+
+/// La frequenza (Hz) che va nel log di un QSO: la radio piu' il tono audio, oppure solo la radio se «log_dial_only» e' acceso.
+pub fn logged_freq_hz(dial_hz: u64, tone_hz: u32) -> u64 {
+    freq_for_log(dial_hz, tone_hz, LOG_DIAL_ONLY.load(Ordering::Relaxed))
+}
+
+/// Come `logged_freq_hz` ma con la scelta data (cosi' si prova senza toccare l'interruttore di tutto il programma).
+fn freq_for_log(dial_hz: u64, tone_hz: u32, dial_only: bool) -> u64 {
+    if dial_only {
+        dial_hz
+    } else {
+        dial_hz + u64::from(tone_hz)
+    }
+}
 
 /// Il sottomodo di JT65 in uso.
 pub fn jt65_submode() -> jt::jt65::Submode {
@@ -966,6 +983,7 @@ impl NativeControls {
             "msk_sh" => MSK144_SHORT.store(on, Ordering::Relaxed),
             "jt65_avg" => JT65_AVG.store(on, Ordering::Relaxed),
             "jt65_auto_clr" => JT65_AUTO_CLR.store(on, Ordering::Relaxed),
+            "log_dial_only" => LOG_DIAL_ONLY.store(on, Ordering::Relaxed),
             _ => {}
         }
         // «Sh» e «SWL» si escludono come in WSJT-X (`on_cbShMsgs_toggled` e `on_cbSWL_toggled`, `mainwindow.cpp:13967` e `13990`)
@@ -1577,6 +1595,15 @@ impl Rig for NativeRig {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_logged_frequency_is_the_signal_or_only_the_radio() {
+        // di fabbrica il log porta la frequenza vera del segnale (radio + tono audio), come JTDX; con «log_dial_only» solo la radio (#248)
+        assert_eq!(freq_for_log(7_074_000, 1_000, false), 7_075_000);
+        assert_eq!(freq_for_log(7_074_000, 1_000, true), 7_074_000);
+        assert_eq!(freq_for_log(0, 1_500, true), 0);
+    }
+
     #[test]
     fn the_decoder_is_busy_only_while_the_guard_lives() {
         let c = NativeControls::default();
