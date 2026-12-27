@@ -2735,7 +2735,9 @@ export interface DigiSettings {
   /** CW: ricevitore preciso, o veloce con testo provvisorio corretto dal preciso. */
   cw_receiver?: 'precise' | 'fast';
   /** CW: uscita della trasmissione, audio della scheda o manipolatore esterno WinKeyer. */
-  cw_output?: 'audio' | 'winkeyer' | 'tci';
+  cw_output?: 'audio' | 'winkeyer' | 'tci' | 'line';
+  /** La CW a linea (#250): la porta seriale e la linea (DTR o RTS) che fa da tasto. */
+  cw_line?: { port: string; line: 'dtr' | 'rts' };
   /** CW: impostazioni del WinKeyer. */
   winkeyer?: WinKeyerSettings;
   /** Anti-click della cascata mentre la pagina ascolta (acceso di base). */

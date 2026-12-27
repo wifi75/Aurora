@@ -38,11 +38,13 @@ export function WinKeyerFields({
   const wk: WinKeyerSettings = { ...WINKEYER_DEFAULTS, ...(s.winkeyer ?? {}) };
   const on = s.cw_output === 'winkeyer';
   const viaTci = s.cw_output === 'tci';
+  const viaLine = s.cw_output === 'line';
+  const line = { port: '', line: 'dtr' as 'dtr' | 'rts', ...(s.cw_line ?? {}) };
   const [ports, setPorts] = useState<CatPort[]>([]);
   const [result, setResult] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   useEffect(() => {
-    if (!full) return;
+    if (!full && !viaLine) return;
     let alive = true;
     getCatPorts()
       .then((p) => alive && setPorts(p))
@@ -50,7 +52,7 @@ export function WinKeyerFields({
     return () => {
       alive = false;
     };
-  }, [full]);
+  }, [full, viaLine]);
   const save = (patch: Partial<WinKeyerSettings>) => onSave({ winkeyer: { ...wk, ...patch } });
   const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
   const test = () => {
@@ -83,9 +85,33 @@ export function WinKeyerFields({
           <option value="audio">{t('digi.wk.outAudio')}</option>
           <option value="winkeyer">WinKeyer</option>
           <option value="tci">{t('digi.wk.outTci')}</option>
+          <option value="line">{t('digi.cwline.out')}</option>
         </select>
       </label>
       {viaTci ? <p className="sstv-hint">{t('digi.wk.tciHint')}</p> : null}
+      {viaLine ? (
+        <>
+          <label title={t('digi.cwline.portTip')}>
+            <span>{t('digi.cwline.port')}</span>
+            <select value={line.port} onChange={(e) => onSave({ cw_line: { ...line, port: e.target.value } })}>
+              <option value="">—</option>
+              {(line.port && !ports.some((p) => p.port === line.port) ? [{ port: line.port, name: '', virtual: false }, ...ports] : ports).map((p) => (
+                <option key={p.port} value={p.port}>
+                  {p.name ? `${p.port} · ${p.name}` : p.port}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label title={t('digi.cwline.lineTip')}>
+            <span>{t('digi.cwline.line')}</span>
+            <select value={line.line} onChange={(e) => onSave({ cw_line: { ...line, line: e.target.value as 'dtr' | 'rts' } })}>
+              <option value="dtr">DTR</option>
+              <option value="rts">RTS</option>
+            </select>
+          </label>
+          <p className="sstv-hint">{t('digi.cwline.hint')}</p>
+        </>
+      ) : null}
     </>
   );
   const testRow = (

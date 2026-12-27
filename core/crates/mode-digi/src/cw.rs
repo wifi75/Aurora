@@ -147,7 +147,7 @@ pub fn unit_seconds(wpm: f32) -> f64 {
 
 /// I segni da trasmettere: per ogni carattere i suoi punti e linee (`None` = pausa fra le parole). `<AR>`, `<BT>`, `<KN>`, `<SK>` sono un
 /// segno solo.
-fn signs_of(text: &[u8]) -> Vec<Option<&'static str>> {
+pub(crate) fn signs_of(text: &[u8]) -> Vec<Option<&'static str>> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < text.len() {

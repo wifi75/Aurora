@@ -27,8 +27,10 @@ mod live;
 /// Il CW con il WinKeyer: il testo va al manipolatore esterno, l'avanzamento viene dalla sua eco (vedi `service/keyer.rs`).
 mod keyer;
 mod tcicw;
+mod linecw;
 
 pub use keyer::{KeyerOpener, KeyerStatus};
+pub use rig_control::cwline::{CwLineConfig, KeyLine};
 pub use rig_control::winkeyer::{PaddleMode, WinKeyerConfig};
 
 /// La catena di trasmissione vista dai modi testuali (la fornisce il programma: `tx-native` con il PTT scelto).
@@ -373,6 +375,9 @@ pub enum CwOutput {
     WinKeyer,
     /// Il comando CWX della radio via TCI (`cw_macros`: Flex, ExpertSDR): la radio fa CW, PTT e tasto. Serve il collegamento TCI.
     Tci,
+    /// La linea DTR o RTS di una porta seriale come tasto (IC-7300 MkII e simili, con la seconda porta COM dell'USB): Aurora fa i tempi, la
+    /// radio fa CW e PTT.
+    Line,
 }
 
 /// I toni di un modo (o di una famiglia di modi) ricordati quando si passa a un altro: CW, RTTY e PSK non condividono piu' la frequenza.
@@ -435,6 +440,8 @@ pub struct DigiSettings {
     pub cw_output: CwOutput,
     /// CW: le impostazioni del WinKeyer.
     pub winkeyer: WinKeyerConfig,
+    /// CW: la porta e la linea della CW a linea (uscita «Linea DTR/RTS»).
+    pub cw_line: CwLineConfig,
     /// Anti-click della cascata (menu Vista): i click di manipolazione si tolgono dalle righe mentre la pagina ascolta.
     pub wf_anticlick: bool,
     /// PSK: soglia dello squelch sulla metrica di qualita' della fase (0-100, come fldigi).
@@ -582,6 +589,7 @@ impl Default for DigiSettings {
             cw_receiver: CwReceiver::Fast,
             cw_output: CwOutput::Audio,
             winkeyer: WinKeyerConfig::default(),
+            cw_line: CwLineConfig::default(),
             wf_anticlick: true,
             psk_squelch: psk::SQUELCH_DEFAULT,
             afc_on: true,

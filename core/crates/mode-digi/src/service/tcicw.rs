@@ -24,7 +24,7 @@ const CHUNK: usize = 6;
 const LEAD: Duration = Duration::from_millis(1500);
 
 pub(super) fn selected(s: &DigiSettings) -> bool {
-    s.mode == DigiMode::Cw && s.cw_output == CwOutput::Tci
+    s.mode == DigiMode::Cw && matches!(s.cw_output, CwOutput::Tci | CwOutput::Line)
 }
 
 /// Quanto dura in CW un pezzo di testo (stima: in media nove unita' per lettera con lo spazio dopo, sette per la pausa fra le parole).
@@ -42,7 +42,11 @@ impl DigiService {
 
     /// Una trasmissione con il CWX della radio, o il testo accodato a quella in corso.
     pub(super) fn tcicw_session(&self, text: &str, open: bool) -> Result<TxStatus, DigiError> {
-        let port = lock(&self.inner.port).clone().ok_or(DigiError::NoTransmitter)?;
+        let settings = self.settings();
+        let line = settings.cw_output == CwOutput::Line;
+        // via TCI la porta e' quella della radio; con la linea DTR/RTS si apre la porta seriale quando parte la trasmissione
+        let tci_port = if line { None } else { Some(lock(&self.inner.port).clone().ok_or(DigiError::NoTransmitter)?) };
+        let port: Arc<dyn DigiTxPort>;
         {
             let mut session = lock(&self.inner.session);
             if session.as_ref().is_some_and(|s| s.ended) {
@@ -61,19 +65,22 @@ impl DigiService {
             if self.inner.tx_active.load(Ordering::SeqCst) {
                 return Err(DigiError::Busy);
             }
+            port = match tci_port {
+                Some(p) => p,
+                None => super::linecw::open(&settings.cw_line).map_err(DigiError::Tx)?,
+            };
             *session = Some(Session::new(text, open));
         }
-        let settings = self.settings();
         self.inner.tx_active.store(true, Ordering::SeqCst);
         self.inner.tx_abort.store(false, Ordering::SeqCst);
         let _ = self.inner.queue.send(Msg::Reset);
-        tracing::info!("CW: trasmissione con il CWX della radio (TCI){}", if open { " (aperta)" } else { "" });
+        tracing::info!("CW: trasmissione con {}{}", if line { "la linea DTR/RTS" } else { "il CWX della radio (TCI)" }, if open { " (aperta)" } else { "" });
         *lock(&self.inner.tx) = TxStatus { state: "sending".into(), open, ..TxStatus::default() };
         self.inner.tx_event();
         let inner = Arc::clone(&self.inner);
         let tokens = TxModulator::cw(settings.tx_freq(), settings.cw_wpm);
         let wpm = settings.cw_wpm;
-        let spawned = std::thread::Builder::new().name("aurora-tci-cw".into()).spawn(move || run(&inner, &port, &tokens, wpm));
+        let spawned = std::thread::Builder::new().name("aurora-tci-cw".into()).spawn(move || run(&inner, &port, &tokens, wpm, if line { "Linea" } else { "TCI" }));
         if let Err(e) = spawned {
             *lock(&self.inner.session) = None;
             self.inner.tx_active.store(false, Ordering::SeqCst);
@@ -93,7 +100,7 @@ impl DigiService {
 }
 
 /// Il thread della trasmissione con il CWX: passa il testo alla radio un poco in anticipo sul tempo vero, dice quando e' uscito e chiude.
-fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm: f32) {
+fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm: f32, label: &str) {
     let started = Instant::now();
     let mut last_emit = Instant::now();
     let mut sent_chars = 0usize;
@@ -156,12 +163,12 @@ fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm
             tx.progress = 1.0;
         }
         if let Some(e) = &failure {
-            tx.message = Some(format!("TCI: {e}"));
+            tx.message = Some(format!("{label}: {e}"));
         }
     }
     inner.tx_active.store(false, Ordering::SeqCst);
     inner.tx_abort.store(false, Ordering::SeqCst);
-    tracing::info!("CW: trasmissione con il CWX della radio finita ({state})");
+    tracing::info!("CW: trasmissione {label} finita ({state})");
     inner.tx_event();
 }
 

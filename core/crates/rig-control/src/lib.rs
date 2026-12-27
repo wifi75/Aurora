@@ -8,6 +8,7 @@ pub mod cat4om;
 pub mod cat4om_audio;
 pub mod cat_config;
 pub mod controls;
+pub mod cwline;
 pub mod detect;
 pub mod extras;
 #[cfg(any(test, feature = "testing"))]

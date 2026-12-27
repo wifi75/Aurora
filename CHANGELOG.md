@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **CW con la linea DTR o RTS di una porta COM** (richiesta di EA3CUU con l'IC-7300 MkII, #250): nuova uscita CW «Linea DTR/RTS di una porta» (Impostazioni › Stazione › WinKeyer › «Uscita CW», e nel dialogo del modo CW). Aurora fa i tempi della CW e preme il tasto alzando la linea scelta di una porta, per esempio la seconda porta virtuale dell'USB della radio; la radio fa CW e PTT (nella radio si imposta il tasto USB (CW) sulla stessa linea e porta). Macro, finestra di trasmissione, eco ed Esc funzionano come con l'uscita TCI. Solo su Windows.
+
 - **Spettro radio largo dell'RTL-SDR, facoltativo** (richiesta di Sylvian, #191): nella scheda «Spettro» della pagina Satelliti c'è la casella «Spettro radio dell'RTL-SDR (beta)», spenta di fabbrica. Accesa, al posto dello spettro dell'audio mostra la banda larga della chiavetta (circa 2 MHz attorno alla frequenza sintonizzata, prima del demodulatore), con curva e cascata, per vedere il segnale del satellite e come si sposta con il Doppler. Serve la ricezione SDR accesa (Impostazioni › SDR). Il motore calcola lo spettro solo mentre la pagina lo guarda; nuovo `GET /api/v1/sdr/spectrum`.
 
 - **«Bande aperte» si può nascondere** (richiesta di F5DQK, che usa solo VHF e microonde): in Impostazioni › Aspetto e avvisi › Finestre › «Dove sta ogni elemento» ora c'è anche «Bande aperte», con la scelta «Nascosto» (prima non era nell'elenco). Si rimette con «Nella finestra principale» o con «Ripristina la disposizione».
