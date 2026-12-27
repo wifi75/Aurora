@@ -976,6 +976,11 @@ pub trait SdrControl: Send + Sync {
     fn scanner(&self, _action: &str, _index: Option<usize>) -> Result<SdrStatus, String> {
         Err("unavailable".into())
     }
+    /// Lo spettro radio largo della chiavetta (#191): l'ultima immagine `{center_hz, sample_rate, bins, seq}`, o `None` se la ricezione non
+    /// e' in corso o non c'e' ancora un'immagine. Chiamarla accende il calcolo (si spegne da solo senza richieste).
+    fn rf_spectrum(&self) -> Option<Value> {
+        None
+    }
     /// Sintonia libera (#199): la chiavetta ascolta `freq_hz` in `mode` (uno di [`MEMORY_MODES`]) senza seguire la radio, finche' non si
     /// torna con `scanner("follow")`. Come una memoria, ma con la frequenza scritta a mano.
     fn tune_free(&self, _freq_hz: u64, _mode: &str) -> Result<SdrStatus, String> {
@@ -1298,4 +1303,12 @@ mod tests {
 pub(crate) async fn sdr_status(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
     let sdr: Arc<dyn SdrControl> = state.sdr.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "sdr_unavailable"))?;
     Ok(Json(json!(sdr.status())))
+}
+
+/// Lo spettro radio largo della chiavetta (#191): la banda attorno alla frequenza centrale, prima del demodulatore. Si calcola solo
+/// mentre qualcuno lo chiede (la pagina Satelliti, a spettro RF acceso).
+#[utoipa::path(get, path = "/api/v1/sdr/spectrum", responses((status = 200, description = "`{active, center_hz, sample_rate, bins, seq}`: bins in dBFS dalla frequenza piu' bassa alla piu' alta; `active: false` e niente altro se la ricezione SDR non e' in corso o non c'e' ancora un'immagine"), (status = 404, description = "sdr_unavailable")))]
+pub(crate) async fn sdr_spectrum(State(state): State<AppState>, _: Authed) -> Result<Json<Value>, ApiError> {
+    let sdr: Arc<dyn SdrControl> = state.sdr.clone().ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "sdr_unavailable"))?;
+    Ok(Json(sdr.rf_spectrum().unwrap_or_else(|| json!({ "active": false }))))
 }

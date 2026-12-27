@@ -14,6 +14,7 @@ pub mod fake;
 pub mod record;
 pub mod rtl;
 pub mod soft_agc;
+pub mod spectrum;
 pub mod source;
 pub mod tcp;
 pub mod worker;

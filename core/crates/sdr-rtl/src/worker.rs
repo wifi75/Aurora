@@ -158,6 +158,8 @@ pub struct RxStats {
     pll_failures: AtomicU32,
     /// Il guadagno scelto dal guadagno automatico di Aurora, in decimi di dB piu' uno (0 = non attivo).
     auto_gain: AtomicU32,
+    /// Lo spettro radio largo (#191): si calcola solo mentre la pagina lo chiede.
+    pub spectrum: crate::spectrum::RfSpectrum,
 }
 
 impl RxStats {
@@ -661,6 +663,7 @@ fn run(
                             Err(e) => tracing::debug!("ricevitore SDR: guadagno automatico non impostato: {e}"),
                         }
                     }
+                    stats.spectrum.feed(&buf[..n], config.center_hz(), config.sample_rate);
                     if let Ok(mut slot) = tap.try_lock()
                         && let Some(f) = slot.as_mut()
                         && !f(&buf[..n], config.center_hz(), config.sample_rate)

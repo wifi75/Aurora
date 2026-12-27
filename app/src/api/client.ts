@@ -1472,6 +1472,14 @@ export async function getSdrStatus(): Promise<SdrStatus> {
   return (await (await request('/sdr/status')).json()) as SdrStatus;
 }
 
+/** Lo spettro radio largo della chiavetta (#191): `bins` in dBFS dalla frequenza piu' bassa alla piu' alta, centrati su `center_hz`. */
+export type SdrSpectrum = { active: false } | { active: true; center_hz: number; sample_rate: number; bins: number[]; seq: number };
+
+/** L'ultima immagine dello spettro radio (chiederla tiene acceso il calcolo nel motore, che si spegne da solo senza richieste). */
+export async function getSdrSpectrum(): Promise<SdrSpectrum> {
+  return (await (await request('/sdr/spectrum')).json()) as SdrSpectrum;
+}
+
 export type SdrAgc = 'off' | 'slow' | 'fast';
 export type SdrGroupId = 'digital' | 'voice' | 'other';
 

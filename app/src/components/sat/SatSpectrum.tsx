@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n';
 import { RowAverager } from '../../lib/digiSpectrum';
+import { readRfSpectrumOn, saveRfSpectrumOn } from '../../lib/rfSpectrum';
 import { registerSpectrum } from '../../lib/spectrumFeed';
 import { DigiWaterfall } from '../digi/DigiWaterfall';
+import { SatRfSpectrum } from './SatRfSpectrum';
 import '../../styles/digi.css';
 
 /** Il tratto dell'audio mostrato (Hz): voce FM e portanti SSB/CW stanno tutte sotto i 3 kHz. */
@@ -22,6 +24,28 @@ function themeColor(el: Element, name: string, fallback: string): string {
  * RTL-SDR sintonizzata sul satellite si vede il segnale e come si sposta con il Doppler. Solo da guardare: nessun clic cambia la sintonia.
  */
 export function SatSpectrum() {
+  const t = useT();
+  // lo spettro radio largo della chiavetta (#191): facoltativo, spento di fabbrica; con la scelta accesa prende il posto di quello dell'audio
+  const [rf, setRf] = useState(() => readRfSpectrumOn());
+  return (
+    <div className="sat-spec-wrap">
+      <label className="sat-spec-switch" title={t('sat.rfspec.switchTip')}>
+        <input
+          type="checkbox"
+          checked={rf}
+          onChange={(e) => {
+            setRf(e.target.checked);
+            saveRfSpectrumOn(e.target.checked);
+          }}
+        />
+        {t('sat.rfspec.switch')}
+      </label>
+      {rf ? <SatRfSpectrum /> : <SatAudioSpectrum />}
+    </div>
+  );
+}
+
+function SatAudioSpectrum() {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const avg = useRef(new RowAverager());

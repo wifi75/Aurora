@@ -1461,6 +1461,14 @@ impl SdrManager {
         })
     }
 
+    /// Lo spettro radio largo (#191): l'ultima immagine della ricezione in corso, `None` se non c'e' (ricezione ferma o immagine non ancora
+    /// pronta). Chiamarla tiene acceso il calcolo nel thread di ricezione.
+    pub fn rf_spectrum(&self) -> Option<Value> {
+        let stats = lock(&self.stats).clone()?;
+        let f = stats.spectrum.latest()?;
+        Some(json!({ "active": true, "center_hz": f.center_hz, "sample_rate": f.sample_rate, "bins": f.bins, "seq": f.seq }))
+    }
+
     /// Lo stato (senza far partire l'elenco delle chiavette).
     pub fn status(&self) -> SdrStatus {
         self.status_now()
@@ -1705,6 +1713,10 @@ impl SdrControl for SdrHandle {
 
     fn settings(&self) -> SdrSettings {
         self.0.current_settings()
+    }
+
+    fn rf_spectrum(&self) -> Option<Value> {
+        self.0.rf_spectrum()
     }
 
     fn set_settings(&self, settings: SdrSettings) -> Result<SdrApplied, String> {
