@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.48',
-    released: '2026-12-27T16:00:00Z',
+    released: '2026-12-27T15:03:56Z',
     kind: 'fixed',
     title: [
       "SSTV: sintonia automatica più stabile",

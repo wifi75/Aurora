@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-27, versione 1.6.48, IN PUBBLICAZIONE (correzione dell'AFC SSTV #244; la 1.6.47 e' PUBBLICATA il 2026-12-27, UTC 11:21) (disposizioni con nome #247, Hamlib 4.7.2 allineato Windows/Linux e compilato dal sorgente su Linux #246 con desktop/hamlib-version.env, frequenza nel log opzionale #248) (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
+Stato al 2026-12-27, versione 1.6.48, PUBBLICATA il 2026-12-27 (UTC 15:03) (correzione dell'AFC SSTV #244: la sintonia si muove solo con sincronismi buoni; la 1.6.47 e' del 2026-12-27, UTC 11:21) (disposizioni con nome #247, Hamlib 4.7.2 allineato Windows/Linux e compilato dal sorgente su Linux #246 con desktop/hamlib-version.env, frequenza nel log opzionale #248) (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto
