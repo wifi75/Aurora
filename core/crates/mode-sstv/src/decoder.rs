@@ -858,7 +858,11 @@ fn measure_sync(rx: &mut Rx, g: u32) {
     let clean = coherence >= MIN_COHERENCE && (rx.sync_mag == 0.0 || mag >= 0.4 * rx.sync_mag);
     if clean {
         let l = len as f64;
-        if let Some(f) = mean_between(&rx.buf, pos + l * 0.2, pos + l * 0.8) {
+        // la sintonia si muove solo con un sincronismo BUONO: uno mediocre (somiglianza fra la soglia di accettazione e AFC_MIN_SCORE,
+        // tipico del segnale debole o con evanescenza) vale per la posizione della riga ma la sua frequenza e' sporcata da pezzi di
+        // riga a 1500 Hz e spinge la sintonia sempre verso l'alto, riga dopo riga, fino al limite (+100 Hz nelle immagini di Luc, #244)
+        let steer = score >= AFC_MIN_SCORE;
+        if let Some(f) = mean_between(&rx.buf, pos + l * 0.2, pos + l * 0.8).filter(|_| steer) {
             let err = f - SYNC_HZ - rx.offset;
             if err.abs() <= MAX_RETUNE_HZ {
                 let gain = if err.abs() > 30.0 { 0.6 } else { AFC_GAIN };
@@ -905,6 +909,8 @@ fn weak_sync_in_place(rx: &Rx, g: u32, len: usize) -> bool {
 const SYNC_HZ: f32 = 1200.0;
 /// Guadagno dell'inseguimento della sintonia per ogni sincronismo (passi piccoli: il rumore di un solo impulso non sposta i colori).
 const AFC_GAIN: f32 = 0.25;
+/// Somiglianza minima di un sincronismo perche' la sua frequenza muova la sintonia (l'AFC). Sotto, il sincronismo serve solo alla posizione.
+const AFC_MIN_SCORE: f32 = 0.8;
 /// Spostamento massimo della sintonia accettato fra un sincronismo e il successivo.
 const MAX_RETUNE_HZ: f32 = 300.0;
 /// Quanto l'AFC puo' allontanarsi dallo scarto misurato all'avvio (Hz): la deriva vera in una immagine e' di poche decine di Hz.
