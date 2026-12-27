@@ -111,19 +111,41 @@ jobs:
 
       - name: Hamlib dentro l'AppImage e il .deb (rigctld, rigctl e librerie)
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        # Hamlib ufficiale compilato dal sorgente, della STESSA versione di quello di Windows (desktop/hamlib-version.env: una sola riga da
+        # cambiare). Non si usa piu' il pacchetto di Ubuntu, vecchio e senza le radio recenti (FTX-1, #246). Se la compilazione non riesce o la
+        # versione non coincide il passo si ferma: meglio nessuna versione per Linux che una con un Hamlib diverso da quello di Windows.
+        timeout-minutes: 40
         run: |
-          # rigctld e rigctl ufficiali del pacchetto Ubuntu con le librerie che servono copiate accanto e il percorso riscritto ($ORIGIN/libs):
+          set -euo pipefail
+          set -a; . desktop/hamlib-version.env; set +a
+          for i in 1 2 3 4 5; do
+            if sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y patchelf autoconf automake libtool libusb-1.0-0-dev libreadline-dev; then break; fi
+            if [ "$i" = 5 ]; then exit 1; fi
+            echo "pacchetti non scaricati (tentativo $i), riprovo tra 60 s"; sleep 60
+          done
+          W="$RUNNER_TEMP/hamlib-build"
+          mkdir -p "$W"
+          curl -fsSL --retry 5 --retry-delay 10 -o "$W/hamlib.tar.gz" "https://github.com/Hamlib/Hamlib/releases/download/${HAMLIB_VERSION}/hamlib-${HAMLIB_VERSION}.tar.gz"
+          echo "${HAMLIB_SOURCE_SHA256}  $W/hamlib.tar.gz" | sha256sum -c -
+          tar -xzf "$W/hamlib.tar.gz" -C "$W"
+          cd "$W/hamlib-${HAMLIB_VERSION}"
+          ./configure --prefix="$W/install" --disable-static --without-cxx-binding --without-perl-binding --without-python-binding --without-tcl-binding --without-lua-binding --without-xml-support
+          make -j"$(nproc)"
+          make install
+          cd "$GITHUB_WORKSPACE"
+          # rigctld, rigctl e rotctld con le librerie che servono copiate accanto e il percorso riscritto ($ORIGIN/libs):
           # l'AppImage funziona senza installare Hamlib. Si lasciano al sistema le librerie di base (glibc) e libudev.
-          sudo apt-get install -y libhamlib-utils patchelf
           B=desktop/src-tauri/hamlib-bundle
           mkdir -p "$B/libs"
-          cp "$(command -v rigctld)" "$(command -v rigctl)" "$(command -v rotctld)" "$B/"
+          for exe in rigctld rigctl rotctld; do cp "$W/install/bin/$exe" "$B/"; done
           for exe in rigctld rigctl rotctld; do
-            ldd "$B/$exe" | awk '/=> \//{print $3}' | grep -Ev '/(libc|libm|libdl|libpthread|librt|libresolv|libutil|libgcc_s|ld-linux[^/]*|libudev)\.so' | while read -r lib; do cp -L "$lib" "$B/libs/"; done
+            LD_LIBRARY_PATH="$W/install/lib" ldd "$B/$exe" | awk '/=> \//{print $3}' | grep -Ev '/(libc|libm|libdl|libpthread|librt|libresolv|libutil|libgcc_s|ld-linux[^/]*|libudev)\.so' | while read -r lib; do cp -L "$lib" "$B/libs/"; done
             patchelf --set-rpath '$ORIGIN/libs' "$B/$exe"
           done
           for f in "$B"/libs/*.so*; do patchelf --set-rpath '$ORIGIN' "$f"; done
-          "$B/rigctld" --version
+          "$B/rigctld" --version | tee "$W/versione.txt"
+          # la versione del programma deve essere quella scritta in desktop/hamlib-version.env
+          grep -q "${HAMLIB_VERSION}" "$W/versione.txt" || { echo "rigctld non e' la versione ${HAMLIB_VERSION} di desktop/hamlib-version.env"; exit 1; }
           ls -la "$B" "$B/libs"
 
       - name: AppImage e .deb

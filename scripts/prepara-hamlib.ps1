@@ -1,6 +1,6 @@
 # Prepara Hamlib (rigctld) per l'installatore di Windows: copia i file in desktop\src-tauri\hamlib-bundle\ (esclusa da git).
 #
-#   .\scripts\prepara-hamlib.ps1                       -> Hamlib ufficiale 4.7.2 (scaricato da GitHub, SHA-256 verificato)
+#   .\scripts\prepara-hamlib.ps1                       -> Hamlib ufficiale (versione in desktop\hamlib-version.env, scaricato da GitHub, SHA-256 verificato)
 #   .\scripts\prepara-hamlib.ps1 -Hamlib <cartella>   -> una cartella con l'Hamlib ufficiale gia' scaricato
 #
 # La cartella sorgente (cartella con rigctld*.exe, rigctl*.exe e le DLL di Hamlib) si sceglie, nell'ordine: parametro -Hamlib,
@@ -12,15 +12,20 @@ param(
     [string]$Hamlib = $env:AURORA_HAMLIB_SRC
 )
 
-# Hamlib ufficiale: ultima stabile al 2026-11-01 (WSJT-X 3.3 porta una 4.7.3~rc, non ancora rilasciata).
-# Hash dal file SHA256SUM-w64-4.7.2 della release e ricontrollato sul file scaricato.
-$HamlibVersione = '4.7.2'
-$HamlibZip = "hamlib-w64-$HamlibVersione.zip"
-$HamlibUrl = "https://github.com/Hamlib/Hamlib/releases/download/$HamlibVersione/$HamlibZip"
-$HamlibSha256 = '8553bc6c5c6032e8debf99c017e98f58fed7e07e7c25d04815dc3e8bbe3304c7'
-
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+# Versione e hash di Hamlib: UN solo file, desktop\hamlib-version.env, che legge anche il flusso di Linux (Hamlib sempre allineato
+# fra Windows e Linux). Hash dal file SHA256SUM-w64-<versione> della release e ricontrollato sul file scaricato.
+$cfg = @{}
+Get-Content -LiteralPath (Join-Path $root 'desktop\hamlib-version.env') | ForEach-Object {
+    if ($_ -match '^\s*([A-Z0-9_]+)\s*=\s*(\S+)\s*$') { $cfg[$Matches[1]] = $Matches[2] }
+}
+$HamlibVersione = $cfg['HAMLIB_VERSION']
+$HamlibSha256 = $cfg['HAMLIB_WINDOWS_ZIP_SHA256']
+if (-not $HamlibVersione -or -not $HamlibSha256) { throw 'desktop\hamlib-version.env: mancano HAMLIB_VERSION o HAMLIB_WINDOWS_ZIP_SHA256' }
+$HamlibZip = "hamlib-w64-$HamlibVersione.zip"
+$HamlibUrl = "https://github.com/Hamlib/Hamlib/releases/download/$HamlibVersione/$HamlibZip"
 $bundle = Join-Path $root 'desktop\src-tauri\hamlib-bundle'
 $licenze = Join-Path $root 'desktop\src-tauri\hamlib-licenze'
 

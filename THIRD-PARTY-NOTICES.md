@@ -57,6 +57,8 @@ I satelliti usano la libreria Rust [`sgp4`](https://crates.io/crates/sgp4) (MIT)
 
 ## Hamlib e DLL incluse nell'installatore di Windows
 
+Hamlib e' **sempre della stessa versione** su Windows e su Linux: la versione e gli hash stanno in un solo file, `desktop/hamlib-version.env` (letto da `scripts/prepara-hamlib.ps1` e da `.github/workflows/linux.yml`; una prova dell'app lo controlla). Su Linux (AppImage e .deb) `rigctld`, `rigctl` e `rotctld` sono compilati dal sorgente ufficiale di quella versione (`hamlib-<versione>.tar.gz` dalle release di https://github.com/Hamlib/Hamlib, SHA-256 verificato), non presi dal pacchetto di Ubuntu.
+
 Nella cartella `hamlib` accanto al programma l'installatore porta, **non modificati**, i file del pacchetto Windows ufficiale di Hamlib 4.7.2 (`hamlib-w64-4.7.2.zip` dalle release di https://github.com/Hamlib/Hamlib, SHA-256 verificato dallo script `scripts/prepara-hamlib.ps1`; in alternativa copiati da JTDX o WSJT-X): `rigctld.exe`, `rigctl.exe`, `libhamlib-4.dll`, `libusb-1.0.dll`, `libwinpthread-1.dll`. Versione e SHA-256 sono in `hamlib\VERSIONE.txt`.
 
 | Componente | Licenza | Sorgenti |
