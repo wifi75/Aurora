@@ -1972,3 +1972,15 @@ html:root:root[data-bozza] .wefax-page .wefax-history > .sstv-hist-head { border
 .tx-dx .rxtx-flag[data-state='tx'], .tx-dx .rxtx-flag--stop { background: #c9283a; border-color: #c9283a; color: #fff; box-shadow: 0 0 10px rgba(201, 40, 58, .6); }
 html[data-theme='light'] .tx-dx .rxtx-flag[data-state='rx'] { color: #04534b; }
 html[data-theme='light'] .decode-gap--bold { color: color-mix(in srgb, var(--accent) 70%, #000); }
+
+/* Disposizioni delle finestre con un nome (#247): pulsanti nella barra in alto della pagina FT8 e gestione nelle Impostazioni */
+.lay-bar { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: 8px; }
+.lay-btn { appearance: none; border: 1px solid rgba(142, 123, 255, .45); border-radius: 8px; background: rgba(10, 16, 32, .55); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; line-height: 1; padding: 0 11px; min-height: 28px; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.lay-btn:hover { filter: brightness(1.15); }
+.lay-btn--add { padding: 0 10px; font-size: 15px; }
+html[data-theme='light'] .lay-btn { background: rgba(255, 255, 255, .7); border-color: rgba(91, 69, 214, .45); }
+.lay-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.lay-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lay-row-preview { min-width: 6rem; }
+.lay-row-name { width: 11rem; }
+.lay-new { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }

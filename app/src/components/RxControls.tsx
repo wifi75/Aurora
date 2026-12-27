@@ -6,6 +6,7 @@ import { replyErrorMessage } from '../lib/replyError';
 import { useStation } from '../state/station';
 import { AutoSwitch } from './AutoSwitch';
 import { CatSwitch } from './CatSwitch';
+import { NamedLayoutsBar } from './NamedLayoutsBar';
 
 /** Interruttori di ricezione del motore, nell'ordine della sua finestra. */
 // «Sinc» (syncButton di JTDX) non e' collegato al motore proprio: non si mostra finche' non fa davvero qualcosa
@@ -124,6 +125,7 @@ export function RxControls({ mode, trailing }: { mode: string; /** Non serve piu
           <CatSwitch />
         </div>
       </div>
+      <NamedLayoutsBar />
       {note ? <span className="live-note" role="status">{note}</span> : null}
       {trailing ? <div className="rx-trailing">{trailing}</div> : null}
     </div>

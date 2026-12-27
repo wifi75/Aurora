@@ -7,6 +7,7 @@ import { browserStorage } from '../lib/theme';
 import { Help } from './common';
 import { attachAll } from '../lib/detached';
 import { WhereGroups } from './WhereTab';
+import { NamedLayoutsGroup } from './NamedLayouts';
 import { Actions, Field, Group, Notes, Page, Cells } from './layout';
 import { useEditLayout } from '../lib/bottomLayout';
 import { clearLayouts } from '../lib/resetLayouts';
@@ -43,6 +44,7 @@ export function WindowsTab() {
           </Field>
         </Cells>
       </Group>
+      <NamedLayoutsGroup />
       <Group title={t('tab.windows')}>
         <Actions>
           <button title={t('tip.ui.reset')}

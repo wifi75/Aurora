@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Disposizioni delle finestre con un nome** (#247, opzionale, spento di base): in Impostazioni › Aspetto e avvisi › Finestre il gruppo «Disposizioni con nome» permette di salvare la disposizione di adesso (finestre della pagina FT8, cascata, colonne, Satelliti, SSTV, contest) con un nome e un colore, di cambiare nome e colore, di aggiornarla e di eliminarla (fino a 12). Acceso «Mostra i pulsanti delle disposizioni nella barra in alto», nella barra della pagina FT8 compare un pulsante colorato per ognuna (e un «+» per salvare al volo): un clic la mette e ricarica la pagina. «Riporta tutte le finestre alla disposizione iniziale» non le cancella.
+
 ## 1.6.46 - 2026-12-27
 
 ### Novità
