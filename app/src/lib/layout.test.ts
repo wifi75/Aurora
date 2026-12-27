@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearHeight, defaultLayout, movePanel, toggleCollapsed, toggleHidden, readLayout, resizePanel, saveLayout, setSplit } from './layout';
+import { clearHeight, defaultLayout, movePanel, toggleBandsHidden, toggleCollapsed, toggleHidden, readLayout, resizePanel, saveLayout, setSplit } from './layout';
 
 function memory(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -106,6 +106,18 @@ describe('layout saved before the DX Cluster window existed', () => {
     const l = readLayout(memory({ 'aurora-layout': JSON.stringify(old) }));
     expect(l.left).toEqual(['all', 'log', 'waterfall']);
     expect(l.right).toEqual(['cluster', 'station', 'tx', 'cq']);
+  });
+  it('hides «Bande aperte» (not a PanelId) and brings it back, remembered', () => {
+    const store = memory({});
+    expect(defaultLayout().bandsHidden).toBeFalsy();
+    const off = toggleBandsHidden(defaultLayout());
+    expect(off.bandsHidden).toBe(true);
+    saveLayout(store, off);
+    expect(readLayout(store).bandsHidden).toBe(true);
+    expect(readLayout(store).hidden).toEqual([]);
+    expect(toggleBandsHidden(off).bandsHidden).toBe(false);
+    // una disposizione salvata prima non lo nasconde
+    expect(readLayout(memory({ 'aurora-layout': JSON.stringify({ left: ['all', 'log', 'waterfall'], right: ['cluster', 'station', 'tx', 'cq'], heights: {}, split: 0.5, collapsed: [] }) })).bandsHidden).toBeFalsy();
   });
   it('removes a panel from the screen and brings it back, remembered', () => {
     const store = memory({});

@@ -1,13 +1,13 @@
 import { useT } from '../i18n';
 import { attach, attachAll, DASHBOARD, detach, openGroupWindow, useGroups, type ItemId } from '../lib/detached';
-import { ALL_PANELS, readLayout, saveLayout, toggleHidden, type PanelId } from '../lib/layout';
+import { ALL_PANELS, readLayout, saveLayout, toggleBandsHidden, toggleHidden, type PanelId } from '../lib/layout';
 import { browserStorage } from '../lib/theme';
 import { ITEM_TITLE } from '../components/SoloWindow';
 import { useRotorCardVisible } from '../components/rotor/RotorCard';
 import { useState } from 'react';
 import { Actions, Group } from './layout';
 
-const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax', 'qsl'];
+const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'bands', 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax', 'qsl'];
 
 /**
  * Dove sta ogni elemento (Impostazioni › Finestre): nella finestra principale, in una finestra a parte (nuova o accanto a un'altra) o
@@ -25,6 +25,7 @@ export function WhereGroups() {
     const g = open.find((x) => x.items.includes(item));
     if (g) return `in:${g.id}`;
     if (hidden.includes(item as PanelId)) return 'hidden';
+    if (item === 'bands' && layout.bandsHidden) return 'hidden';
     if (item === 'rotator' && !rotorOnStation) return 'hidden';
     return 'main';
   };
@@ -33,7 +34,16 @@ export function WhereGroups() {
       if (rotorOnStation === want) setRotorOnStation(!want);
       return;
     }
-    if (item === 'map' || item === 'dxmap' || item === 'bands' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax' || item === 'qsl') return;
+    if (item === 'bands') {
+      // «Bande aperte» non e' un PanelId: ha il suo segno nella disposizione
+      if (!!layout.bandsHidden !== want) {
+        const next = toggleBandsHidden(layout);
+        saveLayout(browserStorage(), next);
+        setLayout(next);
+      }
+      return;
+    }
+    if (item === 'map' || item === 'dxmap' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax' || item === 'qsl') return;
     if (hidden.includes(item) !== want) {
       const next = toggleHidden(layout, item);
       saveLayout(browserStorage(), next);

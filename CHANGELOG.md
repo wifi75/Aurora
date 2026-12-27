@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **«Bande aperte» si può nascondere** (richiesta di F5DQK, che usa solo VHF e microonde): in Impostazioni › Aspetto e avvisi › Finestre › «Dove sta ogni elemento» ora c'è anche «Bande aperte», con la scelta «Nascosto» (prima non era nell'elenco). Si rimette con «Nella finestra principale» o con «Ripristina la disposizione».
+
 ## 1.6.48 - 2026-12-27
 
 ### Corretto

@@ -14,6 +14,8 @@ export interface Layout {
   collapsed: PanelId[];
   /** Pannelli tolti dalla schermata (Impostazioni › Finestre); assente nelle disposizioni salvate prima = nessuno. */
   hidden?: PanelId[];
+  /** «Bande aperte» (il blocco della Stazione sotto il DX Cluster) tolto dalla schermata: non e' un `PanelId`, ha il suo segno. */
+  bandsHidden?: boolean;
 }
 
 export const ALL_PANELS: readonly PanelId[] = ['waterfall', 'station', 'tx', 'cq', 'all', 'log', 'cluster'];
@@ -65,6 +67,11 @@ export function toggleHidden(layout: Layout, id: PanelId): Layout {
   return { ...layout, hidden: now.includes(id) ? now.filter((p) => p !== id) : [...now, id] };
 }
 
+/** Mostra o toglie «Bande aperte» dalla schermata della stazione. */
+export function toggleBandsHidden(layout: Layout): Layout {
+  return { ...layout, bandsHidden: !layout.bandsHidden };
+}
+
 export function setSplit(layout: Layout, split: number): Layout {
   return { ...layout, split: clamp(split, MIN_SPLIT, MAX_SPLIT) };
 }
@@ -114,7 +121,7 @@ export function readLayout(storage: ReadableStorage): Layout {
     const split = typeof parsed.split === 'number' && Number.isFinite(parsed.split) ? clamp(parsed.split, MIN_SPLIT, MAX_SPLIT) : defaultLayout().split;
     const collapsed = Array.isArray(parsed.collapsed) ? ALL_PANELS.filter((p) => (parsed.collapsed as unknown[]).includes(p)) : [];
     const hidden = Array.isArray(parsed.hidden) ? ALL_PANELS.filter((p) => (parsed.hidden as unknown[]).includes(p)) : [];
-    return { left: parsed.left as PanelId[], right: parsed.right as PanelId[], heights, split, collapsed, hidden };
+    return { left: parsed.left as PanelId[], right: parsed.right as PanelId[], heights, split, collapsed, hidden, ...(parsed.bandsHidden === true ? { bandsHidden: true } : {}) };
   } catch {
     return defaultLayout();
   }

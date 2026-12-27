@@ -693,8 +693,10 @@ export function Live({ soloPanel }: { soloPanel?: PanelId } = {}) {
   ) : null);
   // le finestre staccate sul secondo schermo non si vedono qui (la Trasmissione porta con se' anche il QSO); idem quelle nascoste dalle Impostazioni
   // il blocco `dxmap` della Stazione e' Bande aperte: staccato diventa `bands`; la Mappa DX staccata (`dxmap`) non lo toglie da qui
-  const awayIds: PanelId[] = [
+  const awayIds: string[] = [
     ...(layout.hidden ?? []),
+    // «Bande aperte» e' il blocco `dxmap` della griglia; si nasconde dalle Impostazioni › Finestre › «Dove sta ogni elemento»
+    ...(layout.bandsHidden ? ['dxmap'] : []),
     ...(detachedItems(groups).filter((i) => i !== 'dxmap').map((i) => (i === 'bands' ? 'dxmap' : i)) as PanelId[]),
   ];
   const visibleCells = Object.fromEntries(Object.entries(boardCells).filter(([id]) => !(awayIds as string[]).includes(id)));
