@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.46: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.47: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.47**: Fensteranordnungen mit Namen: farbige Tasten in der Leiste und Verwaltung in den Einstellungen (#247, optional); Linux bringt jetzt dasselbe Hamlib wie Windows, aus dem offiziellen Quelltext gebaut, damit neuere Funkgeräte wie das FTX-1 erscheinen (#246); neue Option „Im Log nur die Frequenz des Funkgeräts eintragen“ (#248, standardmäßig aus).
 - **1.6.46**: Satelliten: neue Karte Spektrum mit dem empfangenen Audio (#191); Makros: `<ACQDELAY:8s>` mit dem «s» und Makronamen in beliebiger Groß-/Kleinschreibung (#245); Land und Entfernung bei voller Zeilenfärbung lesbar.
 - **1.6.45**: SSTV: bei schwachen Signalen kann sich die automatische Abstimmung (AFC) nicht mehr weit vom zu Bildbeginn gemessenen Wert entfernen (#244).
 - **1.6.44**: SSTV: die automatische Abstimmung (AFC) läuft bei dunklen Bildern nicht mehr davon (#244).

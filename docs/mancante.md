@@ -1,6 +1,6 @@
 # Cosa manca ad Aurora (elenco ordinato)
 
-Stato al 2026-12-27, versione 1.6.46, PUBBLICATA il 2026-12-27 (UTC 2026-12-26 23:09) (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
+Stato al 2026-12-27, versione 1.6.47, IN PUBBLICAZIONE (disposizioni con nome #247, Hamlib allineato Windows/Linux #246, frequenza nel log opzionale #248; la 1.6.46 e' PUBBLICATA il 2026-12-27) (scheda Spettro nella pagina Satelliti #191; macro <ACQDELAY:8s> e nomi senza badare alle maiuscole #245; Tinta piena leggibile; aiuto di <AUTOCQ> corretto).
 Fonti: specifica (`2026-10-24-aurora-design.md`), inventario di parità (`fase0-parita-funzioni.md`), rapporti dei piani.
 
 ## Già fatto

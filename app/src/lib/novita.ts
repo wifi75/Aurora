@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.47',
+    released: 'released',
+    kind: 'new',
+    title: [
+      "Disposizioni con nome, Hamlib allineato su Linux, frequenza nel log",
+      "Named window layouts, aligned Hamlib on Linux, frequency in the log",
+      "Benannte Fensteranordnungen, abgeglichenes Hamlib unter Linux, Frequenz im Log",
+      "Dispositions nommées, Hamlib aligné sous Linux, fréquence dans le journal",
+      "Disposiciones con nombre, Hamlib alineado en Linux, frecuencia en el log",
+      "Disposições com nome, Hamlib alinhado no Linux, frequência no log",
+    ],
+    text: [
+      "Nuovo, tutto opzionale: in Impostazioni › Aspetto e avvisi › Finestre puoi salvare la disposizione delle finestre con un nome e un colore, e mostrare i pulsanti nella barra per richiamarla con un clic (#247). Su Linux Aurora porta ora lo stesso Hamlib di Windows, compilato dal sorgente ufficiale, così compaiono le radio recenti come l'FTX-1 (#246). Nuova casella in Impostazioni › Log, cluster e servizi › File ADIF: «Nel log scrivi solo la frequenza della radio», spenta di fabbrica (#248).",
+      "New, all optional: in Settings › Look and alerts › Windows you can save the window arrangement with a name and a colour, and show buttons in the bar to recall it with one click (#247). On Linux Aurora now carries the same Hamlib as Windows, built from the official source, so recent radios like the FTX-1 appear (#246). New box in Settings › Log, cluster and services › ADIF files: «Write only the radio frequency in the log», off by default (#248).",
+      "Neu, alles optional: unter Einstellungen › Aussehen und Hinweise › Fenster lässt sich die Fensteranordnung mit Namen und Farbe speichern; Tasten in der Leiste rufen sie mit einem Klick auf (#247). Unter Linux bringt Aurora jetzt dasselbe Hamlib wie Windows, aus dem offiziellen Quelltext gebaut, damit neuere Funkgeräte wie das FTX-1 erscheinen (#246). Neues Feld unter Einstellungen › Log, Cluster und Dienste › ADIF-Dateien: „Im Log nur die Frequenz des Funkgeräts eintragen“, standardmäßig aus (#248).",
+      "Nouveau, tout facultatif : dans Réglages › Apparence et alertes › Fenêtres, on peut enregistrer la disposition des fenêtres avec un nom et une couleur, et afficher des boutons dans la barre pour la rappeler en un clic (#247). Sous Linux, Aurora embarque désormais le même Hamlib que Windows, compilé depuis la source officielle, pour que les radios récentes comme le FTX-1 apparaissent (#246). Nouvelle case dans Réglages › Journal, cluster et services › Fichiers ADIF : « Écrire dans le journal seulement la fréquence de la radio », désactivée par défaut (#248).",
+      "Nuevo, todo opcional: en Ajustes › Aspecto y avisos › Ventanas se puede guardar la disposición de las ventanas con un nombre y un color, y mostrar botones en la barra para recuperarla con un clic (#247). En Linux, Aurora lleva ahora el mismo Hamlib que Windows, compilado desde el código oficial, así aparecen las radios recientes como la FTX-1 (#246). Nueva casilla en Ajustes › Log, clúster y servicios › Archivos ADIF: «Escribir en el log solo la frecuencia de la radio», desactivada de fábrica (#248).",
+      "Novo, tudo opcional: em Definições › Aspeto e avisos › Janelas pode guardar a disposição das janelas com um nome e uma cor, e mostrar botões na barra para a recuperar com um clique (#247). No Linux, a Aurora leva agora o mesmo Hamlib do Windows, compilado a partir do código oficial, para que apareçam os rádios recentes como o FTX-1 (#246). Nova caixa em Definições › Log, cluster e serviços › Ficheiros ADIF: «Escrever no log só a frequência do rádio», desligada de fábrica (#248).",
+    ],
+  },
+  {
     version: '1.6.46',
     released: '2026-12-26T23:09:46Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "« Gain automatique » n’est plus l’AGC de la puce, qui avec une bonne antenne saturait la clé : Aurora mesure les échantillons IQ et choisit le gain par paliers (vers le bas tout de suite s’il sature, vers le haut lentement si le signal est faible). La valeur choisie s’affiche à côté du curseur ; le gain manuel ne change pas (#191).",
       "«Ganancia automática» ya no es el AGC del chip, que con una buena antena saturaba la llave: Aurora mide las muestras IQ y elige la ganancia por pasos (abajo enseguida si satura, arriba despacio si la señal es débil). El valor elegido se ve junto al control; la ganancia manual no cambia (#191).",
       "«Ganho automático» já não é o AGC do chip, que com uma boa antena saturava a pen: o Aurora mede as amostras IQ e escolhe o ganho por degraus (baixa logo se saturar, sobe devagar se o sinal for fraco). O valor escolhido vê-se junto ao cursor; o ganho manual não muda (#191).",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'fixed',
-    title: [
-      "Radio senza CAT: PTT su RTS/DTR",
-      "Radios without CAT: PTT on RTS/DTR",
-      "Funkgeräte ohne CAT: PTT über RTS/DTR",
-      "Radios sans CAT : PTT sur RTS/DTR",
-      "Radios sin CAT: PTT por RTS/DTR",
-      "Rádios sem CAT: PTT por RTS/DTR",
-    ],
-    text: [
-      "Con «Hamlib Dummy» e il PTT su RTS o DTR della stessa porta COM la linea non commutava mai, anche se Hamlib rispondeva che il comando era riuscito. Ora Aurora dà la porta solo al PTT, come WSJT-X con «None» (#216).",
-      "With “Hamlib Dummy” and PTT on RTS or DTR of the same COM port the line never switched, even though Hamlib replied that the command had succeeded. Now Aurora gives the port to the PTT only, like WSJT-X with “None” (#216).",
-      "Mit „Hamlib Dummy“ und PTT über RTS oder DTR desselben COM-Ports schaltete die Leitung nie, obwohl Hamlib den Befehl als erfolgreich meldete. Jetzt gibt Aurora den Port nur der PTT, wie WSJT-X mit „None“ (#216).",
-      "Avec « Hamlib Dummy » et le PTT sur RTS ou DTR du même port COM, la ligne ne commutait jamais, même si Hamlib répondait que la commande avait réussi. Désormais Aurora donne le port uniquement au PTT, comme WSJT-X avec « None » (#216).",
-      "Con «Hamlib Dummy» y el PTT por RTS o DTR del mismo puerto COM la línea nunca conmutaba, aunque Hamlib respondía que el comando había funcionado. Ahora Aurora da el puerto solo al PTT, como WSJT-X con «None» (#216).",
-      "Com «Hamlib Dummy» e o PTT por RTS ou DTR da mesma porta COM a linha nunca comutava, embora o Hamlib respondesse que o comando tinha funcionado. Agora o Aurora dá a porta só ao PTT, como o WSJT-X com «None» (#216).",
     ],
   },
 ];
