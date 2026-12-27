@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.47: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.48: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.48**: SSTV: la sintonia automatica (AFC) si muove solo con sincronismi buoni, così con segnali deboli o con evanescenza non scivola più di circa +100 Hz durante un'immagine (#244).
 - **1.6.47**: disposizioni delle finestre con un nome: pulsanti colorati nella barra e gestione nelle Impostazioni (#247, opzionale); Linux porta lo stesso Hamlib di Windows, compilato dal sorgente ufficiale, così compaiono le radio recenti come l'FTX-1 (#246); nuova opzione «Nel log scrivi solo la frequenza della radio» (#248, spenta di fabbrica).
 - **1.6.46**: Satelliti: nuova scheda Spettro con l’audio ricevuto (#191); macro: `<ACQDELAY:8s>` con la «s» e nomi delle macro con maiuscole qualsiasi (#245); paese e distanza leggibili con la tinta piena.
 - **1.6.45**: SSTV: con i segnali deboli la sintonia automatica (AFC) non si allontana più di tanto dal valore misurato all’inizio dell’immagine (#244).

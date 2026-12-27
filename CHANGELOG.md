@@ -2,6 +2,10 @@
 
 ## Non rilasciato
 
+## 1.6.48 - 2026-12-27
+
+### Corretto
+
 - **SSTV: la sintonia automatica non si lascia più spingere da sincronismi mediocri** (#244): nel pacchetto di Luc (1.6.47) le immagini andate male finivano con lo scarto spostato di circa +100 Hz (il limite dell'AFC) e il sincronismo al 12-84 %, mentre quelle buone restavano ferme (per esempio −11 → −2 Hz). Un sincronismo mediocre (segnale debole, evanescenza) ha la frequenza sporcata da pezzi di riga a 1500 Hz e spinge la sintonia sempre verso l'alto. Ora la sintonia si muove solo con sincronismi buoni (somiglianza almeno 0,8); quelli mediocri servono solo alla posizione della riga.
 
 ## 1.6.47 - 2026-12-27

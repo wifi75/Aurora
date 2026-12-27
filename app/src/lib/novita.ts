@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.48',
+    released: '2026-12-27T16:00:00Z',
+    kind: 'fixed',
+    title: [
+      "SSTV: sintonia automatica più stabile",
+      "SSTV: steadier automatic tuning",
+      "SSTV: stabilere automatische Abstimmung",
+      "SSTV : accord automatique plus stable",
+      "SSTV: sintonía automática más estable",
+      "SSTV: sintonia automática mais estável",
+    ],
+    text: [
+      "Con segnali SSTV deboli o con evanescenza la sintonia automatica (AFC) poteva scivolare verso l'alto di circa +100 Hz durante un'immagine, e il sincronismo si perdeva (#244). Ora si muove solo con sincronismi buoni: quelli mediocri servono solo alla posizione della riga.",
+      "With weak or fading SSTV signals the automatic tuning (AFC) could slide upward by about +100 Hz during a picture, and the sync was lost (#244). It now moves only with good sync pulses: the poor ones are used only for the position of the line.",
+      "Bei schwachen oder schwankenden SSTV-Signalen konnte die automatische Abstimmung (AFC) während eines Bildes um etwa +100 Hz nach oben wandern, und der Sync ging verloren (#244). Sie bewegt sich jetzt nur noch mit guten Synchronimpulsen: die schlechten dienen nur der Zeilenposition.",
+      "Avec des signaux SSTV faibles ou avec évanouissement, l’accord automatique (AFC) pouvait glisser vers le haut d’environ +100 Hz pendant une image, et la synchronisation se perdait (#244). Il ne bouge plus qu’avec de bonnes impulsions : les mauvaises ne servent qu’à la position de la ligne.",
+      "Con señales SSTV débiles o con desvanecimiento, la sintonía automática (AFC) podía deslizarse hacia arriba unos +100 Hz durante una imagen y el sincronismo se perdía (#244). Ahora solo se mueve con buenos pulsos: los mediocres solo sirven para la posición de la línea.",
+      "Com sinais SSTV fracos ou com desvanecimento, a sintonia automática (AFC) podia deslizar para cima cerca de +100 Hz durante uma imagem, e o sincronismo perdia-se (#244). Agora só se move com bons impulsos: os medíocres servem só para a posição da linha.",
+    ],
+  },
+  {
     version: '1.6.47',
     released: '2026-12-27T11:21:48Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "À l’importation d’un fichier ADIF, la nouvelle case « Mettre à jour les confirmations des QSO déjà présents » (désactivée d’origine) donne aux QSO déjà dans le log les confirmations reçues du fichier (QSL papier, eQSL, LoTW, QRZ.com) que le log n’a pas. Aucune confirmation n’est jamais retirée et le message final indique dans combien de QSO elles ont été mises à jour (#213).",
       "Al importar un archivo ADIF, la nueva casilla «Actualizar las confirmaciones de los QSO ya presentes» (desactivada de fábrica) da a los QSO que ya están en el log las confirmaciones recibidas del archivo (QSL de papel, eQSL, LoTW, QRZ.com) que el log no tiene. Nunca se quita ninguna confirmación y el mensaje final dice en cuántos QSO se han actualizado (#213).",
       "Ao importar um ficheiro ADIF, a nova caixa «Atualizar as confirmações dos QSO já presentes» (desligada de fábrica) dá aos QSO que já estão no log as confirmações recebidas do ficheiro (QSL de papel, eQSL, LoTW, QRZ.com) que o log não tem. Nunca se tira nenhuma confirmação e a mensagem final diz em quantos QSO foram atualizadas (#213).",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'changed',
-    title: [
-      "RTL-SDR: guadagno automatico regolato da Aurora",
-      "RTL-SDR: automatic gain set by Aurora",
-      "RTL-SDR: automatische Verstärkung von Aurora geregelt",
-      "RTL-SDR : gain automatique réglé par Aurora",
-      "RTL-SDR: ganancia automática ajustada por Aurora",
-      "RTL-SDR: ganho automático ajustado pelo Aurora",
-    ],
-    text: [
-      "«Guadagno automatico» non è più l’AGC del chip, che con una buona antenna faceva saturare la chiavetta: Aurora misura i campioni IQ e sceglie il guadagno a gradini (giù subito se satura, su piano se il segnale è debole). Il valore scelto si vede accanto al cursore; il guadagno manuale non cambia (#191).",
-      "“Automatic gain” is no longer the chip AGC, which with a good antenna saturated the dongle: Aurora measures the IQ samples and chooses the gain in steps (down at once if it saturates, up slowly if the signal is weak). The chosen value is shown next to the slider; the manual gain does not change (#191).",
-      "„Automatische Verstärkung“ ist nicht mehr die AGC des Chips, die den Stick mit einer guten Antenne übersteuerte: Aurora misst die IQ-Samples und wählt die Verstärkung in Stufen (sofort herunter bei Übersteuerung, langsam herauf bei schwachem Signal). Der gewählte Wert steht neben dem Regler; die manuelle Verstärkung bleibt gleich (#191).",
-      "« Gain automatique » n’est plus l’AGC de la puce, qui avec une bonne antenne saturait la clé : Aurora mesure les échantillons IQ et choisit le gain par paliers (vers le bas tout de suite s’il sature, vers le haut lentement si le signal est faible). La valeur choisie s’affiche à côté du curseur ; le gain manuel ne change pas (#191).",
-      "«Ganancia automática» ya no es el AGC del chip, que con una buena antena saturaba la llave: Aurora mide las muestras IQ y elige la ganancia por pasos (abajo enseguida si satura, arriba despacio si la señal es débil). El valor elegido se ve junto al control; la ganancia manual no cambia (#191).",
-      "«Ganho automático» já não é o AGC do chip, que com uma boa antena saturava a pen: o Aurora mede as amostras IQ e escolhe o ganho por degraus (baixa logo se saturar, sobe devagar se o sinal for fraco). O valor escolhido vê-se junto ao cursor; o ganho manual não muda (#191).",
     ],
   },
 ];
