@@ -38,11 +38,65 @@ interface Msg {
 }
 
 /** Modelli pronti, gia' scritti in tutte le lingue: riempiono il modulo (si possono poi cambiare). Date: da oggi per qualche giorno. */
-type L6 = Record<Lang, string>;
+type L6 = Record<Lang, string> & Partial<Record<'nl' | 'ru', string>>;
 /** Temi grafici della cartolina (lo stesso nome del modello). */
 type Theme = MsgStyle;
 
-const TEMPLATES: readonly { id: Theme; days: number; festive: boolean; title: L6; text: L6; before?: 'current' }[] = [
+/** Il collegamento delle offerte (lo stesso del sito e delle risposte agli utenti). */
+const DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=MY55Q6GDQEH8L';
+
+export interface Template {
+  id: Theme;
+  days: number;
+  festive: boolean;
+  title: L6;
+  text: L6;
+  before?: 'current';
+  /** Solo i modelli con una grafica completa (donazioni): icona, posizione, misura, serie e pulsanti gia' pronti. */
+  extras?: { icon: string; position: MsgPosition; size: MsgSize; w?: number; h?: number; series: (year: number) => string; buttons: { testo: MsgTexts; link: string }[] };
+}
+
+export const TEMPLATES: readonly Template[] = [
+  {
+    id: 'donazioni', days: 8, festive: false,
+    title: {
+      it: 'Buone feste da Aurora, e un piccolo grazie',
+      en: 'Season\'s greetings from Aurora, and a small thank you',
+      de: 'Frohe Feiertage von Aurora und ein kleines Dankeschön',
+      fr: 'Joyeuses fêtes d\'Aurora, et un petit merci',
+      es: 'Felices fiestas de Aurora, y un pequeño gracias',
+      pt: 'Boas festas do Aurora, e um pequeno obrigado',
+      nl: 'Fijne feestdagen van Aurora, en een klein dankjewel',
+      ru: 'С праздниками от Aurora и маленькое спасибо',
+    },
+    text: {
+      it: 'Cari amici radioamatori,\n\ngrazie per usare Aurora e per le vostre segnalazioni: ogni idea e ogni prova sono servite a migliorarla.\n\nAurora è gratuita e lo resterà. La scrivo e la tengo aggiornata nel mio tempo libero. Se vi è utile e volete aiutarmi a sostenerla (per esempio per i costi del sito e del servizio dei rapporti), potete fare una piccola offerta: è del tutto facoltativa, e non cambia nulla nel programma se non la fate.',
+      en: 'Dear fellow hams,\n\nthank you for using Aurora and for your feedback: every idea and every test helped to make it better.\n\nAurora is free and will stay free. I write it and keep it up to date in my spare time. If it is useful to you and you would like to help me support it (for example the costs of the website and of the reports service), you can make a small donation: it is entirely optional, and nothing changes in the program if you do not.',
+      de: 'Liebe Funkamateure,\n\ndanke, dass ihr Aurora nutzt, und für eure Rückmeldungen: Jede Idee und jeder Test haben geholfen, sie zu verbessern.\n\nAurora ist kostenlos und bleibt es. Ich schreibe und pflege sie in meiner Freizeit. Wenn sie euch nützt und ihr mir helfen möchtet, sie weiter zu tragen (zum Beispiel für die Kosten der Webseite und des Berichtsdienstes), könnt ihr eine kleine Spende geben: Sie ist völlig freiwillig, und am Programm ändert sich nichts, wenn ihr es nicht tut.',
+      fr: 'Chers amis radioamateurs,\n\nmerci d\'utiliser Aurora et pour vos retours : chaque idée et chaque essai ont aidé à l\'améliorer.\n\nAurora est gratuite et le restera. Je l\'écris et la tiens à jour sur mon temps libre. Si elle vous est utile et que vous voulez m\'aider à la soutenir (par exemple pour les frais du site et du service des rapports), vous pouvez faire un petit don : il est tout à fait facultatif et rien ne change dans le programme si vous n\'en faites pas.',
+      es: 'Queridos radioaficionados,\n\ngracias por usar Aurora y por vuestros comentarios: cada idea y cada prueba han servido para mejorarla.\n\nAurora es gratuita y lo seguirá siendo. La escribo y la mantengo al día en mi tiempo libre. Si os es útil y queréis ayudarme a sostenerla (por ejemplo para los costes de la web y del servicio de informes), podéis hacer una pequeña donación: es totalmente voluntaria y no cambia nada en el programa si no la hacéis.',
+      pt: 'Caros radioamadores,\n\nobrigado por usarem o Aurora e pelos vossos comentários: cada ideia e cada teste ajudaram a melhorá-lo.\n\nO Aurora é gratuito e continuará a ser. Escrevo-o e mantenho-o atualizado no meu tempo livre. Se vos é útil e querem ajudar-me a sustentá-lo (por exemplo nos custos do site e do serviço de relatórios), podem fazer uma pequena doação: é totalmente facultativa e nada muda no programa se não a fizerem.',
+      nl: 'Beste zendamateurs,\n\nbedankt voor het gebruik van Aurora en voor jullie reacties: elk idee en elke test heeft geholpen het beter te maken.\n\nAurora is gratis en blijft gratis. Ik schrijf en onderhoud het in mijn vrije tijd. Als het jullie van nut is en jullie me willen helpen het draaiende te houden (bijvoorbeeld voor de kosten van de website en van de rapportendienst), kunnen jullie een kleine gift doen: die is geheel vrijwillig en er verandert niets aan het programma als je het niet doet.',
+      ru: 'Дорогие радиолюбители,\n\nспасибо, что пользуетесь Aurora, и за ваши отзывы: каждая идея и каждая проверка помогли сделать её лучше.\n\nAurora бесплатна и останется такой. Я пишу её и поддерживаю в свободное время. Если она вам полезна и вы хотите помочь её поддерживать (например, оплатой сайта и службы отчётов), можно сделать небольшое пожертвование: оно совершенно добровольное, и в программе ничего не изменится, если вы его не сделаете.',
+    },
+    extras: {
+      icon: '❤️',
+      position: 'centro',
+      // piu' grande di «Grande»: il testo delle donazioni e' lungo e non deve avere la barra di scorrimento
+      size: 'libera',
+      w: 560,
+      h: 420,
+      series: (year) => `donazioni-${year}`,
+      buttons: [
+        {
+          testo: {
+            it: 'Fai un\'offerta', en: 'Make a donation', de: 'Spenden', fr: 'Faire un don', es: 'Hacer una donación', pt: 'Fazer uma doação', nl: 'Doe een gift', ru: 'Сделать пожертвование',
+          },
+          link: DONATE_URL,
+        },
+      ],
+    },
+  },
   {
     id: 'natale', days: 3, festive: true,
     title: { it: 'Buon Natale!', en: 'Merry Christmas!', de: 'Frohe Weihnachten!', fr: 'Joyeux Noël !', es: '¡Feliz Navidad!', pt: 'Feliz Natal!' },
@@ -218,7 +272,6 @@ export function OwnerMessagesTab() {
   const [tokenState, setTokenState] = useState<'none' | 'checking' | 'ok' | 'bad' | 'offline'>('none');
   const [confirming, setConfirming] = useState(false);
   const [translating, setTranslating] = useState(false);
-  const [langsOpen, setLangsOpen] = useState(false);
   const [shown, setShown] = useState<MsgLang>('it');
 
   const headers = useCallback(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
@@ -287,6 +340,23 @@ export function OwnerMessagesTab() {
     setFrom(localInput(new Date()));
     setTo(localInput(new Date(Date.now() + m.days * 86_400_000)));
     setBefore(m.before === 'current' && typeof __AURORA_UI_VERSION__ === 'string' ? __AURORA_UI_VERSION__ : '');
+    // icona, posizione, misura, serie e pulsanti: quelli del modello, o i valori di base (cosi' un modello non lascia in giro quelli del precedente)
+    const x = m.extras;
+    setIcon(x?.icon ?? '');
+    setPosition(x?.position ?? 'tray');
+    setSize(x?.size ?? 'media');
+    if (x?.size && x.size !== 'libera') {
+      setW(MSG_SIZES[x.size].w);
+      setH(MSG_SIZES[x.size].h);
+    } else if (x?.w && x.h) {
+      setW(x.w);
+      setH(x.h);
+    }
+    setSeries(x?.series(new Date().getFullYear()) ?? '');
+    setButtons(x ? x.buttons.map((b) => ({ testo: { ...b.testo }, link: b.link })) : []);
+    setMode('all');
+    setLangs([]);
+    setShown('it');
   };
 
   // il messaggio come verra' firmato, con gli stessi controlli di Aurora e del servizio
@@ -339,7 +409,6 @@ export function OwnerMessagesTab() {
       }
       setTitle((cur) => ({ ...cur, ...Object.fromEntries(got.map((l) => [l, j.titolo?.[l] ?? cur[l] ?? ''])) }));
       setText((cur) => ({ ...cur, ...Object.fromEntries(got.map((l) => [l, j.testo?.[l] ?? cur[l] ?? ''])) }));
-      setLangsOpen(true);
       setNote(t('own.translated', { n: got.length }));
     } catch {
       setNote(t('own.offline'));
@@ -427,9 +496,20 @@ export function OwnerMessagesTab() {
   const when = (v: string) => (v ? new Date(v).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
   const setBtn = (i: number, b: Partial<Btn>) => setButtons((cur) => cur.map((x, j) => (j === i ? { ...x, ...b } : x)));
   const canPublish = !!draft && !problem && !!key && token.length >= 16 && !busy;
+  const L = (l: MsgLang) => l.toUpperCase();
+  const langTabs = (
+    <div className="own-preview-langs" role="tablist" aria-label={t('own.editLang')}>
+      {MSG_LANGS.map((l) => (
+        <button key={l} type="button" role="tab" aria-selected={shown === l} className={`glass chip${shown === l ? ' own-chip--on' : ''}`} onClick={() => setShown(l)}>
+          {L(l)}
+          {l !== 'it' && !(title[l] ?? '').trim() ? <small> ↺</small> : null}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Page className="own-page">
-      <Group title={t('own.token')} className="own-g-token">
+      <Group title={`1 · ${t('own.s1')}`} className="own-g-token">
         <div className="own-row">
           <input className="agent-input own-token own-input" type="password" autoComplete="off" value={token} placeholder="ADMIN_TOKEN" onChange={(e) => saveToken(e.target.value)} />
           <button type="button" className="glass" disabled={token.length < 16 || tokenState === 'checking'} onClick={() => void load()}>
@@ -451,71 +531,76 @@ export function OwnerMessagesTab() {
         </div>
       </Group>
 
-      <Group title={t('own.new')} className="own-g-new">
+      <Group title={`2 · ${t('own.s2')}`} className="own-g-new">
         <div className="own-form">
           <div className="own-templates">
             <span className="muted">{t('own.templates')}</span>
             {TEMPLATES.map((m) => (
-              <button key={m.id} type="button" className="glass chip" onClick={() => applyTemplate(m.id)}>
-                {m.title[uiLang] ?? m.title.it}
+              <button key={m.id} type="button" className={`glass chip${m.extras ? ' own-chip--main' : ''}`} onClick={() => applyTemplate(m.id)}>
+                {m.extras ? t(`own.theme.${m.id}` as 'own.theme.natale') : (m.title[uiLang] ?? m.title.it)}
               </button>
             ))}
           </div>
+          <div className="own-editlang">
+            <span className="muted">{t('own.editLang')}</span>
+            {langTabs}
+          </div>
           <label>
             <span>
-              {t('own.title')} <small className="muted">{(title.it ?? '').length}/120</small>
+              {t('own.title')} ({L(shown)}) <small className="muted">{(title[shown] ?? '').length}/120</small>
             </span>
-            <input className="agent-input own-wide" maxLength={120} value={title.it ?? ''} onChange={(e) => setTitle({ ...title, it: e.target.value })} />
+            <input className="agent-input own-wide" maxLength={120} value={title[shown] ?? ''} onChange={(e) => setTitle({ ...title, [shown]: e.target.value })} />
           </label>
           <label>
             <span>
-              {t('own.text')} <small className="muted">{(text.it ?? '').length}/1200</small>
+              {t('own.text')} ({L(shown)}) <small className="muted">{(text[shown] ?? '').length}/1200</small>
             </span>
-            <textarea className="own-text" maxLength={1200} rows={3} value={text.it ?? ''} onChange={(e) => setText({ ...text, it: e.target.value })} />
+            <textarea className="own-text" maxLength={1200} rows={8} value={text[shown] ?? ''} onChange={(e) => setText({ ...text, [shown]: e.target.value })} />
           </label>
+          {shown !== 'it' && !(title[shown] ?? '').trim() && !(text[shown] ?? '').trim() ? <p className="muted own-hint">{t('own.langEmpty')}</p> : null}
           <div className="own-translate">
             <button type="button" className="glass" disabled={translating || token.length < 16 || !(title.it ?? '').trim()} onClick={() => void translate()} title={t('own.translateTip')}>
               {translating ? t('own.translating') : t('own.translate')}
             </button>
-            <span className="muted">{t('own.translateHint')}</span>
+            <span className="muted">{token.length < 16 ? t('own.translateNeedsToken') : t('own.translateHint')}</span>
           </div>
-          <details className="own-langs" open={langsOpen} onToggle={(e) => setLangsOpen((e.currentTarget as HTMLDetailsElement).open)}>
-            <summary className="muted">{t('own.otherLangs')}</summary>
-            {MSG_LANGS.filter((l) => l !== 'it').map((l) => (
-              <div key={l} className="own-lang">
-                <b>{l.toUpperCase()}</b>
-                <input className="agent-input own-wide" placeholder={t('own.title')} value={title[l] ?? ''} onChange={(e) => setTitle({ ...title, [l]: e.target.value })} />
-                <textarea className="own-text" rows={2} placeholder={t('own.text')} value={text[l] ?? ''} onChange={(e) => setText({ ...text, [l]: e.target.value })} />
-              </div>
-            ))}
-          </details>
+        </div>
+      </Group>
+
+      <Group title={`3 · ${t('own.s3')}`} className="own-g-look">
+        <div className="own-form">
+        {/* una miniatura vera (la stessa cartolina, rimpicciolita) per ogni grafica: un clic la sceglie */}
+          <div className="own-styles" role="radiogroup" aria-label={t('own.styles')}>
+            {MSG_STYLES.map((th) => {
+              const name = th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none');
+              const pick = () => {
+                setTheme(th);
+                setBig(th);
+              };
+              return (
+                <div
+                  key={th || 'none'}
+                  role="radio"
+                  tabIndex={0}
+                  aria-checked={theme === th}
+                  className={`own-style${theme === th ? ' own-style--on' : ''}`}
+                  onClick={pick}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      pick();
+                    }
+                  }}
+                >
+                  <span className="own-style-mini" aria-hidden="true" inert>
+                    <AgentCard notice={{ kind: 'IU3WJQ', title: draft ? inLang(draft.titolo, shown) : name, text: draft ? inLang(draft.testo, shown) : '', primary: 'OK', secondary: '', theme: th || undefined, festive: festive }} still onLeave={() => undefined} />
+                  </span>
+                  <small>{name}</small>
+                </div>
+              );
+            })}
+          </div>
           <div className="own-grid">
-            <label>
-              <span>{t('own.from')}</span>
-              <input className="agent-input" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label>
-              <span>{t('own.to')}</span>
-              <input className="agent-input" type="datetime-local" required value={to} onChange={(e) => setTo(e.target.value)} title={t('own.maxDays', { n: MSG_MAX_DAYS })} />
-            </label>
-            <label>
-              <span>{t('own.before')}</span>
-              <input className="agent-input" placeholder="0.11.169" value={before} onChange={(e) => setBefore(e.target.value)} />
-            </label>
-            <label className="own-check">
-              <input type="checkbox" checked={festive} onChange={(e) => setFestive(e.target.checked)} />
-              <span>{t('own.festive')}</span>
-            </label>
-            <label>
-              <span>{t('own.theme')}</span>
-              <select className="agent-input own-select" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-                {MSG_STYLES.map((th) => (
-                  <option key={th || 'none'} value={th}>
-                    {th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none')}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label>
               <span>{t('own.position')}</span>
               <select className="agent-input own-select" value={position} onChange={(e) => setPosition(e.target.value as MsgPosition)}>
@@ -526,10 +611,10 @@ export function OwnerMessagesTab() {
             <label>
               <span>{t('own.size')}</span>
               <select className="agent-input own-select" value={size} onChange={(e) => setSize(e.target.value as MsgSize)}>
-                {(['piccola', 'media', 'grande', 'libera'] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {t(`own.size.${s}`)}
-                    {s !== 'libera' ? ` ${MSG_SIZES[s].w}×${MSG_SIZES[s].h}` : ''}
+                {(['piccola', 'media', 'grande', 'libera'] as const).map((sz) => (
+                  <option key={sz} value={sz}>
+                    {t(`own.size.${sz}`)}
+                    {sz !== 'libera' ? ` ${MSG_SIZES[sz].w}×${MSG_SIZES[sz].h}` : ''}
                   </option>
                 ))}
               </select>
@@ -550,6 +635,71 @@ export function OwnerMessagesTab() {
                 </label>
               </>
             ) : null}
+            <label className="own-check">
+              <input type="checkbox" checked={festive} onChange={(e) => setFestive(e.target.checked)} />
+              <span>{t('own.festive')}</span>
+            </label>
+          </div>
+          <label>
+            <span>{t('own.icon')}</span>
+            <input className="agent-input own-wide" placeholder="🎄 / https://aurora.iu3wjq.com/…" value={icon} onChange={(e) => setIcon(e.target.value)} />
+            {icon.trim() && !validIcon(icon.trim()) ? <small className="muted">{t('own.iconBad')}</small> : null}
+          </label>
+        </div>
+      </Group>
+
+      <Group title={`4 · ${t('own.buttons')}`} className="own-g-btn">
+        <div className="own-buttons">
+          {buttons.map((b, i) => (
+            <div key={i} className="own-btnbox">
+              <div className="own-row">
+                <input className="agent-input" placeholder={`${t('own.btnText')} (IT)`} value={b.testo.it ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, it: e.target.value } })} />
+                <input className="agent-input" placeholder={`${t('own.btnText')} (EN)`} value={b.testo.en ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, en: e.target.value } })} />
+                <input className="agent-input own-wide" placeholder="https://" value={b.link} onChange={(e) => setBtn(i, { link: e.target.value })} />
+                <button type="button" className="glass" onClick={() => setButtons((cur) => cur.filter((_, j) => j !== i))}>
+                  {t('own.delBtn')}
+                </button>
+              </div>
+              <details className="own-langs">
+                <summary className="muted">{t('own.btnOther')}</summary>
+                <div className="own-grid">
+                  {MSG_LANGS.filter((l) => l !== 'it' && l !== 'en').map((l) => (
+                    <label key={l}>
+                      <span>{L(l)}</span>
+                      <input className="agent-input" value={b.testo[l] ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, [l]: e.target.value } })} />
+                    </label>
+                  ))}
+                </div>
+              </details>
+            </div>
+          ))}
+          {buttons.length < 3 ? (
+            <button type="button" className="glass chip" onClick={() => setButtons((cur) => [...cur, { testo: {}, link: '' }])}>
+              {t('own.addBtn')}
+            </button>
+          ) : null}
+        </div>
+      </Group>
+
+      <Group title={`5 · ${t('own.s5')}`} className="own-g-when">
+        <div className="own-form">
+          <div className="own-grid">
+            <label>
+              <span>{t('own.from')}</span>
+              <input className="agent-input" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label>
+              <span>{t('own.to')}</span>
+              <input className="agent-input" type="datetime-local" required value={to} onChange={(e) => setTo(e.target.value)} title={t('own.maxDays', { n: MSG_MAX_DAYS })} />
+            </label>
+            <label>
+              <span>{t('own.before')}</span>
+              <input className="agent-input" placeholder="0.11.169" value={before} onChange={(e) => setBefore(e.target.value)} />
+            </label>
+            <label>
+              <span>{t('own.series')}</span>
+              <input className="agent-input" maxLength={40} placeholder="donazioni-2026" value={series} onChange={(e) => setSeries(e.target.value)} />
+            </label>
           </div>
           <div className="own-row">
             <label>
@@ -564,108 +714,42 @@ export function OwnerMessagesTab() {
               ? MSG_LANGS.map((l) => (
                   <label key={l} className="own-check">
                     <input type="checkbox" checked={langs.includes(l)} onChange={(e) => setLangs((cur) => (e.target.checked ? [...cur, l] : cur.filter((x) => x !== l)))} />
-                    <span>{l.toUpperCase()}</span>
+                    <span>{L(l)}</span>
                   </label>
                 ))
               : null}
           </div>
-          <label>
-            <span>{t('own.icon')}</span>
-            <input className="agent-input own-wide" placeholder="🎄 / https://aurora.iu3wjq.com/…" value={icon} onChange={(e) => setIcon(e.target.value)} />
-            {icon.trim() && !validIcon(icon.trim()) ? <small className="muted">{t('own.iconBad')}</small> : null}
-          </label>
-          <div className="own-buttons">
-            <span>{t('own.buttons')}</span>
-            {buttons.map((b, i) => (
-              <div key={i} className="own-row">
-                <input className="agent-input" placeholder={`${t('own.btnText')} (IT)`} value={b.testo.it ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, it: e.target.value } })} />
-                <input className="agent-input" placeholder={`${t('own.btnText')} (EN)`} value={b.testo.en ?? ''} onChange={(e) => setBtn(i, { testo: { ...b.testo, en: e.target.value } })} />
-                <input className="agent-input own-wide" placeholder="https://" value={b.link} onChange={(e) => setBtn(i, { link: e.target.value })} />
-                <button type="button" className="glass" onClick={() => setButtons((cur) => cur.filter((_, j) => j !== i))}>
-                  {t('own.delBtn')}
-                </button>
-              </div>
-            ))}
-            {buttons.length < 3 ? (
-              <button type="button" className="glass chip" onClick={() => setButtons((cur) => [...cur, { testo: {}, link: '' }])}>
-                {t('own.addBtn')}
-              </button>
-            ) : null}
-          </div>
-          <label>
-            <span>{t('own.series')}</span>
-            <input className="agent-input" maxLength={40} placeholder="donazioni-2026" value={series} onChange={(e) => setSeries(e.target.value)} />
-          </label>
-          <div className="own-actions">
+        </div>
+      </Group>
+
+      <Group title={`6 · ${t('own.s6')}`} className="own-g-preview">
+        <div className="own-preview">
+          {langTabs}
+          {draft ? <AgentCard notice={noticeOf(draft, shown, t)} still onLeave={() => undefined} /> : <p className="own-preview-empty muted">{problem || t('own.previewEmpty')}</p>}
+          <p className="own-preview-who muted">{t('own.previewWho', { who: who + whoLangs, from: when(from), to: when(to) })}</p>
+          <button type="button" className="glass" disabled={!draft} onClick={preview}>
+            {t('own.previewSound')}
+          </button>
+          <div className="own-actions own-actions--col">
             {confirming ? (
               <>
                 <span>{t('own.publishAsk', { title: title.it ?? '', who: who + whoLangs, until: new Date(to).toLocaleString() })}</span>
-                <button type="button" className="glass own-publish" disabled={!canPublish} onClick={() => void publish()}>
-                  {t('own.publish2')}
-                </button>
-                <button type="button" className="glass" onClick={() => setConfirming(false)}>
-                  {t('own.cancel')}
-                </button>
+                <div className="own-row">
+                  <button type="button" className="glass own-publish" disabled={!canPublish} onClick={() => void publish()}>
+                    {t('own.publish2')}
+                  </button>
+                  <button type="button" className="glass" onClick={() => setConfirming(false)}>
+                    {t('own.cancel')}
+                  </button>
+                </div>
               </>
             ) : (
               <button type="button" className="glass own-publish" disabled={!canPublish} onClick={() => setConfirming(true)}>
                 {t('own.publish')}
               </button>
             )}
-            {problem ? <span className="muted">{problem}</span> : note ? <span className="muted">{note}</span> : !key ? <span className="muted">{t('own.key')}: {t('own.keyHint')}</span> : null}
+            {problem ? <span className="muted">{problem}</span> : note ? <span className="muted">{note}</span> : !key ? <span className="muted">{t('own.key')}: {t('own.keyHint')}</span> : token.length < 16 ? <span className="muted">{t('own.tokenShort')}</span> : null}
           </div>
-        </div>
-      </Group>
-
-      <Group title={t('own.previewTitle')} className="own-g-preview">
-        <div className="own-preview">
-          <div className="own-preview-langs" role="group" aria-label={t('own.otherLangs')}>
-            {MSG_LANGS.map((l) => (
-              <button key={l} type="button" className={`glass chip${shown === l ? ' own-chip--on' : ''}`} aria-pressed={shown === l} onClick={() => setShown(l)}>
-                {l.toUpperCase()}
-                {l !== 'it' && !(title[l] ?? '').trim() ? <small> ↺</small> : null}
-              </button>
-            ))}
-          </div>
-          {draft ? <AgentCard notice={noticeOf(draft, shown, t)} still onLeave={() => undefined} /> : <p className="own-preview-empty muted">{t('own.previewEmpty')}</p>}
-          <p className="own-preview-who muted">{t('own.previewWho', { who: who + whoLangs, from: when(from), to: when(to) })}</p>
-          <button type="button" className="glass" disabled={!draft} onClick={preview}>
-            {t('own.previewSound')}
-          </button>
-        </div>
-      </Group>
-
-      <Group title={t('own.styles')} className="own-g-styles">
-        {/* una miniatura vera (la stessa cartolina, rimpicciolita) per ogni grafica: un clic la sceglie */}
-        <div className="own-styles" role="radiogroup" aria-label={t('own.styles')}>
-          {MSG_STYLES.map((th) => {
-            const name = th ? t(`own.theme.${th}` as 'own.theme.natale') : t('own.theme.none');
-            const pick = () => {
-              setTheme(th);
-              setBig(th);
-            };
-            return (
-              <div
-                key={th || 'none'}
-                role="radio"
-                tabIndex={0}
-                aria-checked={theme === th}
-                className={`own-style${theme === th ? ' own-style--on' : ''}`}
-                onClick={pick}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    pick();
-                  }
-                }}
-              >
-                <span className="own-style-mini" aria-hidden="true" inert>
-                  <AgentCard notice={{ kind: 'IU3WJQ', title: draft ? inLang(draft.titolo, shown) : name, text: draft ? inLang(draft.testo, shown) : '', primary: 'OK', secondary: '', theme: th || undefined, festive: festive }} still onLeave={() => undefined} />
-                </span>
-                <small>{name}</small>
-              </div>
-            );
-          })}
         </div>
       </Group>
 

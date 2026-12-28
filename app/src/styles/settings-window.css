@@ -287,15 +287,19 @@ html.sw-lock,html.sw-lock body{overflow:hidden}
 .own-publish { font-weight: 700; }
 
 /* pagina dei messaggi: modulo a sinistra, cartolina sempre visibile a destra (ferma mentre si scorre) */
-.sx-page.own-page { grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem); }
-.own-page .own-g-token { grid-column: 1; }
-.own-page .own-g-new { grid-column: 1; }
-.own-page .own-g-preview { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; }
+.sx-page.own-page { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+.own-page .own-g-token, .own-page .own-g-new, .own-page .own-g-look, .own-page .own-g-btn, .own-page .own-g-when { grid-column: 1; }
+.own-page .own-g-preview { grid-column: 2; grid-row: 1 / span 5; position: sticky; top: 12px; align-self: start; }
+.own-editlang { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.own-chip--main { border-color: var(--accent); font-weight: 700; }
+.own-btnbox { display: grid; gap: 4px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 10px; }
+.own-actions--col { display: grid; gap: 8px; justify-items: start; }
+.own-form textarea.own-text { min-height: 9rem; resize: vertical; }
 .own-page .own-g-list { grid-column: 1 / -1; }
 .own-page .own-g-styles { grid-column: 1 / -1; }
 @media (max-width: 900px) {
   .sx-page.own-page { grid-template-columns: minmax(0, 1fr); }
-  .own-page .own-g-token, .own-page .own-g-new, .own-page .own-g-preview, .own-page .own-g-list { grid-column: 1; grid-row: auto; position: static; }
+  .own-page .own-g-token, .own-page .own-g-new, .own-page .own-g-look, .own-page .own-g-btn, .own-page .own-g-when, .own-page .own-g-preview, .own-page .own-g-list { grid-column: 1; grid-row: auto; position: static; }
 }
 .own-page input.own-input { box-sizing: border-box; height: 32px; padding: 0 10px; border: var(--border-width, 1px) solid var(--border, #a3b3ca); border-radius: 8px; background: var(--input-bg, var(--bg)); color: var(--text); font: inherit; font-size: 14px; }
 .own-preview { display: grid; gap: 12px; justify-items: stretch; }

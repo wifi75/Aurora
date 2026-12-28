@@ -140,7 +140,7 @@ export function AgentCard({ notice, leaving = false, left = 1, onLeave, onHover,
   const style = notice.size ? { width: `${notice.size.w}px`, minHeight: `${notice.size.h}px` } : undefined;
   return (
     <div
-      className={`agent-card${still ? ' agent-card--static' : ''}${notice.position === 'centro' && !still ? ' agent-card--center' : ''}${leaving ? ' agent-card--leaving' : ''}${notice.update ? ' agent-card--update' : ''}${notice.festive ? ' agent-card--festa' : ''}${notice.theme ? ` agent-card--t-${notice.theme}` : ''}`}
+      className={`agent-card${still ? ' agent-card--static' : ''}${notice.position === 'centro' && !still ? ' agent-card--center' : ''}${leaving ? ' agent-card--leaving' : ''}${notice.size ? ' agent-card--sized' : ''}${notice.update ? ' agent-card--update' : ''}${notice.festive ? ' agent-card--festa' : ''}${notice.theme ? ` agent-card--t-${notice.theme}` : ''}`}
       role="status"
       style={style}
       onMouseEnter={() => onHover?.(true)}
