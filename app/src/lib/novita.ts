@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.49',
-    released: '2026-12-28T20:00:00Z',
+    released: '2026-12-28T16:21:48Z',
     kind: 'new',
     title: [
       "CW con DTR/RTS, spettro radio dell'RTL-SDR e correzioni",
