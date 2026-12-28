@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **GridTracker: il locatore arriva anche se lo scrivi dopo l'avvio** (segnalazione di F4LHL): il nominativo e il locatore mandati a GridTracker nello Status erano quelli di quando Aurora era partita; se li scrivevi o cambiavi con Aurora accesa, GridTracker restava sul valore vuoto (II99, 0° N 0° E) fino al riavvio. Ora valgono sempre quelli delle impostazioni; con il locatore vuoto, il registro di Aurora lo segnala.
+
 - **Cartoline dell'autore piu' leggibili**: quando la cartolina ha una misura scelta, il testo non e' piu' tagliato da una barra di scorrimento (la cartolina cresce quanto serve, e scorre solo un testo piu' lungo dello schermo).
 
 - **CW con la linea DTR o RTS di una porta COM** (richiesta di EA3CUU con l'IC-7300 MkII, #250): nuova uscita CW «Linea DTR/RTS di una porta» (Impostazioni › Stazione › WinKeyer › «Uscita CW», e nel dialogo del modo CW). Aurora fa i tempi della CW e preme il tasto alzando la linea scelta di una porta, per esempio la seconda porta virtuale dell'USB della radio; la radio fa CW e PTT (nella radio si imposta il tasto USB (CW) sulla stessa linea e porta). Macro, finestra di trasmissione, eco ed Esc funzionano come con l'uscita TCI. Solo su Windows.

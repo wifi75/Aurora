@@ -576,8 +576,14 @@ fn udp_settings(config: &Config, store: Option<&remote_api::engine_settings::Eng
     match store {
         Some(store) => {
             let r = store.reports();
+            // nominativo e locatore di ADESSO: quelli passati sono dell'avvio, e chi li scrive o li cambia con Aurora gia' accesa (GridTracker li
+            // legge dallo Status) non li avrebbe mai visti; se le impostazioni sono vuote valgono quelli passati
+            let call = if r.call.trim().is_empty() { base.call.clone() } else { r.call.trim().to_string() };
+            let grid = if r.grid.trim().is_empty() { base.grid.clone() } else { r.grid.trim().to_string() };
             // gli indirizzi di `AURORA_UDP_FORWARD` oltre il primo sono gia' nel riquadro «Integrazioni» (valori iniziali): non si aggiungono di nuovo
             UdpSettings {
+                call,
+                grid,
                 targets: remote_api::engine_settings::forward_targets(&[], &r),
                 destinations: emitter_destinations(&r.destinations),
                 accept_requests: r.accept_requests,
@@ -747,6 +753,10 @@ async fn start_udp_emitter(
 ) -> Option<udp_emitter::Emitter> {
     if settings.targets.is_empty() && settings.destinations.is_empty() {
         return None;
+    }
+    if settings.grid.trim().is_empty() {
+        // GridTracker prende da qui la posizione: con il locatore vuoto ripiega su II99 (0N 0E)
+        tracing::warn!("UDP: il locatore e' vuoto nelle impostazioni di Aurora (Generali › Mio locatore): GridTracker non sapra' dove sei");
     }
     let mut emitter_config = udp_emitter::EmitterConfig::jtdx(settings.targets.clone());
     emitter_config.destinations = settings.destinations.clone();
@@ -4292,6 +4302,11 @@ mod tests {
         assert_eq!(next.destinations.len(), 1, "solo chi vuole il flusso binario o il Logged ADIF");
         assert_eq!(next.destinations[0].multicast, Some(udp_emitter::Multicast { ttl: 3, interface: None }));
         assert_eq!(udp_settings(&c, Some(&store), "K1ABC", "FN42"), next, "senza modifiche non cambia: niente riavvii inutili");
+        // il locatore scritto dopo l'avvio arriva allo Status (GridTracker): vale quello delle impostazioni, non quello passato all'avvio
+        let spoken: std::collections::BTreeMap<String, String> = [("MyCall", "F4LHL"), ("MyGrid", "JN18du")].iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect();
+        store.update(&spoken).expect("valido");
+        let live = udp_settings(&c, Some(&store), "", "");
+        assert_eq!((live.call.as_str(), live.grid.as_str()), ("F4LHL", "JN18du"));
         std::fs::remove_dir_all(&dir).ok();
     }
 
