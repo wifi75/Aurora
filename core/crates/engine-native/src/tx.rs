@@ -1394,6 +1394,14 @@ impl<P: TxPort + ?Sized> TxDriver<P> {
             self.opts.split_active = split_now;
             self.seq.set_options(self.opts.clone());
         }
+        // l'RR73 di una riga doppia «A RR73; B <DX> -nn»: il DX ha gia' passato a un altro, il nostro 73 non serve (#254)
+        for (text, _, _) in decoded {
+            if qso_native::message::split_fox(text).is_some()
+                && let Some(fox) = crate::features::fox_sender(text)
+            {
+                self.seq.note_combined_rr73(&fox, slot);
+            }
+        }
         self.seq.on_decodes_at(slot, &list, Some(now_s));
         let mut qsos = self.collect_events(slot_start_ms, dial_hz, band, &mut log);
         self.wait_features(slot, decoded, now_s, &mut log);
@@ -2779,6 +2787,28 @@ mod tests {
             all.extend(q);
         }
         assert!(all.iter().any(|q| q.call == "KH1/KH7Z"), "{all:?}");
+    }
+
+    /// Issue #254 (Pere, EA3CUU): l'RR73 arriva dentro la riga doppia di una Fox («IU3ABC RR73; W9XYZ <K1ABC> -08»): la stazione ha gia' passato
+    /// a un altro e il nostro 73 non serve. Con un RR73 normale il 73 parte come sempre.
+    #[test]
+    fn no_73_after_an_rr73_in_a_fox_line_but_the_usual_73_after_a_plain_rr73() {
+        for (rr73, wants_73) in [("IU3ABC K1ABC RR73", true), ("IU3ABC RR73; W9XYZ <K1ABC> -08", false)] {
+            let (mut d, port, _controls) = driver();
+            d.handle(TxCommand::SetDx { call: Some("K1ABC".into()), grid: None, generate: true }, BASE + 1.0);
+            d.handle(TxCommand::Enable(true), BASE + 1.5);
+            d.after_slot(SLOT_MS, &[], BASE + 14.2, 14_074_000, "20m");
+            for (slot, text) in [(SLOT_MS + 15_000, ""), (SLOT_MS + 30_000, "IU3ABC K1ABC -08"), (SLOT_MS + 45_000, "")] {
+                let list: Vec<(String, i32, u32)> = if text.is_empty() { Vec::new() } else { vec![(text.to_string(), -10, 1500)] };
+                d.after_slot(slot, &list, slot as f64 / 1000.0 + 14.2, 14_074_000, "20m");
+            }
+            let before = port.requests.lock().expect("richieste").len();
+            d.after_slot(SLOT_MS + 60_000, &[(rr73.to_string(), -10, 1500)], (SLOT_MS + 60_000) as f64 / 1000.0 + 14.2, 14_074_000, "20m");
+            d.after_slot(SLOT_MS + 75_000, &[], (SLOT_MS + 75_000) as f64 / 1000.0 + 14.2, 14_074_000, "20m");
+            let sent: Vec<String> = port.requests.lock().expect("richieste")[before..].iter().flat_map(decode_request).collect();
+            let sent_73 = sent.iter().any(|t| t.starts_with("K1ABC IU3ABC") && t.ends_with(" 73"));
+            assert_eq!(sent_73, wants_73, "{rr73}: {sent:?}");
+        }
     }
 
     /// Issue #92: quando Aurora smette da sola di trasmettere perche' il DX ha risposto a un'altra stazione, l'avviso lo dice; Abilita Tx lo toglie.

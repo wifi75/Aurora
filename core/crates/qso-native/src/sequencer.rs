@@ -72,6 +72,9 @@ pub struct Sequencer {
     rrr_repeats: u32,
     /// Periodi saltati dopo il nostro RR73 (gia' a log) aspettando il suo 73 o un suo R+rapporto ripetuto (vedi `Status::Srr73`).
     rr73_waits: u32,
+    /// La stazione che in questo periodo ha mandato il suo RR73 dentro la riga doppia «A RR73; B <DX> -nn» (una Fox o chi lavora come lei): ha gia'
+    /// passato al chiamante dopo e il nostro 73 non gli serve (segnalazione di Pere EA3CUU, #254). `(nominativo base, periodo)`.
+    combined_rr73: Option<(String, Slot)>,
     /// L'ultimo periodo contato in `rr73_waits` (una volta sola per periodo).
     rr73_wait_slot: Option<Slot>,
     /// In questo periodo non si trasmette: si aspetta la risposta al nostro RR73.
@@ -187,6 +190,7 @@ impl Sequencer {
         Ok(Sequencer {
             rrr_repeats: 0,
             rr73_waits: 0,
+            combined_rr73: None,
             rr73_wait_slot: None,
             hold_slot: false,
             rr73_repeat_from: None,
@@ -952,6 +956,12 @@ impl Sequencer {
     /// Un messaggio libero e' partito (o sta per partire): con AutoSeq acceso e un testo che non e' un 73 (nessuna delle prime quattro parole
     /// e' `73`, `TNX`, `TKS` o `TU`) JTDX spegne AutoSeq e lo riaccende alla generazione dei messaggi successiva (`m_FTsetAutoSeqOff`,
     /// `m_wasAutoSeq`, `isAutoSeq73`).
+    /// Il periodo `slot` porta l'RR73 di `call` dentro una riga doppia «A RR73; B <call> -nn»: chi lo riceve non risponde col 73, perche' `call` e' gia'
+    /// passata al chiamante dopo (come un Hound, il QSO si registra e ci si ferma). Va detto prima di `on_decodes_at` di quel periodo.
+    pub fn note_combined_rr73(&mut self, call: &str, slot: Slot) {
+        self.combined_rr73 = Some((base_call(call), slot));
+    }
+
     pub fn note_free_text(&mut self, text: &str) {
         if self.opts.auto_seq && !self.auto_seq_suspended && !is_autoseq_73(text) {
             self.auto_seq_suspended = true;
@@ -1410,11 +1420,18 @@ impl Sequencer {
                 }
                 Status::Rrr => self.txb(5),
                 Status::Rrr73 => {
-                    if !hound {
+                    // l'RR73 arrivato nella riga doppia di una Fox vale come per un Hound: niente 73, il QSO e' chiuso (#254)
+                    let combined = self.combined_rr73.as_ref().is_some_and(|(c, sl)| *c == base_call(&self.his_call) && *sl == self.cur_slot);
+                    if !hound && !combined {
                         self.txb(5);
                     } else {
-                        // fine di un QSO con una spedizione: si registra e si ferma
-                        self.log_qso(self.cur_slot, self.cur_slot.start_s(self.mode));
+                        // fine di un QSO con una spedizione: si registra e si ferma. Nel caso nuovo della riga doppia in modo normale il QSO puo' essere gia'
+                        // a log (di solito si registra mentre parte il 73): non si registra due volte
+                        let now = self.cur_slot.start_s(self.mode);
+                        let logged = combined && !hound && self.last_logged.as_ref().is_some_and(|(c, t)| *c == self.his_call && (now - *t).abs() <= self.mode.period_s().floor() * 2.0);
+                        if !logged {
+                            self.log_qso(self.cur_slot, now);
+                        }
                         if self.enabled || self.rx_transmitting {
                             self.halt_tx_reason(StopReason::QsoFinished);
                         }
