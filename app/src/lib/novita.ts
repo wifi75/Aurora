@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.49',
+    released: '2026-12-28T20:00:00Z',
+    kind: 'new',
+    title: [
+      "CW con DTR/RTS, spettro radio dell'RTL-SDR e correzioni",
+      "CW on DTR/RTS, RTL-SDR radio spectrum and fixes",
+      "CW über DTR/RTS, Funkspektrum des RTL-SDR und Korrekturen",
+      "CW par DTR/RTS, spectre radio du RTL-SDR et corrections",
+      "CW por DTR/RTS, espectro de radio del RTL-SDR y correcciones",
+      "CW por DTR/RTS, espectro de rádio do RTL-SDR e correções",
+    ],
+    text: [
+      "Nuova uscita CW «Linea DTR/RTS di una porta» per chi comanda il tasto della radio con una porta COM (solo Windows, #250). Satelliti: spettro radio largo dell'RTL-SDR, facoltativo e spento di fabbrica (#191). «Bande aperte» si può nascondere da Impostazioni › Aspetto e avvisi › Finestre. Dopo l'RR73 di una Fox non parte più il 73 (#254). In «Aggiungi QSO» ci sono anche le bande alte, come il 13cm del QO-100 (#253), e la banda si sceglie dalla frequenza. GridTracker riceve sempre il locatore attuale.",
+      "New CW output «DTR/RTS line of a port» for those who key the radio through a COM port (Windows only, #250). Satellites: optional wide RTL-SDR radio spectrum, off by default (#191). «Open bands» can be hidden from Settings › Appearance and alerts › Windows. After the RR73 of a Fox line the 73 is no longer sent (#254). «Add QSO» now has the high bands too, like 13cm for QO-100 (#253), and the band is picked from the frequency. GridTracker always gets your current locator.",
+      "Neuer CW-Ausgang „DTR/RTS-Leitung eines Ports“ für alle, die das Funkgerät über einen COM-Port tasten (nur Windows, #250). Satelliten: optionales breites Funkspektrum des RTL-SDR, standardmäßig aus (#191). „Offene Bänder“ lässt sich unter Einstellungen › Darstellung und Hinweise › Fenster ausblenden. Nach dem RR73 einer Fox-Zeile wird kein 73 mehr gesendet (#254). „QSO hinzufügen“ kennt jetzt auch die hohen Bänder, etwa 13cm für QO-100 (#253), und das Band wird aus der Frequenz gewählt. GridTracker bekommt immer den aktuellen Locator.",
+      "Nouvelle sortie CW « Ligne DTR/RTS d’un port » pour ceux qui manipulent la radio par un port COM (Windows seulement, #250). Satellites : spectre radio large du RTL-SDR, facultatif et désactivé par défaut (#191). « Bandes ouvertes » peut être masqué dans Réglages › Apparence et alertes › Fenêtres. Après le RR73 d’une ligne Fox, le 73 n’est plus envoyé (#254). « Ajouter un QSO » propose aussi les bandes hautes, comme le 13cm du QO-100 (#253), et la bande se choisit d’après la fréquence. GridTracker reçoit toujours votre locator actuel.",
+      "Nueva salida CW «Línea DTR/RTS de un puerto» para quien manipula la radio con un puerto COM (solo Windows, #250). Satélites: espectro de radio ancho del RTL-SDR, opcional y desactivado de fábrica (#191). «Bandas abiertas» se puede ocultar en Ajustes › Aspecto y avisos › Ventanas. Tras el RR73 de una línea Fox ya no se envía el 73 (#254). «Añadir QSO» incluye ahora las bandas altas, como 13cm del QO-100 (#253), y la banda se elige según la frecuencia. GridTracker recibe siempre su locator actual.",
+      "Nova saída CW «Linha DTR/RTS de uma porta» para quem manipula o rádio por uma porta COM (só Windows, #250). Satélites: espectro de rádio largo do RTL-SDR, opcional e desligado de origem (#191). «Bandas abertas» pode ser ocultada em Definições › Aspeto e avisos › Janelas. Depois do RR73 de uma linha Fox deixa de ser enviado o 73 (#254). «Adicionar QSO» tem agora as bandas altas, como 13cm do QO-100 (#253), e a banda escolhe-se pela frequência. O GridTracker recebe sempre o seu locator atual.",
+    ],
+  },
+  {
     version: '1.6.48',
     released: '2026-12-27T15:03:56Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Nouvelle option « Répondre aussi aux stations qui terminent un QSO (73 / RR73 comme un CQ) », désactivée d’origine : une station qui termine son QSO avec une autre par 73 ou RR73 est libre et les Automatismes lui répondent avec les mêmes règles que pour les CQ. Jamais à une station qui termine avec vous, jamais après un RRR. Dans Paramètres › Modes › FT8 · FT4 › Automatismes et dans le menu du clic droit sur la touche Auto (#214).",
       "Nueva opción «Responder también a quien cierra un QSO (73 / RR73 como un CQ)», desactivada de fábrica: una estación que cierra su QSO con otra con 73 o RR73 está libre y las Automatizaciones le responden con las mismas reglas que a los CQ. Nunca a quien cierra contigo, nunca tras un RRR. En Ajustes › Modos › FT8 · FT4 › Automatizaciones y en el menú del clic derecho sobre la tecla Auto (#214).",
       "Nova opção «Responder também a quem fecha um QSO (73 / RR73 como um CQ)», desligada de fábrica: uma estação que fecha o QSO com outra com 73 ou RR73 está livre e os Automatismos respondem-lhe com as mesmas regras dos CQ. Nunca a quem fecha contigo, nunca depois de um RRR. Em Definições › Modos › FT8 · FT4 › Automatismos e no menu do clique direito na tecla Auto (#214).",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'new',
-    title: [
-      "Log: conferme aggiornate dall’ADIF",
-      "Log: confirmations updated from ADIF",
-      "Log: Bestätigungen aus ADIF aktualisieren",
-      "Log : confirmations mises à jour depuis l’ADIF",
-      "Log: confirmaciones actualizadas desde el ADIF",
-      "Log: confirmações atualizadas a partir do ADIF",
-    ],
-    text: [
-      "Nell’importazione di un file ADIF, la nuova casella «Aggiorna le conferme dei QSO già presenti» (spenta di fabbrica) dà ai QSO già nel log le conferme ricevute del file (QSL di carta, eQSL, LoTW, QRZ.com) che il log non ha. Nessuna conferma viene mai tolta e il messaggio finale dice in quanti QSO sono state aggiornate (#213).",
-      "When importing an ADIF file, the new box “Update the confirmations of QSOs already present” (off by default) gives the QSOs already in the log the received confirmations from the file (paper QSL, eQSL, LoTW, QRZ.com) that the log does not have. No confirmation is ever removed and the final message says in how many QSOs they were updated (#213).",
-      "Beim Import einer ADIF-Datei gibt das neue Kästchen „Bestätigungen vorhandener QSOs aktualisieren“ (ab Werk aus) den QSOs, die schon im Log sind, die empfangenen Bestätigungen der Datei (Papier-QSL, eQSL, LoTW, QRZ.com), die das Log noch nicht hat. Keine Bestätigung wird je entfernt, und die Abschlussmeldung sagt, in wie vielen QSOs sie aktualisiert wurden (#213).",
-      "À l’importation d’un fichier ADIF, la nouvelle case « Mettre à jour les confirmations des QSO déjà présents » (désactivée d’origine) donne aux QSO déjà dans le log les confirmations reçues du fichier (QSL papier, eQSL, LoTW, QRZ.com) que le log n’a pas. Aucune confirmation n’est jamais retirée et le message final indique dans combien de QSO elles ont été mises à jour (#213).",
-      "Al importar un archivo ADIF, la nueva casilla «Actualizar las confirmaciones de los QSO ya presentes» (desactivada de fábrica) da a los QSO que ya están en el log las confirmaciones recibidas del archivo (QSL de papel, eQSL, LoTW, QRZ.com) que el log no tiene. Nunca se quita ninguna confirmación y el mensaje final dice en cuántos QSO se han actualizado (#213).",
-      "Ao importar um ficheiro ADIF, a nova caixa «Atualizar as confirmações dos QSO já presentes» (desligada de fábrica) dá aos QSO que já estão no log as confirmações recebidas do ficheiro (QSL de papel, eQSL, LoTW, QRZ.com) que o log não tem. Nunca se tira nenhuma confirmação e a mensagem final diz em quantos QSO foram atualizadas (#213).",
     ],
   },
 ];

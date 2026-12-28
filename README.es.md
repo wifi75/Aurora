@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.48: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.49: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.49**: CW por la línea DTR o RTS de un puerto COM (Windows, #250); espectro de radio ancho del RTL-SDR, opcional, en Satélites (#191); «Bandas abiertas» se puede ocultar (Ajustes › Aspecto y avisos › Ventanas); sin 73 tras el RR73 de una línea Fox (#254); Añadir QSO incluye ahora las bandas altas como 13cm del QO-100 (#253); GridTracker recibe siempre su locator actual.
 - **1.6.48**: SSTV: la sintonía automática (AFC) solo se mueve con buenos pulsos de sincronismo, así con señales débiles o con desvanecimiento ya no se desliza unos +100 Hz durante una imagen (#244).
 - **1.6.47**: disposiciones de las ventanas con nombre: botones de color en la barra y gestión en los Ajustes (#247, opcional); Linux lleva ahora el mismo Hamlib que Windows, compilado desde el código oficial, así aparecen las radios recientes como la FTX-1 (#246); nueva opción «Escribir en el log solo la frecuencia de la radio» (#248, desactivada de fábrica).
 - **1.6.46**: Satélites: nueva tarjeta Espectro con el audio recibido (#191); macros: `<ACQDELAY:8s>` con la «s» y nombres de macro con cualquier mayúscula o minúscula (#245); país y distancia legibles con el tinte completo.
