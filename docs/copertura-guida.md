@@ -944,7 +944,7 @@ Le voci `p-…` sono in `app/src/i18n/guide-pagine.ts` (export `GUIDE_PAGINE`). 
 | Pagina Log: filtri Nominativo, Dal, Al, Banda, Modo, Togli i filtri | Barra in alto › Log | p-logpage, log |
 | Pagina Log: selezione (casella, Seleziona tutti, Nessuno), conteggio | Log | p-logpage, logpanel |
 | Pagina Log: colonne, Modifica, Mostra altri | Log | p-logpage |
-| Pagina Log: Salva ADIF, Scarica ADIF, Salva Cabrillo | Log | p-logpage, logpanel |
+| Pagina Log: Salva ADIF, Scarica ADIF, Salva Cabrillo, casella «PSK31/PSK63 nel campo MODE (per EasyLog)» | Log | p-logpage, logpanel |
 | Pagina Log: Elimina selezionati, Svuota il log | Log | p-logpage |
 | Pagina Log: Aggiungi QSO (modulo) | Log | p-logpage |
 | Pagina Log: ← Stazione | Log | p-logpage |

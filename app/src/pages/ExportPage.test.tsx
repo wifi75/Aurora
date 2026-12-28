@@ -75,8 +75,21 @@ describe('ExportPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Seleziona tutti' }));
     expect(await screen.findByText('3 selezionati su 3 mostrati (3 nel log)')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Salva ADIF…' }));
-    expect(vi.mocked(saveLogAdif)).toHaveBeenCalledWith({ all: true }, 'adif');
+    expect(vi.mocked(saveLogAdif)).toHaveBeenCalledWith({ all: true }, 'adif', false);
     await waitFor(() => expect(vi.mocked(toast)).toHaveBeenCalledWith('Salvati 3 QSO in C:\\log\\aurora.adi', 'ok'));
+  });
+
+  it('writes PSK31/PSK63 in the MODE field only when the box for EasyLog is ticked (off by default)', async () => {
+    vi.mocked(getLogQsos).mockResolvedValue(LOG);
+    vi.mocked(saveLogAdif).mockResolvedValue({ ok: true, cancelled: false, path: 'C:\\log\\aurora.adi', count: 3 });
+    show();
+    await screen.findByText('K1ABC');
+    const box = screen.getByRole('checkbox', { name: /PSK31\/PSK63 nel campo MODE/ });
+    expect(box).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Seleziona tutti' }));
+    await userEvent.click(box);
+    await userEvent.click(screen.getByRole('button', { name: 'Salva ADIF…' }));
+    expect(vi.mocked(saveLogAdif)).toHaveBeenCalledWith({ all: true }, 'adif', true);
   });
 
   it('saves only the chosen QSOs and tells when the save is cancelled', async () => {

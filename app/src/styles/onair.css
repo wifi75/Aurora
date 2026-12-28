@@ -8537,3 +8537,10 @@ html[data-theme='light'] .freq-picker-menu.glass {
   right: 0.4rem;
   transform: translateY(-50%);
 }
+
+.export-flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}

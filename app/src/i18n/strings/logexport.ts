@@ -67,6 +67,22 @@ export const logExportStrings = {
     'Guarda los QSO elegidos en Cabrillo 3.0 (frecuencia, fecha, hora, informe y locator enviados y recibidos). Para un concurso con sus reglas usa la página Contest.',
     'Guarda os QSO escolhidos em Cabrillo 3.0 (frequência, data, hora, relatório e locator enviados e recebidos). Para um concurso com as suas regras usa a página Contest.',
   ],
+  'exp.flatPsk': [
+    'PSK31/PSK63 nel campo MODE (per EasyLog)',
+    'PSK31/PSK63 in the MODE field (for EasyLog)',
+    'PSK31/PSK63 im Feld MODE (für EasyLog)',
+    'PSK31/PSK63 dans le champ MODE (pour EasyLog)',
+    'PSK31/PSK63 en el campo MODE (para EasyLog)',
+    'PSK31/PSK63 no campo MODE (para o EasyLog)',
+  ],
+  'exp.flatPskTip': [
+    'Per i programmi di log che non leggono il sottomodo (per esempio EasyLog5): scrive PSK31, PSK63 o PSK125 direttamente in MODE invece di MODE=PSK + SUBMODE. Il file così non è ADIF valido per LoTW, Club Log o QRZ: usalo solo per questi programmi. Spenta di fabbrica.',
+    'For logging programs that do not read the submode (for example EasyLog5): writes PSK31, PSK63 or PSK125 directly in MODE instead of MODE=PSK + SUBMODE. A file made this way is not valid ADIF for LoTW, Club Log or QRZ: use it only for those programs. Off by default.',
+    'Für Logprogramme, die den Submode nicht lesen (zum Beispiel EasyLog5): schreibt PSK31, PSK63 oder PSK125 direkt in MODE statt MODE=PSK + SUBMODE. Eine so erstellte Datei ist für LoTW, Club Log oder QRZ kein gültiges ADIF: nur für diese Programme verwenden. Standardmäßig aus.',
+    'Pour les logiciels de log qui ne lisent pas le sous-mode (par exemple EasyLog5) : écrit PSK31, PSK63 ou PSK125 directement dans MODE au lieu de MODE=PSK + SUBMODE. Un fichier ainsi fait n’est pas un ADIF valide pour LoTW, Club Log ou QRZ : à utiliser seulement pour ces logiciels. Désactivé par défaut.',
+    'Para programas de log que no leen el submodo (por ejemplo EasyLog5): escribe PSK31, PSK63 o PSK125 directamente en MODE en lugar de MODE=PSK + SUBMODE. Un archivo así no es ADIF válido para LoTW, Club Log o QRZ: úsalo solo para esos programas. Desactivada de fábrica.',
+    'Para programas de registo que não leem o submodo (por exemplo o EasyLog5): escreve PSK31, PSK63 ou PSK125 diretamente em MODE em vez de MODE=PSK + SUBMODE. Um ficheiro assim não é ADIF válido para o LoTW, Club Log ou QRZ: usa-o só para esses programas. Desligada de origem.',
+  ],
   'exp.save': ['Salva ADIF…', 'Save ADIF…', 'ADIF speichern…', 'Enregistrer ADIF…', 'Guardar ADIF…', 'Guardar ADIF…'],
   'exp.saveTip': [
     'Apre la finestra di Windows per scegliere cartella e nome del file, poi salva i QSO selezionati.',

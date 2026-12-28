@@ -53,6 +53,8 @@ export function ExportPage() {
   const [filter, setFilter] = useState<ExportFilter>(NO_FILTER);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
+  /** «MODE=PSK31» al posto di «MODE=PSK + SUBMODE» per i programmi che non leggono il sottomodo (EasyLog5). Spenta di fabbrica. */
+  const [flatPsk, setFlatPsk] = useState(false);
   const [adding, setAdding] = useState(false);
   // il QSO aperto nella finestra di correzione (doppio clic sulla riga o pulsante «Modifica»)
   const [editing, setEditing] = useState<LogQso | null>(null);
@@ -153,7 +155,7 @@ export function ExportPage() {
     }
     setBusy(true);
     try {
-      const r = await saveLogAdif(everything ? { all: true } : { ids: [...selected] }, format);
+      const r = await saveLogAdif(everything ? { all: true } : { ids: [...selected] }, format, flatPsk);
       if (r.cancelled) toast(t('exp.cancelled'), 'info');
       else toast(t('exp.saved', { n: r.count, path: r.path }), 'ok');
     } catch (error) {
@@ -379,6 +381,9 @@ export function ExportPage() {
             <button type="button" className="glass export-danger" title={t('exp.clearLogTip')} disabled={busy} onClick={() => void remove(true)}>
               {t('exp.clearLog')}
             </button>
+            <label className="export-flat" title={t('exp.flatPskTip')}>
+              <input type="checkbox" checked={flatPsk} onChange={(e) => setFlatPsk(e.target.checked)} /> {t('exp.flatPsk')}
+            </label>
             {log.data?.save_dialog ? (
               <>
                 <button type="button" className="glass export-save" title={t('exp.saveCbrTip')} disabled={busy || selected.size === 0} onClick={() => void save('cabrillo')}>
@@ -391,7 +396,7 @@ export function ExportPage() {
             ) : selected.size > 0 ? (
               <a
                 className="glass glass--on export-save"
-                href={logExportUrl(undefined, undefined, everything ? undefined : selected)}
+                href={logExportUrl(undefined, undefined, everything ? undefined : selected, flatPsk)}
                 download={`aurora_log_${today}.adi`}
                 title={t('exp.downloadTip')}
                 onClick={() => toast(t('exp.downloaded', { n: selected.size }), 'ok')}

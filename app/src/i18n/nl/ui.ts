@@ -2707,6 +2707,8 @@ export const NL_UI: Record<string, string> = {
   "exp.f.state": "Staat (VS)",
   "exp.f.time": "Tijd",
   "exp.failed": "Bestand niet opgeslagen: {why}",
+  "exp.flatPsk": "PSK31/PSK63 in het veld MODE (voor EasyLog)",
+  "exp.flatPskTip": "Voor logprogramma’s die de submode niet lezen (bijvoorbeeld EasyLog5): schrijft PSK31, PSK63 of PSK125 direct in MODE in plaats van MODE=PSK + SUBMODE. Een zo gemaakt bestand is geen geldig ADIF voor LoTW, Club Log of QRZ: gebruik het alleen voor deze programma’s. Standaard uit.",
   "exp.from": "Van",
   "exp.help": "Kies de QSO’s uit het interne logboek van Aurora om als ADIF-bestand op te slaan (hetzelfde formaat als wsjtx_log.adi van JTDX). Met «ADIF opslaan…» kies je de map en de bestandsnaam. De filters beperken de lijst; alleen de geselecteerde QSO’s worden opgeslagen.",
   "exp.hidden": "{n} geselecteerde worden door de filters verborgen en worden toch opgeslagen.",

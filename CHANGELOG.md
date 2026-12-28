@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Esporta ADIF: «PSK31/PSK63 nel campo MODE (per EasyLog)»** (richiesta di IW8PQ, #251): nella pagina Log (Pagine › Log) c'è una casella nuova, spenta di fabbrica. Se la spunti, PSK31, PSK63, PSK125 e QPSK31 sono scritti direttamente nel campo `MODE` invece di `MODE=PSK` + `SUBMODE`, per i programmi che non leggono il sottomodo (EasyLog5). Il file così non è ADIF valido per LoTW, Club Log o QRZ. Vale per «Salva ADIF…» e per «Scarica ADIF». La Guida (pannello Log) lo spiega.
+
 ## 1.6.49 - 2026-12-28
 
 - **Niente 73 dopo l'RR73 di una Fox** (segnalazione di EA3CUU, #254): quando la stazione lavorata chiude con la riga doppia «TUO RR73; ALTRO <STAZIONE> -12», ha gia' passato al chiamante dopo e il 73 non le serve; prima Aurora lo mandava lo stesso, come dopo un RR73 normale. Ora il QSO si registra e Aurora si ferma, come con Hound; con un RR73 normale il 73 parte come sempre.

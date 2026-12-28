@@ -194,6 +194,37 @@ pub fn adif_mode_fields(mode: &str) -> (String, Option<String>) {
     (mode.to_string(), None)
 }
 
+/// Per i programmi di log che non leggono `SUBMODE` (per esempio EasyLog5, #251): ogni `MODE=PSK` seguito da `SUBMODE=PSK31`, `PSK63`, `PSK125`, `QPSK31`...
+/// diventa `MODE=PSK31` (ecc.) e il `SUBMODE` sparisce. Il file che ne esce NON e' ADIF valido per LoTW, Club Log o QRZ: si usa solo su richiesta.
+/// Si riconosce la coppia come la scrive `jtdx_mode` (`<mode:3>PSK <submode:N>VALORE`, maiuscole o minuscole); il resto del testo non cambia.
+pub fn flatten_psk_submodes(text: &str) -> String {
+    const HEAD: &str = "<mode:3>psk <submode:";
+    let low = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while let Some(rel) = low[at..].find(HEAD) {
+        let start = at + rel;
+        let after = start + HEAD.len();
+        let Some(close) = low[after..].find('>') else { break };
+        let len_end = after + close;
+        let value = low[after..len_end].parse::<usize>().ok().and_then(|n| text.get(len_end + 1..len_end + 1 + n).map(|v| (n, v)));
+        match value {
+            Some((n, v)) if v.to_ascii_uppercase().starts_with("PSK") || v.to_ascii_uppercase().starts_with("QPSK") => {
+                out.push_str(&text[at..start]);
+                // la scritta «mode» resta com'era (maiuscola o minuscola)
+                out.push_str(&format!("<{}:{n}>{v}", &text[start + 1..start + 5]));
+                at = len_end + 1 + n;
+            }
+            _ => {
+                out.push_str(&text[at..after]);
+                at = after;
+            }
+        }
+    }
+    out.push_str(&text[at..]);
+    out
+}
+
 /// Il modo come lo scrive JTDX: i sottomodi ADIF (FT4, Q65, PSK31...) come modo padre con `SUBMODE`, gli altri col proprio nome. Prima solo FT4: PSK31,
 /// PSK63 e Q65 uscivano come `MODE`, che per ADIF 3.1 non e' un modo valido (LoTW, ClubLog e QRZ potevano rifiutarli).
 fn jtdx_mode(out: &mut String, mode: &str, upper: bool) {
@@ -548,6 +579,18 @@ mod tests {
         let r = jtdx_record(&q, &station(), "20261026");
         assert!(r.contains("<QSO_DATE:8>20261026 <TIME_ON:6>123015 <QSO_DATE_OFF:8>20261026 <TIME_OFF:6>123015"), "{r}");
         assert_eq!(utc_datetime(1_792_860_405_000), ("20261024".to_string(), "164645".to_string()));
+    }
+
+    #[test]
+    fn flat_psk_writes_the_psk_mode_in_the_mode_field_for_programs_that_ignore_submode() {
+        use super::flatten_psk_submodes;
+        let rec = " <call:5>F1PWS <mode:3>PSK <submode:5>PSK63 <rst_sent:3>599 <eor>\n <call:4>DL1X <mode:3>FT8 <eor>\n <call:4>G0AB <mode:3>PSK <submode:5>PSK31 <eor>\n";
+        let out = flatten_psk_submodes(rec);
+        assert_eq!(out, " <call:5>F1PWS <mode:5>PSK63 <rst_sent:3>599 <eor>\n <call:4>DL1X <mode:3>FT8 <eor>\n <call:4>G0AB <mode:5>PSK31 <eor>\n");
+        assert_eq!(flatten_psk_submodes(" <MODE:3>PSK <SUBMODE:6>QPSK31 <EOR>"), " <MODE:6>QPSK31 <EOR>", "maiuscole");
+        assert_eq!(flatten_psk_submodes(" <mode:4>MFSK <submode:3>FT4 <eor>"), " <mode:4>MFSK <submode:3>FT4 <eor>", "gli altri modi non cambiano");
+        assert_eq!(flatten_psk_submodes(" <mode:3>PSK <eor>"), " <mode:3>PSK <eor>", "PSK senza sottomodo resta com'e'");
+        assert_eq!(flatten_psk_submodes(""), "");
     }
 
     #[test]

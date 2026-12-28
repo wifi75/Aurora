@@ -3250,6 +3250,8 @@ struct ExportParams {
     from: Option<String>,
     to: Option<String>,
     ids: Option<String>,
+    /// `1`: PSK31/PSK63/PSK125 scritti nel campo `MODE` (per programmi che non leggono `SUBMODE`, come EasyLog5; non e' ADIF valido per LoTW).
+    flat_psk: Option<String>,
 }
 
 /// `AAAAMMGG` o `AAAA-MM-GG` -> `AAAAMMGG`; vuoto = nessun limite; altro = `None` (data non valida).
@@ -3477,6 +3479,7 @@ async fn log_export(State(state): State<AppState>, _: Authed, axum::extract::Que
     let (from, to) = export_range(p.from.as_deref(), p.to.as_deref())?;
     let ids = export_ids(p.ids.as_deref())?;
     let (text, count) = export_text(&state, from, to, ids).await?;
+    let text = if matches!(p.flat_psk.as_deref(), Some("1" | "true")) { logbook::adif::flatten_psk_submodes(&text) } else { text };
     let mut resp = text.into_response();
     let h = resp.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"));
@@ -3500,6 +3503,9 @@ struct ExportSaveBody {
     /// `cabrillo` per il Cabrillo 3.0 generico; altrimenti ADIF.
     #[serde(default)]
     format: Option<String>,
+    /// PSK31/PSK63/PSK125 scritti nel campo `MODE` invece di `MODE=PSK` + `SUBMODE` (per EasyLog5 e simili; non e' ADIF valido per LoTW, Club Log, QRZ).
+    #[serde(default)]
+    flat_psk: bool,
 }
 
 /// Toglie il segno «finestra aperta» anche se la richiesta si interrompe a meta'.
@@ -3530,6 +3536,7 @@ async fn log_export_save(State(state): State<AppState>, _: Authed, Peer(peer): P
     };
     let cabrillo = body.format.as_deref() == Some("cabrillo");
     let (text, count) = if cabrillo { cabrillo_text(&state, from, to, ids).await? } else { export_text(&state, from, to, ids).await? };
+    let text = if body.flat_psk && !cabrillo { logbook::adif::flatten_psk_submodes(&text) } else { text };
     let ext = if cabrillo { "log" } else { "adi" };
     if count == 0 {
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "empty_export"));

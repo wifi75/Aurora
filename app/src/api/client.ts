@@ -1942,8 +1942,9 @@ export function compactIds(ids: Iterable<number>): string {
 }
 
 /** L'indirizzo da cui si scarica il log interno come file ADIF (`from` e `to` come `AAAA-MM-GG`, facoltativi; `ids` = solo quei QSO). */
-export function logExportUrl(from?: string, to?: string, ids?: Iterable<number>): string {
+export function logExportUrl(from?: string, to?: string, ids?: Iterable<number>, flatPsk = false): string {
   const p = new URLSearchParams();
+  if (flatPsk) p.set('flat_psk', '1');
   if (from) p.set('from', from);
   if (to) p.set('to', to);
   if (ids) p.set('ids', compactIds(ids));
@@ -2153,8 +2154,8 @@ export async function saveFileAs(name: string, text: string): Promise<FileSaveRe
 export type LogSaveResult = { ok: true; cancelled: true } | { ok: true; cancelled: false; path: string; count: number };
 
 /** Salva i QSO scelti (o tutti) con la finestra «Salva con nome» del programma Windows. */
-export async function saveLogAdif(choice: { ids: number[] } | { all: true }, format: 'adif' | 'cabrillo' = 'adif'): Promise<LogSaveResult> {
-  return (await (await request('/log/export-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...choice, format }) })).json()) as LogSaveResult;
+export async function saveLogAdif(choice: { ids: number[] } | { all: true }, format: 'adif' | 'cabrillo' = 'adif', flatPsk = false): Promise<LogSaveResult> {
+  return (await (await request('/log/export-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...choice, format, ...(flatPsk ? { flat_psk: true } : {}) }) })).json()) as LogSaveResult;
 }
 
 /** Un conteggio per voce (banda, modo o servizio di conferma). */
