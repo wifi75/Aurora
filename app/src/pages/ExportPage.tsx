@@ -6,7 +6,7 @@ import { addLogQso, ApiError, deleteLogQsos, getLogQsos, logExportUrl, saveLogAd
 import { askConfirm } from '../components/ConfirmHost';
 import { BANDS_FOR_ADD, LogEditDialog, MODE_GROUPS, normalizeState, QslField, StateField, validState } from '../components/LogEditDialog';
 import { localeOf, useLang, useT } from '../i18n';
-import { BAND_NAMES } from '../lib/format';
+import { BAND_NAMES, bandOf } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Help } from '../settings/layout';
 import { coreText } from '../lib/coreText';
@@ -494,7 +494,11 @@ export function AddQso({ onDone, onCancel, initial }: { onDone(): void; onCancel
       </label>
       <label>
         {t('exp.f.freq')}
-        <input type="number" min={0} step={0.001} value={q.freq_hz ? q.freq_hz / 1e6 : ''} placeholder="14.074" onChange={(e) => set({ freq_hz: Math.round(Number(e.target.value) * 1e6) || 0 })} />
+        <input type="number" min={0} step={0.001} value={q.freq_hz ? q.freq_hz / 1e6 : ''} placeholder="14.074" onChange={(e) => {
+          const hz = Math.round(Number(e.target.value) * 1e6) || 0;
+          const band = hz ? bandOf(hz) : null;
+          set(band ? { freq_hz: hz, band } : { freq_hz: hz });
+        }} />
       </label>
       <label>
         {t('exp.f.mode')}

@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **Aggiungi QSO: anche le bande alte** (segnalazione di IK5PWJ, #253): il menu «Banda» del modulo per aggiungere o correggere un QSO a mano si fermava a 70cm, e il QO-100 (13cm, 2400,540 MHz) non si poteva registrare. Ora ci sono anche 4m, 1.25m, 33cm, 23cm, 13cm, 9cm, 6cm e 3cm, e scrivendo la frequenza la banda si sceglie da sola (per esempio 2400.540 diventa 13cm).
+
 - **GridTracker: il locatore arriva anche se lo scrivi dopo l'avvio** (segnalazione di F4LHL): il nominativo e il locatore mandati a GridTracker nello Status erano quelli di quando Aurora era partita; se li scrivevi o cambiavi con Aurora accesa, GridTracker restava sul valore vuoto (II99, 0° N 0° E) fino al riavvio. Ora valgono sempre quelli delle impostazioni; con il locatore vuoto, il registro di Aurora lo segnala.
 
 - **Cartoline dell'autore piu' leggibili**: quando la cartolina ha una misura scelta, il testo non e' piu' tagliato da una barra di scorrimento (la cartolina cresce quanto serve, e scorre solo un testo piu' lungo dello schermo).

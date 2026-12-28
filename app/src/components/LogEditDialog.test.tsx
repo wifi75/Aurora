@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogQso } from '../api/client';
+import { BANDS_FOR_ADD, freqChange } from './LogEditDialog';
 
 vi.mock('../api/client', async () => {
   const real = await vi.importActual<typeof import('../api/client')>('../api/client');
@@ -264,5 +265,23 @@ describe('AddQso (Aggiungi QSO: pagina Log, pannello Log, Comandi)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Metti a log' }));
     await waitFor(() => expect(vi.mocked(addLogQso)).toHaveBeenCalled());
     expect(vi.mocked(addLogQso).mock.calls[0]?.[0]).toMatchObject({ state: '' });
+  });
+});
+
+describe('bande per aggiungere un QSO (#253)', () => {
+  it('ci sono anche le microonde: QO-100 sta in 13cm', () => {
+    for (const b of ['4m', '1.25m', '23cm', '13cm', '9cm', '6cm', '3cm']) expect(BANDS_FOR_ADD).toContain(b);
+  });
+
+  it('scrivendo la frequenza si sceglie la banda da soli', () => {
+    expect(freqChange('2400.540')).toEqual({ freq: '2400.540', band: '13cm' });
+    expect(freqChange('14,074')).toEqual({ freq: '14,074', band: '20m' });
+    expect(freqChange('1296.2')).toEqual({ freq: '1296.2', band: '23cm' });
+  });
+
+  it('una frequenza fuori dalle bande o vuota lascia la banda com\'e\'', () => {
+    expect(freqChange('')).toEqual({ freq: '' });
+    expect(freqChange('abc')).toEqual({ freq: 'abc' });
+    expect(freqChange('9999.9')).toEqual({ freq: '9999.9' });
   });
 });

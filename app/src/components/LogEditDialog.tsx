@@ -6,6 +6,7 @@ import { changedServices, qslFlagOf, servicesOf } from '../lib/qslServices';
 import { QslServicesEditor } from './QslServicesEditor';
 import { l4Failure, useLog4omDelete } from '../lib/log4omDelete';
 import { useT } from '../i18n';
+import { bandOf } from '../lib/format';
 import { toast } from '../lib/toast';
 import { askConfirm } from './ConfirmHost';
 
@@ -17,7 +18,8 @@ export const MODE_GROUPS: ReadonlyArray<readonly ['exp.mg.digital' | 'exp.mg.voi
   ['exp.mg.other', ['ATV', 'SATELLITE']],
 ];
 
-export const BANDS_FOR_ADD = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm'];
+// anche le bande dei satelliti e delle microonde (QO-100 sta in 13cm): prima la lista si fermava a 70cm (segnalazione di IK5PWJ, #253)
+export const BANDS_FOR_ADD = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '4m', '2m', '1.25m', '70cm', '33cm', '23cm', '13cm', '9cm', '6cm', '3cm'];
 
 /** I valori della finestra, come testo: la frequenza in MHz, la data `AAAA-MM-GG`, l'ora `HH:MM:SS` (UTC). */
 export interface LogEditValues {
@@ -122,6 +124,13 @@ function freqHz(text: string): number | null {
   if (t === '') return 0;
   const mhz = Number(t);
   return Number.isFinite(mhz) && mhz >= 0 && mhz < 1e6 ? Math.round(mhz * 1e6) : null;
+}
+
+/** La frequenza scritta e, se cade in una banda nota, anche la banda (scrivendo 2400.540 si sceglie 13cm da soli). */
+export function freqChange(text: string): { freq: string; band?: string } {
+  const hz = freqHz(text);
+  const band = hz ? bandOf(hz) : null;
+  return band ? { freq: text, band } : { freq: text };
 }
 
 /** Vero se data (`AAAA-MM-GG`) e ora (`HH:MM` o `HH:MM:SS`) esistono davvero (il 30 febbraio no). */
@@ -331,7 +340,7 @@ export function LogEditDialog({ qso, onClose, copyOf4om = false, log4omId }: { q
           </label>
           <label>
             {t('exp.f.freq')}
-            <input inputMode="decimal" aria-label={t('exp.f.freq')} value={v.freq} placeholder="14.074" aria-invalid={errors.includes('freq')} onChange={(e) => set({ freq: e.target.value })} maxLength={12} />
+            <input inputMode="decimal" aria-label={t('exp.f.freq')} value={v.freq} placeholder="14.074" aria-invalid={errors.includes('freq')} onChange={(e) => set(freqChange(e.target.value))} maxLength={12} />
             {problem('freq')}
           </label>
           <label>
