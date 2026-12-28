@@ -1,0 +1,26 @@
+# Controllo che il motore compili anche su Windows (solo a mano, non pubblica niente, non firma niente, non tocca nessuna release).
+# Serve prima di una versione che cambia codice solo-Windows (porte COM, WinKeyer, linea DTR/RTS della CW): il controllo Linux del push
+# lo salta, e l'installatore Windows parte solo a release pubblicata.
+name: Windows controllo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - name: Controllo dei pezzi con codice per Windows
+        working-directory: core
+        run: cargo check -p rig-control -p mode-digi -p sdr-rtl
