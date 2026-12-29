@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.49: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.50: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.50**: Seite Log: optionales Kästchen „PSK31/PSK63 im Feld MODE (für EasyLog)“ für Logprogramme, die den ADIF-Submode nicht lesen (#251).
 - **1.6.49**: CW über die DTR- oder RTS-Leitung eines COM-Ports (Windows, #250); optionales breites Funkspektrum des RTL-SDR bei den Satelliten (#191); „Offene Bänder“ lässt sich ausblenden (Einstellungen › Darstellung und Hinweise › Fenster); kein 73 nach dem RR73 einer Fox-Zeile (#254); „QSO hinzufügen“ kennt jetzt auch die hohen Bänder wie 13cm für QO-100 (#253); GridTracker bekommt immer den aktuellen Locator.
 - **1.6.48**: SSTV: Die automatische Abstimmung (AFC) bewegt sich nur noch mit guten Synchronimpulsen, sodass sie bei schwachen oder schwankenden Signalen während eines Bildes nicht mehr um etwa +100 Hz nach oben wandert (#244).
 - **1.6.47**: Fensteranordnungen mit Namen: farbige Tasten in der Leiste und Verwaltung in den Einstellungen (#247, optional); Linux bringt jetzt dasselbe Hamlib wie Windows, aus dem offiziellen Quelltext gebaut, damit neuere Funkgeräte wie das FTX-1 erscheinen (#246); neue Option „Im Log nur die Frequenz des Funkgeräts eintragen“ (#248, standardmäßig aus).

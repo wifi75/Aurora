@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.50',
+    released: '2026-12-29T00:00:00Z',
+    kind: 'new',
+    title: [
+      "Esporta ADIF per EasyLog",
+      "ADIF export for EasyLog",
+      "ADIF-Export für EasyLog",
+      "Export ADIF pour EasyLog",
+      "Exportar ADIF para EasyLog",
+      "Exportar ADIF para o EasyLog",
+    ],
+    text: [
+      "Nella pagina Log c'è una casella facoltativa, spenta di fabbrica: «PSK31/PSK63 nel campo MODE (per EasyLog)». Per i programmi di log che non leggono il sottomodo ADIF scrive PSK31, PSK63 e PSK125 direttamente in MODE (#251). Il file così non va caricato su LoTW, Club Log o QRZ.",
+      "The Log page has an optional box, off by default: «PSK31/PSK63 in the MODE field (for EasyLog)». For logging programs that do not read the ADIF submode it writes PSK31, PSK63 and PSK125 directly in MODE (#251). A file made this way must not be uploaded to LoTW, Club Log or QRZ.",
+      "Auf der Seite Log gibt es ein optionales Kästchen, standardmäßig aus: „PSK31/PSK63 im Feld MODE (für EasyLog)“. Für Logprogramme, die den ADIF-Submode nicht lesen, schreibt es PSK31, PSK63 und PSK125 direkt in MODE (#251). Eine so erstellte Datei gehört nicht zu LoTW, Club Log oder QRZ.",
+      "La page Log a une case facultative, désactivée par défaut : « PSK31/PSK63 dans le champ MODE (pour EasyLog) ». Pour les logiciels de log qui ne lisent pas le sous-mode ADIF, elle écrit PSK31, PSK63 et PSK125 directement dans MODE (#251). Un fichier ainsi fait ne doit pas aller sur LoTW, Club Log ou QRZ.",
+      "La página Log tiene una casilla opcional, desactivada de fábrica: «PSK31/PSK63 en el campo MODE (para EasyLog)». Para programas de log que no leen el submodo ADIF escribe PSK31, PSK63 y PSK125 directamente en MODE (#251). Un archivo así no debe subirse a LoTW, Club Log ni QRZ.",
+      "A página Log tem uma caixa opcional, desligada de origem: «PSK31/PSK63 no campo MODE (para o EasyLog)». Para programas de registo que não leem o submodo ADIF escreve PSK31, PSK63 e PSK125 diretamente em MODE (#251). Um ficheiro assim não deve ir para o LoTW, Club Log ou QRZ.",
+    ],
+  },
+  {
     version: '1.6.49',
     released: '2026-12-28T16:21:48Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Corrections de bugs mineurs et petites améliorations.",
       "Correcciones de errores menores y pequeñas mejoras.",
       "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.6.25',
-    released: '2026-12-16T20:54:51Z',
-    kind: 'new',
-    title: [
-      "Automazioni: rispondi anche a chi chiude un QSO",
-      "Automations: also answer stations closing a QSO",
-      "Automatiken: auch Stationen antworten, die ein QSO beenden",
-      "Automatismes : répondre aussi à qui termine un QSO",
-      "Automatizaciones: responder también a quien cierra un QSO",
-      "Automatismos: responder também a quem fecha um QSO",
-    ],
-    text: [
-      "Nuova opzione «Rispondi anche a chi chiude un QSO (73 / RR73 come un CQ)», spenta di fabbrica: una stazione che chiude il QSO con un’altra con 73 o RR73 è libera e le Automazioni le rispondono con le stesse regole dei CQ. Mai a chi chiude con te, mai dopo un RRR. In Impostazioni › Modi › FT8 · FT4 › Automazioni e nel menu del tasto destro su Auto (#214).",
-      "New option “Also answer stations closing a QSO (73 / RR73 as a CQ)”, off by default: a station closing its QSO with another with 73 or RR73 is free and the Automations answer it with the same rules as CQs. Never to a station closing with you, never after an RRR. In Settings › Modes › FT8 · FT4 › Automations and in the right-click menu of the Auto key (#214).",
-      "Neue Option „Auch Stationen antworten, die ein QSO beenden (73 / RR73 wie ein CQ)“, ab Werk aus: eine Station, die ihr QSO mit einer anderen mit 73 oder RR73 beendet, ist frei, und die Automatiken antworten ihr mit denselben Regeln wie bei CQ. Nie an eine Station, die mit dir beendet, nie nach einem RRR. In Einstellungen › Betriebsarten › FT8 · FT4 › Automatiken und im Rechtsklickmenü der Auto-Taste (#214).",
-      "Nouvelle option « Répondre aussi aux stations qui terminent un QSO (73 / RR73 comme un CQ) », désactivée d’origine : une station qui termine son QSO avec une autre par 73 ou RR73 est libre et les Automatismes lui répondent avec les mêmes règles que pour les CQ. Jamais à une station qui termine avec vous, jamais après un RRR. Dans Paramètres › Modes › FT8 · FT4 › Automatismes et dans le menu du clic droit sur la touche Auto (#214).",
-      "Nueva opción «Responder también a quien cierra un QSO (73 / RR73 como un CQ)», desactivada de fábrica: una estación que cierra su QSO con otra con 73 o RR73 está libre y las Automatizaciones le responden con las mismas reglas que a los CQ. Nunca a quien cierra contigo, nunca tras un RRR. En Ajustes › Modos › FT8 · FT4 › Automatizaciones y en el menú del clic derecho sobre la tecla Auto (#214).",
-      "Nova opção «Responder também a quem fecha um QSO (73 / RR73 como um CQ)», desligada de fábrica: uma estação que fecha o QSO com outra com 73 ou RR73 está livre e os Automatismos respondem-lhe com as mesmas regras dos CQ. Nunca a quem fecha contigo, nunca depois de um RRR. Em Definições › Modos › FT8 · FT4 › Automatismos e no menu do clique direito na tecla Auto (#214).",
     ],
   },
 ];

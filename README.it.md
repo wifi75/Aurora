@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.49: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.50: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.50**: pagina Log: casella facoltativa «PSK31/PSK63 nel campo MODE (per EasyLog)» per i programmi di log che non leggono il sottomodo ADIF (#251).
 - **1.6.49**: CW con la linea DTR o RTS di una porta COM (Windows, #250); spettro radio largo dell'RTL-SDR, facoltativo, nei Satelliti (#191); «Bande aperte» si può nascondere (Impostazioni › Aspetto e avvisi › Finestre); niente 73 dopo l'RR73 della riga doppia di una Fox (#254); Aggiungi QSO ha anche le bande alte come il 13cm del QO-100 (#253); GridTracker riceve sempre il locatore attuale.
 - **1.6.48**: SSTV: la sintonia automatica (AFC) si muove solo con sincronismi buoni, così con segnali deboli o con evanescenza non scivola più di circa +100 Hz durante un'immagine (#244).
 - **1.6.47**: disposizioni delle finestre con un nome: pulsanti colorati nella barra e gestione nelle Impostazioni (#247, opzionale); Linux porta lo stesso Hamlib di Windows, compilato dal sorgente ufficiale, così compaiono le radio recenti come l'FTX-1 (#246); nuova opzione «Nel log scrivi solo la frequenza della radio» (#248, spenta di fabbrica).
