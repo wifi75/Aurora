@@ -1421,7 +1421,9 @@ impl Sequencer {
                 Status::Rrr => self.txb(5),
                 Status::Rrr73 => {
                     // l'RR73 arrivato nella riga doppia di una Fox vale come per un Hound: niente 73, il QSO e' chiuso (#254)
-                    let combined = self.combined_rr73.as_ref().is_some_and(|(c, sl)| *c == base_call(&self.his_call) && *sl == self.cur_slot);
+                    // (si confronta con il periodo che si sta decodificando e non con `cur_slot`: se la decodifica finisce dopo che la nostra
+                    // trasmissione del periodo seguente e' gia' partita, `cur_slot` e' gia' avanti di uno e il 73 partiva lo stesso, #254)
+                    let combined = self.combined_rr73.as_ref().is_some_and(|(c, sl)| *c == base_call(&self.his_call) && self.decode_started_for == Some(*sl));
                     if !hound && !combined {
                         self.txb(5);
                     } else {

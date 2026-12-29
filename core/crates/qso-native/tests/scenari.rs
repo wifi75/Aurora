@@ -237,6 +237,24 @@ fn full_qso_answering_cq_skip_tx1_as_in_all_txt() {
     );
 }
 
+/// #254 (Pere, 9Y4X): l'RR73 della riga doppia di una Fox arriva con la decodifica che finisce DOPO l'inizio della nostra trasmissione del
+/// periodo seguente (segnale in ritardo, DT 2,3 s): `cur_slot` e' gia' avanti di uno, ma il 73 non deve partire lo stesso.
+#[test]
+fn no_73_after_a_combined_rr73_decoded_after_the_next_tx_has_started() {
+    let mut b = Bench::ft8(opts());
+    b.reply(1, "CQ LZ2KSQ KN23", -12);
+    assert_eq!(b.tx(2).as_deref(), Some("LZ2KSQ IU3ABC JN55"));
+    b.rx(3, &[("IU3ABC LZ2KSQ -07", -9)]);
+    assert_eq!(b.tx(4).as_deref(), Some("LZ2KSQ IU3ABC R-09"));
+    // il periodo 6 e' gia' cominciato (la trasmissione e' partita) quando finisce la decodifica del periodo 5
+    let _ = b.tx(6);
+    b.seq.note_combined_rr73("LZ2KSQ", b.slot(5));
+    b.rx(5, &[("IU3ABC LZ2KSQ RR73", -9)]);
+    let again = b.tx_at(6, 0.9);
+    assert!(!again.is_some_and(|t| t.text.ends_with(" 73")), "dopo l'RR73 della riga doppia il 73 non serve");
+    assert_eq!(b.records().len(), 1, "il QSO e' registrato lo stesso");
+}
+
 /// `process_Auto` RCQ -> Tx1 (senza «Salta Tx1»); RREPORT -> Tx3; RRR73 -> Tx5; `qsohistory.cpp`
 /// `case RRR73`. Il QSO si registra quando parte il 73 (`m_sentFirst73`), non alla ricezione dell'RR73.
 #[test]
