@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.52',
-    released: '2026-12-30T00:00:00Z',
+    released: '2026-12-29T22:44:02Z',
     kind: 'fixed',
     title: [
       "Niente 73 dopo l'RR73 di una Fox",
