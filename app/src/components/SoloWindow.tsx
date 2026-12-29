@@ -6,6 +6,7 @@ import { useT, type Key } from '../i18n';
 import { flushPending } from '../lib/syncSettings';
 import { attach, groupFromUrl, markClosed, restoreGroup, updateGroup, useGroups, type ItemId } from '../lib/detached';
 import { Live } from '../pages/Live';
+import { QrzPhotoCard } from './QrzPhotoCard';
 import { QslManagerPage } from '../pages/QslManagerPage';
 import { PropagationPage } from '../pages/PropagationPage';
 import { RotatorPage } from '../pages/RotatorPage';
@@ -32,6 +33,7 @@ export const ITEM_TITLE: Record<ItemId, Key> = {
   sstv: 'nav.sstv',
   wefax: 'nav.wefax',
   qsl: 'qslm.title',
+  qrzphoto: 'win.qrzphoto',
 };
 
 function Item({ item }: { item: ItemId }) {
@@ -43,6 +45,7 @@ function Item({ item }: { item: ItemId }) {
   if (item === 'sstv') return <SstvPage solo />;
   if (item === 'wefax') return <WefaxPage solo />;
   if (item === 'qsl') return <QslManagerPage solo />;
+  if (item === 'qrzphoto') return <QrzPhotoCard solo />;
   // Bande aperte della Stazione (nella Stazione il suo blocco si chiama `dxmap` per storia, ma staccato e' lei, non la Mappa DX)
   if (item === 'bands') {
     return (

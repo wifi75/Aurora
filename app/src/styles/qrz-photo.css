@@ -75,3 +75,35 @@
   font-size: 0.85em;
   line-height: 1.35;
 }
+
+/* si sposta afferrando la barra del nominativo; ⧉ la porta in una finestra a parte (secondo schermo) */
+.qrz-photo__head--drag {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.qrz-photo__x--first {
+  margin-left: auto;
+}
+
+.qrz-photo__x--first + .qrz-photo__x {
+  margin-left: 0;
+}
+
+/* nella finestra a parte riempie la finestra */
+.qrz-photo--solo {
+  position: static;
+  width: auto;
+  height: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.qrz-photo--solo .qrz-photo__img {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}

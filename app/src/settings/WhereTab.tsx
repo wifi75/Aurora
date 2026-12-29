@@ -7,7 +7,7 @@ import { useRotorCardVisible } from '../components/rotor/RotorCard';
 import { useState } from 'react';
 import { Actions, Group } from './layout';
 
-const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'bands', 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax', 'qsl'];
+const ITEMS: readonly ItemId[] = [...ALL_PANELS, 'bands', 'dxmap', 'propagation', 'display', 'rotator', 'sstv', 'wefax', 'qsl', 'qrzphoto'];
 
 /**
  * Dove sta ogni elemento (Impostazioni › Finestre): nella finestra principale, in una finestra a parte (nuova o accanto a un'altra) o
@@ -43,7 +43,7 @@ export function WhereGroups() {
       }
       return;
     }
-    if (item === 'map' || item === 'dxmap' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax' || item === 'qsl') return;
+    if (item === 'map' || item === 'dxmap' || item === 'propagation' || item === 'display' || item === 'sstv' || item === 'wefax' || item === 'qsl' || item === 'qrzphoto') return;
     if (hidden.includes(item) !== want) {
       const next = toggleHidden(layout, item);
       saveLayout(browserStorage(), next);

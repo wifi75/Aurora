@@ -70,7 +70,7 @@ describe('QrzPhotoCard (#162)', () => {
     vi.mocked(getCallsign).mockResolvedValue({ ...base, subscriber: true, photo_reason: 'no_photo' });
     show();
     expect(await screen.findByRole('status')).toHaveTextContent('QRZ has no photo for IU3ABC');
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: /nascondi|hide/i }));
     expect(screen.queryByRole('status')).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe('QrzPhotoCard (#162)', () => {
     vi.mocked(getCallsign).mockResolvedValue({ ...base, photo_reason: null, photo_reason_hamqth: 'no_hamqth' });
     show();
     expect(await screen.findByRole('status')).toHaveTextContent('HamQTH lookup not configured');
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: /nascondi|hide/i }));
     expect(screen.queryByRole('complementary')).toBeNull();
   });
 
@@ -132,5 +132,14 @@ describe('QrzPhotoCard (#162)', () => {
     show();
     expect(getCallsign).not.toHaveBeenCalled();
     expect(screen.queryByRole('complementary')).toBeNull();
+  });
+});
+
+describe('clampPos', () => {
+  it('keeps a piece of the card inside the screen', async () => {
+    const { clampPos } = await import('./QrzPhotoCard');
+    expect(clampPos({ x: -500, y: -40 }, 220, 300, 1920, 1080)).toEqual({ x: -160, y: 0 });
+    expect(clampPos({ x: 5000, y: 5000 }, 220, 300, 1920, 1080)).toEqual({ x: 1860, y: 1050 });
+    expect(clampPos({ x: 400, y: 300 }, 220, 300, 1920, 1080)).toEqual({ x: 400, y: 300 });
   });
 });
