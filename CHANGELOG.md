@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+## 1.6.51 - 2026-12-29
+
 - **Foto del DX (QRZ.com / HamQTH): si sposta dove vuoi e va sul secondo schermo.** La finestrella con la foto si trascina afferrando la barra del nominativo (la posizione resta salvata e non esce mai dallo schermo); il pulsante ⧉ la porta in una finestra a parte, da mettere sul secondo schermo (come gli altri pannelli: si rimette a posto con ⤓ o da Impostazioni › Finestre › «Dove sta ogni elemento»).
 
 ## 1.6.50 - 2026-12-29

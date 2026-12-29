@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.51',
+    released: '2026-12-29T00:00:00Z',
+    kind: 'new',
+    title: [
+      "La foto del DX si sposta",
+      "The DX photo can be moved",
+      "Das DX-Foto lässt sich verschieben",
+      "La photo du DX se déplace",
+      "La foto del DX se puede mover",
+      "A foto do DX pode ser movida",
+    ],
+    text: [
+      "La finestrella con la foto della stazione in QSO (QRZ.com o HamQTH) si trascina dove vuoi afferrando la barra del nominativo, e Aurora ricorda dove l'hai messa. Il pulsante ⧉ la porta in una finestra a parte, da mettere anche sul secondo schermo.",
+      "The small window with the photo of the station in QSO (QRZ.com or HamQTH) can be dragged anywhere by its callsign bar, and Aurora remembers where you put it. The ⧉ button moves it to a separate window, which you can also place on a second screen.",
+      "Das kleine Fenster mit dem Foto der Gegenstation im QSO (QRZ.com oder HamQTH) lässt sich an der Rufzeichenleiste beliebig verschieben, und Aurora merkt sich die Stelle. Die Taste ⧉ legt es in ein eigenes Fenster, das du auch auf einen zweiten Bildschirm ziehen kannst.",
+      "La petite fenêtre avec la photo de la station en QSO (QRZ.com ou HamQTH) se déplace où l’on veut en la saisissant par la barre de l’indicatif, et Aurora retient sa place. Le bouton ⧉ la met dans une fenêtre séparée, que l’on peut aussi placer sur un deuxième écran.",
+      "La ventanita con la foto de la estación en QSO (QRZ.com o HamQTH) se arrastra donde quieras desde la barra del indicativo, y Aurora recuerda dónde la dejaste. El botón ⧉ la pasa a una ventana aparte, que también puedes poner en la segunda pantalla.",
+      "A janelinha com a foto da estação em QSO (QRZ.com ou HamQTH) arrasta-se para onde quiseres pela barra do indicativo, e o Aurora lembra-se de onde a puseste. O botão ⧉ passa-a para uma janela à parte, que também podes pôr no segundo ecrã.",
+    ],
+  },
+  {
     version: '1.6.50',
     released: '2026-12-29T05:11:57Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Dans le menu de gauche de la réception, sous « Vue », les curseurs « Luminosité » et « Contraste » (de 50 % à 150 %, par défaut 100 %) éclaircissent ou contrastent une image abîmée par le bruit, originale ou nettoyée ; « Rétablir la luminosité » les remet aux valeurs d’origine. Ils ne changent que l’affichage : le décodage et le fichier enregistré restent comme avant. Les valeurs sont mémorisées (#218).",
       "En el menú de la izquierda de la recepción, bajo «Vista», los deslizadores «Brillo» y «Contraste» (de 50% a 150%, de fábrica 100%) aclaran o dan contraste a una imagen estropeada por el ruido, original o limpia; «Restablecer brillo» los devuelve a los valores de fábrica. Solo cambian la vista: la decodificación y el archivo guardado quedan como antes. Los valores se recuerdan (#218).",
       "No menu à esquerda da receção, em «Vista», os cursores «Brilho» e «Contraste» (de 50% a 150%, de origem 100%) clareiam ou dão contraste a uma imagem estragada pelo ruído, original ou limpa; «Repor brilho» repõe os valores de origem. Só mudam a vista: a descodificação e o ficheiro guardado ficam como antes. Os valores são lembrados (#218).",
-    ],
-  },
-  {
-    version: '1.6.26',
-    released: '2026-12-16T22:36:27Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];
