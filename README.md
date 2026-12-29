@@ -55,8 +55,9 @@ Design and development: Tiziano Cassone (IU3WJQ)
 
 ## Status
 
-Version 1.6.51: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
+Version 1.6.52: own multimode engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR and JTTY) with receive and transmit, CAT for all radios and a radio display, plus pages for PSK31/PSK63, RTTY, CW, Olivia, Contestia (and SSB for logging and phone contests), SSTV and Satellites.
 
+- **1.6.52**: no 73 after the RR73 of a Fox line even when the decode finishes late (#254).
 - **1.6.51**: the photo of the station in QSO (QRZ.com / HamQTH) can be dragged anywhere and put in a separate window, also on a second screen.
 - **1.6.50**: Log page: optional box «PSK31/PSK63 in the MODE field (for EasyLog)» for logging programs that do not read the ADIF submode (#251).
 - **1.6.49**: CW through the DTR or RTS line of a COM port (Windows, #250); optional wide RTL-SDR radio spectrum in Satellites (#191); «Open bands» can be hidden (Settings › Appearance and alerts › Windows); no 73 after the RR73 of a Fox line (#254); Add QSO now has the high bands such as 13cm for QO-100 (#253); GridTracker always gets your current locator.

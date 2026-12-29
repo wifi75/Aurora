@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.52',
+    released: '2026-12-30T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "Niente 73 dopo l'RR73 di una Fox",
+      "No 73 after a Fox RR73",
+      "Kein 73 nach dem RR73 einer Fox",
+      "Pas de 73 après le RR73 d’une Fox",
+      "Sin 73 tras el RR73 de una Fox",
+      "Sem 73 depois do RR73 de uma Fox",
+    ],
+    text: [
+      "Quando una Fox ti chiude il QSO con la riga doppia «TUO RR73; ALTRO <FOX> -14», Aurora non manda più il 73 nemmeno se la decodifica finisce in ritardo (segnale con DT alto), come succedeva con 9Y4X (#254).",
+      "When a Fox closes your QSO with the double line «YOURS RR73; OTHER <FOX> -14», Aurora no longer sends the 73 even if the decode finishes late (signal with a high DT), as happened with 9Y4X (#254).",
+      "Schließt eine Fox dein QSO mit der Doppelzeile »DEINS RR73; ANDERE <FOX> -14«, sendet Aurora kein 73 mehr, auch wenn die Dekodierung spät fertig wird (Signal mit hohem DT), wie bei 9Y4X (#254).",
+      "Quand une Fox clôt ton QSO avec la ligne double « TON RR73; AUTRE <FOX> -14 », Aurora n’envoie plus le 73, même si le décodage se termine en retard (signal avec un DT élevé), comme avec 9Y4X (#254).",
+      "Cuando una Fox cierra tu QSO con la línea doble «TU RR73; OTRO <FOX> -14», Aurora ya no envía el 73 ni siquiera si la decodificación termina tarde (señal con DT alto), como pasaba con 9Y4X (#254).",
+      "Quando uma Fox fecha o teu QSO com a linha dupla «TEU RR73; OUTRO <FOX> -14», o Aurora já não envia o 73 mesmo que a descodificação acabe tarde (sinal com DT alto), como acontecia com 9Y4X (#254).",
+    ],
+  },
+  {
     version: '1.6.51',
     released: '2026-12-29T12:55:30Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Corrections de bugs mineurs et petites améliorations.",
       "Correcciones de errores menores y pequeñas mejoras.",
       "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.6.26',
-    released: '2026-12-16T22:36:27Z',
-    kind: 'new',
-    title: [
-      "SSTV: luminosità e contrasto dell’immagine ricevuta",
-      "SSTV: brightness and contrast of the received picture",
-      "SSTV: Helligkeit und Kontrast des empfangenen Bildes",
-      "SSTV : luminosité et contraste de l’image reçue",
-      "SSTV: brillo y contraste de la imagen recibida",
-      "SSTV: brilho e contraste da imagem recebida",
-    ],
-    text: [
-      "Nel menu a sinistra della ricezione, sotto «Vista», i cursori «Luminosità» e «Contrasto» (da 50% a 150%, di fabbrica 100%) schiariscono o contrastano l’immagine rovinata dal rumore, originale o pulita; «Ripristina luminosità» li riporta ai valori di fabbrica. Cambiano solo la vista: la decodifica e il file salvato restano come prima. I valori si ricordano (#218).",
-      "In the left menu of reception, under “View”, the “Brightness” and “Contrast” sliders (from 50% to 150%, default 100%) brighten or add contrast to a picture spoiled by noise, original or cleaned; “Reset brightness” puts them back to their defaults. They only change the view: decoding and the saved file stay as before. The values are remembered (#218).",
-      "Im linken Menü des Empfangs, unter „Ansicht“, machen die Regler „Helligkeit“ und „Kontrast“ (von 50 % bis 150 %, werkseitig 100 %) ein vom Rauschen verdorbenes Bild heller oder kontrastreicher, original oder gereinigt; „Helligkeit zurücksetzen“ stellt die Standardwerte wieder her. Sie ändern nur die Ansicht: Dekodierung und gespeicherte Datei bleiben wie bisher. Die Werte werden gespeichert (#218).",
-      "Dans le menu de gauche de la réception, sous « Vue », les curseurs « Luminosité » et « Contraste » (de 50 % à 150 %, par défaut 100 %) éclaircissent ou contrastent une image abîmée par le bruit, originale ou nettoyée ; « Rétablir la luminosité » les remet aux valeurs d’origine. Ils ne changent que l’affichage : le décodage et le fichier enregistré restent comme avant. Les valeurs sont mémorisées (#218).",
-      "En el menú de la izquierda de la recepción, bajo «Vista», los deslizadores «Brillo» y «Contraste» (de 50% a 150%, de fábrica 100%) aclaran o dan contraste a una imagen estropeada por el ruido, original o limpia; «Restablecer brillo» los devuelve a los valores de fábrica. Solo cambian la vista: la decodificación y el archivo guardado quedan como antes. Los valores se recuerdan (#218).",
-      "No menu à esquerda da receção, em «Vista», os cursores «Brilho» e «Contraste» (de 50% a 150%, de origem 100%) clareiam ou dão contraste a uma imagem estragada pelo ruído, original ou limpa; «Repor brilho» repõe os valores de origem. Só mudam a vista: a descodificação e o ficheiro guardado ficam como antes. Os valores são lembrados (#218).",
     ],
   },
 ];
