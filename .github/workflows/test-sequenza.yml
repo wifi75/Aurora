@@ -4,6 +4,10 @@ name: Test sequenza
 
 on:
   workflow_dispatch:
+    inputs:
+      pacchetti:
+        description: 'Pacchetti da provare (opzioni di cargo test -p)'
+        default: '-p qso-native -p engine-native'
 
 permissions:
   contents: read
@@ -27,4 +31,4 @@ jobs:
 
       - name: Prove del sequenziatore e del motore di trasmissione
         working-directory: core
-        run: cargo test -p qso-native -p engine-native --no-fail-fast
+        run: cargo test ${{ inputs.pacchetti || '-p qso-native -p engine-native' }} --no-fail-fast
