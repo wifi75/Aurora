@@ -55,8 +55,9 @@ Conception et développement : Tiziano Cassone (IU3WJQ)
 
 ## État
 
-Version 1.6.53 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
+Version 1.6.54 : moteur propre multimode (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR et JTTY) avec réception et émission, CAT pour toutes les radios et affichage de la radio, plus les pages PSK31/PSK63, RTTY, CW, Olivia, Contestia (et SSB pour le log et les concours en phonie), SSTV et Satellites.
 
+- **1.6.54** : nouvelle option « Garder la liste quand la fréquence ou la bande change » (#258) ; les listes shift et baud du RTTY s'ouvrent vers le haut (#257) ; champ « Indicatif » toujours visible en CW (#254) ; nouveau mode PSK125 (#260).
 - **1.6.53** : CW par la ligne DTR/RTS : la vitesse (touches +/-, macro `<WPM>`) change maintenant aussi pendant le QSO (#254).
 - **1.6.52** : pas de 73 après le RR73 d’une ligne Fox, même si le décodage se termine en retard (#254).
 - **1.6.51** : la photo de la station en QSO (QRZ.com / HamQTH) se déplace où l’on veut et peut aller dans une fenêtre séparée, aussi sur un deuxième écran.

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Non rilasciato
+
+## 1.6.54 - 2027-01-01
 - **Nuova opzione «Tieni la lista quando cambi frequenza o banda»** (#258, Alex IK5PWJ): in Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità»; spenta di fabbrica. Acceso, l'elenco dell'Attivita' di banda (e la Cascata) non si svuota al cambio di frequenza di 1 kHz o piu' ne' al cambio di banda; la Stazione DX si azzera lo stesso al cambio di banda.
 - **Shift e baud dell'RTTY: la tendina si apre verso l'alto** (#257, Roberto IW2EVK): su uno schermo 1366x768 la tendina di sistema veniva tagliata in basso e 850 Hz non si vedeva. Ora e' una lista di Aurora, che si apre sopra la barra; si usa anche da tastiera (frecce, Fine, Invio, Esc).
 - **CW: campo «Nominativo» sempre visibile nella barra in basso** (#254, Pere EA3CUU): si riempie con il doppio clic su un nominativo nella finestra RX, oppure si scrive; e' lo stesso nominativo del Log e della macro `<CALL>`.

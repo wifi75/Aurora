@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.54',
+    released: '2027-01-01T23:00:00Z',
+    kind: 'new',
+    title: [
+      "Nuovo PSK125, liste RTTY verso l’alto e altre richieste",
+      "New PSK125, RTTY lists opening upwards and other requests",
+      "Neu: PSK125, RTTY-Listen nach oben und weitere Wünsche",
+      "Nouveau : PSK125, listes RTTY vers le haut et autres demandes",
+      "Nuevo: PSK125, listas RTTY hacia arriba y otras peticiones",
+      "Novo: PSK125, listas RTTY para cima e outros pedidos",
+    ],
+    text: [
+      "Nuovo modo PSK125 (125 baud) nella pagina dei modi a testo (#260). Nuova opzione «Tieni la lista quando cambi frequenza o banda» in Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità» (#258). Le liste di Shift e baud dell’RTTY nella barra in basso si aprono verso l’alto, così su uno schermo piccolo si vede anche 850 Hz (#257). In CW c’è un campo «Nominativo» sempre visibile nella barra in basso (#254).",
+      "New PSK125 mode (125 baud) on the text modes page (#260). New option “Keep the list when the frequency or band changes” in Settings › Look and alerts › Look › “List and units” (#258). The RTTY Shift and baud lists in the bottom bar open upwards, so even 850 Hz is visible on a small screen (#257). In CW there is an always visible “Callsign” field in the bottom bar (#254).",
+      "Neue Betriebsart PSK125 (125 Baud) auf der Seite der Textmodi (#260). Neue Option „Liste bei Frequenz- oder Bandwechsel behalten“ unter Einstellungen › Aussehen und Hinweise › Aussehen › „Liste und Einheiten“ (#258). Die Listen für Shift und Baud bei RTTY in der unteren Leiste öffnen sich nach oben, so ist auf einem kleinen Bildschirm auch 850 Hz sichtbar (#257). In CW gibt es in der unteren Leiste ein immer sichtbares Feld „Rufzeichen“ (#254).",
+      "Nouveau mode PSK125 (125 bauds) sur la page des modes texte (#260). Nouvelle option « Garder la liste quand la fréquence ou la bande change » dans Réglages › Apparence et alertes › Apparence › « Liste et unités » (#258). Les listes Shift et bauds du RTTY dans la barre du bas s’ouvrent vers le haut, donc 850 Hz est visible même sur un petit écran (#257). En CW, un champ « Indicatif » toujours visible est dans la barre du bas (#254).",
+      "Nuevo modo PSK125 (125 baudios) en la página de los modos de texto (#260). Nueva opción «Mantener la lista al cambiar de frecuencia o banda» en Ajustes › Aspecto y avisos › Aspecto › «Lista y unidades» (#258). Las listas de Shift y baudios del RTTY en la barra de abajo se abren hacia arriba, así que se ven también los 850 Hz en una pantalla pequeña (#257). En CW hay un campo «Indicativo» siempre visible en la barra de abajo (#254).",
+      "Novo modo PSK125 (125 baud) na página dos modos de texto (#260). Nova opção «Manter a lista ao mudar de frequência ou banda» em Definições › Aspeto e avisos › Aspeto › «Lista e unidades» (#258). As listas de Shift e baud do RTTY na barra de baixo abrem-se para cima, por isso vê-se também os 850 Hz num ecrã pequeno (#257). Em CW há um campo «Indicativo» sempre visível na barra de baixo (#254).",
+    ],
+  },
+  {
     version: '1.6.53',
     released: '2027-01-01T17:29:10Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Avec l’écoute SSTV active, le réglage automatique du volume d’entrée (AUTO) reste immobile : il changeait le volume de Windows toutes les quelques secondes pendant la réception et l’image s’interrompait juste après chaque palier. Hors SSTV rien ne change (#218).",
       "Con la escucha SSTV activa, el ajuste automático del volumen de entrada (AUTO) se queda quieto: cambiaba el volumen de Windows cada pocos segundos durante la recepción y la imagen se cortaba justo después de cada escalón. Fuera de SSTV no cambia nada (#218).",
       "Com a escuta SSTV ligada, o ajuste automático do volume de entrada (AUTO) fica parado: mudava o volume do Windows a cada poucos segundos durante a receção e a imagem interrompia-se logo a seguir a cada degrau. Fora do SSTV nada muda (#218).",
-    ],
-  },
-  {
-    version: '1.6.27',
-    released: '2026-12-17T13:19:32Z',
-    kind: 'fixed',
-    title: [
-      "SSTV: segnali deboli, l’immagine resiste alle evanescenze",
-      "SSTV: weak signals, the picture survives fading",
-      "SSTV: schwache Signale, das Bild übersteht Fading",
-      "SSTV : signaux faibles, l’image résiste au fading",
-      "SSTV: señales débiles, la imagen resiste al desvanecimiento",
-      "SSTV: sinais fracos, a imagem resiste ao desvanecimento",
-    ],
-    text: [
-      "Con un segnale debole o a tratti l’immagine non si abbandona più per un’evanescenza di qualche secondo: un sincronismo debole al posto giusto conta, un buco di solo fruscio aspetta fino a 8 secondi che il segnale torni e il livello di riferimento segue i cali del segnale. Con un segnale forte che smette, l’immagine si chiude e si salva come prima (#218).",
-      "With a weak or patchy signal the picture is no longer abandoned because of a few seconds of fading: a weak sync in the right place counts, a gap of noise only waits up to 8 seconds for the signal to come back and the reference level follows the signal’s drops. With a strong signal that stops, the picture is closed and saved as before (#218).",
-      "Bei schwachem oder zeitweisem Signal wird das Bild nicht mehr wegen eines Fadings von ein paar Sekunden aufgegeben: Ein schwacher Synchronimpuls an der richtigen Stelle zählt, eine Lücke mit reinem Rauschen wartet bis zu 8 Sekunden auf die Rückkehr des Signals, und der Bezugspegel folgt den Einbrüchen des Signals. Bei einem starken Signal, das aufhört, wird das Bild wie bisher geschlossen und gespeichert (#218).",
-      "Avec un signal faible ou intermittent, l’image n’est plus abandonnée pour un fading de quelques secondes : une synchro faible au bon endroit compte, un trou de bruit seul attend jusqu’à 8 secondes le retour du signal et le niveau de référence suit les baisses du signal. Avec un signal fort qui s’arrête, l’image est fermée et enregistrée comme avant (#218).",
-      "Con una señal débil o intermitente la imagen ya no se abandona por un desvanecimiento de unos segundos: un sincronismo débil en el lugar correcto cuenta, un hueco de solo ruido espera hasta 8 segundos a que vuelva la señal y el nivel de referencia sigue las caídas de la señal. Con una señal fuerte que termina, la imagen se cierra y se guarda como antes (#218).",
-      "Com um sinal fraco ou intermitente a imagem já não é abandonada por um desvanecimento de alguns segundos: um sincronismo fraco no sítio certo conta, um buraco só de ruído espera até 8 segundos que o sinal volte e o nível de referência segue as quedas do sinal. Com um sinal forte que acaba, a imagem fecha-se e guarda-se como antes (#218).",
     ],
   },
 ];
