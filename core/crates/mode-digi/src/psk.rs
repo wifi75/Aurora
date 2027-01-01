@@ -41,16 +41,19 @@ pub const SQUELCH_DEFAULT: f32 = 15.0;
 pub enum PskMode {
     Psk31,
     Psk63,
+    /// PSK125: 125 baud, come in fldigi (#260).
+    Psk125,
     /// QPSK31: quattro fasi con codice convoluzionale (vedi `qpsk`).
     Qpsk31,
 }
 
 impl PskMode {
-    /// Campioni per simbolo a 12 kHz (31,25 e 62,5 baud).
+    /// Campioni per simbolo a 12 kHz (31,25, 62,5 e 125 baud).
     pub fn symbol_samples(self) -> usize {
         match self {
             PskMode::Psk31 | PskMode::Qpsk31 => 384,
             PskMode::Psk63 => 192,
+            PskMode::Psk125 => 96,
         }
     }
     /// Il modo a quattro fasi con il codice convoluzionale.
@@ -61,6 +64,7 @@ impl PskMode {
         match self {
             PskMode::Psk31 => "PSK31",
             PskMode::Psk63 => "PSK63",
+            PskMode::Psk125 => "PSK125",
             PskMode::Qpsk31 => "QPSK31",
         }
     }
@@ -69,6 +73,7 @@ impl PskMode {
         match self {
             PskMode::Psk31 | PskMode::Qpsk31 => 32,
             PskMode::Psk63 => 64,
+            PskMode::Psk125 => 128,
         }
     }
 }
@@ -987,6 +992,12 @@ mod tests {
     fn psk31_andata_e_ritorno() {
         let r = andata_e_ritorno(PskMode::Psk31, 1000.0, 1000.0, "CQ CQ DE IU3ABC K");
         assert!(r.contains("CQ CQ DE IU3ABC K"), "ricevuto: {r:?}");
+    }
+
+    #[test]
+    fn psk125_andata_e_ritorno() {
+        let r = andata_e_ritorno(PskMode::Psk125, 1500.0, 1500.0, "the quick brown fox 73");
+        assert!(r.contains("the quick brown fox 73"), "PSK125: ricevuto {r:?}");
     }
 
     #[test]

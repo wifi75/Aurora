@@ -11,7 +11,7 @@ describe('display preferences', () => {
   beforeEach(() => localStorage.clear());
 
   it('start in kilometres with country, flag, distance and DT shown', () => {
-    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: 200, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', gapSize: 'normal', gapColor: 'accent', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false });
+    expect(defaultPrefs()).toEqual({ distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, keepOnMove: false, decodeKeep: 200, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', gapSize: 'normal', gapColor: 'accent', showTx: true, showAzimuth: false, estimateFromCountry: false, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, cmdTune: true, cmdLogQso: true, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false });
     expect(readPrefs(memory())).toEqual(defaultPrefs());
     expect(readPrefs(null)).toEqual(defaultPrefs());
   });

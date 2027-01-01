@@ -218,6 +218,7 @@ impl Kind {
             DigiMode::Cw if s.band_cw => Some(Kind::Cw),
             DigiMode::Psk31 if s.band_psk => Some(Kind::Psk(PskMode::Psk31)),
             DigiMode::Psk63 if s.band_psk => Some(Kind::Psk(PskMode::Psk63)),
+            DigiMode::Psk125 if s.band_psk => Some(Kind::Psk(PskMode::Psk125)),
             // spostamento in Hz e velocita' in centesimi di baud: interi, cosi' un cambio si riconosce con `==`
             DigiMode::Rtty if s.band_rtty => Some(Kind::Rtty(s.rtty_shift_hz.round() as u32, (s.rtty_baud * 100.0).round() as u32, s.rtty_reverse ^ lsb)),
             _ => None,

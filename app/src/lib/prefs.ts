@@ -32,6 +32,8 @@ export interface Prefs {
   escStop: boolean;
   /** Al cambio di banda o di modo si svuota l'attivita' di banda: i messaggi dell'altra banda non servono piu'. */
   clearOnChange: boolean;
+  /** Al cambio di frequenza (1 kHz o piu') o di banda la lista dell'attivita' di banda NON si svuota (come JTDX e WSJT-X; #258, Alex). Spenta di fabbrica. */
+  keepOnMove: boolean;
   /** Quante decodifiche tengono Attivita' di banda e Finestra RX, da scorrere indietro (#205): di fabbrica 200, come prima. Il telefono ne tiene sempre 200. */
   decodeKeep: number;
   /** Quanti QSO di Log4OM2 mostra la finestra Log (1-200). */
@@ -82,7 +84,7 @@ type ReadableStorage = Pick<Storage, 'getItem'> | null;
 type WritableStorage = Pick<Storage, 'setItem'> | null;
 
 export function defaultPrefs(): Prefs {
-  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, decodeKeep: DEFAULT_DECODE_KEEP, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', gapSize: 'normal', gapColor: 'accent', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
+  return { distanceUnit: 'km', showCountry: true, showFlag: true, showDistance: true, showDt: true, showAge: false, bandBottom: false, rxBottom: false, rxExclusive: false, doubleClickReply: true, singleClickReply: false, confirmUnseenCall: true, confirmListCall: false, escStop: true, clearOnChange: true, keepOnMove: false, decodeKeep: DEFAULT_DECODE_KEEP, log4omCount: 20, dxpedDays: 15, insertBlank: true, gapStyle: 'bold', gapSize: 'normal', gapColor: 'accent', showTx: true, showAzimuth: false, estimateFromCountry: false, cmdTune: true, cmdLogQso: true, showQmap: false, contestOrder: 'valore', contestOnlyCq: false, sstvSmooth: false, keepWindowsVolume: false, lorenzo: false, txDxQsl: false };
 }
 
 export function readPrefs(storage: ReadableStorage): Prefs {
@@ -92,7 +94,7 @@ export function readPrefs(storage: ReadableStorage): Prefs {
     if (!raw) return prefs;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (parsed.distanceUnit === 'km' || parsed.distanceUnit === 'mi') prefs.distanceUnit = parsed.distanceUnit;
-    for (const key of ['showCountry', 'showFlag', 'showDistance', 'showDt', 'showAge', 'bandBottom', 'rxBottom', 'rxExclusive', 'doubleClickReply', 'singleClickReply', 'confirmUnseenCall', 'confirmListCall', 'escStop', 'clearOnChange', 'insertBlank', 'showTx', 'showAzimuth', 'estimateFromCountry', 'cmdTune', 'cmdLogQso', 'showQmap', 'contestOnlyCq', 'sstvSmooth', 'keepWindowsVolume', 'lorenzo', 'txDxQsl'] as const) {
+    for (const key of ['showCountry', 'showFlag', 'showDistance', 'showDt', 'showAge', 'bandBottom', 'rxBottom', 'rxExclusive', 'doubleClickReply', 'singleClickReply', 'confirmUnseenCall', 'confirmListCall', 'escStop', 'clearOnChange', 'keepOnMove', 'insertBlank', 'showTx', 'showAzimuth', 'estimateFromCountry', 'cmdTune', 'cmdLogQso', 'showQmap', 'contestOnlyCq', 'sstvSmooth', 'keepWindowsVolume', 'lorenzo', 'txDxQsl'] as const) {
       if (typeof parsed[key] === 'boolean') prefs[key] = parsed[key];
     }
     // «Tune» e «Log QSO» nei Comandi: prima erano nascosti di base e nessuno li trovava (proprietario, 2026-11-13). Le preferenze salvate

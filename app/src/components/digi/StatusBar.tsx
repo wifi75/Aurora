@@ -1,3 +1,4 @@
+import { UpList } from './UpList';
 import { useCallback, useState } from 'react';
 import { useNow } from '../../lib/useNow';
 import { useT } from '../../i18n';
@@ -33,6 +34,9 @@ export interface CwStatus {
   /** Velocita' di trasmissione CW (WPM) e minimo/massimo: i pulsanti − e + accanto ai dati del modo la cambiano di 1 (con Maiuscolo di 5). */
   txWpm?: number;
   onTxWpm?(wpm: number): void;
+  /** Nominativo del corrispondente e suo cambio: campo sempre visibile in CW (#254, Pere). */
+  call?: string;
+  onCall?(call: string): void;
 }
 
 /** In Olivia e Contestia la barra ha le tendine dei toni e della banda, che salvano subito come il menu Modo. */
@@ -258,24 +262,8 @@ export function DigiStatusBar(p: Props) {
       </label>
       {p.rtty ? (
         <>
-          <label className="digi-st digi-st--select" title={t('digi.rtty.shift')}>
-            <select aria-label={t('digi.rtty.shift')} value={p.rtty.shiftHz} onChange={(e) => p.rtty?.onShift(Number(e.target.value))}>
-              {withCurrent(RTTY_SHIFTS, p.rtty.shiftHz).map((v) => (
-                <option key={v} value={v}>
-                  {v} Hz
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="digi-st digi-st--select" title={t('digi.rtty.baud')}>
-            <select aria-label={t('digi.rtty.baud')} value={roundBaud(p.rtty.baud)} onChange={(e) => p.rtty?.onBaud(Number(e.target.value))}>
-              {withCurrent(RTTY_BAUDS, roundBaud(p.rtty.baud)).map((v) => (
-                <option key={v} value={v}>
-                  {v} bd
-                </option>
-              ))}
-            </select>
-          </label>
+          <UpList label={t('digi.rtty.shift')} value={p.rtty.shiftHz} options={withCurrent(RTTY_SHIFTS, p.rtty.shiftHz)} format={(v) => `${v} Hz`} onChange={(v) => p.rtty?.onShift(v)} />
+          <UpList label={t('digi.rtty.baud')} value={roundBaud(p.rtty.baud)} options={withCurrent(RTTY_BAUDS, roundBaud(p.rtty.baud))} format={(v) => `${v} bd`} onChange={(v) => p.rtty?.onBaud(v)} />
           <button
             type="button"
             className={`digi-st${p.rtty.reverse ? ' on' : ''}`}
@@ -334,6 +322,21 @@ export function DigiStatusBar(p: Props) {
         <button type="button" className="digi-st" title={t('digi.st.modeData')} onClick={p.onModeSettings}>
           {p.modeData}
         </button>
+      ) : null}
+      {p.cw?.onCall ? (
+        <label className="digi-st digi-st--call" title={t('digi.cw.callTip')}>
+          <input
+            type="text"
+            className="digi-st-callinput"
+            aria-label={t('digi.cw.call')}
+            placeholder={t('digi.cw.call')}
+            value={p.cw.call ?? ''}
+            maxLength={20}
+            autoCapitalize="characters"
+            spellCheck={false}
+            onChange={(e) => p.cw?.onCall?.(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+          />
+        </label>
       ) : null}
       {p.cw?.onTxWpm && p.cw.txWpm != null ? (
         <button type="button" className="digi-st digi-st--step" disabled={p.cw.txWpm <= CW_WPM_MIN} aria-label={t('digi.st.wpmDown')} title={t('digi.st.wpmDown')} onClick={(e) => p.cw?.onTxWpm?.(stepCwWpm(p.cw.txWpm ?? CW_WPM_MIN, -1, e.shiftKey))}>

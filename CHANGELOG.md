@@ -1,6 +1,10 @@
 # Changelog
 
 ## Non rilasciato
+- **Nuova opzione «Tieni la lista quando cambi frequenza o banda»** (#258, Alex IK5PWJ): in Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità»; spenta di fabbrica. Acceso, l'elenco dell'Attivita' di banda (e la Cascata) non si svuota al cambio di frequenza di 1 kHz o piu' ne' al cambio di banda; la Stazione DX si azzera lo stesso al cambio di banda.
+- **Shift e baud dell'RTTY: la tendina si apre verso l'alto** (#257, Roberto IW2EVK): su uno schermo 1366x768 la tendina di sistema veniva tagliata in basso e 850 Hz non si vedeva. Ora e' una lista di Aurora, che si apre sopra la barra; si usa anche da tastiera (frecce, Fine, Invio, Esc).
+- **CW: campo «Nominativo» sempre visibile nella barra in basso** (#254, Pere EA3CUU): si riempie con il doppio clic su un nominativo nella finestra RX, oppure si scrive; e' lo stesso nominativo del Log e della macro `<CALL>`.
+- **Nuovo modo PSK125** (#260, Nino IW8PQ): ricezione e trasmissione a 125 baud, come in fldigi; con le macro F12, tutta la banda, cascata, notch e AFC. Provato solo con le prove automatiche (andata e ritorno con il modulatore), non con segnali veri.
 
 ## 1.6.53 - 2027-01-01
 - **CW con la linea DTR/RTS (e il CWX della radio): la velocita' cambia anche durante il QSO** (#254): la velocita' veniva letta solo all'inizio della trasmissione aperta (quella della tastiera, che dura tutto il QSO), quindi i tasti +/- e la macro `<WPM>` non avevano effetto fino alla trasmissione dopo; ora si legge prima di ogni pezzo di testo (`tcicw.rs`). Rust NON compilato ne' provato.

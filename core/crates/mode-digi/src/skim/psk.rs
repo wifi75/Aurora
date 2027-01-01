@@ -109,6 +109,7 @@ impl PskBandDecoder {
         match self.mode {
             PskMode::Psk31 | PskMode::Qpsk31 => 7,
             PskMode::Psk63 => 14,
+            PskMode::Psk125 => 28,
         }
     }
 
@@ -117,6 +118,7 @@ impl PskBandDecoder {
         match self.mode {
             PskMode::Psk31 | PskMode::Qpsk31 => 30.0,
             PskMode::Psk63 => 60.0,
+            PskMode::Psk125 => 120.0,
         }
     }
 

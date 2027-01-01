@@ -211,3 +211,17 @@ button.digi-st.on, button.digi-st:active { border-style: inset; background: #c0b
 .sstv-hint.digi-olivia-warn,
 .digi-classica .sstv-hint.digi-olivia-warn,
 .sw-fields .sstv-hint.digi-olivia-warn { color: var(--danger); opacity: 1; font-weight: 600; }
+
+/* Tendina che si apre verso l'alto (shift e baud dell'RTTY nella barra in basso, #257) */
+.digi-uplist { position: relative; display: inline-flex; }
+.digi-uplist__btn { cursor: pointer; }
+.digi-uplist__list { position: absolute; bottom: 100%; left: 0; z-index: 30; margin: 0 0 2px; padding: 2px 0; list-style: none; min-width: 100%; max-height: 60vh; overflow-y: auto; background: #1a2848; color: #dbe5ff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.4); }
+.digi-uplist__list li { padding: 3px 10px; white-space: nowrap; cursor: pointer; }
+.digi-uplist__list li.cur { background: rgba(120, 170, 255, 0.35); }
+.digi-uplist__list li[aria-selected='true'] { font-weight: 700; }
+html[data-theme='light'] .digi-uplist__list { background: #ffffff; color: #0b1322; border-color: rgba(0, 0, 0, 0.25); }
+
+/* Campo «Nominativo» sempre visibile nella barra in CW (#254) */
+.digi-st--call { display: inline-flex; align-items: center; padding: 0 2px; }
+.digi-st-callinput { width: 8.5em; background: transparent; color: inherit; font: inherit; border: 0; outline: 0; text-transform: uppercase; }
+.digi-st-callinput::placeholder { opacity: 0.55; text-transform: none; }

@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn psk_a_pezzi_e_come_l_onda_intera() {
-        for mode in [PskMode::Psk31, PskMode::Psk63] {
+        for mode in [PskMode::Psk31, PskMode::Psk63, PskMode::Psk125] {
             assert_eq!(whole(&mut TxModulator::psk(mode, 1500.0), TEXT), psk::modulate(TEXT.as_bytes(), 1500.0, mode, AMP));
         }
     }

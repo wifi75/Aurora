@@ -311,6 +311,7 @@ export function ListDisplayExtras() {
       <Check label={t('gen.showDt')} hint={t('tip.gen.dt')} checked={prefs.showDt} onChange={(v) => set({ showDt: v })} />
       <Check label={t('gen.showAge')} hint={t('tip.gen.age')} checked={prefs.showAge} onChange={(v) => set({ showAge: v })} />
       <Check label={t('gen.clearOnChange')} hint={t('tip.gen.clearOnChange')} checked={prefs.clearOnChange} onChange={(v) => set({ clearOnChange: v })} />
+      <Check label={t('gen.keepOnMove')} hint={t('tip.gen.keepOnMove')} checked={prefs.keepOnMove} onChange={(v) => set({ keepOnMove: v })} />
       <Field label={t('gen.decodeKeep')} hint={t('tip.gen.decodeKeep')}>
         <select value={prefs.decodeKeep} onChange={(e) => set({ decodeKeep: Number(e.target.value) })}>
           {DECODE_KEEP_CHOICES.map((n) => (

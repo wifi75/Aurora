@@ -116,6 +116,7 @@ pub fn is_lower_sideband(mode: &str) -> bool {
 pub enum DigiMode {
     Psk31,
     Psk63,
+    Psk125,
     Rtty,
     Cw,
     /// Fonia: niente decodifica e niente testo trasmesso; serve al log e ai contest (parla l'operatore al microfono).
@@ -142,14 +143,15 @@ impl DigiMode {
     /// I modi che condividono il tono: tutti i PSK insieme, CW e RTTY ciascuno per conto suo, gli altri uno per uno.
     pub fn tone_family(self) -> &'static str {
         match self {
-            DigiMode::Psk31 | DigiMode::Psk63 | DigiMode::Qpsk31 => "psk",
+            DigiMode::Psk31 | DigiMode::Psk63 | DigiMode::Psk125 | DigiMode::Qpsk31 => "psk",
             other => other.id(),
         }
     }
 
-    pub const ALL: [DigiMode; 13] = [
+    pub const ALL: [DigiMode; 14] = [
         DigiMode::Psk31,
         DigiMode::Psk63,
+        DigiMode::Psk125,
         DigiMode::Rtty,
         DigiMode::Cw,
         DigiMode::Ssb,
@@ -167,6 +169,7 @@ impl DigiMode {
         match self {
             DigiMode::Psk31 => "psk31",
             DigiMode::Psk63 => "psk63",
+            DigiMode::Psk125 => "psk125",
             DigiMode::Rtty => "rtty",
             DigiMode::Cw => "cw",
             DigiMode::Ssb => "ssb",
@@ -185,6 +188,7 @@ impl DigiMode {
         match self {
             DigiMode::Psk31 => "PSK31",
             DigiMode::Psk63 => "PSK63",
+            DigiMode::Psk125 => "PSK125",
             DigiMode::Rtty => "RTTY",
             DigiMode::Cw => "CW",
             DigiMode::Ssb => "SSB",
@@ -207,6 +211,7 @@ impl DigiMode {
         match self {
             DigiMode::Psk31 => Some(PskMode::Psk31),
             DigiMode::Psk63 => Some(PskMode::Psk63),
+            DigiMode::Psk125 => Some(PskMode::Psk125),
             DigiMode::Qpsk31 => Some(PskMode::Qpsk31),
             DigiMode::Rtty | DigiMode::Cw | DigiMode::Ssb | DigiMode::Olivia | DigiMode::Contestia | DigiMode::Throb | DigiMode::Amtor | DigiMode::Navtex | DigiMode::Mt63 | DigiMode::Jtty => None,
         }
@@ -537,8 +542,9 @@ fn default_macros() -> Vec<DigiMacro> {
 fn default_mode_macros() -> std::collections::BTreeMap<String, Vec<DigiMacro>> {
     const CIANO: u32 = 0xFFFF80;
     let mut m = std::collections::BTreeMap::new();
-    m.insert("psk31".to_string(), vec![mac("F10", "PSK31", "<BAUDRATE:31.25>", CIANO), mac("F11", "PSK63", "<BAUDRATE:62.5>", CIANO)]);
-    m.insert("psk63".to_string(), vec![mac("F10", "PSK31", "<BAUDRATE:31.25>", CIANO), mac("F11", "PSK63", "<BAUDRATE:62.5>", CIANO)]);
+    m.insert("psk31".to_string(), vec![mac("F10", "PSK31", "<BAUDRATE:31.25>", CIANO), mac("F11", "PSK63", "<BAUDRATE:62.5>", CIANO), mac("F12", "PSK125", "<BAUDRATE:125>", CIANO)]);
+    m.insert("psk125".to_string(), vec![mac("F10", "PSK31", "<BAUDRATE:31.25>", CIANO), mac("F11", "PSK63", "<BAUDRATE:62.5>", CIANO), mac("F12", "PSK125", "<BAUDRATE:125>", CIANO)]);
+    m.insert("psk63".to_string(), vec![mac("F10", "PSK31", "<BAUDRATE:31.25>", CIANO), mac("F11", "PSK63", "<BAUDRATE:62.5>", CIANO), mac("F12", "PSK125", "<BAUDRATE:125>", CIANO)]);
     m.insert("cw".to_string(), vec![mac("F10", "WPM 15", "<WPM:15>", CIANO), mac("F11", "WPM 20", "<WPM:20>", CIANO), mac("F12", "WPM 25", "<WPM:25>", CIANO)]);
     m.insert(
         "rtty".to_string(),
@@ -842,6 +848,7 @@ impl DigiSettings {
         match self.mode {
             DigiMode::Psk31 | DigiMode::Qpsk31 => 15.0,
             DigiMode::Psk63 => 30.0,
+            DigiMode::Psk125 => 60.0,
             DigiMode::Rtty => self.rtty_shift_hz / 2.0,
             DigiMode::Cw => 50.0,
             DigiMode::Ssb => 0.0,

@@ -188,6 +188,20 @@ describe('useStation', () => {
     expect(useStation.getState().decodes).toHaveLength(0);
   });
 
+  it('keeps the band activity when the frequency or the band changes, if "keep the list" is on (#258)', () => {
+    usePrefs.getState().set({ keepOnMove: true });
+    const { apply } = useStation.getState();
+    apply({ type: 'status', ...status });
+    apply({ type: 'decode', ...decode(1) }); flushDecodes();
+    apply({ type: 'status', ...status, dial_hz: 14_090_000 }); // stessa banda, 16 kHz piu' in la': resta
+    expect(useStation.getState().decodes).toHaveLength(1);
+    apply({ type: 'status', ...status, dial_hz: 7_074_000 }); // un'altra banda: resta
+    expect(useStation.getState().decodes).toHaveLength(1);
+    apply({ type: 'band_changed', band: '20m' } as never); // l'avviso del motore: resta
+    expect(useStation.getState().decodes).toHaveLength(1);
+    usePrefs.getState().set({ keepOnMove: false });
+  });
+
   it('keeps the band activity when the split moves the dial during TX (#185)', () => {
     vi.useFakeTimers();
     const { apply } = useStation.getState();

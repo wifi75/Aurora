@@ -545,6 +545,22 @@ export const settingsStrings = {
     'Cuando la radio pasa a otra banda o a otro modo (FT8, FT4, JT), la lista de Actividad de banda se vacía: los mensajes de la banda anterior ya no sirven. Vale para los cambios hechos en Aurora y en el motor. Apagado, la lista se queda como está; el botón Borrar la vacía a mano.',
     'Quando o rádio passa para outra banda ou outro modo (FT8, FT4, JT), a lista de Atividade de banda é limpa: as mensagens da banda anterior já não servem. Vale para as mudanças feitas na Aurora e no motor. Desligado, a lista fica como está; o botão Apagar limpa-a à mão.',
   ],
+  'gen.keepOnMove': [
+    'Tieni la lista quando cambi frequenza o banda',
+    'Keep the list when the frequency or band changes',
+    'Liste beim Wechsel von Frequenz oder Band behalten',
+    'Garder la liste quand la fréquence ou la bande change',
+    'Mantener la lista al cambiar de frecuencia o banda',
+    'Manter a lista ao mudar de frequência ou banda',
+  ],
+  'tip.gen.keepOnMove': [
+    'Spento (di fabbrica): se la frequenza della radio cambia di 1 kHz o più, o cambi banda, l’elenco dell’Attività di banda si svuota. Acceso: l’elenco resta (come in JTDX e WSJT-X), così vedi ancora chi hai sentito prima; la Stazione DX si azzera lo stesso al cambio di banda. Se cambi banda le righe di prima restano mescolate alle nuove: il pulsante Cancella svuota a mano. Il cambio di modo segue «svuota al cambio».',
+    'Off (factory): when the radio frequency changes by 1 kHz or more, or you change band, the Band activity list is cleared. On: the list stays (as in JTDX and WSJT-X), so you still see who you heard before; the DX station is still reset when the band changes. After a band change the old rows stay mixed with the new ones: the Erase button clears them by hand. A mode change follows “clear on change”.',
+    'Aus (werkseitig): Ändert sich die Funkgerätefrequenz um 1 kHz oder mehr oder wechselst du das Band, wird die Liste der Bandaktivität geleert. Ein: Die Liste bleibt (wie bei JTDX und WSJT-X), so siehst du weiter, wen du vorher gehört hast; die DX-Station wird beim Bandwechsel trotzdem zurückgesetzt. Nach einem Bandwechsel bleiben die alten Zeilen unter den neuen: die Taste Löschen leert sie von Hand. Der Moduswechsel folgt „beim Wechsel leeren“.',
+    'Désactivé (d’usine) : quand la fréquence de la radio change de 1 kHz ou plus, ou que tu changes de bande, la liste de l’Activité de bande est vidée. Activé : la liste reste (comme dans JTDX et WSJT-X), tu vois donc encore qui tu as entendu avant ; la station DX est quand même remise à zéro au changement de bande. Après un changement de bande, les anciennes lignes restent mêlées aux nouvelles : le bouton Effacer les vide à la main. Le changement de mode suit « vider au changement ».',
+    'Apagado (de fábrica): si la frecuencia de la radio cambia 1 kHz o más, o cambias de banda, la lista de Actividad de banda se vacía. Encendido: la lista se queda (como en JTDX y WSJT-X), así sigues viendo a quién oíste antes; la estación DX se reinicia igualmente al cambiar de banda. Tras un cambio de banda, las filas antiguas quedan mezcladas con las nuevas: el botón Borrar las vacía a mano. El cambio de modo sigue «vaciar al cambiar».',
+    'Desligado (de fábrica): se a frequência do rádio muda 1 kHz ou mais, ou mudas de banda, a lista de Atividade de banda é limpa. Ligado: a lista fica (como no JTDX e no WSJT-X), por isso vês ainda quem ouviste antes; a estação DX é reposta na mesma ao mudar de banda. Depois de mudar de banda, as linhas antigas ficam misturadas com as novas: o botão Apagar limpa-as à mão. A mudança de modo segue «limpar ao mudar».',
+  ],
   'adv.wiki': ['Leggi la guida', 'Read the guide', 'Anleitung lesen', 'Lire le guide', 'Leer la guía', 'Ler o guia'],
   // Finestre
   'win.help': [

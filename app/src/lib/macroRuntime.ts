@@ -287,7 +287,7 @@ export function runCommand(tag: string, arg: string, d: MacroDeps): void {
       else if (key === 'SQUELCH') d.save({ squelch_on: on(val) });
       else if (key === 'SUBMODE' && !macroState.modeLocked) {
         const m = val.replace(/^BPSK/, 'PSK');
-        const mode = m === 'PSK31' ? 'psk31' : m === 'PSK63' ? 'psk63' : m === 'QPSK31' ? 'qpsk31' : m === 'RTTY' ? 'rtty' : m === 'CW' ? 'cw' : null;
+        const mode = m === 'PSK31' ? 'psk31' : m === 'PSK63' ? 'psk63' : m === 'PSK125' ? 'psk125' : m === 'QPSK31' ? 'qpsk31' : m === 'RTTY' ? 'rtty' : m === 'CW' ? 'cw' : null;
         if (mode) d.save({ mode });
         else notInAurora(d, `SET SUBMODE:${val}`, val);
       }

@@ -109,7 +109,7 @@ const MT63_VARIANTS: readonly Mt63Variant[] = ['mt63_500s', 'mt63_500l', 'mt63_1
 const mt63Name = (v: Mt63Variant | undefined): string => (v ?? 'mt63_1000l').replace('mt63_', 'MT63-').toUpperCase();
 /** La banda di una variante di MT63 (Hz). */
 const mt63Bandwidth = (v: Mt63Variant | undefined): number => Number((v ?? 'mt63_1000l').slice(5, -1));
-const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63', jtty: 'JTTY', navtex: 'NAVTEX' };
+const MODE_NAMES: Record<DigiSettings['mode'], string> = { psk31: 'PSK31', psk63: 'PSK63', psk125: 'PSK125', rtty: 'RTTY', cw: 'CW', ssb: 'SSB', olivia: 'OLIVIA', contestia: 'CONTESTIA', qpsk31: 'QPSK31', throb: 'THROB', amtor: 'AMTOR', mt63: 'MT63', jtty: 'JTTY', navtex: 'NAVTEX' };
 /** Secondi fra un CQ automatico e il successivo. */
 const AUTOCQ_DELAY_S = 8;
 const ACQ_DELAY_KEY = 'aurora-digi-acq-delay';
@@ -186,6 +186,8 @@ function modeFromName(name: string): DigiSettings['mode'] | null {
     case 'BPSK31': return 'psk31';
     case 'PSK63':
     case 'BPSK63': return 'psk63';
+    case 'PSK125':
+    case 'BPSK125': return 'psk125';
     case 'QPSK31': return 'qpsk31';
     case 'THROB':
     case 'THROB1':
@@ -595,7 +597,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
   const powerState = useSyncExternalStore(onPowerState, getPowerState);
   const weakPatch = weakPcPatch(s, REMOTE_HOST);
   const weakWanted = weakPatch?.power_save_weak_pc;
-  const isPsk = s.mode === 'psk31' || s.mode === 'psk63';
+  const isPsk = s.mode === 'psk31' || s.mode === 'psk63' || s.mode === 'psk125';
   // Radar: CW e RTTY (tutte le stazioni sicure della banda accanto alla cascata); il PSK ha il pannello «Segnali»
   const radarMode = s.mode === 'cw' || s.mode === 'rtty';
   const radarOn = (s.mode === 'cw' && s.band_cw !== false) || (s.mode === 'rtty' && s.band_rtty !== false);
@@ -1193,7 +1195,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     // Amtor: la stessa ricerca della coppia con lo spostamento fisso di 170 Hz
     const rttyShift = l.snap.settings.mode === 'rtty' ? l.snap.settings.rtty_shift_hz : l.snap.settings.mode === 'amtor' ? 170 : 0;
     // in PSK la portante e' al centro del segnale: la riga piu' forte e' una delle due a mezzo baud, fuori di quanto l'AFC recupera
-    const pskHalf = l.snap.settings.mode === 'psk31' || l.snap.settings.mode === 'qpsk31' ? 20 : l.snap.settings.mode === 'psk63' ? 40 : 0;
+    const pskHalf = l.snap.settings.mode === 'psk31' || l.snap.settings.mode === 'qpsk31' ? 20 : l.snap.settings.mode === 'psk63' ? 40 : l.snap.settings.mode === 'psk125' ? 80 : 0;
     // Olivia, Contestia e Throb: il segnale e' largo quanto la banda (Throb: i suoi toni) e la frequenza e' il centro, Snap non aggancia un tono (resta il clic)
     const snapped =
       snapIt && l.snap.settings.snap_on && avg.current.ready && lastRow.current && !isOliviaMode(l.snap.settings.mode) && l.snap.settings.mode !== 'throb' && l.snap.settings.mode !== 'mt63' && l.snap.settings.mode !== 'jtty'
@@ -1377,7 +1379,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
       rxHz: l.rxHz,
       snr: l.snap.rx.snr_db ?? null,
       imd: l.snap.rx.imd_db ?? null,
-      rate: l.snap.settings.mode === 'cw' ? String(Math.round(l.snap.rx.wpm ?? l.snap.settings.cw_wpm)) : l.snap.settings.mode === 'rtty' ? String(l.snap.settings.rtty_baud) : l.snap.settings.mode === 'psk63' ? '62.5' : isOliviaMode(l.snap.settings.mode) ? oliviaLabel(oliviaOf(l.snap.settings, l.snap.settings.mode)) : '31.25',
+      rate: l.snap.settings.mode === 'cw' ? String(Math.round(l.snap.rx.wpm ?? l.snap.settings.cw_wpm)) : l.snap.settings.mode === 'rtty' ? String(l.snap.settings.rtty_baud) : l.snap.settings.mode === 'psk63' ? '62.5' : l.snap.settings.mode === 'psk125' ? '125' : isOliviaMode(l.snap.settings.mode) ? oliviaLabel(oliviaOf(l.snap.settings, l.snap.settings.mode)) : '31.25',
       inContest: l.inContest || textContest !== null,
     };
   };
@@ -1708,6 +1710,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
           const cur = l.snap.settings.mode;
           if (cur !== 'rtty' && Math.abs(a.baud - 31.25) < 0.5) save({ mode: 'psk31' });
           else if (cur !== 'rtty' && Math.abs(a.baud - 62.5) < 0.5) save({ mode: 'psk63' });
+          else if (cur !== 'rtty' && Math.abs(a.baud - 125) < 1) save({ mode: 'psk125' });
           else if (cur === 'rtty' && a.baud >= 30 && a.baud <= 300) save({ rtty_baud: a.baud });
           else toast(t('digi.run.baudUnsupported', { baud: a.baud }), 'info');
           break;
@@ -2398,7 +2401,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
     isOliviaMode(s.mode)
       ? snap.rx.snr_db != null ? t('digi.olivia.syncSnr', { db: Math.round(snap.rx.snr_db) }) : t('digi.olivia.syncSnrNone')
       : snap.rx.snr_db != null ? `S/N ${Math.round(snap.rx.snr_db)} dB` : 'S/N —',
-    s.mode === 'psk31' || s.mode === 'psk63' ? (snap.rx.imd_db != null ? `IMD ${Math.round(snap.rx.imd_db)} dB` : 'IMD —') : null,
+    s.mode === 'psk31' || s.mode === 'psk63' || s.mode === 'psk125' ? (snap.rx.imd_db != null ? `IMD ${Math.round(snap.rx.imd_db)} dB` : 'IMD —') : null,
     s.mode === 'cw' && snap.rx.wpm != null ? `${Math.round(snap.rx.wpm)} WPM` : null,
   ]
     .filter((v) => v !== null)
@@ -2781,7 +2784,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
             bands={visibleBands(chosenBands, status && status.dial_hz > 0 ? bandOf(status.dial_hz) : null)}
             dialHz={status?.dial_hz ?? 0}
             mode={s.mode.toUpperCase()}
-            rows={bandPlanRows(s.mode === 'rtty' ? 'RTTY' : s.mode === 'cw' ? 'CW' : s.mode === 'psk63' ? 'PSK63' : isOliviaMode(s.mode) ? 'OLIVIA' : 'PSK31')}
+            rows={bandPlanRows(s.mode === 'rtty' ? 'RTTY' : s.mode === 'cw' ? 'CW' : s.mode === 'psk63' || s.mode === 'psk125' ? 'PSK63' : isOliviaMode(s.mode) ? 'OLIVIA' : 'PSK31')}
             locked={sending}
             onPick={(hz) => {
               setManualBand(bandOf(hz) ?? '');
@@ -2952,7 +2955,7 @@ function DigiBody({ snap: rawSnap, onChanged }: { snap: DigiSnapshot; onChanged:
               ? { tones: oliviaOf(s, s.mode).tones, bandwidthHz: oliviaOf(s, s.mode).bandwidth_hz, onTones: (n) => saveOlivia({ tones: n }), onBandwidth: (hz) => saveOlivia({ bandwidth_hz: hz }) }
               : undefined
           }
-          cw={s.mode === 'cw' ? { bandwidthHz: s.cw_bandwidth_hz, onBandwidth: (hz) => save({ cw_bandwidth_hz: hz }), bpfNarrowsHz: s.passband_on === true && passbandWidth(s) < s.cw_bandwidth_hz ? passbandWidth(s) : null, rxWpm, followRx: s.cw_wpm_follow_rx === true, onFollowRx: (on) => save(followRxPatch(on, rxWpm)), txWpm: s.cw_wpm, onTxWpm: (wpm) => save(wpmStepPatch(wpm)) } : undefined}
+          cw={s.mode === 'cw' ? { call: qso.call, onCall: (call) => setQso((q) => ({ ...q, call })), bandwidthHz: s.cw_bandwidth_hz, onBandwidth: (hz) => save({ cw_bandwidth_hz: hz }), bpfNarrowsHz: s.passband_on === true && passbandWidth(s) < s.cw_bandwidth_hz ? passbandWidth(s) : null, rxWpm, followRx: s.cw_wpm_follow_rx === true, onFollowRx: (on) => save(followRxPatch(on, rxWpm)), txWpm: s.cw_wpm, onTxWpm: (wpm) => save(wpmStepPatch(wpm)) } : undefined}
           modeName={MODE_NAMES[s.mode]}
           onModeClick={s.mode === 'rtty' ? () => setRttyOpen(true) : undefined}
           modes={snap.modes.map((m) => ({ id: m.id, name: m.name }))}
@@ -3111,6 +3114,7 @@ function passbandWidth(s: DigiSettings): number {
   if ((s.passband_hz ?? 0) > 0) return s.passband_hz ?? 0;
   if (s.mode === 'psk31' || s.mode === 'qpsk31') return 3 * 31.25;
   if (s.mode === 'psk63') return 3 * 62.5;
+  if (s.mode === 'psk125') return 3 * 125;
   if (s.mode === 'throb') return 120;
   if (s.mode === 'amtor') return 370;
   // JTTY: quattro toni a 31,25 Hz con il margine, come nel core

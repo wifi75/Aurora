@@ -152,7 +152,7 @@ export function bandOrModeChanged(before: StationStatus | null | undefined, afte
   return bandChanged(before, after) || modeChanged;
 }
 
-type Cleared = { decodes: DecodedMessage[]; txLog: DecodedMessage[] } & Partial<Pick<StationState, 'pendingDx' | 'pendingSince' | 'clearedBand' | 'clearedDx'>>;
+type Cleared = Partial<{ decodes: DecodedMessage[]; txLog: DecodedMessage[] } & Pick<StationState, 'pendingDx' | 'pendingSince' | 'clearedBand' | 'clearedDx'>>;
 
 /** Il cambio di banda svuota attivita' di banda, CQ e novita' (le stesse decodifiche), il registro dei nostri messaggi e la Stazione DX;
  *  lo storico dei 30 giorni non si tocca. Il cambio di solo modo svuota le liste solo con l'opzione «svuota al cambio». */
@@ -166,7 +166,8 @@ function clearedOnChange(s: { clearedBand: string | null }, before: StationStatu
   // cambio di frequenza nella stessa banda (per esempio 14.074 -> 14.090): i messaggi della frequenza di prima non servono piu', si svuota sempre
   // (un cambio di banda gia' svuotato, per esempio dall'avviso band_changed del motore, non svuota di nuovo: lo stato che lo conferma
   // non deve cancellare i primi messaggi della banda nuova)
-  if (dialMoved && !bandChanged(before, after)) {
+  // con «Tieni la lista al cambio di frequenza o banda» (#258) la lista resta anche qui
+  if (dialMoved && !bandChanged(before, after) && !usePrefs.getState().prefs.keepOnMove) {
     dropPending();
     return { decodes: [], txLog: [] };
   }
@@ -208,6 +209,8 @@ function dropPending(): void {
 }
 
 function clearedForBand(band: string | null): Cleared {
+  // con «tieni la lista» le decodifiche e il registro dei nostri messaggi restano; cambiano solo il DX in attesa e la banda ricordata
+  if (usePrefs.getState().prefs.keepOnMove) return { pendingDx: null, pendingSince: 0, clearedBand: band };
   dropPending();
   return { decodes: [], txLog: [], pendingDx: null, pendingSince: 0, clearedBand: band };
 }
@@ -318,7 +321,7 @@ export const useStation = create<StationState>((set) => ({
           // messaggio sostituito a meta' della stessa trasmissione (decodifica tardiva, Pere #113): resta una riga sola, quella nuova
           const replaced = !!s.status?.transmitting && typeof status.tx_slot_ms === 'number' && s.txLog[0]?.time_ms === status.tx_slot_ms;
           const txLog = replaced ? [row, ...s.txLog.slice(1)] : [row, ...s.txLog].slice(0, MAX_TX_LOG);
-          return { status, ...session, txLog, ...keep, ...settledPending(s, status.dx_call), ...(Object.keys(cleared).length > 0 ? { decodes: [], txLog: [row] } : {}) };
+          return { status, ...session, txLog, ...keep, ...settledPending(s, status.dx_call), ...('decodes' in cleared ? { decodes: [], txLog: [row] } : {}) };
         });
         break;
       }
