@@ -834,10 +834,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
               <div
                 className={`decode-gap decode-gap--bold${prefs.gapSize === 'large' ? ' decode-gap--large' : prefs.gapSize === 'small' ? ' decode-gap--small' : ''}`}
                 role="separator"
-                aria-label={formatClock(d.time_ms)}
+                aria-label={d.band ? `${formatClock(d.time_ms)} ${d.band}` : formatClock(d.time_ms)}
                 style={GAP_CSS[prefs.gapColor] ? ({ '--gap-c': GAP_CSS[prefs.gapColor] } as CSSProperties) : undefined}
               >
-                <span className="decode-gap__time num">{formatClock(d.time_ms)}</span>
+                <span className="decode-gap__time num">{d.band ? `${formatClock(d.time_ms)} · ${d.band}` : formatClock(d.time_ms)}</span>
               </div>
             )
           ) : null}

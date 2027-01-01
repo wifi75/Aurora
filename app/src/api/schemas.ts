@@ -118,6 +118,8 @@ export const DecodedMessageSchema = z.object({
   state: z.string().nullable().optional(),
   /** Novita' dello stato rispetto al log: mai collegato o non sulla banda. */
   state_novelty: z.enum(['new_state', 'new_state_band']).nullable().optional(),
+  /** La banda in cui e' stata ricevuta (es. «20m»): la mette l'interfaccia all'arrivo, non il motore; si vede nella riga divisoria dei periodi (#258). */
+  band: z.string().optional(),
 });
 export type DecodedMessage = z.infer<typeof DecodedMessageSchema>;
 

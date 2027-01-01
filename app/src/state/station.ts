@@ -256,7 +256,7 @@ function withoutDx(status: StationStatus): StationStatus {
   return { ...status, ...DX_CLEARED };
 }
 
-export const useStation = create<StationState>((set) => ({
+export const useStation = create<StationState>((set, get) => ({
   status: null,
   decodes: [],
   txLog: [],
@@ -338,7 +338,8 @@ export const useStation = create<StationState>((set) => ({
         const { type: _type, ...decode } = event;
         // le decodifiche di un periodo arrivano a raffica (anche 40 in pochi millisecondi): si raccolgono e si aggiungono tutte insieme,
         // cosi' la lista si ridisegna una volta sola invece che una volta per riga
-        pendingDecodes.unshift(decode);
+        const band = bandOf(get().status?.dial_hz ?? 0);
+        pendingDecodes.unshift(band ? { ...decode, band } : decode);
         if (flushTimer === null) {
           flushTimer = setTimeout(() => {
             flushTimer = null;

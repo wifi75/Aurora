@@ -783,6 +783,13 @@ describe('DecodeList a griglia (Finestra RX)', () => {
     expect(thin.container.querySelector('.decode-gap--bold')).toBeNull();
     usePrefs.getState().set({ insertBlank: true, gapStyle: 'bold' });
   });
+
+  it('shows the band next to the time in the separator when the decode knows it (#258)', () => {
+    const decodes = [decode({ id: 1, time_ms: 45_030_000, band: '20m' }), decode({ id: 2, time_ms: 45_015_000, text: 'CQ BB2BB FN42', band: '40m' })];
+    usePrefs.getState().set({ insertBlank: true, gapStyle: 'bold' });
+    const { container } = render(<DecodeList decodes={decodes} onReply={() => {}} />);
+    expect(container.querySelector('.decode-gap--bold')?.textContent).toMatch(/12:30:15 · 40m/);
+  });
 });
 
 describe('DecodeList: ordine per colonna e anno dell ultimo QSO (Attivita di banda)', () => {

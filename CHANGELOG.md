@@ -1,6 +1,7 @@
 # Changelog
 
 ## Non rilasciato
+- **Riga divisoria fra i periodi: accanto all'ora c'e' anche la banda** (#258, Alex IK5PWJ): l'interfaccia segna la banda su ogni decodifica all'arrivo e la riga divisoria grassa mostra per esempio «12:30:15 · 20m». Utile con «Tieni la lista quando cambi frequenza o banda».
 
 ## 1.6.54 - 2027-01-01
 - **Nuova opzione «Tieni la lista quando cambi frequenza o banda»** (#258, Alex IK5PWJ): in Impostazioni › Aspetto e avvisi › Aspetto › «Lista e unità»; spenta di fabbrica. Acceso, l'elenco dell'Attivita' di banda (e la Cascata) non si svuota al cambio di frequenza di 1 kHz o piu' ne' al cambio di banda; la Stazione DX si azzera lo stesso al cambio di banda.
