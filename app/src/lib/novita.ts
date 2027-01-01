@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.53',
-    released: '2027-01-01T00:00:00Z',
+    released: '2027-01-01T17:29:10Z',
     kind: 'fixed',
     title: [
       "CW: la velocità cambia anche durante il QSO",
