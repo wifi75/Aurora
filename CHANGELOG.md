@@ -2,6 +2,8 @@
 
 ## Non rilasciato
 
+- **CW con la linea DTR/RTS (e il CWX della radio): la velocita' cambia anche durante il QSO** (#254): la velocita' veniva letta solo all'inizio della trasmissione aperta (quella della tastiera, che dura tutto il QSO), quindi i tasti +/- e la macro `<WPM>` non avevano effetto fino alla trasmissione dopo; ora si legge prima di ogni pezzo di testo (`tcicw.rs`). Rust NON compilato ne' provato.
+
 ## 1.6.52 - 2026-12-30
 
 - **Niente 73 dopo l'RR73 della riga doppia di una Fox, anche se la decodifica arriva tardi** (#254, Pere EA3CUU, 9Y4X): quando il segnale era in ritardo (DT 2,3 s) e la decodifica finiva dopo l'inizio della nostra trasmissione del periodo seguente, la correzione della 1.6.49 non scattava e il 73 partiva lo stesso. Ora si controlla il periodo che si sta decodificando.

@@ -100,7 +100,7 @@ impl DigiService {
 }
 
 /// Il thread della trasmissione con il CWX: passa il testo alla radio un poco in anticipo sul tempo vero, dice quando e' uscito e chiude.
-fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm: f32, label: &str) {
+fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm_start: f32, label: &str) {
     let started = Instant::now();
     let mut last_emit = Instant::now();
     let mut sent_chars = 0usize;
@@ -132,6 +132,9 @@ fn run(inner: &Arc<Inner>, port: &Arc<dyn DigiTxPort>, tokens: &TxModulator, wpm
         if !closing && radio_free <= now + LEAD {
             let piece = next_piece(inner, tokens, &mut closing);
             if !piece.is_empty() {
+                // la velocita' si rilegge a ogni pezzo: con la trasmissione aperta (tastiera, un QSO intero) i tasti +/- e la macro <WPM> valgono subito,
+                // non solo alla prossima trasmissione (#254, Pere)
+                let wpm = { let w = lock(&inner.settings).cw_wpm; if w > 0.0 { w } else { wpm_start } };
                 if let Err(e) = port.cw_text(&piece, wpm.round().clamp(5.0, 99.0) as u32) {
                     failure = Some(e);
                     break "error";
