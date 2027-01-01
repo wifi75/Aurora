@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.54',
-    released: '2027-01-01T23:00:00Z',
+    released: '2027-01-01T21:02:44Z',
     kind: 'new',
     title: [
       "Nuovo PSK125, liste RTTY verso l’alto e altre richieste",
