@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.52: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.53: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.53**: CW über die DTR/RTS-Leitung: Die Geschwindigkeit (Tasten +/-, Makro `<WPM>`) ändert sich jetzt auch während des QSO (#254).
 - **1.6.52**: kein 73 nach dem RR73 einer Fox-Zeile, auch wenn die Dekodierung spät fertig wird (#254).
 - **1.6.51**: das Foto der Gegenstation im QSO (QRZ.com / HamQTH) lässt sich beliebig verschieben und in ein eigenes Fenster legen, auch auf einen zweiten Bildschirm.
 - **1.6.50**: Seite Log: optionales Kästchen „PSK31/PSK63 im Feld MODE (für EasyLog)“ für Logprogramme, die den ADIF-Submode nicht lesen (#251).

@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.53',
+    released: '2027-01-01T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "CW: la velocità cambia anche durante il QSO",
+      "CW: the speed changes also during the QSO",
+      "CW: Die Geschwindigkeit ändert sich auch während des QSO",
+      "CW : la vitesse change aussi pendant le QSO",
+      "CW: la velocidad cambia también durante el QSO",
+      "CW: a velocidade muda também durante o QSO",
+    ],
+    text: [
+      "Con la CW sulla linea DTR/RTS (o il CWX della radio) i tasti +/- della barra in basso e la macro <WPM> non avevano effetto finché la trasmissione aperta (quella della tastiera) restava aperta, cioè per tutto il QSO. Ora la velocità si rilegge prima di ogni pezzo di testo e il cambio vale subito (#254).",
+      "With CW on the DTR/RTS line (or the radio’s CWX) the +/- keys of the bottom bar and the <WPM> macro had no effect while the open transmission (the keyboard one) stayed open, that is for the whole QSO. Now the speed is read again before each piece of text and the change applies at once (#254).",
+      "Bei CW über die DTR/RTS-Leitung (oder das CWX des Funkgeräts) wirkten die Tasten +/- der unteren Leiste und das Makro <WPM> nicht, solange die offene Aussendung (die der Tastatur) offen blieb, also während des ganzen QSO. Jetzt wird die Geschwindigkeit vor jedem Textstück neu gelesen und die Änderung gilt sofort (#254).",
+      "Avec la CW sur la ligne DTR/RTS (ou le CWX de la radio), les touches +/- de la barre du bas et la macro <WPM> n’avaient aucun effet tant que l’émission ouverte (celle du clavier) restait ouverte, c’est-à-dire pendant tout le QSO. Maintenant la vitesse est relue avant chaque morceau de texte et le changement s’applique tout de suite (#254).",
+      "Con la CW por la línea DTR/RTS (o el CWX de la radio), las teclas +/- de la barra inferior y la macro <WPM> no tenían efecto mientras la transmisión abierta (la del teclado) seguía abierta, es decir, durante todo el QSO. Ahora la velocidad se vuelve a leer antes de cada trozo de texto y el cambio vale enseguida (#254).",
+      "Com a CW pela linha DTR/RTS (ou o CWX do rádio), as teclas +/- da barra de baixo e a macro <WPM> não tinham efeito enquanto a transmissão aberta (a do teclado) ficava aberta, ou seja, durante todo o QSO. Agora a velocidade é lida de novo antes de cada pedaço de texto e a mudança vale logo (#254).",
+    ],
+  },
+  {
     version: '1.6.52',
     released: '2026-12-29T22:44:02Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Avec un signal faible ou intermittent, l’image n’est plus abandonnée pour un fading de quelques secondes : une synchro faible au bon endroit compte, un trou de bruit seul attend jusqu’à 8 secondes le retour du signal et le niveau de référence suit les baisses du signal. Avec un signal fort qui s’arrête, l’image est fermée et enregistrée comme avant (#218).",
       "Con una señal débil o intermitente la imagen ya no se abandona por un desvanecimiento de unos segundos: un sincronismo débil en el lugar correcto cuenta, un hueco de solo ruido espera hasta 8 segundos a que vuelva la señal y el nivel de referencia sigue las caídas de la señal. Con una señal fuerte que termina, la imagen se cierra y se guarda como antes (#218).",
       "Com um sinal fraco ou intermitente a imagem já não é abandonada por um desvanecimento de alguns segundos: um sincronismo fraco no sítio certo conta, um buraco só de ruído espera até 8 segundos que o sinal volte e o nível de referência segue as quedas do sinal. Com um sinal forte que acaba, a imagem fecha-se e guarda-se como antes (#218).",
-    ],
-  },
-  {
-    version: '1.6.27',
-    released: '2026-12-17T13:19:32Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];

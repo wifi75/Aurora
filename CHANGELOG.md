@@ -2,6 +2,7 @@
 
 ## Non rilasciato
 
+## 1.6.53 - 2027-01-01
 - **CW con la linea DTR/RTS (e il CWX della radio): la velocita' cambia anche durante il QSO** (#254): la velocita' veniva letta solo all'inizio della trasmissione aperta (quella della tastiera, che dura tutto il QSO), quindi i tasti +/- e la macro `<WPM>` non avevano effetto fino alla trasmissione dopo; ora si legge prima di ogni pezzo di testo (`tcicw.rs`). Rust NON compilato ne' provato.
 
 ## 1.6.52 - 2026-12-30
