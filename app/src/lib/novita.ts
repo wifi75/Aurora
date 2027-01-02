@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.55',
+    released: '2027-01-02T00:00:00Z',
+    kind: 'fixed',
+    title: [
+      "La banda nella riga divisoria e niente QSO doppi in FT8/FT4",
+      "Band in the separator row and no double QSOs in FT8/FT4",
+      "Band in der Trennzeile und keine doppelten QSOs in FT8/FT4",
+      "La bande dans la ligne séparatrice et plus de QSO en double en FT8/FT4",
+      "La banda en la fila divisoria y sin QSO duplicados en FT8/FT4",
+      "A banda na linha divisória e sem QSO duplicados em FT8/FT4",
+    ],
+    text: [
+      "Nella riga divisoria fra i periodi, accanto all’ora, ora c’è anche la banda (per esempio «12:30:15 · 20m»), e resta giusta anche con «Tieni la lista quando cambi frequenza o banda» accesa (#258). In FT8 e FT4 lo stesso nominativo sulla stessa banda, registrato di nuovo entro 10 minuti, non finisce due volte nel log: prima bastavano 30 secondi, e un QSO scritto a mano e poi registrato da Aurora con qualche minuto di distanza risultava doppio (#261).",
+      "In the separator row between periods the band now appears next to the time (for example “12:30:15 · 20m”), and it stays correct even with “Keep the list when the frequency or band changes” on (#258). In FT8 and FT4 the same callsign on the same band, logged again within 10 minutes, no longer ends up twice in the log: before, only 30 seconds counted, and a QSO written by hand and then logged by Aurora a few minutes later showed up twice (#261).",
+      "In der Trennzeile zwischen den Perioden steht neben der Uhrzeit jetzt auch das Band (zum Beispiel „12:30:15 · 20m“), und es bleibt auch bei eingeschaltetem „Liste bei Frequenz- oder Bandwechsel behalten“ richtig (#258). In FT8 und FT4 landet dasselbe Rufzeichen auf demselben Band, innerhalb von 10 Minuten erneut geloggt, nicht mehr zweimal im Log: vorher zählten nur 30 Sekunden, und ein von Hand geschriebenes und einige Minuten später von Aurora geloggtes QSO erschien doppelt (#261).",
+      "Dans la ligne séparatrice entre les périodes, la bande apparaît maintenant à côté de l’heure (par exemple « 12:30:15 · 20m »), et elle reste juste même avec « Garder la liste quand la fréquence ou la bande change » activé (#258). En FT8 et FT4, le même indicatif sur la même bande, enregistré de nouveau dans les 10 minutes, ne se retrouve plus deux fois dans le log : avant, seules 30 secondes comptaient, et un QSO saisi à la main puis enregistré par Aurora quelques minutes plus tard apparaissait en double (#261).",
+      "En la fila divisoria entre los periodos aparece ahora la banda junto a la hora (por ejemplo «12:30:15 · 20m»), y sigue siendo la correcta incluso con «Mantener la lista al cambiar de frecuencia o banda» activada (#258). En FT8 y FT4 el mismo indicativo en la misma banda, registrado de nuevo en menos de 10 minutos, ya no queda dos veces en el log: antes solo contaban 30 segundos, y un QSO escrito a mano y registrado después por Aurora con unos minutos de diferencia salía duplicado (#261).",
+      "Na linha divisória entre os períodos aparece agora a banda junto à hora (por exemplo «12:30:15 · 20m»), e continua certa mesmo com «Manter a lista ao mudar de frequência ou banda» ligada (#258). Em FT8 e FT4 o mesmo indicativo na mesma banda, registado de novo em menos de 10 minutos, já não fica duas vezes no log: antes contavam só 30 segundos, e um QSO escrito à mão e registado depois pelo Aurora com alguns minutos de diferença aparecia duplicado (#261).",
+    ],
+  },
+  {
     version: '1.6.54',
     released: '2027-01-01T21:02:44Z',
     kind: 'new',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Corrections de bugs mineurs et petites améliorations.",
       "Correcciones de errores menores y pequeñas mejoras.",
       "Correções de erros menores e pequenas melhorias.",
-    ],
-  },
-  {
-    version: '1.6.27',
-    released: '2026-12-17T13:19:32Z',
-    kind: 'fixed',
-    title: [
-      "SSTV: volume d’ingresso AUTO fermo durante l’ascolto",
-      "SSTV: AUTO input volume held while listening",
-      "SSTV: AUTO-Eingangspegel beim Empfang angehalten",
-      "SSTV : volume d’entrée AUTO arrêté pendant l’écoute",
-      "SSTV: volumen de entrada AUTO detenido durante la escucha",
-      "SSTV: volume de entrada AUTO parado durante a escuta",
-    ],
-    text: [
-      "Con l’ascolto SSTV acceso la regolazione automatica del volume d’ingresso (AUTO) sta ferma: cambiava il volume di Windows ogni pochi secondi durante la ricezione e l’immagine si interrompeva subito dopo ogni scalino. Fuori dall’SSTV non cambia nulla (#218).",
-      "With SSTV listening on, the automatic input volume adjustment (AUTO) stays still: it changed the Windows volume every few seconds during reception and the picture broke off right after each step. Outside SSTV nothing changes (#218).",
-      "Bei eingeschaltetem SSTV-Empfang bleibt die automatische Regelung der Eingangslautstärke (AUTO) stehen: Sie änderte während des Empfangs alle paar Sekunden die Windows-Lautstärke, und das Bild brach gleich nach jeder Stufe ab. Außerhalb von SSTV ändert sich nichts (#218).",
-      "Avec l’écoute SSTV active, le réglage automatique du volume d’entrée (AUTO) reste immobile : il changeait le volume de Windows toutes les quelques secondes pendant la réception et l’image s’interrompait juste après chaque palier. Hors SSTV rien ne change (#218).",
-      "Con la escucha SSTV activa, el ajuste automático del volumen de entrada (AUTO) se queda quieto: cambiaba el volumen de Windows cada pocos segundos durante la recepción y la imagen se cortaba justo después de cada escalón. Fuera de SSTV no cambia nada (#218).",
-      "Com a escuta SSTV ligada, o ajuste automático do volume de entrada (AUTO) fica parado: mudava o volume do Windows a cada poucos segundos durante a receção e a imagem interrompia-se logo a seguir a cada degrau. Fora do SSTV nada muda (#218).",
     ],
   },
 ];

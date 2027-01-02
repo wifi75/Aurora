@@ -55,8 +55,9 @@ Diseño y desarrollo: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versión 1.6.54: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
+Versión 1.6.55: motor propio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR y JTTY) con recepción y transmisión, CAT para todas las radios y pantalla de la radio, además de las páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (y SSB para el log y los concursos en fonía), SSTV y Satélites.
 
+- **1.6.55**: en la fila divisoria de los periodos aparece la banda junto a la hora (#258); en FT8/FT4 el mismo indicativo en la misma banda en menos de 10 minutos ya no se registra dos veces en el log (#261)
 - **1.6.54**: nueva opción «Mantener la lista al cambiar de frecuencia o banda» (#258); las listas de shift y baudios del RTTY se abren hacia arriba (#257); campo «Indicativo» siempre visible en CW (#254); nuevo modo PSK125 (#260).
 - **1.6.53**: CW por la línea DTR/RTS: la velocidad (teclas +/-, macro `<WPM>`) cambia ahora también durante el QSO (#254).
 - **1.6.52**: sin 73 tras el RR73 de una línea Fox, aunque la decodificación termine tarde (#254).

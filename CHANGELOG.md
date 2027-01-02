@@ -1,6 +1,8 @@
 # Changelog
 
 ## Non rilasciato
+
+## 1.6.55 - 2027-01-02
 - **QSO doppio nel log in FT8/FT4** (#261, Pere EA3CUU): se un QSO era scritto a mano e Aurora lo registrava dopo da sola, con orari lontani qualche minuto, finiva due volte nel log. Ora in FT8 e FT4 lo stesso nominativo sulla stessa banda entro 10 minuti non si registra una seconda volta (prima 30 s). Negli altri modi non cambia.
 - **Riga divisoria fra i periodi: accanto all'ora c'e' anche la banda** (#258, Alex IK5PWJ): l'interfaccia segna la banda su ogni decodifica all'arrivo e la riga divisoria grassa mostra per esempio «12:30:15 · 20m». Utile con «Tieni la lista quando cambi frequenza o banda».
 

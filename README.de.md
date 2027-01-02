@@ -55,8 +55,9 @@ Konzept und Entwicklung: Tiziano Cassone (IU3WJQ)
 
 ## Stand
 
-Version 1.6.54: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
+Version 1.6.55: eigene Multimode-Engine (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR und JTTY) mit Empfang und Senden, CAT für alle Funkgeräte und Anzeige des Funkgeräts, dazu Seiten für PSK31/PSK63, RTTY, CW, Olivia, Contestia (und SSB für Log und Phone-Contests), SSTV und Satelliten.
 
+- **1.6.55**: in der Trennzeile der Perioden steht neben der Uhrzeit jetzt auch das Band (#258); in FT8/FT4 wird dasselbe Rufzeichen auf demselben Band innerhalb von 10 Minuten nicht mehr zweimal ins Log geschrieben (#261)
 - **1.6.54**: neue Option „Liste bei Frequenz- oder Bandwechsel behalten“ (#258); die RTTY-Listen für Shift und Baud öffnen sich nach oben (#257); Feld „Rufzeichen“ in CW immer sichtbar (#254); neue Betriebsart PSK125 (#260).
 - **1.6.53**: CW über die DTR/RTS-Leitung: Die Geschwindigkeit (Tasten +/-, Makro `<WPM>`) ändert sich jetzt auch während des QSO (#254).
 - **1.6.52**: kein 73 nach dem RR73 einer Fox-Zeile, auch wenn die Dekodierung spät fertig wird (#254).
