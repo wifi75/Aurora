@@ -195,11 +195,12 @@ impl Rules {
                 .reply_to
                 .iter()
                 // anche griglia su nuova banda e nominativo nuovo o su nuova banda: la pagina le offriva ma qui mancavano, e le regole con una
-                // di loro venivano rifiutate in blocco (Luc ON7KEC, 2026-11-10: «non si possono salvare»)
+                // di loro venivano rifiutate in blocco (Luc ON7KEC, 2026-11-10: «non si possono salvare»); «Gia' lavorata» (#255, Les G0JEI) e'
+                // spenta di fabbrica e si accende a mano
                 .all(|t| {
                     matches!(
                         t,
-                        DecodeTag::NewDxcc | DecodeTag::NewDxccBand | DecodeTag::NewZone | DecodeTag::NewGrid | DecodeTag::NewGridBand | DecodeTag::NewCall | DecodeTag::NewCallBand
+                        DecodeTag::NewDxcc | DecodeTag::NewDxccBand | DecodeTag::NewZone | DecodeTag::NewGrid | DecodeTag::NewGridBand | DecodeTag::NewCall | DecodeTag::NewCallBand | DecodeTag::WorkedCall
                     )
                 });
         let calls_ok = self.excluded_calls.len() <= 200
@@ -1170,6 +1171,7 @@ fn tag_text(tag: DecodeTag) -> &'static str {
         DecodeTag::NewDxccBand => "paese nuovo su questa banda",
         DecodeTag::NewZone => "zona nuova",
         DecodeTag::NewGrid => "griglia nuova",
+        DecodeTag::WorkedCall => "stazione gia' lavorata",
         _ => "CQ",
     }
 }

@@ -29,6 +29,11 @@ import { useSpecialCq } from '../lib/specialCqPrefs';
 import { spotFor, usePotaSpots } from '../lib/potaSpots';
 import '../styles/decode-grid.css';
 
+/** Il testo della riga divisoria fra i periodi: ora, poi la data UTC e la banda, quando la decodifica le conosce (#258). */
+function gapLabel(d: { time_ms: number; date?: string; band?: string }, sep: string): string {
+  return [formatClock(d.time_ms), d.date, d.band].filter(Boolean).join(sep);
+}
+
 /** Etichetta e colore di ogni tipo di messaggio; il CQ semplice ha solo il colore. */
 const BADGES: Partial<Record<DecodeTag, { label: Key; color: string }>> = {
   new_dxcc: { label: 'tag.new_dxcc', color: 'new-dxcc' },
@@ -834,10 +839,10 @@ function DecodeListView({ decodes, onReply, onQueue, myGrid, myCall, dxCall, dxG
               <div
                 className={`decode-gap decode-gap--bold${prefs.gapSize === 'large' ? ' decode-gap--large' : prefs.gapSize === 'small' ? ' decode-gap--small' : ''}`}
                 role="separator"
-                aria-label={d.band ? `${formatClock(d.time_ms)} ${d.band}` : formatClock(d.time_ms)}
+                aria-label={gapLabel(d, ' ')}
                 style={GAP_CSS[prefs.gapColor] ? ({ '--gap-c': GAP_CSS[prefs.gapColor] } as CSSProperties) : undefined}
               >
-                <span className="decode-gap__time num">{d.band ? `${formatClock(d.time_ms)} · ${d.band}` : formatClock(d.time_ms)}</span>
+                <span className="decode-gap__time num">{gapLabel(d, ' · ')}</span>
               </div>
             )
           ) : null}

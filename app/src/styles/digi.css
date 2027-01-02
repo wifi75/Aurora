@@ -225,3 +225,6 @@ html[data-theme='light'] .digi-uplist__list { background: #ffffff; color: #0b132
 .digi-st--call { display: inline-flex; align-items: center; padding: 0 2px; }
 .digi-st-callinput { width: 8.5em; background: transparent; color: inherit; font: inherit; border: 0; outline: 0; text-transform: uppercase; }
 .digi-st-callinput::placeholder { opacity: 0.55; text-transform: none; }
+.digi-st-callinput--rst { width: 3.2em; text-transform: none; }
+.digi-st-callinput--text { width: 6.5em; text-transform: none; }
+.digi-st--log { width: auto; padding-inline: 0.7em; font-weight: 600; }

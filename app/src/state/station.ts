@@ -339,7 +339,12 @@ export const useStation = create<StationState>((set, get) => ({
         // le decodifiche di un periodo arrivano a raffica (anche 40 in pochi millisecondi): si raccolgono e si aggiungono tutte insieme,
         // cosi' la lista si ridisegna una volta sola invece che una volta per riga
         const band = bandOf(get().status?.dial_hz ?? 0);
-        pendingDecodes.unshift(band ? { ...decode, band } : decode);
+        // il giorno UTC del periodo (time_ms conta dalla mezzanotte UTC): un periodo di fine giorno che arriva dopo la mezzanotte e' del giorno prima
+        const nowMs = Date.now();
+        const since = nowMs % 86_400_000;
+        const dayStart = nowMs - since - (decode.time_ms - since > 43_200_000 ? 86_400_000 : 0);
+        const date = new Date(dayStart).toISOString().slice(0, 10);
+        pendingDecodes.unshift(band ? { ...decode, band, date } : { ...decode, date });
         if (flushTimer === null) {
           flushTimer = setTimeout(() => {
             flushTimer = null;

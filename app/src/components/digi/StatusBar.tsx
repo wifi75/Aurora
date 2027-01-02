@@ -37,6 +37,16 @@ export interface CwStatus {
   /** Nominativo del corrispondente e suo cambio: campo sempre visibile in CW (#254, Pere). */
   call?: string;
   onCall?(call: string): void;
+  /** Rapporti, nome e QTH del QSO e il tasto «Log»: per chi lavora in CW con un tasto o il Winkeyer e registra a mano (#254, Pere). */
+  rsts?: string;
+  rstr?: string;
+  name?: string;
+  qth?: string;
+  onRsts?(v: string): void;
+  onRstr?(v: string): void;
+  onName?(v: string): void;
+  onQth?(v: string): void;
+  onLog?(): void;
 }
 
 /** In Olivia e Contestia la barra ha le tendine dei toni e della banda, che salvano subito come il menu Modo. */
@@ -337,6 +347,25 @@ export function DigiStatusBar(p: Props) {
             onChange={(e) => p.cw?.onCall?.(e.target.value.toUpperCase().replace(/\s+/g, ''))}
           />
         </label>
+      ) : null}
+      {p.cw?.onLog ? (
+        <>
+          <label className="digi-st digi-st--call" title={t('digi.cw.rstSentTip')}>
+            <input type="text" className="digi-st-callinput digi-st-callinput--rst" aria-label={t('digi.cw.rstSent')} placeholder={t('digi.cw.rstSent')} value={p.cw.rsts ?? ''} maxLength={4} inputMode="numeric" spellCheck={false} onChange={(e) => p.cw?.onRsts?.(e.target.value)} />
+          </label>
+          <label className="digi-st digi-st--call" title={t('digi.cw.rstRcvdTip')}>
+            <input type="text" className="digi-st-callinput digi-st-callinput--rst" aria-label={t('digi.cw.rstRcvd')} placeholder={t('digi.cw.rstRcvd')} value={p.cw.rstr ?? ''} maxLength={4} inputMode="numeric" spellCheck={false} onChange={(e) => p.cw?.onRstr?.(e.target.value)} />
+          </label>
+          <label className="digi-st digi-st--call" title={t('digi.cw.nameTip')}>
+            <input type="text" className="digi-st-callinput digi-st-callinput--text" aria-label={t('digi.cw.name')} placeholder={t('digi.cw.name')} value={p.cw.name ?? ''} maxLength={60} spellCheck={false} onChange={(e) => p.cw?.onName?.(e.target.value)} />
+          </label>
+          <label className="digi-st digi-st--call" title={t('digi.cw.qthTip')}>
+            <input type="text" className="digi-st-callinput digi-st-callinput--text" aria-label={t('digi.cw.qth')} placeholder={t('digi.cw.qth')} value={p.cw.qth ?? ''} maxLength={60} spellCheck={false} onChange={(e) => p.cw?.onQth?.(e.target.value)} />
+          </label>
+          <button type="button" className="digi-st digi-st--step digi-st--log" title={t('digi.cw.logTip')} onClick={() => p.cw?.onLog?.()}>
+            {t('digi.cw.log')}
+          </button>
+        </>
       ) : null}
       {p.cw?.onTxWpm && p.cw.txWpm != null ? (
         <button type="button" className="digi-st digi-st--step" disabled={p.cw.txWpm <= CW_WPM_MIN} aria-label={t('digi.st.wpmDown')} title={t('digi.st.wpmDown')} onClick={(e) => p.cw?.onTxWpm?.(stepCwWpm(p.cw.txWpm ?? CW_WPM_MIN, -1, e.shiftKey))}>

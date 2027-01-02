@@ -30,7 +30,7 @@ fn rules_validation_rejects_dangerous_or_absurd_rules() {
     assert!(!Rules { reply_to: vec![], ..Rules::default() }.is_valid(), "senza etichette non risponderebbe mai");
     assert!(!Rules { reply_to: vec![DecodeTag::Cq], ..Rules::default() }.is_valid(), "rispondere a ogni CQ non e' ammesso");
     // le scelte offerte dalla pagina Automazioni devono potersi salvare tutte (Luc ON7KEC, 2026-11-10)
-    for tag in [DecodeTag::NewGridBand, DecodeTag::NewCall, DecodeTag::NewCallBand] {
+    for tag in [DecodeTag::NewGridBand, DecodeTag::NewCall, DecodeTag::NewCallBand, DecodeTag::WorkedCall] {
         assert!(Rules { reply_to: vec![tag], ..Rules::default() }.is_valid(), "{tag:?} si deve poter salvare");
     }
     assert!(!Rules { min_snr: -90, ..Rules::default() }.is_valid());
@@ -685,4 +685,20 @@ fn an_active_contest_switches_the_automation_off_and_keeps_it_off() {
     b.set_contest_active(false, T0 + 3);
     b.set_enabled(true, T0 + 4);
     assert!(b.state().enabled, "finito il contest si possono riaccendere");
+}
+
+#[test]
+fn replies_to_already_worked_stations_only_when_the_rule_is_ticked() {
+    // #255 (Les G0JEI): di fabbrica un CQ di una stazione gia' lavorata su questa banda non basta
+    let worked = decode(1, "CQ K1ABC FN42", Some(DecodeTag::WorkedCall), -10);
+    assert!(!Rules::default().reply_to.contains(&DecodeTag::WorkedCall));
+    assert!(live_brain().on_decode(&worked, T0).is_none(), "spenta di fabbrica: non si risponde");
+    let mut rules = Rules::default();
+    rules.reply_to.push(DecodeTag::WorkedCall);
+    assert!(rules.is_valid());
+    let mut b = Brain::new(rules, Limits::default(), true);
+    b.set_mode(Mode::Live).unwrap();
+    b.set_enabled(true, T0);
+    let d = b.on_decode(&worked, T0).expect("con la voce spuntata si risponde");
+    assert_eq!(d.kind, DecisionKind::Reply);
 }

@@ -24,6 +24,8 @@ const TAGS: ReadonlyArray<{ tag: DecodeTag; label: Key; tip: Key }> = [
   // nuova stazione e stazione su nuova banda/modo (richiesta di ON7KEC)
   { tag: 'new_call', label: 'kind.new_call', tip: 'tip.auto.tag.new_call' },
   { tag: 'new_call_band', label: 'kind.new_call_band', tip: 'tip.auto.tag.new_call_band' },
+  // stazioni gia' lavorate su questa banda: spenta di fabbrica (#255, Les G0JEI)
+  { tag: 'worked_call', label: 'kind.worked_call', tip: 'tip.auto.tag.worked_call' },
 ];
 
 const PREFER = [

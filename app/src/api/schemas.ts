@@ -120,6 +120,8 @@ export const DecodedMessageSchema = z.object({
   state_novelty: z.enum(['new_state', 'new_state_band']).nullable().optional(),
   /** La banda in cui e' stata ricevuta (es. «20m»): la mette l'interfaccia all'arrivo, non il motore; si vede nella riga divisoria dei periodi (#258). */
   band: z.string().optional(),
+  /** Il giorno UTC in cui e' stata ricevuta («2027-01-02»): lo mette l'interfaccia all'arrivo; si vede nella riga divisoria dei periodi (#258). */
+  date: z.string().optional(),
 });
 export type DecodedMessage = z.infer<typeof DecodedMessageSchema>;
 
