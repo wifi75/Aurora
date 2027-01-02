@@ -1,6 +1,8 @@
 # Changelog
 
 ## Non rilasciato
+
+## 1.6.56 - 2027-01-02
 - **Automazioni: nuova voce «Già lavorata»** (#255, Les G0JEI): in Impostazioni › Modi › FT8 · FT4 › Automazioni › «A chi rispondere». Spenta di fabbrica; accesa, le Automazioni rispondono anche ai CQ di stazioni già lavorate su questa banda (restano escluse quelle lavorate oggi o ieri se «Salta oggi/ieri» è acceso). Prima le Automazioni rispondevano solo ai CQ con una novità spuntata.
 - **Riga divisoria dei periodi: ora, data e banda** (#258, Alex IK5PWJ): la fascia grassa mostra per esempio «12:30:15 · 2027-01-02 · 20m». La data è quella UTC del periodo.
 - **CW: barra in basso con RST, Nome, QTH e tasto «Log»** (#254, Pere EA3CUU): accanto al campo «Nominativo» ci sono i rapporti inviato e ricevuto, il nome, il QTH e il tasto «Log», per registrare il QSO a mano (tasto o Winkeyer) senza aprire la colonna destra.

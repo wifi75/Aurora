@@ -55,8 +55,9 @@ Projeto e desenvolvimento: Tiziano Cassone (IU3WJQ)
 
 ## Estado
 
-Versão 1.6.55: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
+Versão 1.6.56: motor próprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) com recepção e transmissão, CAT para todos os rádios e display do rádio, mais as páginas PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB para o log e os concursos em fonia), SSTV e Satélites.
 
+- **1.6.56**: a Automação tem uma caixa nova «Já contactada», desligada de fábrica (#255); a linha divisória dos períodos mostra hora, data UTC e banda (#258); em CW a barra de baixo tem RST, Nome, QTH e um botão «Log» (#254)
 - **1.6.55**: na linha divisória dos períodos aparece a banda junto à hora (#258); em FT8/FT4 o mesmo indicativo na mesma banda em menos de 10 minutos já não é registado duas vezes no log (#261)
 - **1.6.54**: nova opção «Manter a lista ao mudar de frequência ou banda» (#258); as listas de shift e baud do RTTY abrem-se para cima (#257); campo «Indicativo» sempre visível em CW (#254); novo modo PSK125 (#260).
 - **1.6.53**: CW pela linha DTR/RTS: a velocidade (teclas +/-, macro `<WPM>`) muda agora também durante o QSO (#254).

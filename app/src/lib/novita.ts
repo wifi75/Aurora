@@ -29,6 +29,27 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 
 export const NOVITA: readonly Novita[] = [
   {
+    version: '1.6.56',
+    released: '2027-01-02T00:00:00Z',
+    kind: 'new',
+    title: [
+      "Automazioni «Già lavorata», data nella riga divisoria, log a mano in CW",
+      "Automation “Already worked”, date in the separator row, manual log in CW",
+      "Automatik „Schon gearbeitet“, Datum in der Trennzeile, Log von Hand in CW",
+      "Automatisation « Déjà contactée », date dans la ligne séparatrice, log manuel en CW",
+      "Automatización «Ya contactada», fecha en la fila divisoria, log a mano en CW",
+      "Automação «Já contactada», data na linha divisória, log à mão em CW",
+    ],
+    text: [
+      "Nelle Automazioni c’è la nuova voce «Già lavorata» (Impostazioni › Modi › FT8 · FT4 › Automazioni › «A chi rispondere»), spenta di fabbrica: accesa, Aurora risponde anche ai CQ di stazioni già lavorate su questa banda (#255). La fascia grassa fra i periodi mostra ora, data UTC e banda, per esempio «12:30:15 · 2027-01-02 · 20m» (#258). In CW la barra in basso ha, accanto a «Nominativo», i campi RST, Nome e QTH e il tasto «Log», per registrare il QSO a mano con un tasto o il Winkeyer (#254).",
+      "Automation has a new “Already worked” box (Settings › Modes › FT8 · FT4 › Automation › “Whom to answer”), off by default: when on, Aurora also answers CQs from stations already worked on this band (#255). The bold band between periods now shows time, UTC date and band, for example “12:30:15 · 2027-01-02 · 20m” (#258). In CW the bottom bar has, next to “Callsign”, the RST, Name and QTH fields and a “Log” button, to log the QSO by hand with a key or the Winkeyer (#254).",
+      "Die Automatik hat ein neues Feld „Schon gearbeitet“ (Einstellungen › Betriebsarten › FT8 · FT4 › Automatik › „Wem antworten“), ab Werk aus: eingeschaltet antwortet Aurora auch auf CQs von Stationen, die auf diesem Band schon gearbeitet wurden (#255). Der markierte Streifen zwischen den Perioden zeigt jetzt Uhrzeit, UTC-Datum und Band, zum Beispiel „12:30:15 · 2027-01-02 · 20m“ (#258). In CW hat die untere Leiste neben „Rufzeichen“ die Felder RST, Name und QTH und eine Taste „Log“, um das QSO mit Taste oder Winkeyer von Hand zu loggen (#254).",
+      "L’Automatisation a une nouvelle case « Déjà contactée » (Réglages › Modes › FT8 · FT4 › Automatisation › « À qui répondre »), désactivée par défaut : activée, Aurora répond aussi aux CQ de stations déjà contactées sur cette bande (#255). La bande marquée entre les périodes montre maintenant l’heure, la date UTC et la bande, par exemple « 12:30:15 · 2027-01-02 · 20m » (#258). En CW la barre du bas a, à côté de « Indicatif », les champs RST, Nom et QTH et un bouton « Log », pour enregistrer le QSO à la main avec un manipulateur ou le Winkeyer (#254).",
+      "La Automatización tiene una casilla nueva «Ya contactada» (Ajustes › Modos › FT8 · FT4 › Automatización › «A quién responder»), apagada de fábrica: activada, Aurora responde también a los CQ de estaciones ya contactadas en esta banda (#255). La franja marcada entre los periodos muestra ahora hora, fecha UTC y banda, por ejemplo «12:30:15 · 2027-01-02 · 20m» (#258). En CW la barra de abajo tiene, junto a «Indicativo», los campos RST, Nombre y QTH y un botón «Log», para registrar el QSO a mano con un manipulador o el Winkeyer (#254).",
+      "A Automação tem uma caixa nova «Já contactada» (Definições › Modos › FT8 · FT4 › Automação › «A quem responder»), desligada de fábrica: ligada, a Aurora responde também aos CQ de estações já contactadas nesta banda (#255). A faixa marcada entre os períodos mostra agora hora, data UTC e banda, por exemplo «12:30:15 · 2027-01-02 · 20m» (#258). Em CW a barra de baixo tem, ao lado de «Indicativo», os campos RST, Nome e QTH e um botão «Log», para registar o QSO à mão com um manipulador ou o Winkeyer (#254).",
+    ],
+  },
+  {
     version: '1.6.55',
     released: '2027-01-02T13:34:25Z',
     kind: 'fixed',
@@ -845,27 +866,6 @@ export const NOVITA: readonly Novita[] = [
       "Dans le bandeau « Reçues », les images partielles apparaissent dans l’ordre d’arrivée, avec la marque « partielle » et une bordure en pointillés. Avant, elles finissaient au bout de la file, derrière toutes les images complètes, et semblaient manquer (#221).",
       "En la tira «Recibidas» las imágenes parciales aparecen por orden de llegada, con la marca «parcial» y el borde discontinuo. Antes acababan al final de la fila, detrás de todas las imágenes completas, y parecía que faltaban (#221).",
       "Na faixa «Recebidas» as imagens parciais aparecem por ordem de chegada, com a marca «parcial» e o contorno tracejado. Antes ficavam no fim da fila, atrás de todas as imagens completas, e pareciam faltar (#221).",
-    ],
-  },
-  {
-    version: '1.6.28',
-    released: '2026-12-17T21:13:07Z',
-    kind: 'fixed',
-    title: [
-      "Correzioni di bug minori e piccoli miglioramenti",
-      "Minor bug fixes and small improvements",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen",
-      "Corrections de bugs mineurs et petites améliorations",
-      "Correcciones de errores menores y pequeñas mejoras",
-      "Correções de erros menores e pequenas melhorias",
-    ],
-    text: [
-      "Correzioni di bug minori e piccoli miglioramenti.",
-      "Minor bug fixes and small improvements.",
-      "Kleinere Fehlerbehebungen und kleine Verbesserungen.",
-      "Corrections de bugs mineurs et petites améliorations.",
-      "Correcciones de errores menores y pequeñas mejoras.",
-      "Correções de erros menores e pequenas melhorias.",
     ],
   },
 ];

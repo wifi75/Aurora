@@ -55,8 +55,9 @@ Progettazione e sviluppo: Tiziano Cassone (IU3WJQ)
 
 ## Stato
 
-Versione 1.6.55: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
+Versione 1.6.56: motore proprio multimodo (FT8, FT4, JT65 A/B/C, JT9, JT4 A–G, Q65, MSK144, FST4, FST4W, WSPR e JTTY) con ricezione e trasmissione, CAT per tutte le radio e display della radio, più le pagine PSK31/PSK63, RTTY, CW, Olivia, Contestia (e SSB per il log e i contest in fonia), SSTV e Satelliti.
 
+- **1.6.56**: nelle Automazioni c'è la voce «Già lavorata», spenta di fabbrica (#255); la riga divisoria dei periodi mostra ora, data UTC e banda (#258); in CW la barra in basso ha RST, Nome, QTH e il tasto «Log» (#254)
 - **1.6.55**: nella riga divisoria dei periodi accanto all'ora c'è anche la banda (#258); in FT8/FT4 lo stesso nominativo sulla stessa banda entro 10 minuti non si registra due volte nel log (#261)
 - **1.6.54**: nuova opzione «Tieni la lista quando cambi frequenza o banda» (#258); le liste di shift e baud dell'RTTY si aprono verso l'alto (#257); campo «Nominativo» sempre visibile in CW (#254); nuovo modo PSK125 (#260).
 - **1.6.53**: CW con la linea DTR/RTS: la velocità (tasti +/-, macro `<WPM>`) cambia anche durante il QSO (#254).
