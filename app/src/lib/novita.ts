@@ -30,7 +30,7 @@ export const NOVITA_PROSSIMA: readonly Omit<Novita, 'version' | 'released'>[] = 
 export const NOVITA: readonly Novita[] = [
   {
     version: '1.6.55',
-    released: '2027-01-02T00:00:00Z',
+    released: '2027-01-02T13:34:25Z',
     kind: 'fixed',
     title: [
       "La banda nella riga divisoria e niente QSO doppi in FT8/FT4",
