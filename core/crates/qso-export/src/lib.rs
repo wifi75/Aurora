@@ -55,26 +55,62 @@ pub struct Exporter {
     stats: Arc<Mutex<ExportStats>>,
 }
 
-/// La guardia contro i doppioni di JTDX (`m_lastloggedcall`/`m_lastloggedtime`): lo stesso nominativo registrato di nuovo entro due periodi
-/// (`int(periodo) * 2000` ms: 30 s in FT8, 14 s in FT4) non e' un altro QSO.
+/// La guardia contro i doppioni. In FT8 e FT4 lo stesso nominativo, sulla stessa banda e con lo stesso modo, registrato di nuovo entro
+/// `DIGI_DUPE_WINDOW_MS` non e' un altro QSO: un QSO scritto a mano e lo stesso registrato dopo da Aurora possono avere orari lontani
+/// anche qualche minuto (#261). Negli altri modi resta la guardia di JTDX (`m_lastloggedcall`/`m_lastloggedtime`): due periodi (30 s).
 #[derive(Default)]
 struct DupeGuard {
-    last: Option<(String, u64)>,
+    last: Option<(String, String, u64)>,
 }
+
+/// Finestra dei doppioni in FT8/FT4: 10 minuti.
+const DIGI_DUPE_WINDOW_MS: u64 = 600_000;
 
 impl DupeGuard {
     /// `stamp_ms`: l'istante del QSO. Vero se va registrato.
-    fn accept(&mut self, call: &str, mode: &str, stamp_ms: u64) -> bool {
-        let window = if mode == "FT4" { 14_000 } else { 30_000 };
+    fn accept(&mut self, call: &str, band: &str, mode: &str, stamp_ms: u64) -> bool {
+        let window = match mode {
+            "FT8" | "FT4" => DIGI_DUPE_WINDOW_MS,
+            _ => 30_000,
+        };
         let call = call.to_uppercase();
-        if let Some((last, at)) = &self.last
+        let band = band.to_uppercase();
+        if let Some((last, last_band, at)) = &self.last
             && *last == call
+            && (*last_band == band || band.is_empty() || last_band.is_empty())
             && stamp_ms.abs_diff(*at) <= window
         {
             return false;
         }
-        self.last = Some((call, stamp_ms));
+        self.last = Some((call, band, stamp_ms));
         true
+    }
+}
+
+#[cfg(test)]
+mod dupe_guard_tests {
+    use super::*;
+
+    #[test]
+    fn ft8_doppione_a_tre_minuti_si_scarta() {
+        let mut g = DupeGuard::default();
+        assert!(g.accept("EA3CUU", "15m", "FT8", 1_000_000));
+        assert!(!g.accept("ea3cuu", "15m", "FT8", 1_000_000 + 180_000));
+    }
+
+    #[test]
+    fn ft8_altra_banda_o_oltre_dieci_minuti_si_registra() {
+        let mut g = DupeGuard::default();
+        assert!(g.accept("EA3CUU", "15m", "FT8", 1_000_000));
+        assert!(g.accept("EA3CUU", "20m", "FT8", 1_060_000));
+        assert!(g.accept("EA3CUU", "20m", "FT8", 1_060_000 + 601_000));
+    }
+
+    #[test]
+    fn altri_modi_restano_a_trenta_secondi() {
+        let mut g = DupeGuard::default();
+        assert!(g.accept("EA3CUU", "40m", "CW", 1_000_000));
+        assert!(g.accept("EA3CUU", "40m", "CW", 1_000_000 + 60_000));
     }
 }
 
@@ -201,7 +237,7 @@ impl Exporter {
                 match event {
                     Ok(Event::QsoLogged(q)) => {
                         let stamp = if q.time_off_unix_ms > 0 { q.time_off_unix_ms } else { now() * 1000 };
-                        if !guard.accept(&q.call, &q.mode, stamp) {
+                        if !guard.accept(&q.call, &q.band, &q.mode, stamp) {
                             tracing::info!("QSO con {} gia' registrato da poco: non si registra due volte", q.call);
                             continue;
                         }
